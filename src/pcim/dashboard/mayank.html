@@ -247,6 +247,7 @@ svg.spark circle { fill: #c27b4b; } svg.spark .mid { stroke: rgba(236, 228, 214,
 #calib { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(880px, calc(100vw - 32px));
   max-height: 88vh; overflow: auto; padding: 24px 28px; display: none; z-index: 6; }
 #calib.show { display: block; animation: rise .4s cubic-bezier(.2, .8, .2, 1); }
+#calib { background: rgba(13, 11, 10, 0.94); }  /* a centred reading surface over the brightest labels: nearly opaque, for contrast */
 #calib h2 { margin: 6px 0 4px; font-weight: 400; font-size: 18px; } #calib h3 { margin: 22px 0 6px; font-weight: 400; font-size: 14px; }
 #calib .x { position: absolute; right: 14px; top: 12px; border: none; font-size: 16px; padding: 2px 8px; }
 #calib .note { color: var(--ink3); font-size: 11.5px; margin-top: 6px; }
