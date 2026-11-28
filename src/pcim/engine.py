@@ -24,7 +24,6 @@ import dataclasses
 import hashlib
 import hmac
 import json
-import os
 import secrets
 from pathlib import Path
 
@@ -51,7 +50,7 @@ from .routing import plan as route_plan
 from .sovereignty.audit import AuditLog
 from .sovereignty.credentials import LOCAL_VENDORS, find_credentials, redact
 from .sovereignty.consent import ConsentLedger
-from .sovereignty.crypto import KeyRing
+from .sovereignty.crypto import KeyRing, private_dir
 from .sovereignty.egress import CONFIRMED_FLAG, INSTRUCTION_FLAG, EgressGuard
 from .store import Store
 from .types import KINDS, TASK_TYPES, Sensitivity, Trust, new_id, utcnow
@@ -192,10 +191,9 @@ class PersonalCI:
                 store = Store(":memory:", KeyRing.ephemeral())
             else:
                 d = Path(data_dir)
-                new = not d.exists()
-                d.mkdir(mode=0o700, parents=True, exist_ok=True)
-                if new or (d.stat().st_mode & 0o077 and d.stat().st_uid == os.getuid()):
-                    os.chmod(d, 0o700)  # the store's folder: its files are 0600, and so is what the folder lists
+                # A new data folder is owner-only, like its files. One that exists keeps its mode: it may be
+                # a folder the person chose, so `ci doctor` says when others can read it, and never chmods it.
+                private_dir(d)
                 store = Store(d / "pcim.db", KeyRing.load_or_create(d / "master.key", store=d / "pcim.db"))
         self.store = store
         self.audit = AuditLog(store)

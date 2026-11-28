@@ -110,6 +110,61 @@ def _fence(tag: str, nonce: str, body: str) -> str:
     return f'<{tag} nonce="{nonce}">\n{body}\n</{tag} nonce="{nonce}">'
 
 
+# Session lock files (`.session-<id>.lock`, beside pcim.db) hold no state: only the OS lock on them
+# matters, and the kernel drops it when its process dies. So a file nobody holds is removed
+# (safety audit R9: they accumulated, one per session). The rule that keeps this safe: a lock file is
+# unlinked only by a process that holds its lock, and a process that takes a lock checks afterwards
+# that the file is still the one at that path (_hold_session_lock); if it was removed in between, it
+# locks the file there now.
+def _hold_session_lock(path: Path) -> int:
+    for _ in range(100):
+        fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            try:
+                same = os.path.samestat(os.fstat(fd), os.stat(path))
+            except FileNotFoundError:
+                same = False
+        except BlockingIOError:
+            os.close(fd)
+            raise RuntimeError("this session is being driven in another process; wait for it to finish") from None
+        except BaseException:
+            os.close(fd)
+            raise
+        if same:
+            return fd
+        os.close(fd)  # removed as stale between open and lock: lock the file that is there now
+    raise RuntimeError("could not lock this session; try again")
+
+
+def sweep_session_locks(folder: str | Path) -> int:
+    """Remove the session lock files that no process holds; a held one is never touched. Each is opened
+    without following a symlink and locked without waiting. Returns how many were removed."""
+    import stat
+    gone = 0
+    for p in Path(folder).glob(".session-*.lock"):
+        try:
+            fd = os.open(p, os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK)
+        except OSError:
+            continue
+        try:
+            st = os.fstat(fd)
+            if not stat.S_ISREG(st.st_mode):
+                continue
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                continue  # held: a turn of that session is running
+            if os.path.samestat(st, os.stat(p, follow_symlinks=False)):
+                os.unlink(p)  # while holding its lock
+                gone += 1
+        except OSError:
+            continue
+        finally:
+            os.close(fd)
+    return gone
+
+
 class Agent:
     def __init__(self, ci: PersonalCI, ws: Workspace, queue: TaskQueue, ledger=None, limits: TurnLimits | None = None):
         self.ci, self.ws, self.queue, self.ledger = ci, ws, queue, ledger
@@ -155,16 +210,18 @@ class Agent:
             if db_path == ":memory:":
                 yield
                 return
-            lock_path = Path(db_path).parent / f".session-{sid}.lock"
-            fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o600)
+            fd = _hold_session_lock(Path(db_path).parent / f".session-{sid}.lock")
             try:
-                try:
-                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                except BlockingIOError:
-                    raise RuntimeError("this session is being driven in another process; wait for it to finish") from None
                 yield
             finally:
                 os.close(fd)
+
+    def _sweep_locks(self) -> None:
+        """Stale session lock files go when a session opens or closes; cleanup never fails either."""
+        db_path = getattr(self.store, "path", ":memory:")
+        if db_path != ":memory:":
+            with contextlib.suppress(OSError):
+                sweep_session_locks(Path(db_path).parent)
 
     def _load(self, user_id: str, project_id: str, sid: str) -> dict:
         rows = self.store.query("SELECT * FROM sessions WHERE id=? AND user_id=? AND project_id=?",
@@ -230,7 +287,9 @@ class Agent:
                      directives: str | None = None, *, isolated: bool = False) -> tuple[str, dict]:
         prev = None if isolated else self.open_session(user_id, project_id)
         if prev:
-            self.close_session(user_id, project_id, prev)
+            self.close_session(user_id, project_id, prev)  # sweeps stale lock files too
+        else:
+            self._sweep_locks()
         sid, now = new_id("ses"), utcnow().isoformat()
         ad = self.adapter(provider, model)
         prefs = self._collab_prefs(user_id, project_id, provider, ad.model, ref=sid)
@@ -544,6 +603,7 @@ class Agent:
         st["reflection"] = {"session": sid, "closed_at": utcnow().isoformat(), "lines": lines}
         self._save(user_id, project_id, sid, st, status="closed")
         self.audit.append(user_id, "session.close", project=project_id, session=sid, lines=len(lines))
+        self._sweep_locks()  # its own lock file included, unless a turn still holds it
         return st["reflection"]
 
     def _reflection_lines(self, user_id: str, project_id: str, sid: str, st: dict) -> list[str]:

@@ -1,10 +1,13 @@
-"""Safety-audit findings about local data: E5 (the vault cannot keep notes out).
+"""Safety-audit findings about local data: E5 (the vault cannot keep notes out) and R9 (the data
+folder's mode, and session lock files that pile up).
 
 Every vault here is a throwaway folder of made-up notes, every PCIM_HOME and HOME a temporary folder,
 and the only model is the mock agent."""
 
+import fcntl
 import json
 import os
+import stat
 from pathlib import Path
 
 import pytest
@@ -12,9 +15,13 @@ import pytest
 from pcim import alter, cli, mayank, terminal, thirdeye
 from pcim import goals as G
 from pcim import vault as V
+from pcim.adapters import cli_probe
+from pcim.adapters.claude_cli import ClaudeCLIAdapter
+from pcim.agent import Agent
 from pcim.engine import PersonalCI
 from pcim.exchange import ClaimLedger
 from pcim.governor import Governor
+from pcim.sovereignty.crypto import KeyRing
 from pcim.tasks import TaskQueue
 from pcim.terminal import Here
 from pcim.workspace import Workspace
@@ -36,6 +43,10 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(thirdeye, "default_vault", lambda: None)
     monkeypatch.chdir(tmp_path)
     return tmp_path
+
+
+def _mode(p) -> int:
+    return stat.S_IMODE(os.stat(p).st_mode)
 
 
 # --------------------------------------------------------------------------- E5: what the vault keeps out
@@ -173,3 +184,124 @@ def test_e5_vault_download_never_asks_icloud_for_an_excluded_folder(env, capsys,
     monkeypatch.setattr(V, "materialize", lambda paths, timeout=20.0: asked.extend(os.path.relpath(p, vault) for p in paths))
     alter.main(["vault", "download"])
     assert sorted(asked) == ["Notes/Diary.md", "Notes/Open.md"]  # never the journal, never a link out
+
+
+# --------------------------------------------------------------------------- R9: the data folder and lock files
+def _new_home_by(how: str, home: Path, monkeypatch) -> None:
+    monkeypatch.setenv("PCIM_HOME", str(home))
+    if how == "pcim init":
+        assert cli.main(["init", "--user", "u", "--providers", "mock"]) == 0
+    elif how == "alter setup":
+        assert alter.main(["setup", "--providers", "mock"]) == 0
+    elif how == "store":
+        PersonalCI(home)
+    elif how == "master key":
+        KeyRing.load_or_create(home / "master.key")
+    elif how == "identity probe":
+        cli_probe.record({"cli_version": "0.0.0-test", "probed_at": "now", "clean": True, "found": [],
+                          "markers_checked": [], "profile_keys": [], "trials": []})
+    elif how == "claude cli sandbox":  # no temporary folder outside $HOME: the adapter works in $PCIM_HOME
+        monkeypatch.setattr("pcim.adapters.claude_cli.neutral_base", lambda: None)
+        ClaudeCLIAdapter()._workdir()
+
+
+@pytest.mark.parametrize("how", ["pcim init", "alter setup", "store", "master key", "identity probe",
+                                 "claude cli sandbox"])
+def test_r9_every_way_a_data_folder_is_made_makes_it_owner_only(env, monkeypatch, how):
+    old = os.umask(0o022)  # the usual umask, which gives a plain mkdir 0755
+    try:
+        home = env / "deep" / "pcim"
+        _new_home_by(how, home, monkeypatch)
+    finally:
+        os.umask(old)
+    assert _mode(home) == 0o700, how
+
+
+def test_r9_an_existing_data_folder_keeps_its_mode_and_doctor_prints_the_fix(env, capsys, monkeypatch):
+    home = env / "shared"
+    home.mkdir()
+    home.chmod(0o755)  # made before 0.3.0a1, or by hand
+    monkeypatch.setenv("PCIM_HOME", str(home))
+    assert alter.main(["setup", "--providers", "mock"]) == 0
+    PersonalCI(home)
+    assert _mode(home) == 0o755  # never chmodded behind the person's back
+    capsys.readouterr()
+    alter.main(["doctor", "--json"])
+    c = next(c for c in json.loads(capsys.readouterr().out)["checks"] if c["name"] == "pcim_home_access")
+    assert c["status"] == "warn" and "mode 0755" in c["detail"] and f"chmod 700 {home}" in c["detail"]
+    assert _mode(home) == 0o755  # the doctor is read-only too
+    terminal.main(["doctor", "--json"])
+    assert any(c["name"] == "pcim_home_access" for c in json.loads(capsys.readouterr().out)["checks"])
+    home.chmod(0o700)
+    alter.main(["doctor", "--json"])
+    assert not any(c["name"] == "pcim_home_access" for c in json.loads(capsys.readouterr().out)["checks"])
+
+
+def _agent_env(tmp_path):
+    ci = PersonalCI(tmp_path / "data", seed=0)
+    ci.onboard("u", "U", providers=("mock",))
+    ws = Workspace(ci)
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    p = ws.create_project("u", "R", providers=["mock"])
+    ws.authorize_workspace("u", p.id, str(repo))
+    return ci, Agent(ci, ws, TaskQueue(ws, Governor(ws))), p
+
+
+def _locks(d: Path) -> list[str]:
+    return sorted(x.name for x in d.glob(".session-*.lock"))
+
+
+def test_r9_session_lock_files_no_longer_pile_up(tmp_path):
+    ci, agent, p = _agent_env(tmp_path)
+    d = tmp_path / "data"
+    for _ in range(4):  # each its own session, closed by the next
+        agent.send("u", p.id, "hello", "mock", new_session=True)
+    agent.close_session("u", p.id)
+    assert _locks(d) == []
+
+
+def test_r9_a_stale_lock_is_removed_and_a_held_one_never(tmp_path):
+    ci, agent, p = _agent_env(tmp_path)
+    d = tmp_path / "data"
+    for sid in ("ses_stale", "ses_held"):
+        (d / f".session-{sid}.lock").touch(mode=0o600)
+    held = os.open(d / ".session-ses_held.lock", os.O_RDWR)
+    fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)  # a turn running in another process
+    outside = tmp_path / "keep.txt"
+    outside.write_text("mine")
+    os.symlink(outside, d / ".session-ses_link.lock")  # never followed, never removed through
+    try:
+        agent.send("u", p.id, "hello", "mock")  # opening a session sweeps
+        left = _locks(d)
+        assert ".session-ses_stale.lock" not in left
+        assert ".session-ses_held.lock" in left and ".session-ses_link.lock" in left
+        with pytest.raises(RuntimeError, match="another process"):
+            with agent._lock("ses_held"):
+                pass
+    finally:
+        os.close(held)
+    assert outside.read_text() == "mine"
+    from pcim.agent import sweep_session_locks
+    assert sweep_session_locks(d) >= 1 and _locks(d) == [".session-ses_link.lock"]
+
+
+def test_r9_a_lock_file_removed_between_open_and_lock_is_taken_again(tmp_path, monkeypatch):
+    """The sweep unlinks only what it holds, so a process that opened the file just before can lock an
+    orphan. It checks afterwards that it holds the file at the path, and if not, takes that one."""
+    from pcim import agent as A
+    path = tmp_path / ".session-ses_x.lock"
+    path.touch()
+    real, calls = fcntl.flock, []
+
+    def flock(fd, op):
+        if not calls:  # a sweep removes the file after this process opened it and before it locks
+            path.unlink()
+        calls.append(op)
+        return real(fd, op)
+    monkeypatch.setattr(A.fcntl, "flock", flock)
+    fd = A._hold_session_lock(path)
+    try:
+        assert len(calls) == 2 and os.path.samestat(os.fstat(fd), os.stat(path))
+    finally:
+        os.close(fd)
