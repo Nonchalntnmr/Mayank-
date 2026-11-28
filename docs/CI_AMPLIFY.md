@@ -87,7 +87,8 @@ ci weekly             ──► twin.CognitiveTwin ──► evaluation.scorecar
   authorized workspace. A pinned model has no fallback.
 - **Credential tripwire** (`sovereignty/credentials.py`): a request that looks like it carries a
   key routes only to `local` (or refuses). The audit records that something was found, never
-  what.
+  what. The workspace agent (`ci do`, goals) withholds such values instead: the model sees a
+  numbered placeholder (`docs/SECURITY_WHAT_LEAVES.md` §6).
 - **Fallback:** on a provider failure (`ProviderError`, OS/timeout, httpx and Anthropic SDK
   transport errors) the next candidate is tried. Each attempt re-runs context selection for its
   own vendor, so a fallback to a different vendor never carries memory that vendor may not see

@@ -99,10 +99,6 @@ def find_credentials(text: str) -> list[str]:
     return [kind for kind, pat in _PATTERNS if pat.search(text or "")]
 
 
-# What the agent puts where a credential was (agent.py): a number per value per session, and the kind.
-WITHHELD = re.compile(r"\[withheld credential #(\d{1,6}): [A-Za-z ]{1,40}\]")
-
-
 def withhold(text: str, placeholder) -> tuple[str, list[str]]:
     """`text` with the value of every credential-shaped match replaced by `placeholder(value, kind)`, and
     the kinds replaced, in order. Unlike `redact`, the name in an assignment stays (`DB_PASSWORD=` then

@@ -259,7 +259,7 @@ def test_9_notes_derived_from_memory_are_left_out_without_a_vendor_and_a_resumed
     g = r.run(start(r, "calc add numbers").id)
     assert "[Calc]" in g.payload["context"]["text"]
     thirdeye.set_source(ws, "u", "vault", False)
-    resumed = r._resume_message(r.gs.get("u", g.id))
+    resumed = "\n\n".join(r._resume_message(r.gs.get("u", g.id)))
     assert "[Calc]" not in resumed and "vault: off" in resumed
 
 

@@ -146,13 +146,30 @@ per-brief nonce:
 `sovereignty.credentials.redact` when the brief is built. A credential-shaped string becomes
 `[REDACTED:<kind>]`, and the redaction is listed under "Not included". `alter context` shows
 exactly what the model will receive. Like the tripwire in `ci ask`, this matches the published
-shapes of keys: a secret with no recognisable shape passes.
+shapes of keys: a secret with no recognisable shape passes. The agent sends the brief as it was
+built; it does not scan it a second time.
 
 After the brief, the goal's agent session sends what any `ci do` session sends: the project
 briefing, the memory selected for that vendor, the person's words, and tool results (file
 contents, search matches, `git status`, the tail of test output). Files whose names look like
 secrets (`.env`, keys, `.ssh/`, …) are never read. The absolute workspace path and write backups are
 kept from the model (`MODEL_HIDDEN`).
+
+**Credentials are withheld on the agent path** (safety audit E3). The person's words (a goal, an
+`alter say` instruction, the `alter` conversation, `ci do`) and every tool result pass the same
+tripwire on their way into a message (`agent._Withholder`). Each credential-shaped value becomes
+`[withheld credential #N: <kind>]`. In an assignment only the value is replaced, so the model still
+sees `API_TOKEN = "[withheld credential #1: …]"`. The same value keeps its number for the whole
+session. The values are kept in the session's state, which is sealed with the project's key like
+the rest of it and never sent.
+- **Writes.** When the model writes a placeholder back into the file it was read from (`content`, or
+  `old`/`new`), the value is put back on this machine before the write, so the file keeps its secret
+  byte for byte. A placeholder written anywhere else, or one the model changed or made up, is
+  refused, and the model is told why. Nothing is written.
+- **What the person sees.** One line per turn, e.g. "ALTER withheld 1 credential (AWS access key id)
+  from the model; …", and a line in the session's transcript.
+- **Audit.** `session.credential_withheld` (source, count, kinds) and
+  `session.credential_write_refused`. Never a value.
 
 ## 7. What stays on the machine
 

@@ -506,14 +506,16 @@ class GoalRunner:
         return self._set_context(g, brief)
 
     # ---- messages
-    def _first_message(self, g: Goal) -> str:
+    # A first or resuming message is (the brief, the rest): the brief was redacted when it was built
+    # (thirdeye), so the agent sends it as it is and withholds credentials from the rest (agent.send).
+    def _first_message(self, g: Goal) -> tuple[str, str]:
         text = g.payload["context"]["text"] if g.payload.get("context") else self._brief(g)
-        return f"{text}\n\nGoal: {g.objective}\n\n{HOW}"
+        return text, f"Goal: {g.objective}\n\n{HOW}"
 
-    def _resume_message(self, g: Goal) -> str:
+    def _resume_message(self, g: Goal) -> tuple[str, str]:
         v = verify(self.ci, self.uid, g.project_id, g.payload["sessions"])
         done = ", ".join(v["files"]) or "none"
-        return (f"{self._brief(g)}\n\nYou are resuming this goal in a new conversation. The records so far: "
+        return (self._brief(g), "You are resuming this goal in a new conversation. The records so far: "
                 f"files changed: {done}; test runs: {v['test_runs']} ({v['tests_passed']} passed); {v['line']}.\n\n"
                 f"Goal: {g.objective}\n\n{HOW}")
 
@@ -602,17 +604,17 @@ class GoalRunner:
                         blocker = self._project_blocker(g)
                         if blocker:
                             return self._park(g, "paused", blocker)
-                        text = self._first_message(g) if not sid else self._resume_message(g)
+                        briefed, text = self._first_message(g) if not sid else self._resume_message(g)
                         if message:
                             text += "\n\n" + message
                     else:
-                        text = message or "Continue the goal from where you stopped."
+                        briefed, text = None, message or "Continue the goal from where you stopped."
                     message = None
                     g.status = "running"
                     self.gs.save(g)
                     # a turn may not run past the goal's window
                     self.agent.limits = dc.replace(base_limits, max_seconds=max(30.0, min(base_limits.max_seconds, left)))
-                    turn = self._send(g, text, new_session=not same)
+                    turn = self._send(g, text, new_session=not same, briefed=briefed)
                     self.agent.limits = base_limits
                     if turn is None:
                         return g
@@ -638,13 +640,13 @@ class GoalRunner:
                     cur.worker_pid = None
                     self.gs.save(cur)
 
-    def _send(self, g: Goal, text: str, new_session: bool):
+    def _send(self, g: Goal, text: str, new_session: bool, briefed: str | None = None):
         import time
         from .adapters.base import ProviderError
         for attempt in (1, 2):
             try:
                 return self.agent.send(self.uid, g.project_id, text, g.payload["provider"], g.payload["model"],
-                                       new_session=new_session)
+                                       new_session=new_session, briefed=briefed)
             except ProviderError as e:  # a RuntimeError too: decide by the provider's own retryable flag
                 if not e.retryable or attempt == 2:
                     self._park(g, "paused", f"the model call failed ({'twice; ' if attempt == 2 else ''}"
@@ -913,6 +915,7 @@ def render_turn(turn) -> str:
         a = t.get("args") or {}
         what = a.get("path") or " ".join(str(x) for x in (a.get("argv") or []))
         lines.append(f"  · {t['tool']} {what} → {t['status']}" + (f" ({t['reason'][:80]})" if t.get("reason") else ""))
+    lines += list(getattr(turn, "notices", None) or [])
     return "\n".join(lines)
 
 

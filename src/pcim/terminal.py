@@ -899,6 +899,8 @@ def _print_turn(turn) -> None:
         print(terminal_safe(f"  waiting for you: {tid}  {t.get('tool', '?')} {what}".rstrip()))
     if d.get("pending"):
         print("  approve with: ci approve <task>   ·   refuse with: ci deny <task> \"why\"")
+    for n in d.get("notices") or []:
+        print(n)
 
 
 _CLAIMS_DONE = re.compile(r"\b(?:done|fixed|works|working now|complete[d]?|finished|all (?:the )?tests pass(?:ed)?|"
