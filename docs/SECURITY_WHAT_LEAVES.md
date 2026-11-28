@@ -158,8 +158,11 @@ kept from the model (`MODEL_HIDDEN`).
 - The store (`pcim.db`), its key (`master.key`) and `token` are in `$PCIM_HOME`.
 - `$PCIM_HOME` is made owner-only (0700); its files are 0600. A folder that already exists keeps its
   mode, and `alter doctor` warns, with the `chmod 700` to run, when other users can open it.
-- Goal worker logs (`$PCIM_HOME/goals/<goal>.log`, 0600, in a 0700 folder) hold ids and statuses.
-  They also hold the worker's stderr, so a crash leaves a Python traceback there.
+- Goal worker logs (`$PCIM_HOME/goals/<goal>.log`, 0600, in a 0700 folder) hold ids and statuses
+  only: one line per run, and one naming the exception's type if the worker crashes. The worker's
+  stdout and stderr (a traceback, Python warnings) go to `<goal>.crash` beside it, also 0600, which
+  that line names and `alter goals show` points to. A run that ends cleanly leaves no crash file.
+  `alter goals forget` removes all three files.
 - The vault is only read. ALTER writes nothing to it.
 
 ## 8. The repository is public

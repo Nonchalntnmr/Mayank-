@@ -5,7 +5,7 @@ is still in the write-ahead log. The audit lost 1 of 4 memory items that way. So
 
 - **Backup** copies the database through SQLite's online backup API, which is consistent even
   while the store is in use. Alongside it go the token, the goal lock and log files (ids and
-  statuses only) and the probe record.
+  statuses only), any goal crash file (a worker's traceback) and the probe record.
   - It writes into a new folder that is the owner's only (0700, files 0600), with a manifest
     giving each file's sha256.
   - **master.key is left out unless you ask for it.** A backup holding the key opens every sealed

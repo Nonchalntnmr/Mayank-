@@ -1,5 +1,5 @@
-"""Safety-audit findings about local data: E5 (the vault cannot keep notes out) and R9 (the data
-folder's mode, and session lock files that pile up).
+"""Safety-audit findings about local data: E5 (the vault cannot keep notes out), R9 (the data folder's
+mode, and session lock files that pile up) and E8 (a goal worker's log receives its stderr).
 
 Every vault here is a throwaway folder of made-up notes, every PCIM_HOME and HOME a temporary folder,
 and the only model is the mock agent."""
@@ -8,6 +8,7 @@ import fcntl
 import json
 import os
 import stat
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -26,6 +27,7 @@ from pcim.tasks import TaskQueue
 from pcim.terminal import Here
 from pcim.workspace import Workspace
 
+SRC = str(Path(cli.__file__).resolve().parents[1])
 MARKS = ("PRIVATE-NOTE-MARK", "EXCLUDED-FOLDER-MARK", "OUTSIDE-VAULT-MARK")
 
 
@@ -305,3 +307,76 @@ def test_r9_a_lock_file_removed_between_open_and_lock_is_taken_again(tmp_path, m
         assert len(calls) == 2 and os.path.samestat(os.fstat(fd), os.stat(path))
     finally:
         os.close(fd)
+
+
+# --------------------------------------------------------------------------- E8: what a goal worker's log holds
+SITE = '''import os, warnings
+what = os.environ.get("ALTER_TEST_WORKER")
+if what:
+    print("STRAY-STDOUT-MARK")
+    warnings.warn("WARNING-MARK from a library", UserWarning)
+if what == "crash":
+    import pcim.terminal
+    def _boom(ci):
+        raise ZeroDivisionError("SECRET-MODEL-TEXT-MARK")
+    pcim.terminal._workspace_agent = _boom
+'''
+
+
+@pytest.fixture
+def worker(env, monkeypatch):
+    """A goal ready for a background worker, whose interpreter a sitecustomize can make misbehave."""
+    hooks = env / "hooks"
+    hooks.mkdir()
+    (hooks / "sitecustomize.py").write_text(SITE)
+    monkeypatch.setenv("PYTHONPATH", os.pathsep.join([str(hooks), SRC]))
+    assert cli.main(["init", "--user", "u", "--providers", "mock"]) == 0
+    ci, uid = terminal._open()
+    ws = Workspace(ci)
+    repo = env / "repo"
+    repo.mkdir()
+    p = ws.create_project(uid, "R", providers=["mock"])
+    ws.authorize_workspace(uid, p.id, str(repo), allow_write=True)
+    g = G.GoalRunner(ci, uid, G.here_for(ci, uid, p.id), out=lambda s: None).start("say hello", provider="mock")
+    procs = []
+    real = subprocess.Popen
+    monkeypatch.setattr(G.subprocess, "Popen", lambda *a, **k: procs.append(real(*a, **k)) or procs[-1])
+
+    def run(what: str | None):
+        if what:
+            monkeypatch.setenv("ALTER_TEST_WORKER", what)
+        else:
+            monkeypatch.delenv("ALTER_TEST_WORKER", raising=False)
+        G.spawn_worker(ci, g.id, str(repo), 60)
+        procs[-1].wait(timeout=120)
+        gs = G.GoalStore(ci)
+        log = (gs.dir / f"{g.id}.log").read_text()
+        return [json.loads(x) for x in log.splitlines() if x.startswith("{")], log, gs.dir / f"{g.id}.crash"
+    return ci, uid, g, run
+
+
+def test_e8_a_crash_leaves_its_type_in_the_log_and_its_traceback_beside_it(worker):
+    ci, uid, g, run = worker
+    lines, log, crash = run("crash")
+    assert [{k: v for k, v in x.items() if k != "at"} for x in lines] == [
+        {"goal": g.id, "status": "crashed", "error": "ZeroDivisionError", "traceback": f"{g.id}.crash"}]
+    for mark in ("Traceback", "SECRET-MODEL-TEXT-MARK", "WARNING-MARK", "STRAY-STDOUT-MARK"):
+        assert mark not in log
+    text = crash.read_text()
+    assert "Traceback" in text and "ZeroDivisionError: SECRET-MODEL-TEXT-MARK" in text
+    assert "WARNING-MARK" in text and "STRAY-STDOUT-MARK" in text  # from the interpreter's start on
+    assert _mode(crash) == 0o600 and _mode(crash.with_suffix(".log")) == 0o600
+    assert str(crash) in G.report(ci, uid, G.GoalStore(ci).get(uid, g.id))  # alter goals show names it
+    G.GoalStore(ci).delete(uid, g.id)  # alter goals forget
+    assert not crash.exists() and not crash.with_suffix(".log").exists()
+
+
+def test_e8_warnings_go_beside_the_log_and_a_clean_run_leaves_no_crash_file(worker):
+    ci, uid, g, run = worker
+    lines, log, crash = run("warn")
+    assert [set(x) for x in lines] == [{"goal", "status", "at"}] and lines[0]["status"] != "crashed"
+    assert "WARNING-MARK" not in log and "STRAY-STDOUT-MARK" not in log
+    assert "WARNING-MARK" in crash.read_text() and "STRAY-STDOUT-MARK" in crash.read_text()
+    crash.unlink()
+    lines, log, crash = run(None)  # nothing on stderr: the empty crash file is removed again
+    assert all(set(x) <= {"goal", "status", "at", "error"} for x in lines) and not crash.exists()
