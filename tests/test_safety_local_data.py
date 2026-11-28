@@ -1,5 +1,6 @@
 """Safety-audit findings about local data: E5 (the vault cannot keep notes out), R9 (the data folder's
-mode, and session lock files that pile up) and E8 (a goal worker's log receives its stderr).
+mode, and session lock files that pile up), E8 (a goal worker's log receives its stderr) and E2 (vault
+sections go to whichever vendor routing picks; the opt-in names none).
 
 Every vault here is a throwaway folder of made-up notes, every PCIM_HOME and HOME a temporary folder,
 and the only model is the mock agent."""
@@ -25,6 +26,7 @@ from pcim.governor import Governor
 from pcim.sovereignty.crypto import KeyRing
 from pcim.tasks import TaskQueue
 from pcim.terminal import Here
+from pcim.types import Sensitivity
 from pcim.workspace import Workspace
 
 SRC = str(Path(cli.__file__).resolve().parents[1])
@@ -142,7 +144,7 @@ def test_e5_every_reader_of_the_vault_leaves_them_out(env, capsys, monkeypatch):
     """Search (`alter vault`), the goal brief, `alter ask` and MAYANK all read the vault through Vault."""
     vault = _vault(env)
     assert cli.main(["init", "--user", "u", "--providers", "mock"]) == 0
-    for argv in (["vault.path", str(vault)], ["vault", "on"], ["vault.exclude", "Journal"]):
+    for argv in (["vault.path", str(vault)], ["vault", "on"], ["vault.exclude", "Journal"], ["vault.providers", "mock"]):
         assert alter.main(["config", "set", *argv]) == 0
     capsys.readouterr()
 
@@ -400,3 +402,135 @@ def test_e8_warnings_go_beside_the_log_and_a_clean_run_leaves_no_crash_file(work
     crash.unlink()
     lines, log, crash = run(None)  # nothing on stderr: the empty crash file is removed again
     assert all(set(x) <= {"goal", "status", "at", "error"} for x in lines) and not crash.exists()
+
+
+# --------------------------------------------------------------------------- E2: who vault sections may go to
+def _e2_home(env, providers=("claude-cli", "mock")):
+    """An identity whose own statements may go to these providers, and a vault of one note."""
+    assert cli.main(["init", "--user", "u", "--providers", *providers]) == 0
+    vault = env / "vault"
+    (vault / "Notes").mkdir(parents=True)
+    (vault / "Notes" / "Zebra.md").write_text("# Zebra\nThe zebra plan, VAULT-TEXT-MARK, is due on Friday.\n")
+    return vault
+
+
+def _vault_audit(ci) -> list[dict]:
+    return [json.loads(r["payload"]) for r in ci.store.query("SELECT payload FROM audit WHERE event='alter.vault_vendors'")]
+
+
+def test_e2_an_opt_in_that_named_no_vendor_is_held_once_to_the_grants_of_that_moment(env, capsys):
+    vault = _e2_home(env)  # as on the owner's machine: the claude CLI, and the test double
+    ci, uid = terminal._open()
+    ws = Workspace(ci)
+    allu = ws._settings(uid)  # an opt-in made before the vendors were recorded
+    allu[thirdeye.SETTINGS_KEY] = {"vault": True, "vault_path": str(vault)}
+    ws.store.update_settings(uid, allu)
+    assert _vault_audit(ci) == []
+    assert thirdeye.settings(ws, uid)["vault_vendors"] == ["anthropic"]  # at the first read; never the test double
+    assert _vault_audit(ci) == [{"vendors": ["anthropic"], "how": "held to your grants of the moment"}]
+    ci.ledger.grant(uid, "user", "egress", "openai", Sensitivity.PERSONAL, note="granted later")
+    assert "openai" in ci.authorized_vendors(uid)
+    assert thirdeye.settings(ws, uid)["vault_vendors"] == ["anthropic"] and len(_vault_audit(ci)) == 1  # not widened
+    capsys.readouterr()
+    alter.main(["doctor", "--json"])
+    c = next(c for c in json.loads(capsys.readouterr().out)["checks"] if c["name"] == "vault")
+    assert c["status"] == "ok" and c["detail"].startswith("on, to anthropic;"), c
+
+
+def test_e2_turning_the_vault_on_without_naming_a_vendor_holds_it_to_the_grants_then(env, capsys):
+    vault = _e2_home(env)
+    assert alter.main(["config", "set", "vault.path", str(vault)]) == 0
+    assert alter.main(["config", "set", "vault", "on"]) == 0
+    assert "go only to anthropic" in capsys.readouterr().out
+    ci, uid = terminal._open()
+    assert _vault_audit(ci) == [{"vendors": ["anthropic"], "how": "held to your grants of the moment"}]
+    assert alter.main(["config", "set", "vault", "off"]) == 0 and alter.main(["config", "set", "vault", "on"]) == 0
+    assert len(_vault_audit(ci)) == 1  # on again: the same list
+
+
+def test_e2_the_opt_in_names_its_vendors_and_refuses_an_unknown_one(env, capsys):
+    vault = _e2_home(env)
+    assert alter.main(["permissions", "vault", "on", "--path", str(vault), "--provider", "nope"]) == 2
+    assert "unknown provider" in capsys.readouterr().err
+    assert alter.main(["config", "get", "vault"]) == 0 and capsys.readouterr().out.strip() == "off"  # nothing changed
+    assert alter.main(["permissions", "vault", "on", "--path", str(vault), "--provider", "claude-cli",
+                       "--provider", "openai"]) == 0
+    out = capsys.readouterr().out
+    assert "go only to anthropic, openai" in out and "not yet: openai" in out  # no grant for openai yet
+    assert alter.main(["config", "get", "vault.providers"]) == 0 and capsys.readouterr().out.strip() == "anthropic,openai"
+    assert alter.main(["permissions", "github", "on", "--provider", "mock"]) == 2
+    assert alter.main(["permissions", "vault", "on", "--provider"]) == 2
+    assert alter.main(["config", "set", "vault.providers", ""]) == 2
+    capsys.readouterr()
+    assert alter.main(["config", "set", "vault.providers", "claude-cli"]) == 0
+    assert "go only to anthropic" in capsys.readouterr().out
+    assert alter.main(["permissions"]) == 0 and "vault on, to anthropic" in capsys.readouterr().out
+    ci, uid = terminal._open()
+    assert [(a["vendors"], a["how"]) for a in _vault_audit(ci)] == [(["anthropic", "openai"], "named"),
+                                                                   (["anthropic"], "named")]
+
+
+def test_e2_a_question_outside_a_project_takes_the_vault_only_to_its_vendors(env, capsys, monkeypatch):
+    vault = _e2_home(env, ("mock",))
+    assert alter.main(["permissions", "vault", "on", "--path", str(vault), "--provider", "claude-cli"]) == 0
+    sent, routed = [], []
+    ask, ask_routed = PersonalCI.ask, PersonalCI.ask_routed
+    monkeypatch.setattr(PersonalCI, "ask", lambda self, u, task, provider, *a, **k:
+                        sent.append((provider, task)) or ask(self, u, task, provider, *a, **k))
+    monkeypatch.setattr(PersonalCI, "ask_routed", lambda self, *a, **k:
+                        routed.append(k.get("project_vendors")) or ask_routed(self, *a, **k))
+    capsys.readouterr()
+    # the test double is the only one that may answer, and the vault's list does not name it
+    assert alter.main(["ask", "what is the zebra plan?"]) == 0
+    assert [p for p, _ in sent] == ["mock"] and "VAULT-TEXT-MARK" not in sent[0][1] and routed == [None]
+    assert "vault: not sent to mock" in capsys.readouterr().out
+    assert alter.main(["permissions", "vault", "on", "--provider", "mock"]) == 0  # now it does
+    sent.clear()
+    routed.clear()
+    assert alter.main(["ask", "what is the zebra plan?"]) == 0
+    assert routed == [{"mock"}] and [p for p, _ in sent] == ["mock"] and "VAULT-TEXT-MARK" in sent[0][1]
+
+
+def test_e2_a_question_in_a_project_is_answered_only_by_a_vendor_the_vault_may_go_to(env, monkeypatch):
+    vault = _e2_home(env)
+    assert alter.main(["permissions", "vault", "on", "--path", str(vault), "--provider", "mock"]) == 0
+    ci, uid = terminal._open()
+    ws = Workspace(ci)
+    repo = env / "repo"
+    repo.mkdir()
+    p = ws.create_project(uid, "Zebra", providers=["claude-cli", "mock"])
+    ws.authorize_workspace(uid, p.id, str(repo))
+    monkeypatch.chdir(repo)
+    seen = []
+
+    class Answer:
+        text = "ok"
+    monkeypatch.setattr(PersonalCI, "ask_routed", lambda self, u, prompt, **k: seen.append((prompt, k)) or Answer())
+    assert alter.main(["ask", "what is the zebra plan?"]) == 0
+    prompt, k = seen[-1]
+    assert "VAULT-TEXT-MARK" in prompt and k["project_vendors"] == {"mock"} and k["project_id"] == p.id
+    assert alter.main(["permissions", "vault", "on", "--provider", "openai"]) == 0  # no vendor of this project
+    assert alter.main(["ask", "what is the zebra plan?"]) == 0
+    prompt, k = seen[-1]
+    assert "VAULT-TEXT-MARK" not in prompt and k["project_vendors"] is None and "vault: not sent to" in prompt
+
+
+def test_e2_a_goal_brief_carries_the_vault_only_to_a_vendor_on_its_list(env):
+    vault = _e2_home(env)
+    assert alter.main(["permissions", "vault", "on", "--path", str(vault)]) == 0  # held to anthropic
+    ci, uid = terminal._open()
+    ci.ledger.grant(uid, "user", "egress", "openai", Sensitivity.PERSONAL, note="granted later")
+    ws = Workspace(ci)
+    repo = env / "repo"
+    repo.mkdir()
+    p = ws.create_project(uid, "Zebra", providers=["claude-cli", "openai", "mock"])
+    ws.authorize_workspace(uid, p.id, str(repo))
+    here = Here(p.id, "Zebra", set(ws.provider_vendors(uid, p.id)), str(repo))
+    b = thirdeye.gather(ci, uid, here, "zebra plan", vendor="anthropic")
+    assert "VAULT-TEXT-MARK" in b.for_model() and b.vault_to == ["anthropic"]
+    for vendor in ("openai", "mock"):  # granted later, or the test double: no vault
+        b = thirdeye.gather(ci, uid, here, "zebra plan", vendor=vendor)
+        assert "VAULT-TEXT-MARK" not in b.for_model() and b.vault_to is None
+        assert any(w.startswith(f"vault: not sent to {vendor}") for w in b.withheld)
+    g = G.GoalRunner(ci, uid, here).start("finish the zebra plan", provider="openai")
+    assert "VAULT-TEXT-MARK" not in g.payload["context"]["text"]  # the first message of the goal's session

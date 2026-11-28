@@ -101,6 +101,7 @@ refused unless the probe has verified the installed CLI.
 alter config                       # list: vault, vault.path, vault.exclude, github, memory, autonomy.mode
 alter config set vault.path ~/Documents/MyVault
 alter config set vault.exclude "Journal,Private"   # folders ALTER never reads
+alter config set vault.providers claude-cli        # the only vendors vault sections may go to
 alter config set vault on
 alter config get memory
 ```
@@ -110,6 +111,8 @@ settings, plus the per-project ones (providers, vault topics, autonomy grants).
 
 Before you turn the vault on, keep out what should never reach a model: `vault.exclude` for whole
 folders, and `private: true` in a note's frontmatter for a single note. ALTER never reads either.
+Vault sections go only to the vendors in `vault.providers`. Left unset, turning the vault on holds
+it to the vendors your own statements may go to then, and says which.
 
 ## Confined test runs on Linux
 

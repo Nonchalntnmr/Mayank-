@@ -189,7 +189,7 @@ def test_s5_the_alter_brief_never_carries_a_credential_to_the_model(tmp_path):
     ws = Workspace(ci)
     p = ws.create_project("u", "Calc")
     ws.authorize_workspace("u", p.id, str(repo), run_argv=["true"], allow_write=True)
-    thirdeye.set_source(ws, "u", "vault", True, str(vault))
+    thirdeye.set_source(ws, "u", "vault", True, str(vault), vendors=["mock"])  # the goal's recipient (E2)
     here = Here(p.id, "Calc", {"mock"}, str(repo))
 
     brief = thirdeye.gather(ci, "u", here, "calc deploy bucket")

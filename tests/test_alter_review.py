@@ -254,7 +254,7 @@ def test_9_notes_derived_from_memory_are_left_out_without_a_vendor_and_a_resumed
     vault = tmp_path / "v"
     vault.mkdir()
     (vault / "Calc.md").write_text("# Calc\nThe calculator must add numbers before the demo.\n")
-    thirdeye.set_source(ws, "u", "vault", True, str(vault))
+    thirdeye.set_source(ws, "u", "vault", True, str(vault), vendors=["mock"])  # the goal's recipient (E2)
     r, _ = runner(ci, here, [{"text": "Should add() return the sum?"}])
     g = r.run(start(r, "calc add numbers").id)
     assert "[Calc]" in g.payload["context"]["text"]

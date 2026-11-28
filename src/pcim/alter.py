@@ -27,9 +27,10 @@
                                            a consistent copy of ALTER's data; restore never writes over data
     alter memory [forget ID | remember "…"]
     alter config [list | get KEY | set KEY VALUE]
-                                           your settings: vault, vault.path, vault.exclude, github, memory,
-                                           autonomy.mode
-    alter permissions [vault on [--path P] | vault off | vault topic "name in the vault" … | github on|off | memory on|off
+                                           your settings: vault, vault.path, vault.exclude, vault.providers,
+                                           github, memory, autonomy.mode
+    alter permissions [vault on [--path P] [--provider P …] | vault off | vault topic "name in the vault" …
+                       | github on|off | memory on|off
                        | provider claude-cli|anthropic|openai|… on|off
                        | autonomy grant [--actions N] [--minutes M] | autonomy revoke]
     alter vault search "…" | eval [FILE] | download
@@ -334,6 +335,8 @@ CONFIG_KEYS = {
     "vault.path": "the vault folder (default: the Obsidian vault found under ~/Documents)",
     "vault.exclude": 'folders of the vault ALTER never reads, comma-separated ("Journal,Private"); '
                      "a note with `private: true` in its frontmatter is never read either",
+    "vault.providers": "the only providers vault sections may go to, comma-separated (claude-cli,openai). Turning "
+                       "the vault on with none set holds it to those your statements may go to then; never widened",
     "github": "on|off: read the project's pull requests with gh; they go to the model with each goal",
     "memory": "on|off: store each goal's outcome in your memory",
     "autonomy.mode": "copilot|collaborative|autonomous: autonomous acts without asking only within an autonomy grant",
@@ -341,6 +344,19 @@ CONFIG_KEYS = {
 _ON, _OFF = ("on", "true", "yes", "1"), ("off", "false", "no", "0")
 KEEP_OUT = ('never read or sent: a note with `private: true` in its frontmatter, and the folders of '
             'alter config set vault.exclude "Journal,Private"')
+
+
+def _vault_to(s: dict) -> str:
+    return ", ".join(s["vault_vendors"]) or "no provider"
+
+
+def _say_vault_to(ci, uid: str, s: dict, how: str) -> None:
+    """Which vendors vault sections may go to (safety audit E2), and any of them the person's own
+    statements may not go to yet, so that it does not either."""
+    print(f"  matching vault sections go only to {_vault_to(s)}, with each goal and question (to change: {how})")
+    held = sorted(set(s["vault_vendors"]) - ci.authorized_vendors(uid))
+    if held:
+        print(f"  not yet: {', '.join(held)}: your own statements may not go there, so the vault does not either")
 
 
 def _onoff(value: str) -> bool:
@@ -354,7 +370,7 @@ def _config(ci, uid: str, ws) -> dict[str, str]:
     from . import thirdeye
     s = thirdeye.settings(ws, uid)
     return {"vault": "on" if s["vault"] else "off", "vault.path": s["vault_path"],
-            "vault.exclude": ",".join(s["vault_exclude"]),
+            "vault.exclude": ",".join(s["vault_exclude"]), "vault.providers": ",".join(s["vault_vendors"]),
             "github": "on" if s["github"] else "off", "memory": "on" if G.has_outcome_grant(ci, uid) else "off",
             "autonomy.mode": ws.get_mode(uid)}
 
@@ -400,6 +416,8 @@ def cmd_config(argv: list[str]) -> int:
             thirdeye.set_source(ws, uid, "vault", thirdeye.settings(ws, uid)["vault"], value)
         elif key == "vault.exclude":
             thirdeye.set_vault_exclude(ws, uid, value)
+        elif key == "vault.providers":
+            thirdeye.set_vault_vendors(ws, uid, [value])
         elif key == "memory":
             _set_outcome_memory(ci, uid, _onoff(value))
         else:
@@ -409,8 +427,10 @@ def cmd_config(argv: list[str]) -> int:
         return 2
     now = _config(ci, uid, ws)[key]
     print(f"{key} = {now or '(none)'}")
-    if key in ("vault", "github") and now == "on":
+    if key == "github" and now == "on":
         print("  what it finds goes to the model with each goal and question; `alter context` shows it")
+    if (key == "vault" and now == "on") or key == "vault.providers":
+        _say_vault_to(ci, uid, thirdeye.settings(ws, uid), "alter config set vault.providers P")
     if key == "vault" and now == "on":
         print(f"  {KEEP_OUT}")
     if key == "vault.exclude":
@@ -436,8 +456,8 @@ def cmd_status(argv: list[str]) -> int:
     print(f"ALTER {__version__} (alpha) · user {uid} · data {T._home()}")
     print(f"  mode {ws.get_mode(uid)} · Stop-all {'ON (alter resume)' if ws.is_halted(uid) else 'off'}")
     s = thirdeye.settings(ws, uid)
-    print(f"  sources: repo on · github {'on' if s['github'] else 'off'} · vault {'on' if s['vault'] else 'off'}"
-          f" ({s['vault_path']})")
+    print(f"  sources: repo on · github {'on' if s['github'] else 'off'} · vault "
+          + (f"on, to {_vault_to(s)}" if s["vault"] else "off") + f" ({s['vault_path']})")
     print(f"  goal outcomes to memory: {'on' if G.has_outcome_grant(ci, uid) else 'off'}")
     if here is None:
         print("  here: not a project folder (alter init)")
@@ -729,19 +749,29 @@ def cmd_ask(argv: list[str]) -> int:
     if not argv:
         print('usage: alter ask "question"', file=sys.stderr)
         return 2
+    from .workspace import Workspace
     ci, uid, here = _ctx()
     q = " ".join(argv)
+    ws = Workspace(ci)
+    # who may answer: routing offers only these; vault sections go in only for vendors on the vault's list
+    may = ci.authorized_vendors(uid)
     if here is not None:
-        brief = thirdeye.gather(ci, uid, here, q, history=60)
+        may &= set(ws.provider_vendors(uid, here.project_id))
+        brief = thirdeye.gather(ci, uid, here, q, history=60, vendors=may)
     else:
-        from .workspace import Workspace
-        s = thirdeye.settings(Workspace(ci), uid)
-        ev, wh = (thirdeye._vault(s["vault_path"], q, exclude=s["vault_exclude"]) if s["vault"]
-                  else ([], ["vault: off (alter permissions vault on)"]))
-        brief = thirdeye.Brief("(no project folder)", str(Path.cwd()), q, ev, wh)
-    try:
+        s = thirdeye.settings(ws, uid)
+        to = may & set(s["vault_vendors"])
+        if not s["vault"]:
+            ev, wh = [], ["vault: off (alter permissions vault on)"]
+        elif not to:
+            ev, wh = [], [thirdeye.vault_not_for(may, s["vault_vendors"])]
+        else:
+            ev, wh = thirdeye._vault(s["vault_path"], q, exclude=s["vault_exclude"])
+        brief = thirdeye.Brief("(no project folder)", str(Path.cwd()), q, ev, wh, sorted(to) if ev else None)
+    try:  # with vault sections in it, only the vault's vendors may answer (safety audit E2)
         r = ci.ask_routed(uid, ASK.format(context=brief.for_model(), q=q),
-                          project_id=here.project_id if here else None)
+                          project_id=here.project_id if here else None,
+                          project_vendors=set(brief.vault_to) if brief.vault_to is not None else None)
     except RoutingError as e:
         print(f"Not answered: {e}", file=sys.stderr)
         return 2
@@ -788,18 +818,25 @@ def cmd_permissions(argv: list[str]) -> int:
         print(f"{here.name} is searched in the vault as: {', '.join([here.name, *tp])}")
         return 0
     if argv[:1] in (["vault"], ["github"]) and len(argv) >= 2 and argv[1] in ("on", "off"):
-        if "--path" in argv and argv.index("--path") + 1 >= len(argv):
-            print("alter: --path needs a folder", file=sys.stderr)
-            return 2
-        path = argv[argv.index("--path") + 1] if "--path" in argv else None
+        opts: dict[str, list[str]] = {"--path": [], "--provider": []}
+        rest = argv[2:]
+        while rest:
+            if rest[0] not in opts or len(rest) < 2:
+                need = {"--path": "a folder", "--provider": "a provider (claude-cli, openai, …)"}.get(rest[0])
+                print(f"alter: {rest[0]} needs {need}" if need else f"alter: unexpected {rest[0]!r}", file=sys.stderr)
+                return 2
+            opts[rest[0]].append(rest[1])
+            rest = rest[2:]
         try:
-            s = thirdeye.set_source(ws, uid, argv[0], argv[1] == "on", path)
+            s = thirdeye.set_source(ws, uid, argv[0], argv[1] == "on", (opts["--path"] or [None])[-1],
+                                    vendors=opts["--provider"] or None)
         except ValueError as e:
             print(f"alter: {e}", file=sys.stderr)
             return 2
         print(f"{argv[0]}: {'on' if s[argv[0]] else 'off'}" + (f" ({s['vault_path']})" if argv[0] == "vault" else ""))
         if argv[0] == "vault" and argv[1] == "on":
-            print("  matching vault sections go to the model with each goal and question; `alter context` shows them")
+            _say_vault_to(ci, uid, s, "alter permissions vault on --provider P")
+            print("  `alter context` shows what a goal or question would get")
             print(f"  {KEEP_OUT}")
         return 0
     if argv[:1] == ["memory"] and len(argv) == 2 and argv[1] in ("on", "off"):
@@ -850,8 +887,8 @@ def cmd_permissions(argv: list[str]) -> int:
         return 2
     s = thirdeye.settings(ws, uid)
     print(f"mode: {ws.get_mode(uid)} · Stop-all: {'ON' if ws.is_halted(uid) else 'off'}")
-    print(f"sources: repo on · github {'on' if s['github'] else 'off'} · vault {'on' if s['vault'] else 'off'} "
-          f"({s['vault_path']})")
+    print(f"sources: repo on · github {'on' if s['github'] else 'off'} · vault "
+          + (f"on, to {_vault_to(s)}" if s["vault"] else "off") + f" ({s['vault_path']})")
     print(f"goal outcomes to memory: {'on' if G.has_outcome_grant(ci, uid) else 'off'}")
     projects = [ws.get_project(uid, here.project_id)] if here else ws.list_projects(uid)
     for p in projects:
@@ -1060,7 +1097,10 @@ def cmd_doctor(argv: list[str]) -> int:
             fetched = f"; iCloud placeholders: {dl}, fetched when needed (now: alter vault download)" if dl else ""
             left_out = (f"; never read: notes marked private and {len(s['vault_exclude'])} vault.exclude folder(s)"
                         if s["vault_exclude"] else "; never read: notes marked private")
-            add("vault", "ok", f"{len(notes)} notes at {vp}{fetched}{left_out}")
+            add("vault", "ok" if s["vault_vendors"] else "warn",  # the vendors its sections may go to (E2)
+                f"on, to {_vault_to(s)}" + ("" if s["vault_vendors"] else
+                                            " (alter permissions vault on --provider claude-cli)")
+                + f"; {len(notes)} notes at {vp}{fetched}{left_out}")
         from .governor import Governor
         from .tasks import TaskQueue
         interrupted_tests = TaskQueue(workspace, Governor(workspace)).unreconciled_test_count(uid)

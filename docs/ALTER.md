@@ -70,7 +70,7 @@ alter config [list | get K | set K V]   vault, vault.path, vault.exclude, github
 alter status · context · tasks · memory · weekly · doctor
 alter goals [list | show | start [--background] | resume | say | pause | cancel | forget]
 alter approve · alter deny    what a goal waits on
-alter permissions [provider claude-cli on | vault on | vault topic "…" | github on | memory on|off
+alter permissions [provider claude-cli on | vault on [--provider P …] | vault topic "…" | github on | memory on|off
                    | autonomy grant --actions N --minutes M | autonomy revoke]
 alter vault search · eval · download   never reads a note marked `private: true`, or a vault.exclude folder
 alter report [--days N] [--json] [--project here|all]
@@ -92,6 +92,10 @@ alter <any ci command>        `ci` itself is unchanged
   - In the vault, ALTER never reads a note whose frontmatter says `private: true`, the folders you
     list in `alter config set vault.exclude "Journal,Private"`, or a symlink that leads out of the
     vault. That holds for search, goals, `alter ask` and MAYANK alike (`docs/release/CONFIG.md`).
+  - Vault sections go only to the vendors the vault opt-in names: `alter permissions vault on
+    --provider claude-cli`, or `alter config set vault.providers`. Turned on with none named, it is
+    held to the vendors your own statements may go to then, but the test double, and a vendor you
+    grant later is never added by itself.
 - **Writes and test runs** ask you, unless an autonomy grant covers them.
   - A grant names the tools, a maximum number of actions and a time limit, for one folder.
   - Everything else always asks.
