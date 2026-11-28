@@ -66,13 +66,13 @@ alter "…"                     one goal, worked on now; Ctrl-C pauses it
 alter ask "…"                 one question, answered from cited context (one model call, no tools)
 alter setup                   first run: identity, claude check, outcome memory (--init: this folder too)
 alter init                    make this folder a project (--tests, --provider, --no-write, --no-memory)
-alter config [list | get K | set K V]   vault, vault.path, github, memory, autonomy.mode
+alter config [list | get K | set K V]   vault, vault.path, vault.exclude, github, memory, autonomy.mode
 alter status · context · tasks · memory · weekly · doctor
 alter goals [list | show | start [--background] | resume | say | pause | cancel | forget]
 alter approve · alter deny    what a goal waits on
 alter permissions [provider claude-cli on | vault on | vault topic "…" | github on | memory on|off
                    | autonomy grant --actions N --minutes M | autonomy revoke]
-alter vault search · eval · download
+alter vault search · eval · download   never reads a note marked `private: true`, or a vault.exclude folder
 alter report [--days N] [--json] [--project here|all]
                               the V1 pilot's metrics from ALTER's own records (no model call)
 alter report --log "…" --estimate-minutes N    log a task and your own estimate before the run
@@ -89,6 +89,9 @@ alter <any ci command>        `ci` itself is unchanged
 - **Sources** that leave the machine with a goal are GitHub and the vault. Both are off until you
   turn them on. Each brief is logged in the audit (`alter.context`) by source and count, and the
   goal keeps its text.
+  - In the vault, ALTER never reads a note whose frontmatter says `private: true`, the folders you
+    list in `alter config set vault.exclude "Journal,Private"`, or a symlink that leads out of the
+    vault. That holds for search, goals, `alter ask` and MAYANK alike (`docs/release/CONFIG.md`).
 - **Writes and test runs** ask you, unless an autonomy grant covers them.
   - A grant names the tools, a maximum number of actions and a time limit, for one folder.
   - Everything else always asks.

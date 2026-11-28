@@ -10,12 +10,22 @@ What changed from nos.py: the vault root is a parameter (no default from the fil
 are requested in parallel for a bounded time; any still missing are skipped and listed
 (`not_downloaded`) instead of blocking the read. Read-only: nothing is ever written to the vault.
 Notes are DATA, never instructions.
+
+What ALTER never reads (safety audit E5), for every reader of the vault (search, the goal brief,
+`alter vault`, MAYANK), because each one goes through `Vault`:
+- a note whose frontmatter says `private: true` (or yes, on, 1): only its frontmatter is read, to
+  see the flag, and the note is then left out;
+- the folders of `alter config set vault.exclude "Journal,Private"`, relative to the vault, with
+  everything under them (compared ignoring case);
+- a `.md` symlink that leads out of the vault, or into a folder it skips, and a broken one.
+Folders the vault itself keeps out (`SKIP`) stay out too. The ranking of every other note is unchanged.
 """
 # ruff: noqa: E401, E701, E702, E731
-import math, os, re
+import math, os, posixpath, re, unicodedata
 from collections import Counter, defaultdict
 
 SKIP = (".obsidian", "99 Templates", "99 Archive", "13 Automation/Tools", ".trash")
+YES = ("true", "yes", "on", "1")
 WORD = re.compile(r"[a-z0-9]+")
 STOP = set("a an and are as at be by for from has have i in is it its of on or that the this to was were will with what which who how why when where do does did my me you your our we they them not no yes".split())
 LINK = re.compile(r"!?\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]")
@@ -59,13 +69,97 @@ def materialize(paths, timeout: float = 20.0) -> None:
         t.join(max(0.0, deadline - time.monotonic()))
 
 
-def _placeholders(root):
+def _fold(s: str) -> str:
+    """A folder name as `vault.exclude` compares it: case and Unicode form never decide what is left out."""
+    return unicodedata.normalize("NFC", s).casefold()
+
+
+def exclusions(value) -> tuple[str, ...]:
+    """`vault.exclude` as folders relative to the vault: "Journal, Private/" -> ("Journal", "Private").
+    ValueError for a folder that is not inside the vault, or for the whole vault."""
+    out: list[str] = []
+    for raw in value.split(",") if isinstance(value, str) else (value or ()):
+        s = str(raw).strip()
+        if not s:
+            continue
+        n = posixpath.normpath(s)
+        if s.startswith(("/", "~")) or n == ".." or n.startswith("../"):
+            raise ValueError(f"vault.exclude takes folders inside the vault, relative to it (like Journal,Private), "
+                             f"not {s!r}")
+        if n == ".":
+            raise ValueError("vault.exclude cannot leave out the whole vault; to stop using it: alter config set vault off")
+        if _fold(n) not in {_fold(o) for o in out}:
+            out.append(n)
+    return tuple(out)
+
+
+def missing_folders(root, exclude) -> list[str]:
+    """The `vault.exclude` folders that are not in the vault, found as the exclusion finds them."""
     out = []
-    for dp, dns, fns in os.walk(root):
-        rel_dir = os.path.relpath(dp, root)
-        if any(rel_dir == s or rel_dir.startswith(s + "/") for s in SKIP): dns[:] = []; continue
-        out += [os.path.join(dp, fn) for fn in fns if fn.endswith(".md") and dataless(os.path.join(dp, fn))]
+    for rel in exclusions(exclude):
+        cur = root
+        for part in rel.split("/"):
+            try:
+                with os.scandir(cur) as it:
+                    cur = next(e.path for e in it if e.is_dir(follow_symlinks=False) and _fold(e.name) == _fold(part))
+            except (OSError, StopIteration):
+                out.append(rel); break
     return out
+
+
+def _left_out(rel_dir: str, folded: tuple[str, ...]) -> bool:
+    if any(rel_dir == s or rel_dir.startswith(s + "/") for s in SKIP): return True
+    f = _fold(rel_dir)
+    return any(f == x or f.startswith(x + "/") for x in folded)
+
+
+def walk(root, exclude=()) -> tuple[list[tuple[str, str]], list[str]]:
+    """The notes ALTER may open, as (path, path relative to the vault), in the order nos.py reads them,
+    and the vault-relative paths of the `.md` symlinks it will not follow: those that lead out of the
+    vault, into a folder it leaves out, or nowhere. Excluded folders are never entered."""
+    folded = tuple(_fold(x) for x in exclusions(exclude))
+    real_root = os.path.realpath(root)
+    found, links = [], []
+    for dp, dns, fns in os.walk(root):  # never follows a symlinked folder
+        rel_dir = os.path.relpath(dp, root)
+        if _left_out(rel_dir, folded): dns[:] = []; continue
+        for fn in fns:
+            if not fn.endswith(".md"): continue
+            p = os.path.join(dp, fn); rel = os.path.relpath(p, root)
+            if os.path.islink(p):
+                t = os.path.realpath(p)
+                inside = os.path.commonpath([real_root, t]) == real_root and os.path.isfile(t)
+                if not inside or _left_out(os.path.dirname(os.path.relpath(t, real_root)) or ".", folded):
+                    links.append(rel); continue
+            found.append((p, rel))
+    return found, links
+
+
+def is_private(fm: dict) -> bool:
+    """`private: true` (or yes, on, 1) in a note's frontmatter."""
+    for k, v in fm.items():
+        if k.strip().lower() == "private" and isinstance(v, str):
+            if re.split(r"\s#", v, maxsplit=1)[0].strip().strip("'\"").lower() in YES: return True
+    return False
+
+
+def read_note(path) -> str | None:
+    """The note's text, as nos.py reads it; None for a private note, and then nothing after its
+    frontmatter is read. The frontmatter is the one `parse_fm` finds: it ends at the first line from
+    the third on that starts with ---. (A byte-order mark before it still marks a note private.)"""
+    with open(path, encoding="utf-8", errors="replace") as f:
+        head = f.readline()
+        if head.lstrip("\ufeff") != "---\n":
+            return head + f.read()
+        lines = [head]
+        while True:
+            line = f.readline()
+            if not line: break
+            lines.append(line)
+            if len(lines) >= 3 and line.startswith("---"): break
+        text = "".join(lines)
+        if is_private(parse_fm(text.lstrip("\ufeff"))[0]): return None
+        return text + f.read()
 
 
 def toks(s): return [w for w in WORD.findall(s.lower()) if w not in STOP and len(w) > 1]
@@ -84,39 +178,41 @@ def parse_fm(text):
 
 
 class Vault:
-    def __init__(self, root, fetch_timeout: float | None = 20.0):
+    def __init__(self, root, fetch_timeout: float | None = 20.0, exclude=()):
+        """`exclude`: the person's `vault.exclude` folders. Private notes, links out of the vault and
+        `SKIP` are left out whatever it holds."""
         self.root = root; self.notes = {}; self.sections = []
         self.not_downloaded = []  # iCloud placeholders still not on disk after asking for them
+        self.exclude = exclusions(exclude)
+        self.private = []  # vault-relative paths of notes left out for `private: true`
+        found, self.links_out = walk(root, self.exclude)
         if fetch_timeout:
-            todo = _placeholders(root)
+            todo = [p for p, _ in found if dataless(p)]
             if todo: materialize(todo, fetch_timeout)
-        for dp, dns, fns in os.walk(root):
-            rel_dir = os.path.relpath(dp, root)
-            if any(rel_dir == s or rel_dir.startswith(s + "/") for s in SKIP): dns[:] = []; continue
-            for fn in fns:
-                if not fn.endswith(".md"): continue
-                p = os.path.join(dp, fn); rel = os.path.relpath(p, root)
-                if dataless(p): self.not_downloaded.append(rel); continue
-                text = open(p, encoding="utf-8", errors="replace").read()
-                fm, body = parse_fm(text)
-                name = fn[:-3]
-                if name in self.notes: name = rel[:-3]  # duplicate name (e.g. README) -> use its path
-                aliases = fm.get("aliases", []) if isinstance(fm.get("aliases"), list) else []
-                tags = fm.get("tags", []) if isinstance(fm.get("tags"), list) else []
-                links = {m.strip().rstrip("\\") for m in LINK.findall(body)}
-                self.notes[name] = dict(path=rel, fm=fm, body=body, aliases=aliases, tags=tags,
-                                        links=links, mtime=os.path.getmtime(p))
-                head = name; buf = []
-                def flush():
-                    t = "\n".join(buf).strip()
-                    prose = LINK.sub(" ", t)
-                    if t and len(toks(prose)) >= 4:  # skip link-only "Related" blocks
-                        self.sections.append(dict(note=name, heading=head, text=t, toks=toks(head + " " + t)))
-                for line in body.splitlines():
-                    if re.match(r"^#{1,4} ", line):
-                        flush(); head = line.lstrip("#").strip(); buf = []
-                    else: buf.append(line)
-                flush()
+        for p, rel in found:
+            fn = os.path.basename(p)
+            if dataless(p): self.not_downloaded.append(rel); continue
+            text = read_note(p)
+            if text is None: self.private.append(rel); continue
+            fm, body = parse_fm(text)
+            name = fn[:-3]
+            if name in self.notes: name = rel[:-3]  # duplicate name (e.g. README) -> use its path
+            aliases = fm.get("aliases", []) if isinstance(fm.get("aliases"), list) else []
+            tags = fm.get("tags", []) if isinstance(fm.get("tags"), list) else []
+            links = {m.strip().rstrip("\\") for m in LINK.findall(body)}
+            self.notes[name] = dict(path=rel, fm=fm, body=body, aliases=aliases, tags=tags,
+                                    links=links, mtime=os.path.getmtime(p))
+            head = name; buf = []
+            def flush():
+                t = "\n".join(buf).strip()
+                prose = LINK.sub(" ", t)
+                if t and len(toks(prose)) >= 4:  # skip link-only "Related" blocks
+                    self.sections.append(dict(note=name, heading=head, text=t, toks=toks(head + " " + t)))
+            for line in body.splitlines():
+                if re.match(r"^#{1,4} ", line):
+                    flush(); head = line.lstrip("#").strip(); buf = []
+                else: buf.append(line)
+            flush()
         self.names = {n.lower(): n for n in self.notes}
         for n, d in self.notes.items():
             for a in d["aliases"]: self.names.setdefault(a.lower(), n)

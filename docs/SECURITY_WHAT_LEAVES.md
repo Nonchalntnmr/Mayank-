@@ -109,7 +109,7 @@ the agent checks it again before every model step.
 | Gemini adapter (`google`) | `https://generativelanguage.googleapis.com/v1beta` | `systemInstruction`, `contents`, `generationConfig`; `x-goog-api-key`. `ask` only: it has no agent step, so it never runs a goal | `GEMINI_API_KEY` or `GOOGLE_API_KEY`, provider granted | `route.plan`, `model.call` |
 | local adapter (`local`) | loopback only. Any other host is refused, and proxy variables are ignored | as OpenAI-compatible | `PCIM_LOCAL_MODEL` and `PCIM_LOCAL_BASE_URL` set | `model.call` |
 | `gh` (Third Eye, GitHub source) | `api.github.com` (or `GH_HOST`), via the person's own `gh` login | one read-only `gh pr list --state all --limit 8 --json number,title,state,mergedAt,updatedAt,headRefName` for the repository the project's git remote names | `alter permissions github on` (off by default) | `alter.source` when switched; `alter.context` lists `github` among a goal's sources. The `gh` request itself is not logged |
-| vault (Third Eye) | none: the notes are read on this Mac. Reading an iCloud placeholder makes macOS download that note from iCloud (bounded to 20 s, or 120 s with `alter vault download`) | nothing by itself. Matching sections go to the model inside the brief (§6) | `alter permissions vault on` (off by default) | `alter.source`; `alter.context` with `vault_notes`, the count of vault pieces |
+| vault (Third Eye) | none: the notes are read on this Mac. Reading an iCloud placeholder makes macOS download that note from iCloud (bounded to 20 s, or 120 s with `alter vault download`) | nothing by itself. Matching sections go to the model inside the brief (§6). Never read at all: a note marked `private: true`, the `vault.exclude` folders, a symlink out of the vault | `alter permissions vault on` (off by default); `alter config set vault.exclude "…"` | `alter.source`; `alter.context` with `vault_notes`, the count of vault pieces |
 | ALTER brief (`alter`, `alter goals`, `alter ask`) | the goal's provider, or for `alter ask` the routed model | §6 | a goal starts only with a non-test provider granted to the project | `alter.context` (sources, piece count, vault notes); `alter.ask`; the goal's sealed record keeps the brief text and its citations |
 | GitHub, the repository itself | `github.com` | only what the owner pushes. The repository is **public** (§8) | `git push` | GitHub |
 
@@ -136,7 +136,9 @@ per-brief nonce:
     resolves outside the workspace;
   - GitHub (when on): up to 8 PRs, with number, state, title (≤160 characters), head branch and date;
   - vault (when on): up to 6 matching sections (≤1,200 characters each), with `note#heading` and
-    the note's `updated`/`date`.
+    the note's `updated`/`date`. Never from a note whose frontmatter says `private: true`, from a
+    folder in `vault.exclude`, or through a symlink that leads out of the vault: those are not read,
+    and the brief does not mention them.
 - **Not included**: every source that was off, missing or failed, with the reason.
 
 **Credentials are redacted** (since 0.3.0a1, safety audit S5). Each piece passes through

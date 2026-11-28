@@ -15,7 +15,8 @@ Sources are opt-in per person. The repository and ALTER's records are on for an 
 workspace. GitHub and the vault are off until `alter permissions github on` or
 `alter permissions vault on`, because what the brief holds is sent to the model provider with the
 goal. A source that is off, missing or unreadable is listed under `withheld`, with the reason.
-Nothing is silently dropped.
+Nothing is silently dropped. Inside the vault, what the person keeps out is never read at all: notes
+marked `private: true`, the folders of `vault.exclude`, and links out of the vault (vault.py).
 """
 
 from __future__ import annotations
@@ -110,8 +111,23 @@ class Brief:
 def settings(ws, uid: str) -> dict:
     s = ws._settings(uid).get(SETTINGS_KEY) or {}
     path = s.get("vault_path") or default_vault()
-    return {"vault": bool(s.get("vault")), "vault_path": str(path) if path else "", "github": bool(s.get("github")),
+    return {"vault": bool(s.get("vault")), "vault_path": str(path) if path else "",
+            "vault_exclude": list(s.get("vault_exclude") or []), "github": bool(s.get("github")),
             "topics": dict(s.get("topics") or {})}
+
+
+def set_vault_exclude(ws, uid: str, value: str) -> list[str]:
+    """`vault.exclude`: folders of the vault, relative to it, that ALTER never reads (vault.exclusions
+    checks them). Empty clears it. The audit records how many, never their names."""
+    from .vault import exclusions
+    folders = list(exclusions(value))
+    allu = ws._settings(uid)
+    cur = dict(allu.get(SETTINGS_KEY) or {})
+    cur["vault_exclude"] = folders
+    allu[SETTINGS_KEY] = cur
+    ws.store.update_settings(uid, allu)
+    ws.audit.append(uid, "alter.vault_exclude", n=len(folders))
+    return folders
 
 
 def set_topics(ws, uid: str, project_id: str, topics: list[str]) -> list[str]:
@@ -214,12 +230,14 @@ def _github(root: Path) -> tuple[list[Evidence], list[str]]:
                  "not the person's words)"] if others else [])
 
 
-def _vault(path: str, query: str, k: int = 6) -> tuple[list[Evidence], list[str]]:
+def _vault(path: str, query: str, k: int = 6, exclude=()) -> tuple[list[Evidence], list[str]]:
+    """`exclude`: the person's `vault.exclude`. Notes there, and private notes, are never read, so they
+    are never matched or sent; the brief does not mention them either."""
     from .vault import Vault, cite
     p = Path(path) if path else None
     if p is None or not p.is_dir():
         return [], [f"vault: no vault at {p}" if p else "vault: none found (alter permissions vault on --path <folder>)"]
-    v = Vault(str(p))
+    v = Vault(str(p), exclude=exclude)
     withheld = []
     if v.not_downloaded:
         withheld.append(f"vault: {len(v.not_downloaded)} note(s) are in iCloud but not on this Mac, so they were "
@@ -283,7 +301,8 @@ def gather(ci, uid: str, here, query: str, *, use_github: bool | None = None, us
     else:
         withheld.append("github: off (alter permissions github on)")
     if s["vault"] if use_vault is None else use_vault:
-        take("vault", lambda: _vault(s["vault_path"], " ".join([here.name, *s["topics"].get(here.project_id, []), query])))
+        take("vault", lambda: _vault(s["vault_path"], " ".join([here.name, *s["topics"].get(here.project_id, []), query]),
+                                     exclude=s["vault_exclude"]))
     else:
         withheld.append("vault: off (alter permissions vault on)")
     return Brief(here.name, str(root), query, evidence, withheld)

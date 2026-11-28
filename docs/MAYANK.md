@@ -52,7 +52,7 @@ the API and the terminal use. Sealed content is opened only for its owner, and n
 | skill | growth mastery (Bayesian Knowledge Tracing; only unassisted attempts move it) | the tree comes from the skill's path, `a / b / c` |
 | plan, outcome / step | intent-compiler plans | `depends_on`, `serves` |
 | request | routed model calls (interactions) | `informed` (the memory items sent) |
-| vault note | your Obsidian vault, from the path set with `alter config set vault.path` (never the `~/Documents` fallback) | `links_to` (wikilinks) |
+| vault note | your Obsidian vault, from the path set with `alter config set vault.path` (never the `~/Documents` fallback). Never a note marked `private: true`, a `vault.exclude` folder, or a symlink out of the vault | `links_to` (wikilinks) |
 | commit | each authorized project's git history: subject and date, never the author | `follows`, `part_of` |
 | debate, argument | debates between two models (below) | `supports` / `contradicts`, `informed` (the records each side was sent) |
 
