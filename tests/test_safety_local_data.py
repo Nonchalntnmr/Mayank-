@@ -219,24 +219,44 @@ def test_r9_every_way_a_data_folder_is_made_makes_it_owner_only(env, monkeypatch
     assert _mode(home) == 0o700, how
 
 
-def test_r9_an_existing_data_folder_keeps_its_mode_and_doctor_prints_the_fix(env, capsys, monkeypatch):
+def _access_warning(capsys, *doctor):
+    doctor[0].main([*doctor[1:], "--json"])
+    return next((c for c in json.loads(capsys.readouterr().out)["checks"] if c["name"] == "pcim_home_access"), None)
+
+
+def test_r9_an_existing_data_folder_open_to_others_is_tightened_when_the_store_opens(env, capsys, monkeypatch):
     home = env / "shared"
     home.mkdir()
-    home.chmod(0o755)  # made before 0.3.0a1, or by hand
+    home.chmod(0o755)  # made by an earlier version, or by hand
     monkeypatch.setenv("PCIM_HOME", str(home))
     assert alter.main(["setup", "--providers", "mock"]) == 0
-    PersonalCI(home)
-    assert _mode(home) == 0o755  # never chmodded behind the person's back
+    assert _mode(home) == 0o700  # as on main (da9b1f3)
     capsys.readouterr()
-    alter.main(["doctor", "--json"])
-    c = next(c for c in json.loads(capsys.readouterr().out)["checks"] if c["name"] == "pcim_home_access")
-    assert c["status"] == "warn" and "mode 0755" in c["detail"] and f"chmod 700 {home}" in c["detail"]
-    assert _mode(home) == 0o755  # the doctor is read-only too
-    terminal.main(["doctor", "--json"])
-    assert any(c["name"] == "pcim_home_access" for c in json.loads(capsys.readouterr().out)["checks"])
+    assert _access_warning(capsys, alter, "doctor") is None
+
+
+def test_r9_doctor_prints_the_chmod_when_the_folder_stays_open(env, capsys, monkeypatch):
+    """The tightening cannot always be done: the chmod fails, or the folder is another user's. Opening
+    the store still works, and both doctors say what is open and print the command."""
+    home = env / "shared"
+    home.mkdir()
+    home.chmod(0o755)
+    monkeypatch.setenv("PCIM_HOME", str(home))
+    real = os.chmod
+
+    def chmod(p, mode, **kw):
+        if Path(p) == home:
+            raise PermissionError(1, "Operation not permitted", str(p))
+        return real(p, mode, **kw)
+    monkeypatch.setattr(os, "chmod", chmod)
+    assert alter.main(["setup", "--providers", "mock"]) == 0 and _mode(home) == 0o755
+    capsys.readouterr()
+    for doctor in ((alter, "doctor"), (terminal, "doctor")):
+        c = _access_warning(capsys, *doctor)
+        assert c["status"] == "warn" and "mode 0755" in c["detail"] and f"chmod 700 {home}" in c["detail"]
+    monkeypatch.setattr(os, "chmod", real)
     home.chmod(0o700)
-    alter.main(["doctor", "--json"])
-    assert not any(c["name"] == "pcim_home_access" for c in json.loads(capsys.readouterr().out)["checks"])
+    assert _access_warning(capsys, alter, "doctor") is None
 
 
 def _agent_env(tmp_path):

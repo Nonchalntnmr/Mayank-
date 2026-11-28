@@ -1192,19 +1192,22 @@ def cmd_undo(argv: list[str]) -> int:
 
 
 def _home_open_to(home: Path) -> str | None:
-    """Why other users can get into the data folder, and the command that stops it; None when it is
-    owner-only or missing (safety audit R9). Its files are 0600, but its listing names every goal, and
-    a folder made by an earlier version, or by hand, is usually 0755. It is never changed for the person."""
+    """Why other users can still get into the data folder, and the command that stops it; None when it
+    is owner-only or missing (safety audit R9). Its files are 0600, but its listing names every goal.
+    Opening the store tightens the person's own folder, so this is what that could not fix: a folder
+    that belongs to another user, or one whose chmod failed."""
     import shlex
     import stat
     try:
-        mode = stat.S_IMODE(os.stat(home).st_mode)
+        st = os.stat(home)
     except OSError:
         return None
+    mode = stat.S_IMODE(st.st_mode)
     if not mode & 0o077:
         return None
-    return (f"{home} is mode {mode:04o}: other users on this computer can open it (its files stay owner-only). "
-            f"To make it yours alone: chmod 700 {shlex.quote(str(home))}")
+    whose = " It belongs to another user, so ALTER cannot tighten it." if st.st_uid != os.getuid() else ""
+    return (f"{home} is mode {mode:04o}: other users on this computer can open it (its files stay owner-only)."
+            f"{whose} To make it yours alone: chmod 700 {shlex.quote(str(home))}")
 
 
 def _test_sandbox_check(confined: int) -> tuple[str, str, str]:
@@ -1258,9 +1261,6 @@ def cmd_doctor(argv: list[str]) -> int:
         add("pcim_home", "ok", f"{home} initialized")
     else:
         add("pcim_home", "fail", f"{home} not initialized (run `pcim init`)")
-    open_to = _home_open_to(home)
-    if open_to:  # never chmodded here or anywhere: the person may have set it so on purpose
-        add("pcim_home_access", "warn", open_to)
     if (home / "pcim.db").is_file() and not (home / "master.key").is_file() and not os.environ.get("PCIM_MASTER_KEY"):
         add("master_key", "fail", f"{home / 'master.key'} is missing and the store cannot be read without it: "
                                   "restore it from your backup (no new key is made)")
@@ -1328,6 +1328,11 @@ def cmd_doctor(argv: list[str]) -> int:
                 "halted (run `ci resume` to clear)" if halted else "clear")
         finally:
             ci.store.close()
+
+    # After the store was opened, which tightens the person's own folder: what is left open, it could not fix
+    open_to = _home_open_to(home)
+    if open_to:
+        add("pcim_home_access", "warn", open_to)
 
     blocking = any(c["status"] == "fail" for c in checks)
     if a.as_json:

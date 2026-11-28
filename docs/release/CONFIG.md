@@ -4,7 +4,7 @@
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `PCIM_HOME` | `~/.pcim` | Directory holding `pcim.db`, `token`, `cli_identity_probe.json`, `goals/` and lock files. ALTER makes it owner-only (0700), as its files are 0600. It never changes the mode of one that exists: `alter doctor` warns when other users can open it, and prints the `chmod 700` that fixes it. Session lock files that no process holds are removed when a session opens or closes. |
+| `PCIM_HOME` | `~/.pcim` | Directory holding `pcim.db`, `token`, `cli_identity_probe.json`, `goals/` and lock files. ALTER makes it owner-only (0700), as its files are 0600, and tightens an existing one of yours to 0700 when it opens the store. When that cannot be done (the folder is another user's, or the chmod fails), `alter doctor` warns and prints the `chmod 700` that fixes it. Session lock files that no process holds are removed when a session opens or closes. |
 | `ALTER_HOME` | `~/.alter` | `scripts/install_alter.sh`: holds `venv/` and `wheels/` (every wheel installed, kept for rollback) |
 | `ALTER_BIN` | `~/.local/bin` | `scripts/install_alter.sh`: where it links `alter`, `ci` and `pcim` |
 | `PYTHON` | this checkout's `.venv`, else the main checkout's | `scripts/check.sh` only: the interpreter for the checks |

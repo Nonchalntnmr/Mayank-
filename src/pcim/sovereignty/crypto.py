@@ -37,8 +37,9 @@ def private_dir(path: Path) -> bool:
     """Make `path` an owner-only (0700) folder if it is missing, as every data folder ($PCIM_HOME,
     which holds this key) is made: its files are 0600, and its listing is no one else's either
     (safety audit R9). Missing parents are made as `mkdir -p` makes them. A folder that exists is
-    never changed, whatever its mode: `ci doctor` and `alter doctor` say when others can read it, and
-    print the chmod. True when this call made it."""
+    left as it is here: PersonalCI tightens the person's own data folder when it opens it, and
+    `ci doctor` and `alter doctor` warn, with the chmod, when others can still open it. True when
+    this call made it."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     try:

@@ -156,8 +156,9 @@ kept from the model (`MODEL_HIDDEN`).
 ## 7. What stays on the machine
 
 - The store (`pcim.db`), its key (`master.key`) and `token` are in `$PCIM_HOME`.
-- `$PCIM_HOME` is made owner-only (0700); its files are 0600. A folder that already exists keeps its
-  mode, and `alter doctor` warns, with the `chmod 700` to run, when other users can open it.
+- `$PCIM_HOME` is made owner-only (0700); its files are 0600. An existing one of yours that others
+  can open is tightened to 0700 when the store opens it. If that cannot be done, `alter doctor` warns,
+  with the `chmod 700` to run.
 - Goal worker logs (`$PCIM_HOME/goals/<goal>.log`, 0600, in a 0700 folder) hold ids and statuses
   only: one line per run, and one naming the exception's type if the worker crashes. The worker's
   stdout and stderr (a traceback, Python warnings) go to `<goal>.crash` beside it, also 0600, which

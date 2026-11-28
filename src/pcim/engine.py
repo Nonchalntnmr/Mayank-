@@ -20,10 +20,12 @@ and every egress decision is in the hash-chained audit log.
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import hashlib
 import hmac
 import json
+import os
 import secrets
 from pathlib import Path
 
@@ -191,9 +193,13 @@ class PersonalCI:
                 store = Store(":memory:", KeyRing.ephemeral())
             else:
                 d = Path(data_dir)
-                # A new data folder is owner-only, like its files. One that exists keeps its mode: it may be
-                # a folder the person chose, so `ci doctor` says when others can read it, and never chmods it.
-                private_dir(d)
+                if not private_dir(d):  # a new one is made owner-only (0700), like the files in it
+                    # One that exists and others can open is tightened, if it is the person's own (da9b1f3).
+                    # When that cannot be done, `ci doctor` and `alter doctor` say so and print the chmod.
+                    with contextlib.suppress(OSError):
+                        st = d.stat()
+                        if st.st_mode & 0o077 and st.st_uid == os.getuid():
+                            os.chmod(d, 0o700)
                 store = Store(d / "pcim.db", KeyRing.load_or_create(d / "master.key", store=d / "pcim.db"))
         self.store = store
         self.audit = AuditLog(store)
