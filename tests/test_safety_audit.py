@@ -1,11 +1,14 @@
-"""Regression tests for docs/release/SAFETY_AUDIT_0.3.0a1.md, one per fixed finding (S-numbers).
-Offline: the mock agent plays the model, and every store is a throwaway PCIM_HOME."""
+"""Regression tests for docs/release/SAFETY_AUDIT_0.3.0a1.md, one per fixed finding (S-numbers, or the
+finding's own id). Offline: the mock agent plays the model, and every store is a throwaway PCIM_HOME."""
+
+import time
 
 import pytest
 
-from pcim import alter, cli
+from pcim import alter, cli, routing
 from pcim import terminal as T
 from pcim.engine import PersonalCI
+from pcim.sovereignty.credentials import find_credentials, redact
 from pcim.sovereignty.crypto import MasterKeyMissing
 
 
@@ -204,3 +207,85 @@ def test_s5_the_alter_brief_never_carries_a_credential_to_the_model(tmp_path):
     r.run(g.id)
     sent = _texts(mock)[0]
     assert "Calc deploy" in sent and aws not in sent and gh not in sent and find_credentials(sent) == []
+
+
+# E4 -----------------------------------------------------------------------------------------------
+_FAKE = "q7Rk2mZp" + "9Lx4Wt8Vb3Nc"  # fake, and built here so the file itself holds no key-shaped string
+_WORDS = "correct" + "horse"  # a fake password of letters alone
+_E4_SECRETS = {
+    "export in a sentence": f"run it as: export DEPLOY_TOKEN={_FAKE}",
+    "after ; double-quoted": f'x=1; API_KEY="{_FAKE}"',
+    "after ; single-quoted": f"x=1; STRIPE_API_KEY='{_FAKE}'",
+    "after &&": f"cd app && DEPLOY_TOKEN={_FAKE} ./deploy.sh",
+    "in backticks": f"Deploy with `DEPLOY_TOKEN={_FAKE} make release`.",
+    "a vault note's list item": f"- prod: DEPLOY_TOKEN={_FAKE} (rotated Friday)",
+    "env prefix": f"env DB_PASSWORD={_FAKE} psql",
+    "JSON": f'settings: {{"deploy_token": "{_FAKE}"}}',
+    "YAML flow": f"deploy: {{deploy_token: {_FAKE}}}",
+    "URL query": f"https://ci.example.com/hook?token={_FAKE}&run=1",
+    "letters alone, .env shape": f"x=1; DB_PASSWORD={_WORDS}",
+    "compose list item": f"  - POSTGRES_PASSWORD={_WORDS}",
+    "line start, as before": f"DB_PASSWORD={_WORDS}",
+    "compose mapping, as before": f"    POSTGRES_PASSWORD: {_WORDS}",
+}
+_E4_NOT_SECRETS = [
+    "MAX_TOKENS=4096", "TOKEN_LIMIT=10", "api_key: ${API_KEY}", "export PATH=/usr/local/bin:$PATH",
+    "export ANTHROPIC_API_KEY=<your-key>", "export OPENAI_API_KEY=sk-...", 'export GITHUB_TOKEN="${GITHUB_TOKEN}"',
+    "run `GITHUB_TOKEN=$(gh auth token) make release`", "DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}",
+    "env: {ANTHROPIC_API_KEY: '%ANTHROPIC_API_KEY%'}", "x=1; API_KEY=changeme", "x=1; API_KEY=xxxxxxxxxxxxxxxx",
+    "x=1; API_KEY=XXXX-XXXX-XXXX-XXXX", "x=1; API_KEY=your_api_key_here", 'x=1; API_KEY=""', "x=1; API_KEY=None",
+    "x=1; SESSION_TOKEN=true", "x=1; TOKEN=12345678901234567890", "x=1; DB_PASSWORD=*********",
+    'api_key: "[REDACTED]"', "export GITHUB_TOKEN=[REDACTED:GitHub token]", "PCIM_TOKEN_FILE=~/.pcim/token",
+    "TOKEN_URL=https://example.com/oauth2/token", 'api_key = os.environ["ANTHROPIC_API_KEY"]',
+    "token = secrets.token_hex(16)", "token = self._token", "    if token == expected_token: return True",
+    "password_hash = hashlib.sha256(password.encode()).hexdigest()", "cost_per_token = cost_per_token_usd / 1e6",
+    "def login(password: str, api_key: str | None = None) -> None:", "db_password = db_password_from_env",
+    "self.client_secret = client_secret", 'ACCESS_TOKEN = "access_token"', "see GITHUB_TOKEN: required for releases",
+]
+
+
+@pytest.mark.parametrize("line", list(_E4_SECRETS.values()), ids=list(_E4_SECRETS))
+def test_e4_a_secret_assigned_anywhere_in_a_line_is_caught_and_redacted(line):
+    """The .env pattern was anchored to the start of a line, so `DEPLOY_TOKEN=…` after `export` in a
+    sentence, after `;` or `&&`, or inside backticks, passed the tripwire (verified with a vault note).
+    In the .env shape a value of letters alone still counts, at a line's start as before."""
+    assert "secret in an assignment" in find_credentials(line)
+    clean, kinds = redact(line)
+    assert _FAKE not in clean and _WORDS not in clean and kinds and find_credentials(clean) == []
+
+
+@pytest.mark.parametrize("line", _E4_NOT_SECRETS)
+def test_e4_stand_ins_numbers_and_code_are_not_secrets(line):
+    """A match withholds every cloud vendor from `ci ask`, so a config that only names its secrets, a
+    redaction, or code that handles one must not match."""
+    assert find_credentials(line) == []
+
+
+def test_e4_routing_withholds_cloud_vendors_for_a_mid_line_secret_only(monkeypatch):
+    for k in ("PCIM_LOCAL_MODEL", "PCIM_LOCAL_BASE_URL", "PCIM_CAPABILITIES"):
+        monkeypatch.delenv(k, raising=False)
+    p = routing.plan(f"deploys fail since `cd app && DEPLOY_TOKEN={_FAKE} ./deploy.sh`, why?",
+                     allowed_vendors={"anthropic"}, overrides={})
+    assert p.requirement.credentials == ["secret in an assignment"] and p.candidates == []
+    assert p.refused == "the request looks like it contains a credential, and no local model is configured"
+    cloud = [c for c in p.considered if not c["model"].startswith(("local", "mock"))]
+    assert cloud and all(c["outcome"].startswith("withheld") for c in cloud)
+    q = routing.plan("deploys fail since `cd app && DEPLOY_TOKEN=$DEPLOY_TOKEN ./deploy.sh`, why?",
+                     allowed_vendors={"anthropic"}, overrides={})
+    assert q.requirement.credentials == [] and not any(c["outcome"].startswith("withheld") for c in q.considered)
+    # what the ALTER brief keeps of such a line: everything but the assignment
+    assert redact(f"cd app && DEPLOY_TOKEN={_FAKE} ./deploy.sh") == (
+        "cd app && [REDACTED:secret in an assignment] ./deploy.sh", ["secret in an assignment"])
+
+
+def test_e4_a_long_value_is_redacted_whole_and_long_runs_stay_linear():
+    """Each name in a run like `TOKEN=TOKEN=…` is a new place to try a match, so a check that looked to
+    the end of the run made the scan quadratic. The checks look at most 256 characters ahead."""
+    long = "MIIEv" + "Qx7" * 100  # 305 characters, past the 256 a value is checked over
+    assert redact(f"x=1; PRIVATE_KEY_B64={long} # rotate") == (
+        "x=1; [REDACTED:secret in an assignment] # rotate", ["secret in an assignment"])
+    start = time.monotonic()
+    for text in ("TOKEN=" * 20000, "token_" * 20000, "api_key=" * 20000, "-TOKEN=a1" * 20000):
+        find_credentials(text)
+        redact(text)
+    assert time.monotonic() - start < 10  # under a second here; the quadratic scan took a minute per input
