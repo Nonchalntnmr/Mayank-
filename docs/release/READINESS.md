@@ -71,8 +71,7 @@ autonomy grant:
      - A live check needs its own scenario; eval_v8's P01-t04 is one.
    - Corrections only count as follow-ups when they go through `alter say` or `/fix`. A
      correction typed as a brand-new goal is still an unrelated goal.
-4. **The owner's decisions from the safety audit:** history (H1–H3, H7), GitHub settings (H9) and
-   egress (E2, E3).
+4. **The owner's decisions from the safety audit** were made on 2026-11-28: no history rewrite (forward redaction, #37); GitHub secret scanning, push protection and branch protection on; local backup refs removed; E2 (vault vendors) and E3 (credentials withheld on the agent path) implemented. See `SAFETY_AUDIT_0.3.0a1.md`.
 
 ## ALTER V1 integration candidate, 2026-11-21
 

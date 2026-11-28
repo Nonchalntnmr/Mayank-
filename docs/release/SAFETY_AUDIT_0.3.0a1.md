@@ -34,26 +34,26 @@ three characters (`rev…@nor…` for the author email). The scans print labels 
 | R3 | **high** | Undo overwrote changes made after the write: the person's own edits, or later writes. | **fixed** `cb70e30` (S3) |
 | R4 | **high** | Undo of a non-UTF-8 file wrote U+FFFD in place of the original bytes. The backup was lossy. | **fixed** `9af798a` (S4) |
 | E1 | **high** | The ALTER brief bypassed the credential tripwire. A key in a vault note, the README, a commit subject or a PR title reached the goal's provider. | **fixed** `1204055` (S5) |
-| H1 | medium | Every public commit's author email is the owner's university address (`rev…@nor…`). The repository has been public since it was created. | owner decision (§6) |
+| H1 | medium | Every public commit's author email is the owner's university address (`rev…@nor…`). The repository has been public since it was created. | **decided 2026-11-28: no rewrite.** New commits use the GitHub noreply address (repo config); the owner turns on GitHub's email privacy settings |
 | H8 | medium | `HISTORY_REWRITE.md` said the repository was private, and the earlier decisions rested on that. | **fixed** `4d87279` (docs) |
-| H9 | medium | GitHub secret scanning and push protection are off, and `main` has no branch protection. | owner decision |
-| E2 | medium | `alter ask` outside a project sends vault excerpts to whichever vendor routing picks. The vault opt-in names no vendor. | open |
-| E3 | medium | The agent path (`ci do`, goals, `alter say`) has no credential tripwire on what the person types or on tool results. Pre-existing since rc2. | open |
-| E10 | medium | With the GitHub source on and autonomy granted, anyone's PR title on a public repository reaches the goal's first message. An injected instruction could get a test file written and then run. | open |
-| R5 | medium | No undo command exists in `alter`, `ci` or `pcim`. `ci undo <task>` is sent to the model as a question, and exits 0. | open |
+| H9 | medium | GitHub secret scanning and push protection are off, and `main` has no branch protection. | **fixed 2026-11-28:** secret scanning and push protection on; `main` protected (no force-push or deletion, 4 test checks required, admins included) |
+| E2 | medium | `alter ask` outside a project sends vault excerpts to whichever vendor routing picks. The vault opt-in names no vendor. | **fixed 2026-11-28:** the vault opt-in names its vendors (`--provider`, `vault.providers`); a vendorless one freezes once to the own-statement vendors; vault text goes only to those |
+| E3 | medium | The agent path (`ci do`, goals, `alter say`) has no credential tripwire on what the person types or on tool results. Pre-existing since rc2. | **fixed 2026-11-28:** what the person types and every tool result reach the model with each credential value replaced by `[withheld credential #N: kind]`; a placeholder written back to its own file is restored locally, anywhere else refused; the audit logs counts and kinds only |
+| E10 | medium | With the GitHub source on and autonomy granted, anyone's PR title on a public repository reaches the goal's first message. An injected instruction could get a test file written and then run. | **fixed** `da9b1f3`: the brief lists only the owner's PRs, labelled; test-config writes need approval under autonomy |
+| R5 | medium | No undo command exists in `alter`, `ci` or `pcim`. `ci undo <task>` is sent to the model as a question, and exits 0. | **fixed** `da9b1f3` (`alter undo` / `ci undo`) |
 | R6 | medium | After a goal worker died, its test process kept running and its task stayed `running`. Resume started a second test run alongside it. | fixed in the recovery follow-up |
-| R7 | medium | Backup and restore are not documented. A plain copy of `pcim.db` taken while a worker holds the store open loses committed data. | open (procedure in §4) |
-| H2 | low | The home path (`/Us…`, holding the username `nis…`) is in 3 files on `main`. | owner decision (§6) |
-| H3 | low | A model answer on `main` names the institution behind the email domain (a leak from before identity isolation). | owner decision (§6) |
-| H7 | low | The local repository holds identifiers that are not public: `refs/backup/pre-rewrite-*`, 4 unreachable blobs, and parked `agent/*` branches. | owner decision |
-| H10 | low | `scan_identity.py` never flags `main`'s own exposure, and checks only the full hostname. | open |
-| C3 | low | `pcim init` prints the API token in full. | open |
-| E4 | low | The tripwire's shapes miss `NAME_TOKEN=value` in mid-line (verified with a vault note). | open |
-| E5 | low | The vault source cannot exclude a folder or a private note, beyond a fixed skip list. | open |
+| R7 | medium | Backup and restore are not documented. A plain copy of `pcim.db` taken while a worker holds the store open loses committed data. | **fixed** `da9b1f3` (`alter backup` / `alter restore`) |
+| H2 | low | The home path (`/Us…`, holding the username `nis…`) is in 3 files on `main`. | **redacted** on main by a forward commit (#37); history keeps the old versions |
+| H3 | low | A model answer on `main` names the institution behind the email domain (a leak from before identity isolation). | **redacted** on main by a forward commit (#37); history keeps the old versions |
+| H7 | low | The local repository holds identifiers that are not public: `refs/backup/pre-rewrite-*`, 4 unreachable blobs, and parked `agent/*` branches. | **backup refs deleted 2026-11-28** after verifying the 2026-11-17 bundle holds them all; `git gc` follows |
+| H10 | low | `scan_identity.py` never flags `main`'s own exposure, and checks only the full hostname. | **fixed 2026-11-28:** `--tree` scans a whole tree with nothing inherited, and the hostname's first label is a marker |
+| C3 | low | `pcim init` prints the API token in full. | **fixed** `da9b1f3` (saved owner-only, never printed) |
+| E4 | low | The tripwire's shapes miss `NAME_TOKEN=value` in mid-line (verified with a vault note). | **fixed 2026-11-28:** secret-named assignments match anywhere in a line, with stand-ins excluded; false positives checked against the repository (fewer than before) |
+| E5 | low | The vault source cannot exclude a folder or a private note, beyond a fixed skip list. | **fixed 2026-11-28:** `private: true` notes, `vault.exclude` folders and links out of the vault are never read |
 | E6 | low | The brief's commit subjects carry the GitHub login (`Non…`) from merge commits. | accepted |
-| E8 | low | Goal worker logs also receive stderr, so a crash leaves a traceback, though the code says "ids and statuses only". | open |
-| R8 | low | Rollback to 0.2.0rc2 works, but `ROLLBACK.md` still describes only rc2. | open |
-| R9 | low | `$PCIM_HOME` is created 0755 (its files are 0600), and `.session-*.lock` files accumulate. | open |
+| E8 | low | Goal worker logs also receive stderr, so a crash leaves a traceback, though the code says "ids and statuses only". | **fixed 2026-11-28:** the worker log holds ids and statuses only; stderr and tracebacks go to an owner-only `<goal>.crash` |
+| R8 | low | Rollback to 0.2.0rc2 works, but `ROLLBACK.md` still describes only rc2. | **fixed** `ca4d00f` |
+| R9 | low | `$PCIM_HOME` is created 0755 (its files are 0600), and `.session-*.lock` files accumulate. | **fixed:** homes are made 0700 (`da9b1f3`, and the last two paths 2026-11-28); an existing home is tightened on open, doctor warns if that fails; stale session locks are removed |
 | H4, H5, H6, C1, C2, E7, E9, R10 | info | §1 to §4 | — |
 
 ---
@@ -381,5 +381,4 @@ Each fix has its own commit and regression test (`tests/test_safety_audit.py`). 
    PR. All its commits carry the same author email as H1, because that is git's configured
    `user.email`. If you switch to the noreply address first, re-author them before pushing. That is
    a rewrite of this unpushed branch only, which this audit did not do.
-5. **Open items to schedule:** E2, E3 and E10 (the egress and autonomy design), R5 (an undo
-   command), R7 (`pcim backup`), then the low items.
+5. **Open items to schedule:** none of the medium items are left. As of 2026-11-28, E2, E3, E10, R5 and R7 are fixed; see the table. No low item is left open; E6 is accepted as it is.
