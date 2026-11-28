@@ -649,6 +649,8 @@ class PersonalCI:
             self.store.overwrite_policy_state(user_id, ATTEMPTS_STATE, version, json.dumps(kept).encode())
         had_state = self.store.delete_skill(user_id, skill)
         scrubbed = self._rewrite_weekly(user_id, lambda snap: _scrub(snap, skill))
+        from . import beliefs  # how sure the person was in each self-marked check of it goes too
+        beliefs.forget_selfchecks(self, user_id, skill)
         self.store.flush_deleted()
         self.audit.append(user_id, "growth.forget", attempts=len(log) - len(kept), state=had_state,
                           snapshots=scrubbed)
@@ -770,6 +772,9 @@ class PersonalCI:
             "growth": {"attempts": self.attempts(user_id), "weekly_reviews": self.weekly_snapshots(user_id),
                        "challenges": self._state_json(user_id, CHALLENGES_STATE, [])[1],
                        "plans": self._state_json(user_id, "pcim-plans", [])[1]},
+            "mayank": {"beliefs": self._state_json(user_id, "mayank_beliefs", {})[1],
+                       "selfcheck_confidence": self._state_json(user_id, "mayank_test_confidence", [])[1],
+                       "debates": self._state_json(user_id, "mayank_debates", [])[1]},
             "audit": self.audit.entries(user_id),
             "audit_head": self.audit.head(),
         }

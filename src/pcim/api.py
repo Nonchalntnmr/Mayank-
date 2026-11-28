@@ -174,6 +174,7 @@ class PrefIn(BaseModel):
 class DebateIn(BaseModel):
     claim: str = Field(min_length=3, max_length=500)
     models: list[str | None] | None = Field(default=None, max_length=3)
+    about: str | None = Field(default=None, max_length=200)  # the record (and so the belief) it is about
 
 
 class MayankAskIn(BaseModel):
@@ -192,6 +193,37 @@ class HypothesisOutcomeIn(BaseModel):
 
 class HypothesisEvidenceIn(BaseModel):
     evidence: str = Field(min_length=3, max_length=1500)
+
+
+class BeliefConfidenceIn(BaseModel):
+    p: float = Field(ge=0.0, le=1.0)  # how sure, assuming what it rests on holds
+
+
+class BeliefEvidenceIn(BaseModel):
+    # "proposed" is not accepted here: a model's output arrives only from the model's own record
+    provenance: Literal["stated", "observed"] = "stated"
+    direction: Literal["supports", "contradicts"] | None = None  # observed: decided by the record itself
+    strength: Literal["slight", "moderate", "strong"] = "moderate"
+    text: str = Field(default="", max_length=300)
+    ref: str | None = Field(default=None, max_length=64)  # observed: the run_tests task
+
+
+class BeliefDecisionIn(BaseModel):
+    strength: Literal["slight", "moderate", "strong"] | None = None  # accept at another strength
+
+
+class BeliefRestsOnIn(BaseModel):
+    on: str = Field(min_length=3, max_length=200)
+
+
+class BeliefOutcomeIn(BaseModel):
+    outcome: Literal["held", "failed"]
+
+
+class SelfCheckAnswerIn(BaseModel):
+    skill: str = Field(min_length=1, max_length=200)
+    correct: bool
+    confidence: float = Field(ge=0.5, le=0.99)  # one of 0.5, 0.6, 0.7, 0.8, 0.9, 0.99
 
 
 def _item_out(i) -> dict:
@@ -661,6 +693,7 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
     # The field the page draws, its search, and the audit chain as a live feed. Every action the
     # page takes goes through the routes above (approve, deny, pause, steer, halt, probe), so
     # MAYANK has no authority of its own.
+    from . import beliefs
     from . import challenge as challenge_mod
     from . import mayank
 
@@ -691,7 +724,13 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
 
     @app.post("/v1/mayank/hypotheses/{cid}/resolve")
     def mayank_resolve(cid: str, body: HypothesisOutcomeIn, uid: str = Depends(user)):
-        return guard(challenge_mod.resolve, ci, uid, cid, body.outcome, body.note)
+        rec = guard(challenge_mod.resolve, ci, uid, cid, body.outcome, body.note)
+        if body.outcome in beliefs.OUTCOMES and beliefs.exists(ci, uid, cid):  # one outcome, one fact
+            try:
+                beliefs.resolve(ci, uid, cid, body.outcome, ledger=ledger, sync_record=False)
+            except beliefs.Closed:
+                pass  # already resolved that way
+        return rec
 
     @app.post("/v1/mayank/ask")
     def mayank_ask(body: MayankAskIn, uid: str = Depends(user)):
@@ -707,7 +746,7 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
 
     @app.post("/v1/mayank/debates")
     def mayank_debate(body: DebateIn, uid: str = Depends(user)):
-        return guard(mayank.debate_start, ci, uid, body.claim, tuple(body.models or ()))
+        return guard(mayank.debate_start, ci, uid, body.claim, tuple(body.models or ()), body.about)
 
     @app.post("/v1/mayank/debates/{did}/turn")
     def mayank_debate_turn(did: str, uid: str = Depends(user)):
@@ -720,6 +759,54 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
     @app.post("/v1/mayank/hypotheses/{cid}/evidence")
     def mayank_rebut(cid: str, body: HypothesisEvidenceIn, uid: str = Depends(user)):
         return guard(mayank.challenge_with_evidence, ci, uid, cid, body.evidence)
+
+    # Beliefs (beliefs.py): the person's confidence on a hypothesis, assumption, claim or debate, by
+    # its own id (an assumption's id has a slash, hence :path). No route here calls a model.
+    @app.get("/v1/mayank/beliefs")
+    def mayank_beliefs(uid: str = Depends(user)):
+        return beliefs.export(ci, uid)  # everything stored, with the computed numbers
+
+    @app.get("/v1/mayank/calibration")
+    def mayank_calibration(uid: str = Depends(user)):
+        return beliefs.calibration(ci, uid)
+
+    @app.post("/v1/mayank/beliefs/{bid:path}/confidence")
+    def belief_confidence(bid: str, body: BeliefConfidenceIn, uid: str = Depends(user)):
+        return guard(beliefs.state_confidence, ci, uid, bid, body.p, ledger=ledger)
+
+    @app.post("/v1/mayank/beliefs/{bid:path}/evidence/{eid}/accept")
+    def belief_accept(bid: str, eid: str, body: BeliefDecisionIn | None = None, uid: str = Depends(user)):
+        return guard(beliefs.decide, ci, uid, bid, eid, True, body.strength if body else None)
+
+    @app.post("/v1/mayank/beliefs/{bid:path}/evidence/{eid}/reject")
+    def belief_reject(bid: str, eid: str, uid: str = Depends(user)):
+        return guard(beliefs.decide, ci, uid, bid, eid, False)
+
+    @app.post("/v1/mayank/beliefs/{bid:path}/evidence")
+    def belief_evidence(bid: str, body: BeliefEvidenceIn, uid: str = Depends(user)):
+        return guard(beliefs.add_evidence, ci, uid, bid, direction=body.direction, strength=body.strength,
+                     text=body.text, provenance=body.provenance, ref=body.ref, queue=queue, ledger=ledger)
+
+    @app.post("/v1/mayank/beliefs/{bid:path}/rests_on")
+    def belief_rests_on(bid: str, body: BeliefRestsOnIn, uid: str = Depends(user)):
+        return guard(beliefs.add_rests_on, ci, uid, bid, body.on, ledger=ledger)
+
+    @app.delete("/v1/mayank/beliefs/{bid:path}/rests_on/{on:path}")
+    def belief_rests_on_remove(bid: str, on: str, uid: str = Depends(user)):
+        return guard(beliefs.remove_rests_on, ci, uid, bid, on)
+
+    @app.post("/v1/mayank/beliefs/{bid:path}/resolve")
+    def belief_resolve(bid: str, body: BeliefOutcomeIn, uid: str = Depends(user)):
+        return guard(beliefs.resolve, ci, uid, bid, body.outcome, ledger=ledger)
+
+    @app.delete("/v1/mayank/beliefs/{bid:path}")
+    def belief_delete(bid: str, uid: str = Depends(user)):
+        return guard(beliefs.delete, ci, uid, bid)
+
+    @app.post("/v1/mayank/tests/answer")
+    def mayank_selfcheck(body: SelfCheckAnswerIn, uid: str = Depends(user)):
+        """A self-marked check: recorded exactly as /v1/growth/probe (unassisted), plus how sure you were."""
+        return guard(beliefs.record_selfcheck, ci, uid, body.skill, body.correct, body.confidence)
 
     dash = Path(str(resources.files("pcim") / "dashboard"))
     if dash.exists():

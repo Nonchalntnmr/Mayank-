@@ -452,6 +452,8 @@ def _debates(f: _Field, ci, uid: str) -> None:
                     meta={"p_claim_holds": p if p is not None else (sum(ps) / len(ps) if ps else None),
                           "p_label": "the judge's estimate" if p is not None else "the debaters' average estimate",
                           "turns": len(d["turns"]), "models": d.get("models"), "judge_model": (d.get("judge") or {}).get("served_by")})
+        if d.get("about"):
+            f.link(did, d["about"], "debates")
         for k, t in enumerate(d["turns"]):
             aid = f.add(f"{d['id']}/t{k}", "argument", t["text"][:160], text=t["text"], t=t["ts"], status=t["side"],
                         weight=0.7, source=t.get("served_by") or "",
@@ -459,6 +461,19 @@ def _debates(f: _Field, ci, uid: str) -> None:
             f.link(aid, did, "supports" if t["side"] == "for" else "contradicts")
             for i in t.get("sent") or []:
                 f.link(i, aid, "informed")
+
+
+def _beliefs(f: _Field, ci, uid: str) -> None:
+    """The person's beliefs (beliefs.py) on the records already drawn: each gets its numbers, evidence and
+    history in meta.belief, and each assumption it rests on a `rests_on` link."""
+    from . import beliefs
+    for b in beliefs.export(ci, uid)["beliefs"]:
+        e = f.entities.get(b["id"])
+        if e is None:  # its record is gone from the field; the belief is still in GET /v1/mayank/beliefs
+            continue
+        e["meta"]["belief"] = b
+        for a in b["rests_on"]:
+            f.link(b["id"], a, "rests_on")
 
 
 def _exchanges(f: _Field, ci, uid: str) -> None:
@@ -501,6 +516,7 @@ def build(ci, uid: str, *, ws, queue, ledger, runs=None) -> dict:
     f.source("plans", lambda: _plans(f, ci, uid))
     f.source("exchanges", lambda: _exchanges(f, ci, uid))
     f.source("debates", lambda: _debates(f, ci, uid))
+    f.source("beliefs", lambda: _beliefs(f, ci, uid))
     f.source("vault", lambda: _vault(f, ci, uid, ws))
     f.source("git", lambda: _git(f, ci, uid, ws))
     ents = list(f.entities.values())
@@ -524,7 +540,13 @@ def build(ci, uid: str, *, ws, queue, ledger, runs=None) -> dict:
         next_challenge = ci.next_challenge(uid)
     except Exception:
         next_challenge = None
+    try:  # carried in the field so a static snapshot can show it too
+        from . import beliefs
+        calibration = beliefs.calibration(ci, uid)
+    except Exception:
+        calibration = None
     return {"entities": ents, "links": links, "sources": f.sources, "kinds": kinds, "next_challenge": next_challenge,
+            "calibration": calibration,
             "omitted": max(0, len(f.entities) - len(ents)), "demo": sum(e["demo"] for e in ents),
             "cursor": audit_seq(ci, uid), "run_cursor": run_seq(ci, uid), "embedder": embedder, "regions": REGIONS}
 
@@ -722,11 +744,16 @@ def debate_models(ci, uid: str) -> list:
     return next((list(t) for t in DEBATE_TRIOS if usable.issuperset(t)), [None, None, None])
 
 
-def debate_start(ci, uid: str, claim: str, models=(None, None, None)) -> dict:
-    """Two models take opposite sides of a claim, citing the person's own records; a third judges."""
+def debate_start(ci, uid: str, claim: str, models=(None, None, None), about: str | None = None) -> dict:
+    """Two models take opposite sides of a claim, citing the person's own records; a third judges.
+    `about`: the hypothesis, assumption, claim or debate it is about; each turn becomes a proposal on
+    the person's belief in that record (otherwise on their belief in the debate itself)."""
     claim = " ".join(str(claim or "").split())[:500]
     if len(claim) < 3:
         raise ValueError("the claim is empty")
+    if about:
+        from . import beliefs
+        beliefs.target(ci, uid, about)  # KeyError (404) unless it is this person's record that can hold a belief
     models = list(models or (None, None, None))[:3] + [None] * (3 - len(list(models or [])[:3]))
     if not any(models):
         models = debate_models(ci, uid)
@@ -736,7 +763,8 @@ def debate_start(ci, uid: str, claim: str, models=(None, None, None)) -> dict:
         if m is not None and m not in ok:
             raise ValueError(f"model {m!r} is not available here")
     from .types import new_id, utcnow
-    rec = {"id": new_id("deb"), "ts": utcnow().isoformat(), "claim": claim, "models": models, "turns": [], "judge": None}
+    rec = {"id": new_id("deb"), "ts": utcnow().isoformat(), "claim": claim, "models": models, "turns": [], "judge": None,
+           "about": about or None}
     version, log = ci._state_json(uid, DEBATES_STATE, [])
     _write_debates(ci, uid, version, log + [rec])
     ci.audit.append(uid, "debate.new", debate=rec["id"])
@@ -777,6 +805,11 @@ def debate_turn(ci, uid: str, did: str) -> dict:
     d["turns"].append(turn)
     _write_debates(ci, uid, version, log)
     ci.audit.append(uid, "debate.turn", debate=did, side=side, interaction=r.interaction_id)
+    from . import beliefs
+    try:  # the turn is a proposal on the person's belief, if they hold one; it never counts until accepted
+        beliefs.sync_debate(ci, uid, d)
+    except Exception as e:  # the turn is recorded either way; the proposal arrives the next time the belief changes
+        ci.audit.append(uid, "belief.proposal_deferred", debate=did, error=type(e).__name__)
     return turn
 
 
