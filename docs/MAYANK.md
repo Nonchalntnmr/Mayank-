@@ -25,6 +25,19 @@ only:
 python scripts/mayank_static.py --out ../mayank-site     # then deploy the folder to any static host
 ```
 
+The same command lays the public site over the demo (`scripts/site_build.py`, sources in `site/`;
+`src/pcim/dashboard/` is not changed). The demo stays the page at `/`. On a first visit an intro reads
+"Intelligence should compound." with two actions, Explore and "How calibrated are you?"; Explore is
+remembered in localStorage, and Esc closes it. Two small controls on the field open:
+- **the sandbox**: a calibration quiz (10 of 30 checked statements, then the Brier score, accuracy
+  against mean confidence and a reliability chart with its table) and a belief update with every step
+  of its arithmetic. It makes no network requests, and its prompts are fixed templates, not a model.
+  `/sandbox/` is the same code as a page of its own;
+- **what's real**: what is built, what is in progress and what is not, from the release record.
+
+`tests/test_site_beliefs.cjs` holds the sandbox's arithmetic to `tests/fixtures/beliefs_vectors.json`
+(the vectors ALTER's belief engine uses). `tests/browser/public_site.cjs` is the browser pass.
+
 The builder seeds a fresh throwaway home and records real governed actions in it. It writes the
 field and those audit events as JSON next to the page. The page then runs read-only:
 - no sign-in;

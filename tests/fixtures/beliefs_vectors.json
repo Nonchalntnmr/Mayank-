@@ -1,0 +1,112 @@
+{
+ "bayes_factors": {
+  "slight": 1.5,
+  "moderate": 3.0,
+  "strong": 10.0
+ },
+ "stated_clamp": [
+  0.01,
+  0.99
+ ],
+ "posterior_clamp": [
+  0.001,
+  0.999
+ ],
+ "cases": [
+  {
+   "name": "prior only",
+   "p0": 0.7,
+   "evidence": [],
+   "own": 0.7
+  },
+  {
+   "name": "one strong support",
+   "p0": 0.7,
+   "evidence": [
+    [
+     "supports",
+     "strong"
+    ]
+   ],
+   "own": 0.958904109589041
+  },
+  {
+   "name": "strong support then moderate contradiction",
+   "p0": 0.7,
+   "evidence": [
+    [
+     "supports",
+     "strong"
+    ],
+    [
+     "contradicts",
+     "moderate"
+    ]
+   ],
+   "own": 0.8860759493670887
+  },
+  {
+   "name": "two slight contradictions from even",
+   "p0": 0.5,
+   "evidence": [
+    [
+     "contradicts",
+     "slight"
+    ],
+    [
+     "contradicts",
+     "slight"
+    ]
+   ],
+   "own": 0.3076923076923077
+  },
+  {
+   "name": "certainty is clamped",
+   "p0": 1.0,
+   "evidence": [
+    [
+     "supports",
+     "strong"
+    ]
+   ],
+   "own": 0.9989909182643795
+  },
+  {
+   "name": "a stated zero is clamped too",
+   "p0": 0.0,
+   "evidence": [],
+   "own": 0.010000000000000002
+  },
+  {
+   "name": "rests on two assumptions",
+   "own_p": 0.8,
+   "assumption_ps": [
+    0.9,
+    0.6
+   ],
+   "effective": 0.43200000000000005
+  },
+  {
+   "name": "an assumption weakens and the claim follows",
+   "own_p": 0.8,
+   "assumption_ps": [
+    0.47368421052631576,
+    0.6
+   ],
+   "effective": 0.22736842105263158,
+   "note": "assumption A: p0 0.9 with one strong contradiction"
+  },
+  {
+   "name": "brier, held",
+   "p": 0.8,
+   "outcome": 1,
+   "brier": 0.03999999999999998
+  },
+  {
+   "name": "brier, failed",
+   "p": 0.8,
+   "outcome": 0,
+   "brier": 0.6400000000000001
+  }
+ ]
+}
