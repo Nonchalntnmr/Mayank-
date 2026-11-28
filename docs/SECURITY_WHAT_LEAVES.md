@@ -109,8 +109,8 @@ the agent checks it again before every model step.
 | Gemini adapter (`google`) | `https://generativelanguage.googleapis.com/v1beta` | `systemInstruction`, `contents`, `generationConfig`; `x-goog-api-key`. `ask` only: it has no agent step, so it never runs a goal | `GEMINI_API_KEY` or `GOOGLE_API_KEY`, provider granted | `route.plan`, `model.call` |
 | local adapter (`local`) | loopback only. Any other host is refused, and proxy variables are ignored | as OpenAI-compatible | `PCIM_LOCAL_MODEL` and `PCIM_LOCAL_BASE_URL` set | `model.call` |
 | `gh` (Third Eye, GitHub source) | `api.github.com` (or `GH_HOST`), via the person's own `gh` login | one read-only `gh pr list --state all --limit 8 --json number,title,state,mergedAt,updatedAt,headRefName` for the repository the project's git remote names | `alter permissions github on` (off by default) | `alter.source` when switched; `alter.context` lists `github` among a goal's sources. The `gh` request itself is not logged |
-| vault (Third Eye) | none: the notes are read on this Mac. Reading an iCloud placeholder makes macOS download that note from iCloud (bounded to 20 s, or 120 s with `alter vault download`) | nothing by itself. Matching sections go to the model inside the brief (§6) | `alter permissions vault on` (off by default) | `alter.source`; `alter.context` with `vault_notes`, the count of vault pieces |
-| ALTER brief (`alter`, `alter goals`, `alter ask`) | the goal's provider, or for `alter ask` the routed model | §6 | a goal starts only with a non-test provider granted to the project | `alter.context` (sources, piece count, vault notes); `alter.ask`; the goal's sealed record keeps the brief text and its citations |
+| vault (Third Eye) | none: the notes are read on this Mac. Reading an iCloud placeholder makes macOS download that note from iCloud (bounded to 20 s, or 120 s with `alter vault download`) | nothing by itself. Matching sections go to the model inside the brief (§6), only to the vendors the opt-in names (`vault.providers`). Never read at all: a note marked `private: true`, the `vault.exclude` folders, a symlink out of the vault | `alter permissions vault on [--provider P …]` (off by default); `alter config set vault.exclude "…"` | `alter.source`; `alter.vault_vendors` (the vendors, when set or held); `alter.context` with `vault_notes`, the count of vault pieces |
+| ALTER brief (`alter`, `alter goals`, `alter ask`) | the goal's provider, or for `alter ask` the routed model. With vault sections in it, only a vendor in `vault.providers`: a goal for another vendor gets none, and `alter ask` routes only among the listed vendors | §6 | a goal starts only with a non-test provider granted to the project | `alter.context` (sources, piece count, vault notes); `alter.ask`; the goal's sealed record keeps the brief text and its citations |
 | GitHub, the repository itself | `github.com` | only what the owner pushes. The repository is **public** (§8) | `git push` | GitHub |
 
 Proxies: the Anthropic, OpenAI and Gemini clients honour `HTTPS_PROXY`/`ALL_PROXY`, as httpx does.
@@ -136,14 +136,18 @@ per-brief nonce:
     resolves outside the workspace;
   - GitHub (when on): up to 8 PRs, with number, state, title (≤160 characters), head branch and date;
   - vault (when on): up to 6 matching sections (≤1,200 characters each), with `note#heading` and
-    the note's `updated`/`date`.
+    the note's `updated`/`date`. Never from a note whose frontmatter says `private: true`, from a
+    folder in `vault.exclude`, or through a symlink that leads out of the vault: those are not read,
+    and the brief does not mention them. Only when the brief's recipient is a vendor the vault opt-in
+    names (`vault.providers`; safety audit E2). Otherwise "not included" says the vault was not sent.
 - **Not included**: every source that was off, missing or failed, with the reason.
 
 **Credentials are redacted** (since 0.3.0a1, safety audit S5). Each piece passes through
 `sovereignty.credentials.redact` when the brief is built. A credential-shaped string becomes
 `[REDACTED:<kind>]`, and the redaction is listed under "Not included". `alter context` shows
 exactly what the model will receive. Like the tripwire in `ci ask`, this matches the published
-shapes of keys: a secret with no recognisable shape passes.
+shapes of keys: a secret with no recognisable shape passes. The agent sends the brief as it was
+built; it does not scan it a second time.
 
 After the brief, the goal's agent session sends what any `ci do` session sends: the project
 briefing, the memory selected for that vendor, the person's words, and tool results (file
@@ -151,11 +155,33 @@ contents, search matches, `git status`, the tail of test output). Files whose na
 secrets (`.env`, keys, `.ssh/`, …) are never read. The absolute workspace path and write backups are
 kept from the model (`MODEL_HIDDEN`).
 
+**Credentials are withheld on the agent path** (safety audit E3). The person's words (a goal, an
+`alter say` instruction, the `alter` conversation, `ci do`) and every tool result pass the same
+tripwire on their way into a message (`agent._Withholder`). Each credential-shaped value becomes
+`[withheld credential #N: <kind>]`. In an assignment only the value is replaced, so the model still
+sees `API_TOKEN = "[withheld credential #1: …]"`. The same value keeps its number for the whole
+session. The values are kept in the session's state, which is sealed with the project's key like
+the rest of it and never sent.
+- **Writes.** When the model writes a placeholder back into the file it was read from (`content`, or
+  `old`/`new`), the value is put back on this machine before the write, so the file keeps its secret
+  byte for byte. A placeholder written anywhere else, or one the model changed or made up, is
+  refused, and the model is told why. Nothing is written.
+- **What the person sees.** One line per turn, e.g. "ALTER withheld 1 credential (AWS access key id)
+  from the model; …", and a line in the session's transcript.
+- **Audit.** `session.credential_withheld` (source, count, kinds) and
+  `session.credential_write_refused`. Never a value.
+
 ## 7. What stays on the machine
 
 - The store (`pcim.db`), its key (`master.key`) and `token` are in `$PCIM_HOME`.
-- Goal worker logs (`$PCIM_HOME/goals/<goal>.log`, 0600, in a 0700 folder) hold ids and statuses.
-  They also hold the worker's stderr, so a crash leaves a Python traceback there.
+- `$PCIM_HOME` is made owner-only (0700); its files are 0600. An existing one of yours that others
+  can open is tightened to 0700 when the store opens it. If that cannot be done, `alter doctor` warns,
+  with the `chmod 700` to run.
+- Goal worker logs (`$PCIM_HOME/goals/<goal>.log`, 0600, in a 0700 folder) hold ids and statuses
+  only: one line per run, and one naming the exception's type if the worker crashes. The worker's
+  stdout and stderr (a traceback, Python warnings) go to `<goal>.crash` beside it, also 0600, which
+  that line names and `alter goals show` points to. A run that ends cleanly leaves no crash file.
+  `alter goals forget` removes all three files.
 - The vault is only read. ALTER writes nothing to it.
 
 ## 8. The repository is public

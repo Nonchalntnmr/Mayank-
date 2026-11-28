@@ -15,7 +15,15 @@ Sources are opt-in per person. The repository and ALTER's records are on for an 
 workspace. GitHub and the vault are off until `alter permissions github on` or
 `alter permissions vault on`, because what the brief holds is sent to the model provider with the
 goal. A source that is off, missing or unreadable is listed under `withheld`, with the reason.
-Nothing is silently dropped.
+Nothing is silently dropped. Inside the vault, what the person keeps out is never read at all: notes
+marked `private: true`, the folders of `vault.exclude`, and links out of the vault (vault.py).
+
+The vault opt-in names the vendors its sections may go to (`vault_vendors`, safety audit E2):
+`alter permissions vault on --provider P`, or `alter config set vault.providers P`. Turned on with
+none named, it is held to the vendors the person's own statements may go to at that moment, but the
+test double; an opt-in from before vendors were recorded is held the same way the first time it is
+read. Either is recorded once in the audit, and never widened when other vendors are granted later.
+A brief carries vault sections only when its recipient is on that list (`gather`, `Brief.vault_to`).
 """
 
 from __future__ import annotations
@@ -60,6 +68,7 @@ class Brief:
     query: str
     evidence: list[Evidence]
     withheld: list[str]
+    vault_to: list[str] | None = None  # when vault sections are in it: the only vendors it may go to
 
     def __post_init__(self) -> None:
         """The credential tripwire `ci ask` runs before routing (sovereignty/credentials.py), run on every
@@ -109,9 +118,66 @@ class Brief:
 # --------------------------------------------------------------------------- settings
 def settings(ws, uid: str) -> dict:
     s = ws._settings(uid).get(SETTINGS_KEY) or {}
+    if s.get("vault") and "vault_vendors" not in s:  # an opt-in from before it named vendors: held once
+        s = _store_vault_vendors(ws, uid, None, "held to your grants of the moment")
     path = s.get("vault_path") or default_vault()
-    return {"vault": bool(s.get("vault")), "vault_path": str(path) if path else "", "github": bool(s.get("github")),
-            "topics": dict(s.get("topics") or {})}
+    return {"vault": bool(s.get("vault")), "vault_path": str(path) if path else "",
+            "vault_exclude": list(s.get("vault_exclude") or []), "vault_vendors": list(s.get("vault_vendors") or []),
+            "github": bool(s.get("github")), "topics": dict(s.get("topics") or {})}
+
+
+def _vendors_now(ws, uid: str) -> list[str]:
+    """The vendors the person's own statements may go to now, but the test double."""
+    return sorted(ws.ci.authorized_vendors(uid) - {"mock"})
+
+
+def _store_vault_vendors(ws, uid: str, vendors: list[str] | None, how: str) -> dict:
+    """`vendors` None: hold the vault to the grants of this moment, unless a list was stored meanwhile."""
+    allu = ws._settings(uid)
+    cur = dict(allu.get(SETTINGS_KEY) or {})
+    if vendors is None:
+        if "vault_vendors" in cur:  # another process held it first: recorded once
+            return cur
+        vendors = _vendors_now(ws, uid)
+    cur["vault_vendors"] = list(vendors)
+    allu[SETTINGS_KEY] = cur
+    ws.store.update_settings(uid, allu)
+    ws.audit.append(uid, "alter.vault_vendors", vendors=list(vendors), how=how)
+    return cur
+
+
+def vault_vendor_names(names) -> list[str]:
+    """Providers or vendors, one per item or comma-separated, as vendor names: claude-cli is anthropic."""
+    from .workspace import Workspace
+    out = Workspace._vendors([n.strip() for x in names for n in str(x).split(",") if n.strip()])
+    if not out:
+        raise ValueError("name a provider the vault may go to (claude-cli, anthropic, openai, google, local, mock)")
+    return out
+
+
+def set_vault_vendors(ws, uid: str, names) -> list[str]:
+    """`vault.providers`: the vendors vault sections may go to, replacing the list (named, so it may widen)."""
+    return list(_store_vault_vendors(ws, uid, vault_vendor_names(names), "named")["vault_vendors"])
+
+
+def vault_not_for(to, vendors) -> str:
+    """The `withheld` line for a brief whose recipients are not on the vault's list."""
+    return (f"vault: not sent to {', '.join(sorted(to)) or 'any provider'}: its sections go only to "
+            f"{', '.join(vendors) or 'no provider yet'} (alter permissions vault on --provider …)")
+
+
+def set_vault_exclude(ws, uid: str, value: str) -> list[str]:
+    """`vault.exclude`: folders of the vault, relative to it, that ALTER never reads (vault.exclusions
+    checks them). Empty clears it. The audit records how many, never their names."""
+    from .vault import exclusions
+    folders = list(exclusions(value))
+    allu = ws._settings(uid)
+    cur = dict(allu.get(SETTINGS_KEY) or {})
+    cur["vault_exclude"] = folders
+    allu[SETTINGS_KEY] = cur
+    ws.store.update_settings(uid, allu)
+    ws.audit.append(uid, "alter.vault_exclude", n=len(folders))
+    return folders
 
 
 def set_topics(ws, uid: str, project_id: str, topics: list[str]) -> list[str]:
@@ -127,9 +193,14 @@ def set_topics(ws, uid: str, project_id: str, topics: list[str]) -> list[str]:
     return tp[project_id]
 
 
-def set_source(ws, uid: str, source: str, on: bool, vault_path: str | None = None) -> dict:
+def set_source(ws, uid: str, source: str, on: bool, vault_path: str | None = None, vendors=None) -> dict:
+    """`vendors` (the vault only): the providers its sections may go to. Turning the vault on with
+    none named, and none recorded, holds it to the person's grants of that moment, but the test double."""
     if source not in ("vault", "github"):
         raise ValueError("source must be vault or github")
+    if vendors is not None and source != "vault":
+        raise ValueError("--provider goes with the vault")
+    named = vault_vendor_names(vendors) if vendors is not None else None  # ValueError before anything changes
     allu = ws._settings(uid)
     cur = dict(allu.get(SETTINGS_KEY) or {})
     cur[source] = bool(on)
@@ -143,6 +214,10 @@ def set_source(ws, uid: str, source: str, on: bool, vault_path: str | None = Non
     allu[SETTINGS_KEY] = cur
     ws.store.update_settings(uid, allu)
     ws.audit.append(uid, "alter.source", source=source, on=bool(on))
+    if named is not None:
+        _store_vault_vendors(ws, uid, named, "named")
+    elif source == "vault" and on and "vault_vendors" not in cur:
+        _store_vault_vendors(ws, uid, None, "held to your grants of the moment")
     return settings(ws, uid)
 
 
@@ -214,12 +289,14 @@ def _github(root: Path) -> tuple[list[Evidence], list[str]]:
                  "not the person's words)"] if others else [])
 
 
-def _vault(path: str, query: str, k: int = 6) -> tuple[list[Evidence], list[str]]:
+def _vault(path: str, query: str, k: int = 6, exclude=()) -> tuple[list[Evidence], list[str]]:
+    """`exclude`: the person's `vault.exclude`. Notes there, and private notes, are never read, so they
+    are never matched or sent; the brief does not mention them either."""
     from .vault import Vault, cite
     p = Path(path) if path else None
     if p is None or not p.is_dir():
         return [], [f"vault: no vault at {p}" if p else "vault: none found (alter permissions vault on --path <folder>)"]
-    v = Vault(str(p))
+    v = Vault(str(p), exclude=exclude)
     withheld = []
     if v.not_downloaded:
         withheld.append(f"vault: {len(v.not_downloaded)} note(s) are in iCloud but not on this Mac, so they were "
@@ -261,7 +338,11 @@ def _remembered(ci, uid: str, project_id: str, vendor: str | None = None, exclud
 
 
 def gather(ci, uid: str, here, query: str, *, use_github: bool | None = None, use_vault: bool | None = None,
-           history: int = 20, vendor: str | None = None, exclude_goal: str | None = None) -> Brief:
+           history: int = 20, vendor: str | None = None, exclude_goal: str | None = None,
+           vendors=None) -> Brief:
+    """`vendor`: the one vendor the brief goes to (a goal's); `vendors`: those that may answer it (a routed
+    question). Vault sections go in only when one of them is on the vault's list, and then `vault_to`
+    names who may receive the brief. With neither, as for `alter context`, the brief is shown, not sent."""
     from .workspace import Workspace
     ws = Workspace(ci)
     s = settings(ws, uid)
@@ -282,11 +363,18 @@ def gather(ci, uid: str, here, query: str, *, use_github: bool | None = None, us
         take("github", lambda: _github(root))
     else:
         withheld.append("github: off (alter permissions github on)")
-    if s["vault"] if use_vault is None else use_vault:
-        take("vault", lambda: _vault(s["vault_path"], " ".join([here.name, *s["topics"].get(here.project_id, []), query])))
-    else:
+    to = {vendor} if vendor else set(vendors) if vendors is not None else None
+    vault_to = None
+    if not (s["vault"] if use_vault is None else use_vault):
         withheld.append("vault: off (alter permissions vault on)")
-    return Brief(here.name, str(root), query, evidence, withheld)
+    elif to is not None and not to & set(s["vault_vendors"]):
+        withheld.append(vault_not_for(to, s["vault_vendors"]))
+    else:
+        take("vault", lambda: _vault(s["vault_path"], " ".join([here.name, *s["topics"].get(here.project_id, []), query]),
+                                     exclude=s["vault_exclude"]))
+        if any(e.source == "vault" for e in evidence):
+            vault_to = sorted(to & set(s["vault_vendors"]) if to is not None else s["vault_vendors"])
+    return Brief(here.name, str(root), query, evidence, withheld, vault_to)
 
 
 def disclose(ci, uid: str, project_id: str, brief: Brief, goal_id: str) -> None:

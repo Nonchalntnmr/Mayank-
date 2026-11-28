@@ -402,10 +402,12 @@ def _vault(f: _Field, ci, uid: str, ws) -> None:
     from .vault import Vault
     # only a vault the person configured: never thirdeye's fallback search of ~/Documents, which on a
     # throwaway or demo home would find (and show, or publish) the real owner's notes
-    path = (ws._settings(uid).get(thirdeye.SETTINGS_KEY) or {}).get("vault_path")
+    conf = ws._settings(uid).get(thirdeye.SETTINGS_KEY) or {}
+    path = conf.get("vault_path")
     if not path:
         return
-    v = Vault(path, fetch_timeout=None)
+    # what the person keeps out (vault.exclude, `private: true`, links out of the vault) is not shown either
+    v = Vault(path, fetch_timeout=None, exclude=conf.get("vault_exclude") or ())
     names = list(v.notes)[:1500]
     for name in names:
         d = v.notes[name]

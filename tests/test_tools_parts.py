@@ -7,7 +7,7 @@ import sys
 
 import pytest
 
-from pcim.agent import RESULT_CHARS, Agent
+from pcim.agent import RESULT_CHARS, Agent, _Withholder
 from pcim.engine import PersonalCI
 from pcim.governor import Governor
 from pcim.tasks import TaskQueue
@@ -86,9 +86,9 @@ def test_a_passage_edit_is_governed_and_undone_like_any_write(tmp_path):
 
 def test_a_result_too_long_for_the_model_says_where_it_was_cut(tmp_path):
     class T:
-        status, reason, tool_use_id, id = "succeeded", None, "tu1", "task_x"
+        status, reason, tool_use_id, id, tool, args = "succeeded", None, "tu1", "task_x", "read_file", {"path": "x"}
         result = {"content": "z" * (RESULT_CHARS * 2)}
-    block = Agent._result_block(None, T())
+    block = Agent._result_block(None, T(), _Withholder({}))
     assert len(block["content"]) <= RESULT_CHARS + 200 and "this result was cut" in block["content"]
     T.result = {"content": "short"}
-    assert json.loads(Agent._result_block(None, T())["content"])["content"] == "short"
+    assert json.loads(Agent._result_block(None, T(), _Withholder({}))["content"])["content"] == "short"

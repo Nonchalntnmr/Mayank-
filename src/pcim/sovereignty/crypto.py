@@ -33,6 +33,23 @@ class MasterKeyMissing(RuntimeError):
     """The store exists but its master key does not. A new key could open none of its records."""
 
 
+def private_dir(path: Path) -> bool:
+    """Make `path` an owner-only (0700) folder if it is missing, as every data folder ($PCIM_HOME,
+    which holds this key) is made: its files are 0600, and its listing is no one else's either
+    (safety audit R9). Missing parents are made as `mkdir -p` makes them. A folder that exists is
+    left as it is here: PersonalCI tightens the person's own data folder when it opens it, and
+    `ci doctor` and `alter doctor` warn, with the chmod, when others can still open it. True when
+    this call made it."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.mkdir(path, 0o700)
+    except FileExistsError:
+        return False
+    os.chmod(path, 0o700)  # the umask can only take bits away; this sets exactly owner-only
+    return True
+
+
 class KeyRing:
     def __init__(self, kek: bytes):
         if len(kek) != 32:
@@ -61,7 +78,7 @@ class KeyRing:
                 f"{path} is missing, but {store} holds records encrypted under it. Restore master.key from "
                 f"your backup into {path.parent} (or set {env_var}). No new key was made: it could open "
                 "nothing stored so far, and what it wrote would be unreadable once the original is back.")
-        path.parent.mkdir(parents=True, exist_ok=True)
+        private_dir(path.parent)
         key = AESGCM.generate_key(bit_length=256)
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "wb") as fh:

@@ -91,6 +91,7 @@ ACTIVE = ("queued", "running", "waiting_approval", "waiting_answer", "paused")
 FINAL = ("done", "unverified", "failed", "stopped", "cancelled")
 EVENT_KINDS = ("steer", "pause", "cancel")
 MEMORY_SOURCE = "alter-goals"
+CRASH = ".crash"  # beside a background worker's log: its traceback, warnings, other stderr
 DEFAULTS = {"max_turns": 6, "max_cost_usd": 5.0, "window_s": 30 * 60}
 MAX_NUDGES = 2
 
@@ -244,7 +245,7 @@ class GoalStore:
                 self.store.flush_deleted()
         except GoalBusy:
             raise GoalError(f"goal {gid} is running; pause or cancel it first (alter pause {gid})") from None
-        for suffix in (".lock", ".log"):
+        for suffix in (".lock", ".log", CRASH):
             if self.dir is not None:
                 (self.dir / f"{gid}{suffix}").unlink(missing_ok=True)
         self.ci.audit.append(uid, "goal.forget", goal=gid)
@@ -284,6 +285,10 @@ class GoalStore:
         now = utcnow().isoformat()
         for i in ids:
             self.store.execute("UPDATE goal_events SET consumed_at=? WHERE id=?", (now, i))
+
+    def crash_file(self, gid: str) -> Path | None:
+        """Where a background worker's traceback, warnings and other stderr go (spawn_worker), 0600."""
+        return self.dir / f"{gid}{CRASH}" if self.dir is not None else None
 
     # ---- liveness: an OS lock, released by the kernel when its holder dies
     def _lock_file(self, gid: str) -> Path:
@@ -501,14 +506,16 @@ class GoalRunner:
         return self._set_context(g, brief)
 
     # ---- messages
-    def _first_message(self, g: Goal) -> str:
+    # A first or resuming message is (the brief, the rest): the brief was redacted when it was built
+    # (thirdeye), so the agent sends it as it is and withholds credentials from the rest (agent.send).
+    def _first_message(self, g: Goal) -> tuple[str, str]:
         text = g.payload["context"]["text"] if g.payload.get("context") else self._brief(g)
-        return f"{text}\n\nGoal: {g.objective}\n\n{HOW}"
+        return text, f"Goal: {g.objective}\n\n{HOW}"
 
-    def _resume_message(self, g: Goal) -> str:
+    def _resume_message(self, g: Goal) -> tuple[str, str]:
         v = verify(self.ci, self.uid, g.project_id, g.payload["sessions"])
         done = ", ".join(v["files"]) or "none"
-        return (f"{self._brief(g)}\n\nYou are resuming this goal in a new conversation. The records so far: "
+        return (self._brief(g), "You are resuming this goal in a new conversation. The records so far: "
                 f"files changed: {done}; test runs: {v['test_runs']} ({v['tests_passed']} passed); {v['line']}.\n\n"
                 f"Goal: {g.objective}\n\n{HOW}")
 
@@ -597,17 +604,17 @@ class GoalRunner:
                         blocker = self._project_blocker(g)
                         if blocker:
                             return self._park(g, "paused", blocker)
-                        text = self._first_message(g) if not sid else self._resume_message(g)
+                        briefed, text = self._first_message(g) if not sid else self._resume_message(g)
                         if message:
                             text += "\n\n" + message
                     else:
-                        text = message or "Continue the goal from where you stopped."
+                        briefed, text = None, message or "Continue the goal from where you stopped."
                     message = None
                     g.status = "running"
                     self.gs.save(g)
                     # a turn may not run past the goal's window
                     self.agent.limits = dc.replace(base_limits, max_seconds=max(30.0, min(base_limits.max_seconds, left)))
-                    turn = self._send(g, text, new_session=not same)
+                    turn = self._send(g, text, new_session=not same, briefed=briefed)
                     self.agent.limits = base_limits
                     if turn is None:
                         return g
@@ -633,13 +640,13 @@ class GoalRunner:
                     cur.worker_pid = None
                     self.gs.save(cur)
 
-    def _send(self, g: Goal, text: str, new_session: bool):
+    def _send(self, g: Goal, text: str, new_session: bool, briefed: str | None = None):
         import time
         from .adapters.base import ProviderError
         for attempt in (1, 2):
             try:
                 return self.agent.send(self.uid, g.project_id, text, g.payload["provider"], g.payload["model"],
-                                       new_session=new_session)
+                                       new_session=new_session, briefed=briefed)
             except ProviderError as e:  # a RuntimeError too: decide by the provider's own retryable flag
                 if not e.retryable or attempt == 2:
                     self._park(g, "paused", f"the model call failed ({'twice; ' if attempt == 2 else ''}"
@@ -908,6 +915,7 @@ def render_turn(turn) -> str:
         a = t.get("args") or {}
         what = a.get("path") or " ".join(str(x) for x in (a.get("argv") or []))
         lines.append(f"  · {t['tool']} {what} → {t['status']}" + (f" ({t['reason'][:80]})" if t.get("reason") else ""))
+    lines += list(getattr(turn, "notices", None) or [])
     return "\n".join(lines)
 
 
@@ -948,46 +956,103 @@ def report(ci, uid: str, g: Goal, gs: GoalStore | None = None) -> str:
             out += ["    " + x for x in last.splitlines()[-12:]]
     for h in g.payload.get("identifiers") or []:
         out.append(f"  WARNING: {h['file']} holds your {', '.join(h['labels'])}: review before you commit or push")
+    crash = gs.crash_file(g.id)
+    with contextlib.suppress(OSError):
+        if crash is not None and crash.stat().st_size:
+            out.append(f"  a background worker wrote errors or warnings to {crash} (owner-only; its log holds ids "
+                       "and statuses only)")
     if g.payload.get("memory_item"):
         out.append(f"  outcome recorded in memory: {g.payload['memory_item']}")
     return terminal_safe("\n".join(out))
 
 
 # --------------------------------------------------------------------------- background worker
+def _owner_only(path: Path):
+    """`path` opened to append, owner-only (0600) even if it was made otherwise."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    os.fchmod(fd, 0o600)
+    return os.fdopen(fd, "a")
+
+
 def spawn_worker(ci, gid: str, root: str, window_s: int, resume: bool = False) -> int:
-    token = GoalStore(ci).last_event_id(gid) if resume else None
     """A detached worker. `-P` and a working directory outside the project: `python -m` would
     otherwise import a project file named like a module it uses (argparse.py, json.py) before
-    anything was approved. Its log holds ids and statuses only, never model text."""
+    anything was approved.
+
+    Its log, `<goal>.log`, holds ids and statuses only, never model text: one line per run, and if
+    the worker crashes, one line naming the exception's type (safety audit E8). The worker writes
+    those lines to the log's own descriptor (`--log-fd`). Its stdout and stderr both go to
+    `<goal>.crash` beside it, owner-only like the log: the traceback, Python's warnings, a library's
+    message, from the interpreter's start on. A run that ends cleanly removes that file if it stayed empty."""
+    token = GoalStore(ci).last_event_id(gid) if resume else None
     lock = GoalStore(ci)._lock_file(gid)
-    with open(lock.with_suffix(".log"), "a") as f:
-        os.chmod(f.name, 0o600)
+    with _owner_only(lock.with_suffix(".log")) as log, _owner_only(lock.with_suffix(CRASH)) as crash:
         p = subprocess.Popen([sys.executable, "-P", "-m", "pcim.goals", "run", gid, "--window", str(int(window_s)),
-                              *(["--resume-after", str(token)] if resume else [])],
-                             cwd=str(lock.parent), stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                             start_new_session=True, env=dict(os.environ))
+                              "--log-fd", str(log.fileno()), *(["--resume-after", str(token)] if resume else [])],
+                             cwd=str(lock.parent), stdout=crash, stderr=crash, stdin=subprocess.DEVNULL,
+                             pass_fds=(log.fileno(),), start_new_session=True, env=dict(os.environ))
     return p.pid
+
+
+def _crashed(gid: str, e: Exception, log) -> int:
+    """The traceback to `<goal>.crash`, opened by its path so that it lands even if a worker that
+    finished meanwhile removed the empty file this one's stderr points at; its type to the log."""
+    import traceback
+    from .cli import _home
+    crash = _home() / "goals" / f"{gid}{CRASH}"
+    try:
+        with _owner_only(crash) as f:
+            f.write(f"--- {utcnow().isoformat()} worker for {gid} crashed\n{''.join(traceback.format_exception(e))}")
+    except OSError:
+        traceback.print_exception(e)  # stderr: the crash file spawn_worker opened
+    print(json.dumps({"goal": gid, "status": "crashed", "error": type(e).__name__, "traceback": crash.name,
+                      "at": utcnow().isoformat()}), file=log, flush=True)
+    return 1
+
+
+def _drop_empty_crash_file(ci, gid: str) -> None:
+    """After a clean end: the crash file spawn_worker made goes if nothing was written to it, unless
+    another worker holds the goal (its stderr points at the same file)."""
+    gs = GoalStore(ci)
+    for stream in (sys.stdout, sys.stderr):
+        with contextlib.suppress(Exception):
+            stream.flush()
+    with contextlib.suppress(OSError):
+        crash = gs.crash_file(gid)
+        if crash is not None and crash.stat().st_size == 0 and not gs.is_live(gid):
+            crash.unlink()
 
 
 def _worker_main(argv: list[str]) -> int:
     import argparse
-    from .terminal import _open
     ap = argparse.ArgumentParser(prog="python -m pcim.goals")
     ap.add_argument("cmd", choices=["run"])
     ap.add_argument("goal")
     ap.add_argument("--window", type=int, default=None)
     ap.add_argument("--resume-after", type=int, default=None, help="resume, unless a newer pause parked it")
+    ap.add_argument("--log-fd", type=int, default=None, help="the status lines go here, and nothing else does")
     a = ap.parse_args(argv)
-    ci, uid = _open()
-    try:
-        g = GoalStore(ci).get(uid, a.goal)
-        r = GoalRunner(ci, uid, here_for(ci, uid, g.project_id), out=lambda s: None)
-        g = r.run(a.goal, a.window, resume=a.resume_after is not None, resume_after=a.resume_after)
-    except (GoalError, KeyError) as e:
-        print(json.dumps({"goal": a.goal, "error": type(e).__name__}), flush=True)
+    log = os.fdopen(a.log_fd, "a", encoding="utf-8") if a.log_fd is not None else sys.stdout
+    if not re.fullmatch(r"goal_[A-Za-z0-9]+", a.goal):  # it names files beside the log
+        print(json.dumps({"goal": None, "error": "BadGoalId"}), file=log, flush=True)
         return 3
-    print(json.dumps({"goal": g.id, "status": g.status, "at": utcnow().isoformat()}), flush=True)
-    return 0
+    try:
+        from .terminal import _open
+        ci, uid = _open()
+        try:
+            g = GoalStore(ci).get(uid, a.goal)
+            r = GoalRunner(ci, uid, here_for(ci, uid, g.project_id), out=lambda s: None)
+            g = r.run(a.goal, a.window, resume=a.resume_after is not None, resume_after=a.resume_after)
+        except (GoalError, KeyError) as e:
+            print(json.dumps({"goal": a.goal, "error": type(e).__name__}), file=log, flush=True)
+            rc = 3
+        else:
+            print(json.dumps({"goal": g.id, "status": g.status, "at": utcnow().isoformat()}), file=log, flush=True)
+            rc = 0
+    except Exception as e:  # noqa: BLE001 - a crash: its type to the log, never its message or traceback
+        return _crashed(a.goal, e, log)
+    _drop_empty_crash_file(ci, a.goal)
+    return rc
 
 
 if __name__ == "__main__":

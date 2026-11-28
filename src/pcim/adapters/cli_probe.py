@@ -196,8 +196,9 @@ def run(trials: int = 3, baseline: bool = False) -> dict:
 
 
 def record(result: dict) -> Path:
+    from ..sovereignty.crypto import private_dir
     home = Path(os.environ.get("PCIM_HOME", Path.home() / ".pcim"))
-    home.mkdir(parents=True, exist_ok=True, mode=0o700)
+    private_dir(home)  # owner-only when it makes it; an existing one is left as it is
     p = home / PROBE_RECORD
     try:
         d = json.loads(p.read_text())

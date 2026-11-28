@@ -20,6 +20,7 @@ and every egress decision is in the hash-chained audit log.
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import hashlib
 import hmac
@@ -51,7 +52,7 @@ from .routing import plan as route_plan
 from .sovereignty.audit import AuditLog
 from .sovereignty.credentials import LOCAL_VENDORS, find_credentials, redact
 from .sovereignty.consent import ConsentLedger
-from .sovereignty.crypto import KeyRing
+from .sovereignty.crypto import KeyRing, private_dir
 from .sovereignty.egress import CONFIRMED_FLAG, INSTRUCTION_FLAG, EgressGuard
 from .store import Store
 from .types import KINDS, TASK_TYPES, Sensitivity, Trust, new_id, utcnow
@@ -192,10 +193,13 @@ class PersonalCI:
                 store = Store(":memory:", KeyRing.ephemeral())
             else:
                 d = Path(data_dir)
-                new = not d.exists()
-                d.mkdir(mode=0o700, parents=True, exist_ok=True)
-                if new or (d.stat().st_mode & 0o077 and d.stat().st_uid == os.getuid()):
-                    os.chmod(d, 0o700)  # the store's folder: its files are 0600, and so is what the folder lists
+                if not private_dir(d):  # a new one is made owner-only (0700), like the files in it
+                    # One that exists and others can open is tightened, if it is the person's own (da9b1f3).
+                    # When that cannot be done, `ci doctor` and `alter doctor` say so and print the chmod.
+                    with contextlib.suppress(OSError):
+                        st = d.stat()
+                        if st.st_mode & 0o077 and st.st_uid == os.getuid():
+                            os.chmod(d, 0o700)
                 store = Store(d / "pcim.db", KeyRing.load_or_create(d / "master.key", store=d / "pcim.db"))
         self.store = store
         self.audit = AuditLog(store)

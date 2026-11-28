@@ -46,7 +46,8 @@ installed CLI.
 ## Recovery from `interrupted` or locked sessions
 
 - **Interrupted plan:** If a process dies mid-execution, the next `ci execute <plan>` marks it `interrupted` (exit `4`) without re-running. Inspect workspace state (`git status`) and run `ci execute <plan> --retry contract` if safe.
-- **Concurrent process lock:** Both `plan_exec.plan_lock` and `Agent._lock` use non-blocking `fcntl.flock` (`.plan-<id>.lock` / `.session-<id>.lock` in `PCIM_HOME`). Wait for the active process to finish rather than deleting lock files while a process is alive.
+- **Concurrent process lock:** Both `plan_exec.plan_lock` and `Agent._lock` use non-blocking `fcntl.flock` (`.plan-<id>.lock` / `.session-<id>.lock` in `PCIM_HOME`). Wait for the active process to finish rather than deleting lock files while a process is alive. Session lock files that no process holds are removed by the agent itself whenever a session opens or closes; it removes one only while holding its lock, so a held one is never touched.
+- **A background goal that crashed:** it shows as `interrupted`. Its log (`PCIM_HOME/goals/<goal>.log`) names the exception's type; the traceback is in `<goal>.crash` beside it, which `alter goals show <goal>` points to. Read it, then `alter goals resume <goal>`.
 - **Audit verification:** Run `ci audit` or `ci doctor` to verify the hash-chained audit log.
 
 ## Before any push: identifiers in history

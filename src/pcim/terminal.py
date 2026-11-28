@@ -899,6 +899,8 @@ def _print_turn(turn) -> None:
         print(terminal_safe(f"  waiting for you: {tid}  {t.get('tool', '?')} {what}".rstrip()))
     if d.get("pending"):
         print("  approve with: ci approve <task>   ·   refuse with: ci deny <task> \"why\"")
+    for n in d.get("notices") or []:
+        print(n)
 
 
 _CLAIMS_DONE = re.compile(r"\b(?:done|fixed|works|working now|complete[d]?|finished|all (?:the )?tests pass(?:ed)?|"
@@ -1191,6 +1193,25 @@ def cmd_undo(argv: list[str]) -> int:
     return 0
 
 
+def _home_open_to(home: Path) -> str | None:
+    """Why other users can still get into the data folder, and the command that stops it; None when it
+    is owner-only or missing (safety audit R9). Its files are 0600, but its listing names every goal.
+    Opening the store tightens the person's own folder, so this is what that could not fix: a folder
+    that belongs to another user, or one whose chmod failed."""
+    import shlex
+    import stat
+    try:
+        st = os.stat(home)
+    except OSError:
+        return None
+    mode = stat.S_IMODE(st.st_mode)
+    if not mode & 0o077:
+        return None
+    whose = " It belongs to another user, so ALTER cannot tighten it." if st.st_uid != os.getuid() else ""
+    return (f"{home} is mode {mode:04o}: other users on this computer can open it (its files stay owner-only)."
+            f"{whose} To make it yours alone: chmod 700 {shlex.quote(str(home))}")
+
+
 def _test_sandbox_check(confined: int) -> tuple[str, str, str]:
     """Whether `test_confinement = "required"` can run here. The probe really runs (in a temporary
     directory); it matters only to workspaces that require it, so only they make it a warning."""
@@ -1309,6 +1330,11 @@ def cmd_doctor(argv: list[str]) -> int:
                 "halted (run `ci resume` to clear)" if halted else "clear")
         finally:
             ci.store.close()
+
+    # After the store was opened, which tightens the person's own folder: what is left open, it could not fix
+    open_to = _home_open_to(home)
+    if open_to:
+        add("pcim_home_access", "warn", open_to)
 
     blocking = any(c["status"] == "fail" for c in checks)
     if a.as_json:

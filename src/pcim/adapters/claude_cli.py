@@ -311,7 +311,12 @@ class ClaudeCLIAdapter:
     def _workdir(self) -> Path:
         if self.workdir is None:
             base = neutral_base()
-            self.workdir = Path(tempfile.mkdtemp(prefix="pcim-cli-", dir=base)) if base else self.home / "cli-sandbox"
+            if base:
+                self.workdir = Path(tempfile.mkdtemp(prefix="pcim-cli-", dir=base))
+            else:
+                from ..sovereignty.crypto import private_dir
+                private_dir(self.home)  # a $PCIM_HOME made on the way is owner-only, never 0755 (R9)
+                self.workdir = self.home / "cli-sandbox"
         self.workdir.mkdir(parents=True, exist_ok=True, mode=0o700)
         return self.workdir
 

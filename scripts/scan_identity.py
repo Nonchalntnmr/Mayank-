@@ -2,8 +2,9 @@
 
     PYTHONPATH=src python scripts/scan_identity.py [BASE] [--untracked]   # the diff against BASE
     PYTHONPATH=src python scripts/scan_identity.py --history [BASE] [--head REF]   # every commit in BASE..REF
+    PYTHONPATH=src python scripts/scan_identity.py --tree [REF]   # every file of REF's tree, whole
 
-Default BASE: origin/main.
+Default BASE: origin/main. Default REF for --tree: HEAD.
 
 The identifiers are read from this machine at run time, the same set the CLI identity probe uses:
 - the account email and its local part, the account names, and the account and organization ids;
@@ -25,8 +26,14 @@ History mode answers "would pushing this branch publish an identifier?". It scan
 A blob that carries an identifier no more often than BASE's version of the same file does is
 counted as inherited: that exposure is BASE's, and does not fail the scan.
 
-Besides markers(), the scan looks for the email domain, each name token (4+ letters) and what is
-left of $USER once a name token is removed, because hand-written grep patterns spell those out.
+Tree mode answers "what does this tree expose right now?". It reads every file of the tree at
+REF whole, and nothing counts as inherited, so it also reports what the other modes leave to BASE:
+run on `main`, it lists the files that already carry an identifier there. That is why the release
+gates use the diff and history modes, and this one is for an audit of a published tree.
+
+Besides markers(), the scan looks for the email domain, each name token (4+ letters), what is
+left of $USER once a name token is removed, and the hostname's first label (6+ characters, without
+`.local`), because hand-written grep patterns and shell prompts spell those out.
 
 Author and committer lines are reported apart. git user.name and user.email are expected there,
 since every commit carries its author.
@@ -77,6 +84,10 @@ def _marks() -> dict[str, str]:
         rest = user.replace(t, "")
         if rest != user and len(rest) >= 4:
             out["username fragment"] = rest
+    host = base.get("hostname", "")
+    label = host.split(".")[0]  # `name.local`, `name.example.org` -> `name`
+    if label != host and len(label) >= 6:
+        out["hostname label"] = label
     return out
 
 
@@ -216,10 +227,56 @@ def scan_history(base: str, head: str = "HEAD") -> int:
     return 1 if failed else 0
 
 
+def _read_blobs(shas: list[str]) -> dict[str, bytes]:
+    """Each blob's bytes, from one `git cat-file --batch` call."""
+    out = subprocess.run(["git", "cat-file", "--batch"], input="".join(f"{s}\n" for s in shas).encode(),
+                         capture_output=True, check=True).stdout
+    blobs, i = {}, 0
+    for sha in shas:
+        nl = out.index(b"\n", i)
+        size = int(out[i:nl].split()[2])  # "<sha> blob <size>", then the bytes and a newline
+        blobs[sha] = out[nl + 1:nl + 1 + size]
+        i = nl + 1 + size + 1
+    return blobs
+
+
+def scan_tree(ref: str = "HEAD") -> int:
+    """Every file of REF's tree, read whole; nothing is counted as inherited."""
+    if subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{ref}^{{tree}}"], capture_output=True).returncode:
+        print(f"scan_identity: {ref} is not a commit or a tree", file=sys.stderr)
+        return 2
+    marks = _marks()
+    files: list[tuple[str, str]] = []  # (path, blob); --full-tree: the whole tree, from any subfolder
+    for row in _git("ls-tree", "-r", "-z", "--full-tree", ref).split("\0"):
+        if row:
+            meta, path = row.split("\t", 1)
+            _mode, kind, sha = meta.split()
+            if kind == "blob":  # a symlink is a blob holding its target; a submodule is not read
+                files.append((path, sha))
+    data = _read_blobs(sorted({sha for _, sha in files}))
+    hits: dict[str, dict[str, int]] = {}  # label -> path -> occurrences
+    for path, sha in files:
+        low = data[sha].decode("utf-8", errors="replace").lower()
+        for label, value in marks.items():
+            n = low.count(value)
+            if n:
+                hits.setdefault(label, {})[path] = n
+    print(f"tree of {ref}: {len(files)} files read whole (nothing counts as inherited, so this includes "
+          "what BASE already exposes)")
+    for label in sorted(marks):
+        found = hits.get(label, {})
+        print(f"  {label:22} {sum(found.values())}" + (f" in {len(found)} file(s)" if found else ""))
+        for path in sorted(found):
+            print(f"      {path}: {found[path]}")
+    return 1 if hits else 0
+
+
 def main(argv: list[str]) -> int:
     history = "--history" in argv
+    tree = "--tree" in argv
     head = "HEAD"
-    if "--head" in argv:
+    has_head = "--head" in argv
+    if has_head:
         i = argv.index("--head")
         head = argv[i + 1]
         argv = argv[:i] + argv[i + 2:]
@@ -227,7 +284,12 @@ def main(argv: list[str]) -> int:
     if history and untracked:
         print("scan_identity: --untracked reads the working tree; it works with the diff mode only", file=sys.stderr)
         return 2
-    rest = [a for a in argv if a not in ("--history", "--untracked")]
+    rest = [a for a in argv if a not in ("--history", "--untracked", "--tree")]
+    if tree:
+        if history or untracked or has_head or len(rest) > 1:
+            print("scan_identity: --tree takes one REF, and no --history, --head or --untracked", file=sys.stderr)
+            return 2
+        return scan_tree(rest[0] if rest else "HEAD")
     base = rest[0] if rest else "origin/main"
     return scan_history(base, head) if history else scan_diff(base, untracked)
 
