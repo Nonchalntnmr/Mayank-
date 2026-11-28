@@ -10,6 +10,8 @@ it, and writes:
     static/*.js        the renderer, unchanged
     data/field.json    the field, exactly as /v1/mayank/field returned it
     data/replay.json   the audit events of the recorded actions, with their timing, replayed as a loop
+    assets/, sandbox/  the public site laid over the demo (scripts/site_build.py, sources in site/):
+                       an intro on a first visit, a calibration and belief sandbox, and "what's real"
 
 Nothing is read from ~/.pcim. It refuses to write any file that contains an absolute path, the
 throwaway home's path or this machine's user name.
@@ -30,6 +32,7 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
 sys.path.insert(0, str(REPO / "scripts"))
 
+import site_build  # noqa: E402
 from mayank_demo import Busy, open_home, seed  # noqa: E402
 from pcim import mayank  # noqa: E402
 from pcim.exchange import ClaimLedger  # noqa: E402
@@ -104,11 +107,12 @@ def build(out: Path, field: dict, replay: dict) -> None:
             '<meta property="og:description" content="Intelligence as an explorable field: a read-only demonstration.">\n')
     page = page.replace("<title>MAYANK</title>", "<title>MAYANK</title>\n" + meta)
     page = page.replace(tag, f"<script>window.MAYANK_STATIC = {json.dumps(config)};</script>\n{tag}")
-    (out / "index.html").write_text(page)
+    (out / "index.html").write_text(site_build.inject(page))
     (out / "data" / "field.json").write_text(json.dumps(field, separators=(",", ":")))
     (out / "data" / "replay.json").write_text(json.dumps(replay, separators=(",", ":")))
+    site_build.write(out)
     for f in out.rglob("*"):
-        if f.is_file() and f.suffix in (".html", ".js", ".json"):
+        if f.is_file() and f.suffix in (".html", ".js", ".json", ".css"):
             check(f.read_text(), "/nonexistent-home")
 
 
