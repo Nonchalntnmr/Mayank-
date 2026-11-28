@@ -306,6 +306,18 @@ export class Renderer {
     P.count = joints.length / 3;
   }
   clearHands() { if (this.handLines) this.handLines.count = 0; if (this.handPts) this.handPts.count = 0; }
+  // a belief's change travelling along a rests_on link to what rests on it (soft discs, drawn over the field)
+  setPulses(points, colors) {
+    const gl = this.gl;
+    const P = this.pulsePts || (this.pulsePts = { vao: gl.createVertexArray(), bufs: [gl.createBuffer(), gl.createBuffer()] });
+    gl.bindVertexArray(P.vao);
+    [[points, 3], [colors, 4]].forEach(([d, c], i) => {
+      gl.bindBuffer(gl.ARRAY_BUFFER, P.bufs[i]); gl.bufferData(gl.ARRAY_BUFFER, d, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, c, gl.FLOAT, false, 0, 0);
+    });
+    P.count = points.length / 3;
+  }
+  clearPulses() { if (this.pulsePts) this.pulsePts.count = 0; }
 
   // the immersive preview's head: where the viewer stands and looks
   headBasis() {
@@ -391,6 +403,13 @@ export class Renderer {
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.uniform1i(u.uIsEntity, 1); gl.uniform1f(u.uScale, 12.0 * this.scale * pxScale);
       gl.bindVertexArray(this.layers.entities.vao); gl.drawArrays(gl.POINTS, 0, this.layers.entities.count);
+    }
+    if (this.pulsePts && this.pulsePts.count) {              // propagation pulses, over the records they connect
+      gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.blendFunc(gl.ONE, gl.ONE);
+      gl.useProgram(this.hand.p);
+      gl.uniformMatrix4fv(this.hand.u.uProj, false, proj); gl.uniformMatrix4fv(this.hand.u.uView, false, view);
+      gl.uniform1f(this.hand.u.uSize, 46.0 * vp[3] / 900);
+      gl.bindVertexArray(this.pulsePts.vao); gl.drawArrays(gl.POINTS, 0, this.pulsePts.count);
     }
     if (this.handLines && this.handLines.count) {            // the simulated hands, over everything
       gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.blendFunc(gl.ONE, gl.ONE);

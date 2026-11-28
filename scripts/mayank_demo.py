@@ -2,11 +2,13 @@
 """Seed a throwaway PCIM_HOME with demonstration data for MAYANK (/mayank), and optionally keep it live.
 
 Everything goes through ALTER's real objects (memory, projects, goals, the task queue with real
-execution in a scratch folder, the claim ledger, growth probes, runs), so the page reads the same
-structures it reads for real work. Every record says "[demo]", and the page labels it as
-demonstration data. Two kinds of record cannot be made without a model call and are written
-directly, still marked "[demo]" and attributed to "demo (no model call)": challenge records and
-one compiled plan.
+execution in a scratch folder, the claim ledger, growth probes, runs, beliefs), so the page reads the
+same structures it reads for real work. Every record says "[demo]", and the page labels it as
+demonstration data. Some records cannot be made without a model call and are written directly,
+still marked "[demo]" and attributed to "demo (no model call)": challenge records, a debate and one
+compiled plan. The beliefs on them are made through beliefs.py exactly as the page makes them: the
+model proposals they hold come from those demo records, and are accepted or rejected by the seeder
+standing in for the person.
 
     python scripts/mayank_demo.py --home /tmp/mayank-demo            # seed once
     python scripts/mayank_demo.py --home /tmp/mayank-demo --live     # then keep ALTER busy
@@ -27,7 +29,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
 
-from pcim import challenge, intent_compiler, mayank, thirdeye  # noqa: E402
+from pcim import beliefs, challenge, intent_compiler, mayank, thirdeye  # noqa: E402
 from pcim.cli import write_token  # noqa: E402
 from pcim.engine import PersonalCI  # noqa: E402
 from pcim.exchange import ClaimLedger  # noqa: E402
@@ -129,6 +131,117 @@ CHALLENGES = [
 ]
 
 
+# Resolved demo hypotheses for the calibration view: (claim, assumption, counterexample, the challenger's
+# estimate, what happened, the person's first confidence, the evidence they weighed (direction, strength,
+# text) or None). The outcomes are made up, like everything here; the scores are computed from them.
+RESOLVED = [
+    ("Lamp-post loggers read warmer than the airport station on clear nights", "The airport station is a fair reference",
+     "Airport stations sit on open grass that cools fast", 0.7, "held", 0.6,
+     ("supports", "moderate", "three loggers checked against a handheld thermometer read 0.8 C warmer")),
+    ("The 2022 planting cooled its blocks within one summer", "Young trees shade enough to matter",
+     "Saplings shade almost nothing in their first year", 0.35, "failed", 0.65,
+     ("contradicts", "moderate", "the new trees were under 3 m tall all summer")),
+    ("White roofs lower street temperature as much as trees do", "Roof cooling reaches the street",
+     "White roofs cool the roof, not the air at head height", 0.3, "failed", 0.45, "accept"),
+    ("Recalibrating against the airport station removes the drift", "The drift is linear in time",
+     "Drift can jump when a logger is knocked", 0.75, "held", 0.7,
+     ("supports", "slight", "the residual drift after recalibration was under 0.05 C")),
+    ("Wind direction explains the night-time warm spots", "Wind is measured where the warm spots are",
+     "The warm spots are just as warm on still nights", 0.45, "failed", 0.55,
+     ("contradicts", "slight", "the warm spots stayed warm on two still nights")),
+    ("I can prove the spectral theorem unassisted by week 44", "Practice proofs predict the real one",
+     "A proof read twice can feel known without being known", 0.5, "held", 0.5,
+     ("supports", "moderate", "two clean unassisted attempts in practice")),
+    ("Randomized SVD matches the full SVD on the top 10 components of the logger matrix",
+     "The spectrum decays quickly", "A flat spectrum makes randomized SVD inaccurate", 0.85, "held", 0.75,
+     ("supports", "strong", "the first 10 singular values agreed to four digits")),
+    ("Correcting for multiple comparisons leaves the afternoon effect significant", "The effect is not one block",
+     "Testing 60 neighbourhoods will find some effect by chance", 0.6, "held", 0.8,
+     ("contradicts", "moderate", "the effect shrank by half after the correction")),
+    ("Matching blocks on income alone is enough", "Income captures the confounders",
+     "Building height differs between matched blocks too", 0.25, "failed", 0.6, "accept"),
+]
+POLICY = ("Planting 200 street trees will cut heat-related ambulance calls next summer",
+          "Ambulance calls track street temperature", "Calls depend on who lives there more than on heat", 0.3)
+
+
+def _demo_challenge(claim, assumption, counter, p, status) -> dict:
+    return {"id": new_id("ch"), "ts": utcnow().isoformat(), "interaction": None, "claim": D + claim, "parsed": True,
+            "served_by": "demo (no model call)", "status": status,
+            "resolved_at": utcnow().isoformat() if status != "open" else None, "note": None,
+            "challenge": {"claim": D + claim,
+                          "assumptions": [{"text": D + assumption, "load_bearing": "high", "evidence_given": "none given"}],
+                          "counterexamples": [D + counter], "strongest_objection": "",
+                          "uncertainty": {"p_claim_holds": p, "drivers": [], "label": "the model's estimate, not a measurement"},
+                          "falsification": {"experiment": D + "check it against the logger data", "if_true": "", "if_false": "",
+                                            "cost": "an afternoon"},
+                          "what_would_change_my_mind": "", "verdict": "", "complete": True}}
+
+
+def seed_beliefs(ci, uid: str, *, hyps: list, debate: str, claims: list, test_run: str, queue, ledger) -> None:
+    """Beliefs on the demo records, made through beliefs.py as the page makes them: stated confidences,
+    the person's own evidence, a test run ALTER executed (observed), model proposals accepted and rejected,
+    assumptions that propagate, and eleven resolved beliefs for the calibration view."""
+    B = beliefs
+    first = hyps[0]["id"]
+    canopy_cause, shade_same = f"{first}/a0", f"{first}/a1"
+    # what the main hypothesis rests on, and how sure the person is of each
+    B.state_confidence(ci, uid, canopy_cause, 0.6, ledger=ledger)
+    B.add_evidence(ci, uid, canopy_cause, direction="supports", strength="slight",
+                   text=D + "the effect held within the richest third of blocks", ledger=ledger)
+    B.state_confidence(ci, uid, shade_same, 0.35, ledger=ledger)
+    B.state_confidence(ci, uid, first, 0.75, ledger=ledger)
+    B.add_rests_on(ci, uid, first, canopy_cause, ledger=ledger)
+    B.add_rests_on(ci, uid, first, shade_same, ledger=ledger)
+    B.add_evidence(ci, uid, first, direction="supports", strength="moderate",
+                   text=D + "blocks above 30% canopy were cooler on 2023 heatwave afternoons", ledger=ledger)
+    props = [e for e in B.export(ci, uid)["beliefs"] if e["id"] == first][0]["evidence"]
+    props = [e for e in props if e["provenance"] == "proposed"]
+    B.decide(ci, uid, first, props[0]["id"], True)            # the challenger's night-time counterexample: accepted
+    B.decide(ci, uid, first, props[2]["id"], False)           # the wind one: rejected
+    # a policy claim that rests on the main hypothesis: a change at the bottom reaches it two steps up
+    policy = hyps[-1]["id"]
+    B.state_confidence(ci, uid, policy, 0.6, ledger=ledger)
+    B.add_rests_on(ci, uid, policy, first, ledger=ledger)
+    # the debate: its four turns arrive as proposals; one accepted, one rejected, two left pending
+    B.state_confidence(ci, uid, debate, 0.4, ledger=ledger)
+    B.add_rests_on(ci, uid, debate, canopy_cause, ledger=ledger)
+    turns = [e for e in [e for e in B.export(ci, uid)["beliefs"] if e["id"] == debate][0]["evidence"]
+             if e["provenance"] == "proposed"]
+    B.decide(ci, uid, debate, turns[1]["id"], True)
+    B.decide(ci, uid, debate, turns[2]["id"], False)
+    # the claims: one stated; one with a test run ALTER executed as observed evidence
+    B.state_confidence(ci, uid, claims[0], 0.8, ledger=ledger)
+    B.state_confidence(ci, uid, claims[1], 0.6, ledger=ledger)
+    B.add_evidence(ci, uid, claims[1], provenance="observed", ref=test_run, strength="moderate", queue=queue, ledger=ledger)
+    # resolved: the two decided challenges from before, and the calibration set
+    pca, spaced = hyps[1], hyps[2]
+    B.state_confidence(ci, uid, pca["id"], 0.3, ledger=ledger)
+    pca_props = [e for e in [e for e in B.export(ci, uid)["beliefs"] if e["id"] == pca["id"]][0]["evidence"]
+                 if e["provenance"] == "proposed"]
+    B.decide(ci, uid, pca["id"], pca_props[0]["id"], True, "strong")
+    B.resolve(ci, uid, pca["id"], "failed", ledger=ledger)
+    B.state_confidence(ci, uid, spaced["id"], 0.7, ledger=ledger)
+    B.add_evidence(ci, uid, spaced["id"], direction="supports", strength="moderate",
+                   text=D + "unassisted scores were higher on the spaced chapters", ledger=ledger)
+    B.resolve(ci, uid, spaced["id"], "held", ledger=ledger)
+    for rec, (_, _, _, _, outcome, p0, evidence) in zip(hyps[3:-1], RESOLVED):
+        B.state_confidence(ci, uid, rec["id"], p0, ledger=ledger)
+        if evidence == "accept":   # the challenger's counterexample, accepted as it was proposed
+            ev = [e for e in B.export(ci, uid)["beliefs"] if e["id"] == rec["id"]][0]["evidence"]
+            B.decide(ci, uid, rec["id"], next(e["id"] for e in ev if e["provenance"] == "proposed"), True)
+        else:
+            d, s, text = evidence
+            B.add_evidence(ci, uid, rec["id"], direction=d, strength=s, text=D + text, ledger=ledger)
+        B.resolve(ci, uid, rec["id"], outcome, ledger=ledger)
+    # self-marked checks with how sure the person said they were (recorded as unassisted checks, as the page does)
+    for name, answers in (("mathematics / linear algebra / eigenvalues", [(1, 0.9), (0, 0.9), (1, 0.8), (0, 0.7), (1, 0.99)]),
+                          ("mathematics / probability / bayes rule", [(1, 0.8), (1, 0.9), (0, 0.6), (1, 0.7)]),
+                          ("mathematics / linear algebra / determinants", [(1, 0.6), (1, 0.5), (1, 0.7)])):
+        for ok, c in answers:
+            B.record_selfcheck(ci, uid, D + name, bool(ok), c)
+
+
 VAULT = {  # area: [(note, body with [[links]])]
     "Cities": [("Urban heat islands", "Cities run warmer than the land around them. See [[Street trees]] and [[Asphalt and albedo]]."),
                ("Street trees", "Shade cools by day; at night a dense canopy can hold heat in. Linked: [[Urban heat islands]], [[Night cooling]]."),
@@ -216,7 +329,7 @@ DEBATE = {
 }
 
 
-def seed_debate(ci, uid: str) -> None:
+def seed_debate(ci, uid: str) -> str:
     mem = [i.id for i in ci.memory.current(uid)][:12]
     rec = {"id": new_id("deb"), "ts": utcnow().isoformat(), "claim": D + DEBATE["claim"],
            "models": ["demo (no model call)", "demo (no model call)", "demo (no model call)"], "turns": [], "judge": None}
@@ -228,6 +341,7 @@ def seed_debate(ci, uid: str) -> None:
     version, log = ci._state_json(uid, mayank.DEBATES_STATE, [])
     mayank._write_debates(ci, uid, version, log + [rec])
     ci.audit.append(uid, "debate.new", debate=rec["id"])
+    return rec["id"]
 
 
 def refuse(msg: str) -> None:
@@ -308,10 +422,10 @@ def seed(home: Path, ci: PersonalCI) -> dict:
     pending = queue.propose(uid, research.id, "write_file", {"path": "notes/next.md", "content": "# next\n",
                                                              "reason": D + "draft the next section (waiting for you)"})
 
-    ledger.add(uid, research.id, D + "Blocks above 30% canopy were cooler on 2023 heatwave afternoons",
-               evidence_refs=[t.id for t in tasks[:2]], uncertainty="one episode; not a test")
-    ledger.add(uid, research.id, D + "The notes folder holds a draft of every planned note",
-               evidence_refs=[tasks[2].id] if len(tasks) > 2 else [])
+    claims = [ledger.add(uid, research.id, D + "Blocks above 30% canopy were cooler on 2023 heatwave afternoons",
+                         evidence_refs=[t.id for t in tasks[:2]], uncertainty="one episode; not a test")["id"],
+              ledger.add(uid, research.id, D + "The notes folder holds a draft of every planned note",
+                         evidence_refs=[tasks[2].id] if len(tasks) > 2 else [])["id"]]
 
     for name, (unassisted, assisted) in SKILLS.items():
         for ok in unassisted:
@@ -337,6 +451,8 @@ def seed(home: Path, ci: PersonalCI) -> dict:
                                                      "if_false": c["if_false"], "cost": c["cost"]},
                                    "what_would_change_my_mind": c["change"], "verdict": "", "complete": True}})
     # a revision: the person brought evidence and the estimate moved
+    recs += [_demo_challenge(c, a, x, p, outcome) for c, a, x, p, outcome, *_ in RESOLVED]
+    recs.append(_demo_challenge(*POLICY, "open"))
     first = recs[0]
     rev = dict(first, id=new_id("ch"), revises=first["id"], status="open",
                evidence_offered=D + "Matched blocks planted in 2022 were cooler on 3 of 4 heatwave nights since")
@@ -369,7 +485,8 @@ def seed(home: Path, ci: PersonalCI) -> dict:
 
     seed_vault(home, ws, uid)
     seed_git(root)
-    seed_debate(ci, uid)
+    debate = seed_debate(ci, uid)
+    seed_beliefs(ci, uid, hyps=recs[:-1], debate=debate, claims=claims, test_run=tasks[2].id, queue=queue, ledger=ledger)
     try:
         from pcim.run_service import RunService
         RunService(ci).start(uid, learning.id, D + "Prove the spectral theorem for real symmetric matrices", {"mock"},

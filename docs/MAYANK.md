@@ -262,6 +262,43 @@ Each event names the records it touched, and those records light up. An event th
 triggers a field refresh: existing points move from where they are, and new records emerge from
 the head.
 
+## Beliefs
+
+Any hypothesis, assumption, claim or debate can hold your belief: how sure you are of it. The arithmetic,
+its assumptions and what is not implemented are in [BELIEFS.md](BELIEFS.md); this is what the page does.
+
+- **On the hypotheses form, a peak's height is your effective probability** where you hold a belief,
+  otherwise the model's estimate (labelled as one). A claim becomes a peak once you say how sure you are
+  of it. Labels say "yours 47%" or "est. 34%".
+- **The inspector's belief panel** has:
+  - a confidence slider labelled "assuming what it rests on holds";
+  - the arithmetic, plainly: prior → ×BF … → own; × each assumption → effective;
+  - a history sparkline, with the latest causes in words;
+  - the evidence ledger, each item badged `stated`, `observed` (a test run ALTER executed) or
+    `proposed · <model>`, with accept (at a strength you pick) or reject for proposals;
+  - forms to add your own evidence and to link a test run;
+  - what it rests on (add, remove) and what rests on it; a link that would loop is not offered;
+  - it held, it failed (and, for a hypothesis, it was inconclusive), and delete.
+- **Propagation.** A change sends a pulse along each `rests_on` link to the beliefs resting on it, in the
+  server's topological order, one step per depth. When it arrives, that peak rises or sinks to its new
+  height and its label shows the change ("18.2% → 7.2%"). The pulse is warm when the number rose and rose
+  when it fell, and only runs where a number changed. It is the only animation beliefs add, and under
+  `prefers-reduced-motion` there is none: the peaks are simply where they now belong.
+- **Debates** started from a belief's record (`two models debate it`) are about that record; each turn
+  arrives on your belief as a proposal.
+- **Calibration (`B`, or `:calibration`):** your first stated confidence and your effective probability
+  at resolution against what happened (Brier for each, and whether updating helped), a reliability
+  diagram from 10 resolved beliefs with a table of the same numbers, your self-marked checks (how sure
+  against how often right, per skill and per level), and the challenger's calibration beside yours.
+  Small numbers say so.
+- **Self-marked checks** ask how sure you are (50 to 99%) before you check an answer; it is recorded
+  beside the attempt, and mastery moves exactly as before.
+
+Every belief control is a button, select or input reachable with Tab, with a visible focus ring and an
+accessible name. The demo seeder (`scripts/mayank_demo.py`) makes beliefs with every provenance, two
+chains of assumptions, eleven resolved beliefs and a dozen self-marked checks with confidences, all
+marked `[demo]`.
+
 ## How it is built, and why
 
 - **WebGL2, with no dependencies and no build step.** There are three ES modules and one HTML file
@@ -325,6 +362,16 @@ These parts of the brief are not implemented. Nothing on the page pretends other
   - traces without absolute paths;
   - contradictions and review schedules;
   - a new run reaching the field and the live feed.
+- `tests/test_beliefs.py` covers the reference vectors (directly and through the API), Bayes updates
+  with stated and observed evidence, proposals that count only once accepted, transitive propagation in
+  topological order, refused loops, resolution (and the challenge or claim it settles), calibration
+  below and from 10, self-check confidence beside unchanged mastery, export, delete, sealing, and the
+  field's links.
+- A beliefs browser pass (Playwright driving Chrome, outside the repository) checked 42 things on a
+  fresh demo home: peak heights, the panel, a keyboard-driven change propagating in order with its
+  pulses and moving peaks, accepting and rejecting proposals, evidence, rests on, resolve, delete, the
+  calibration view, self-check confidence, Tab reach, visible focus and names, reduced motion, and the
+  static snapshot staying read-only.
 - An end-to-end browser pass (Playwright driving Chrome, outside the repository) checked 18
   interactions:
   - clicking to inspect;
