@@ -271,16 +271,28 @@ export function executionEntities(model) {
   return out;
 }
 
+// A peak's height: the person's effective probability where they hold a belief in it (beliefs.py),
+// otherwise the model's estimate, which the page labels as an estimate, not a measurement.
+export function peakP(e) {
+  const b = e.meta && e.meta.belief;
+  if (b && b.effective != null) return b.effective;
+  return e.meta && e.meta.p_claim_holds != null ? e.meta.p_claim_holds : null;
+}
+// hypotheses and debates are peaks; so is a claim once the person has said how sure they are of it
+export function isPeak(e) {
+  return e.kind === "hypothesis" || e.kind === "debate" || (e.kind === "claim" && !!(e.meta && e.meta.belief && e.meta.belief.effective != null));
+}
+
 export function hypothesesEntities(model) {
-  // each hypothesis is a peak (height = the model's estimate that it holds); what supports it
-  // rings its base, what argues against it sits in the valleys beyond.
+  // each hypothesis is a peak (height = your effective probability, else the model's estimate); what
+  // supports it rings its base, what argues against it sits in the valleys beyond.
   const E = model.entities.length, out = new Float32Array(E * 3);
-  const hyps = model.entities.map((e, i) => e.kind === "hypothesis" || e.kind === "debate" ? i : -1).filter(i => i >= 0);
+  const hyps = model.entities.map((e, i) => isPeak(e) ? i : -1).filter(i => i >= 0);
   const members = new Set();
   const peaks = [];
   hyps.forEach((h, k) => {
     const ang = k / Math.max(1, hyps.length) * Math.PI * 2 + 0.4, R = hyps.length > 1 ? 0.62 : 0;
-    const p = model.entities[h].meta.p_claim_holds;
+    const p = peakP(model.entities[h]);
     const cx = Math.cos(ang) * R, cz = Math.sin(ang) * R, top = -0.55 + 1.1 * (p == null ? 0.5 : p);
     out.set([cx, top, cz], h * 3); members.add(h);
     peaks.push({ x: cx, z: cz, h: top + 0.62, s: 0.22, i: h });

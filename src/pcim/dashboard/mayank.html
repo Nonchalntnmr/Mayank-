@@ -206,6 +206,81 @@ body.immersive #inspector { top: auto; bottom: 90px; right: 50%; transform: tran
 #autopilot .acts { display: flex; gap: 6px; margin-top: 10px; }
 body.immersive #timebar, body.immersive #debate, body.immersive #autopilot, body.immersive #talkcap { display: none !important; }
 #fatal { position: fixed; inset: 0; display: none; place-items: center; text-align: center; color: var(--ink2); padding: 40px; }
+/* beliefs: every control is reachable by keyboard and shows where focus is */
+:is(button, select, input, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+select { font: inherit; font-size: 11.5px; color: var(--ink); background: rgba(0, 0, 0, .35); border: 1px solid var(--line);
+  border-radius: 8px; padding: 4px 6px; max-width: 100%; }
+#inspector .belief { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+#inspector .bnum { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; color: var(--ink3); font-size: 11px; margin-top: 6px; }
+#inspector .bnum b { font-size: 24px; font-weight: 300; color: var(--ink); }
+#inspector .conf { margin-top: 10px; }
+#inspector .conf label { color: var(--ink2); font-size: 11.5px; display: block; }
+#inspector .conf label i { color: var(--ink3); font-style: normal; }
+#inspector .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+#inspector input[type=range] { flex: 1; accent-color: var(--copper); min-width: 140px; }
+#inspector output { font-family: var(--mono); min-width: 40px; color: var(--ink); }
+#inspector .evform input[type=text] { width: 100%; background: rgba(0, 0, 0, .3); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 8px; padding: 6px 9px; font: 12px var(--sans); margin-top: 6px; }
+table.arith { width: 100%; border-collapse: collapse; font: 10.5px/1.55 var(--mono); color: var(--ink2); margin-top: 4px; }
+table.arith td { padding: 1px 8px 1px 0; vertical-align: top; }
+table.arith td.n { color: var(--ink); text-align: right; white-space: nowrap; } table.arith td.o { color: var(--ink3); white-space: nowrap; }
+table.arith tr.tot td { color: var(--ink); border-top: 1px solid var(--line); }
+.ledger, .ros, .hist { list-style: none; margin: 4px 0 0; padding: 0; }
+.ev { padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 11.5px; color: var(--ink2); }
+.ev.rejected { opacity: .55; } .ev.pending .st { color: var(--cyan); }
+.badge { font-size: 9px; letter-spacing: .12em; text-transform: uppercase; border: 1px solid var(--line); border-radius: 999px;
+  padding: 1px 7px; margin-right: 4px; white-space: nowrap; }
+.badge.stated { color: var(--ink); border-color: rgba(236, 228, 214, .35); }
+.badge.proposed { color: var(--cyan); border-color: rgba(134, 201, 207, .5); }
+.badge.observed { color: #b9d8a8; border-color: rgba(185, 216, 168, .5); }
+.dir.supports { color: var(--copper); } .dir.contradicts { color: var(--rose); }
+.evtext { color: var(--ink); margin: 3px 0 1px; }
+.evacts { display: flex; gap: 6px; margin-top: 5px; flex-wrap: wrap; align-items: center; }
+.evacts button, .evacts select, #inspector .belief .row button { padding: 2px 10px; font-size: 11px; }
+.ro { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; font-size: 11.5px; color: var(--ink2); }
+.ro .n { font-family: var(--mono); color: var(--ink); min-width: 46px; } .ro .lbl { flex: 1; cursor: pointer; }
+.ro button { padding: 1px 8px; font-size: 10.5px; }
+.hist li { font-size: 10.5px; color: var(--ink3); padding: 1px 0; }
+svg.spark { width: 100%; height: 46px; display: block; margin-top: 4px; }
+svg.spark path { fill: none; stroke: #c27b4b; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+svg.spark circle { fill: #c27b4b; } svg.spark .mid { stroke: rgba(236, 228, 214, .14); stroke-width: 1; }
+#calib { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(880px, calc(100vw - 32px));
+  max-height: 88vh; overflow: auto; padding: 24px 28px; display: none; z-index: 6; }
+#calib.show { display: block; animation: rise .4s cubic-bezier(.2, .8, .2, 1); }
+#calib { background: rgba(13, 11, 10, 0.94); }  /* a centred reading surface over the brightest labels: nearly opaque, for contrast */
+#calib h2 { margin: 6px 0 4px; font-weight: 400; font-size: 18px; } #calib h3 { margin: 22px 0 6px; font-weight: 400; font-size: 14px; }
+#calib .x { position: absolute; right: 14px; top: 12px; border: none; font-size: 16px; padding: 2px 8px; }
+#calib .note { color: var(--ink3); font-size: 11.5px; margin-top: 6px; }
+#calib .smalln { color: var(--copper); font-size: 11.5px; margin-top: 8px; }
+#calib .tiles { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+#calib .tile { border: 1px solid var(--line); border-radius: 10px; padding: 9px 13px; min-width: 150px; }
+#calib .tile b { display: block; font-size: 22px; font-weight: 300; color: var(--ink); font-family: var(--mono); }
+#calib .tile span { color: var(--ink3); font-size: 10.5px; }
+#calib .grid2 { display: grid; grid-template-columns: minmax(280px, 340px) 1fr; gap: 18px; align-items: start; margin-top: 10px; }
+#calib .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11px; color: var(--ink2); margin: 6px 0; }
+#calib .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+#calib .legend i.first { border: 2px solid #c27b4b; } #calib .legend i.final { background: #20a2c4; }
+#calib .legend i.diag { width: 14px; height: 0; border-radius: 0; border-top: 1px solid rgba(236, 228, 214, .5); vertical-align: 3px; }
+svg.rel { width: 100%; max-width: 340px; height: auto; display: block; }
+svg.rel .grid { stroke: rgba(236, 228, 214, .09); stroke-width: 1; } svg.rel .diag { stroke: rgba(236, 228, 214, .45); stroke-width: 1; }
+svg.rel text { fill: rgba(236, 228, 214, .62); font: 10px var(--sans); } svg.rel .ax { fill: rgba(236, 228, 214, .36); }
+svg.rel .hit { fill: transparent; } svg.rel .pt { cursor: default; outline: none; }
+svg.rel .first .mk { fill: #0d0b0a; stroke: #c27b4b; stroke-width: 2; }
+svg.rel .final .mk { fill: #20a2c4; stroke: #0d0b0a; stroke-width: 2; }
+svg.rel .pt:focus-visible .hit, svg.rel .pt:hover .hit { stroke: var(--copper); stroke-width: 1.5; }
+#calib-tip { min-height: 1.4em; font-size: 11.5px; color: var(--ink); margin-top: 4px; }
+table.dt { border-collapse: collapse; width: 100%; font-size: 11px; color: var(--ink2); margin-top: 8px; }
+table.dt caption { text-align: left; color: var(--ink3); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; padding-bottom: 4px; }
+table.dt th, table.dt td { text-align: left; padding: 3px 10px 3px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-family: var(--mono); color: var(--ink); white-space: nowrap; }
+#calib details { margin-top: 12px; } #calib summary { cursor: pointer; color: var(--ink2); font-size: 11.5px; }
+#assess .sure { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 12px; }
+#assess .sure .caps { margin-right: 4px; }
+#assess .sure button { padding: 4px 11px; font-family: var(--mono); font-size: 11.5px; }
+#assess .sure button[aria-checked=true] { color: #1a120c; background: var(--copper); border-color: var(--copper); }
+#as-sure-msg { color: var(--copper); font-size: 11.5px; min-height: 1.3em; margin-top: 4px; }
+@media (max-width: 800px) { #calib .grid2 { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media (max-width: 1100px) { #ticker, #formnote { display: none; } #cmd { width: calc(100vw - 56px); bottom: 80px; } #legend { display: none; } }
 @media (max-width: 800px) {
   #brand { left: 16px; top: 16px; } #brand h1 { font-size: 17px; } #brand .sub { display: none; }
@@ -256,7 +331,7 @@ body.immersive #timebar, body.immersive #debate, body.immersive #autopilot, body
   <span class="glyph">◎</span>
   <input id="q" autocomplete="off" spellcheck="false" placeholder="Search what ALTER knows, ask a question, or type : for a command">
   <button id="mic" title="speak a search or a question (V)" aria-label="speak">●</button>
-  <div class="hint">/ search · end with ? to ask · 1–8 forms · click to inspect · drag a point out · T test a skill · V speak · ? help</div>
+  <div class="hint">/ search · end with ? to ask · 1–8 forms · click to inspect · drag a point out · T test a skill · B calibration · V speak · ? help</div>
 </div>
 
 <aside class="panel" id="inspector" aria-live="polite"></aside>
@@ -267,14 +342,24 @@ body.immersive #timebar, body.immersive #debate, body.immersive #autopilot, body
   <h2 id="as-skill"></h2>
   <div class="rule" id="as-rule"></div>
   <div class="question" id="as-q"></div>
-  <input id="as-a" autocomplete="off" spellcheck="false">
+  <input id="as-a" autocomplete="off" spellcheck="false" aria-label="Your answer">
+  <div class="sure" id="as-sure" role="radiogroup" aria-label="How sure are you of your answer?">
+    <span class="caps">how sure are you?</span>
+    <button type="button" role="radio" aria-checked="false" data-c="0.5">50%</button>
+    <button type="button" role="radio" aria-checked="false" data-c="0.6">60%</button>
+    <button type="button" role="radio" aria-checked="false" data-c="0.7">70%</button>
+    <button type="button" role="radio" aria-checked="false" data-c="0.8">80%</button>
+    <button type="button" role="radio" aria-checked="false" data-c="0.9">90%</button>
+    <button type="button" role="radio" aria-checked="false" data-c="0.99">99%</button>
+  </div>
+  <div id="as-sure-msg" role="status"></div>
   <div class="acts"><button class="primary" id="as-submit">check my answer</button></div>
   <div id="as-result"></div>
   <div class="mono" id="as-score"></div>
 </div>
 <div id="demo"></div>
 <button id="putback" class="panel">put back</button>
-<div class="panel" id="toast"></div>
+<div class="panel" id="toast" role="status" aria-live="polite"></div>
 <div class="panel" id="xrcap" aria-live="polite"></div>
 <div class="panel" id="timebar">
   <button id="tl-play">pause</button>
@@ -296,6 +381,7 @@ body.immersive #timebar, body.immersive #debate, body.immersive #autopilot, body
   <div class="acts"><button class="primary" id="cam-yes">turn the camera on</button><button id="cam-no">not now</button></div>
 </div>
 <aside class="panel" id="debate" aria-live="polite"></aside>
+<div class="panel" id="calib" role="dialog" aria-label="Calibration: how sure you were, against what happened"></div>
 <aside class="panel" id="autopilot" aria-live="polite"></aside>
 
 <div id="gate"><div class="card panel">

@@ -1,7 +1,7 @@
 // MAYANK: the page. Reads the field from /v1/mayank/field, draws it, follows the audit chain live,
 // and acts only through ALTER's own routes (approve, deny, pause, steer, halt, probe, challenge).
 import { Renderer } from "/static/mayank-gl.js";
-import { FORMS, ENTITY_FORMS, sampleBody, assignParents, substrateFor, rng, hash01 } from "/static/mayank-forms.js";
+import { FORMS, ENTITY_FORMS, sampleBody, assignParents, substrateFor, rng, hash01, isPeak } from "/static/mayank-forms.js";
 import { generatorFor, difficultyFor, check as checkAnswer, ANSWER_HINT } from "/static/mayank-learn.js";
 import { POSES, blendPose, handJoints, BONES, toWorld, roomLines, TOUR } from "/static/mayank-xr.js";
 import { CameraHands } from "/static/mayank-hands.js";
@@ -12,6 +12,10 @@ const STATIC = window.MAYANK_STATIC || null;   // a shared snapshot: demonstrati
 const SMALL = matchMedia("(max-width: 800px)").matches;
 const N_SUB = Math.max(4000, Math.min(160000, +params.get("points") || (SMALL ? 26000 : 42000)));
 const READONLY = "This is a read-only snapshot of demonstration data. With ALTER running (pcim serve), this is where you would act.";
+const BELIEF_KINDS = new Set(["hypothesis", "assumption", "claim", "debate"]);   // records that can hold your belief
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
+const pct = p => p == null ? "—" : `${+(p * 100).toFixed(1)}%`;
+const clean = s => String(s ?? "").replace(/\[demo\]\s*/g, "");
 
 // ------------------------------------------------------------------ token and API
 let token = "";
@@ -37,6 +41,11 @@ async function staticApi(path, method) {
       return { id: e.id, score: hit ? hit / words.length + (words.some(w => label.includes(w)) ? 0.2 : 0) : 0 };
     }).filter(r => r.score > 0).sort((a, b) => b.score - a.score).slice(0, 40);
     return { query: q, embedder: "words", results };
+  }
+  if (path.startsWith("/v1/mayank/calibration")) {   // computed when the snapshot was built, like the field
+    staticField = staticField || await (await fetch(STATIC.field)).json();
+    if (staticField.calibration) return staticField.calibration;
+    throw new Error("This snapshot has no calibration data.");
   }
   throw new Error(READONLY);
 }
@@ -86,7 +95,7 @@ const S = {
   field: null, model: null, form: "human", palette: localGet("mayank.palette", "copper"), selected: -1, hovered: -1,
   pulled: new Map(), isolate: false, hiddenKinds: new Set(), search: new Map(), trail: new Set(), path: [],
   act: null, cursor: 0, live: false, body: null, parent: null, subSeeds: null, formCache: new Map(),
-  pendingActivate: new Set(), refreshTimer: 0, fps: 0, lastEvents: [],
+  pendingActivate: new Set(), refreshTimer: 0, fps: 0, lastEvents: [], beliefNotes: new Map(),
 };
 function localGet(k, d) { try { return localStorage.getItem(k) || d; } catch (_) { return d; } }
 function localSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
@@ -141,13 +150,15 @@ function formPositions(form) {
   m._focus = null;                       // set by the forms that are about some records only
   const ent = ENTITY_FORMS[form](m);
   const sub = substrateFor(form, m, ent, S.body, S.parent, S.subSeeds);
-  const res = { ent, sub, focus: m._focus ? new Set(m._focus) : null };
+  const res = { ent, sub, focus: m._focus ? new Set(m._focus) : null,
+                peaks: form === "hypotheses" ? (m._peaks || []).map(p => ({ ...p })) : null };
   S.formCache.set(form, res);
   return res;
 }
 
 function initParticles(previous) {
   const m = S.model, E = m.entities.length;
+  PROP.run = null; R.clearPulses();
   if (!S.body) {
     S.body = sampleBody(N_SUB, 11);
     const r = rng(23); S.subSeeds = new Float32Array(N_SUB).map(() => r());
@@ -230,7 +241,7 @@ const FORM_NOTE = {
   timeline: () => "Time rises up the helix, oldest at the bottom. Each kind keeps its own lane.",
   grid: () => "One band per kind, oldest first, left to right: the record laid flat.",
   execution: () => "Read left to right: what each goal was given (its sources) and its project, then the goal or run, then the agents and every tool call made for it, then the claims those calls support. A cyan pulse is waiting for your approval.",
-  hypotheses: () => (S.model.entities.some(e => e.kind === "hypothesis" || e.kind === "debate") ? "" : "Nothing challenged yet: select any record and choose “challenge this” or “two models debate it”, or type :debate <claim>. ") + "Each peak is a hypothesis you put to MAYANK. Its height is the model's estimate that it holds: an estimate, not a measurement. Assumptions ring the base; counterexamples and the strongest alternative sit in the valleys.",
+  hypotheses: () => (S.model.entities.some(e => e.kind === "hypothesis" || e.kind === "debate") ? "" : "Nothing challenged yet: select any record and choose “challenge this” or “two models debate it”, or type :debate <claim>. ") + "Each peak is a claim: a hypothesis you put to MAYANK, a debate, or a claim you said how sure you are of. Its height is your effective probability where you have one (your confidence, moved by the evidence you accepted, times what it rests on); otherwise the model's estimate, which is an estimate, not a measurement. Assumptions ring the base; counterexamples and the strongest alternative sit in the valleys. A change travels as a pulse to what rests on it. B shows your calibration.",
   mastery: () => {
     const now = Date.now(), due = S.model.entities.filter(e => e.kind === "skill" && e.meta.review && Date.parse(e.meta.review.due) <= now);
     return `Your skills, by path. Height is mastery, moved only by unassisted checks: an assisted success never counts.`
@@ -242,6 +253,7 @@ const FORM_NOTE = {
 
 function setForm(form, { frame = true } = {}) {
   if (!FORMS.includes(form) || !S.model) return;
+  if (PROP.run) finishPropagation();
   const cur = R.currentPositions("entities"), curS = R.currentPositions("substrate");
   S.form = form;
   const t = formPositions(form);
@@ -265,6 +277,7 @@ const REL_COLOR = {
   derived_from: [0.9, 0.76, 0.6, 0.3], informed: [0.96, 0.92, 0.85, 0.12], serves: [0.9, 0.76, 0.6, 0.3], produced: [0.96, 0.92, 0.85, 0.3],
   interrogates: [0.86, 0.5, 0.42, 0.55], served_by: [0.53, 0.79, 0.81, 0.3], used: [0.53, 0.79, 0.81, 0.25],
   links_to: [0.97, 0.9, 0.8, 0.16], follows: [0.85, 0.65, 0.48, 0.2],
+  rests_on: [0.98, 0.86, 0.64, 0.55], debates: [0.86, 0.5, 0.42, 0.4],
 };
 function buildLines() {
   const m = S.model; if (!m) return;
@@ -378,7 +391,9 @@ function renderLabels() {
   if (!S.model) return;
   const m = S.model, show = new Map();
   const add = (i, big) => { if (i >= 0 && visibility(i) > 0.1) show.set(i, big || show.get(i) || false); };
-  if (S.form === "hypotheses") m.entities.forEach((e, i) => { if (e.kind === "hypothesis") add(i, false); });
+  if (S.form === "hypotheses") m.entities.forEach((e, i) => { if (e.kind === "hypothesis" || isPeak(e)) add(i, false); });
+  const nowMs = performance.now();
+  for (const [i, n] of S.beliefNotes) { if (n.until > nowMs) add(i, true); else S.beliefNotes.delete(i); }
   if (S.form === "execution") m.entities.forEach((e, i) => { if (["goal", "run", "project", "plan"].includes(e.kind)) add(i, false); });
   if (S.form === "mastery") m.entities.forEach((e, i) => { if (e.kind === "skill") add(i, false); });
   for (const i of S.pulled.keys()) add(i, true);
@@ -395,10 +410,14 @@ function renderLabels() {
   for (const [i, big] of show) {
     const e = m.entities[i], [x, y, w] = R.toScreen(R.entityPos(i));
     if (w <= 0) continue;
-    const extra = e.kind === "hypothesis" && e.meta.p_claim_holds != null ? ` · est. ${Math.round(e.meta.p_claim_holds * 100)}%` : "";
+    const b = e.meta.belief, note = S.beliefNotes.get(i);
+    let extra = (e.kind === "hypothesis" || e.kind === "debate") && e.meta.p_claim_holds != null ? ` · est. ${Math.round(e.meta.p_claim_holds * 100)}%` : "";
+    if (b && b.resolution) extra = e.status === b.resolution.outcome ? "" : ` · ${b.resolution.outcome}`;
+    else if (b && b.effective != null) extra = ` · yours ${pct(b.effective)}`;
+    if (note) extra = ` · ${note.text}`;
     const name = e.kind === "skill" && !big && e.meta.path ? e.meta.path[e.meta.path.length - 1] : e.label;
-    const pct = e.kind === "skill" ? ` · ${Math.round((e.meta.p_mastery || 0) * 100)}%` : extra;
-    html += `<div class="lab${big ? " big" : ""}" style="left:${x}px;top:${y}px"><small>${esc(KIND_NAME[e.kind] || e.kind)}${e.status ? " · " + esc(e.status) : ""}${pct}</small>${esc(trunc(name, big ? 70 : 46))}</div>`;
+    const tail = e.kind === "skill" ? ` · ${Math.round((e.meta.p_mastery || 0) * 100)}%` : extra;
+    html += `<div class="lab${big ? " big" : ""}" style="left:${x}px;top:${y}px"><small>${esc(KIND_NAME[e.kind] || e.kind)}${e.status ? " · " + esc(e.status) : ""}${tail}</small>${esc(trunc(name, big ? 70 : 46))}</div>`;
   }
   labelsEl.innerHTML = html;
 }
@@ -469,7 +488,7 @@ function foundations(i, depth = 4) {
       nodes.add(l.ai); const child = { i: l.ai, rel: l.rel, kids: [] }; into.push(child); walk(l.ai, d + 1, child.kids);
     }
     for (const l of m.out[j]) {
-      if (!["depends_on", "revises", "derived_from"].includes(l.rel) || nodes.has(l.bi)) continue;
+      if (!["depends_on", "revises", "derived_from", "rests_on"].includes(l.rel) || nodes.has(l.bi)) continue;
       nodes.add(l.bi); const child = { i: l.bi, rel: l.rel, kids: [] }; into.push(child); walk(l.bi, d + 1, child.kids);
     }
   };
@@ -489,10 +508,20 @@ function when(t) {
   if (d < 129600) return `${Math.round(d / 3600)} h ago`; return new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
 
+function focusKey(el) {   // how to find the focused control again after the inspector is redrawn
+  if (!el || !el.closest || !el.closest("#inspector")) return null;
+  if (el.id) return `#${el.id}`;
+  for (const a of ["data-acc", "data-rej", "data-rm", "data-out", "data-str"]) if (el.hasAttribute(a)) return `[${a}="${CSS.escape(el.getAttribute(a))}"]`;
+  return null;
+}
 function inspector() {
   const el = $("#inspector"), i = S.selected;
   $("#formnote").style.visibility = i < 0 ? "visible" : "hidden";  // the inspector takes its place
   if (i < 0) { el.classList.remove("show"); return; }
+  const m0 = S.model, same = S.inspected === m0.entities[i].id;   // the same record, redrawn (a refresh, an action)
+  const refocus = same ? focusKey(document.activeElement) : null, scrolled = same ? el.scrollTop : 0;
+  const typed = same ? [...el.querySelectorAll("input[id], select[id], textarea")].map(x => [x.id ? `#${x.id}` : "textarea", x.value]) : [];
+  S.inspected = m0.entities[i].id;
   const m = S.model, e = m.entities[i], meta = e.meta || {};
   const proj = e.project != null && m.byId.has(e.project) ? m.entities[m.byId.get(e.project)].label : null;
   let h = `<button class="x" id="close">×</button>
@@ -501,6 +530,7 @@ function inspector() {
     <div class="meta">${e.t ? `<span>${esc(when(e.t))}</span>` : ""}${proj ? `<span>in <b>${esc(trunc(proj, 40))}</b></span>` : ""}${e.source ? `<span>source <b>${esc(trunc(e.source, 40))}</b></span>` : ""}${e.demo ? `<span style="color:var(--copper)">demonstration record</span>` : ""}</div>`;
   if (e.text && e.text !== e.label) h += `<div class="body">${esc(e.text)}</div>`;
   h += kindDetail(e, meta);
+  if (BELIEF_KINDS.has(e.kind)) h += `<section class="belief" id="beliefbox" aria-label="Your belief"></section>`;
   h += `<div class="acts" id="acts"></div>`;
   // relations
   const groups = {};
@@ -518,7 +548,15 @@ function inspector() {
   el.innerHTML = h; el.classList.add("show");
   el.querySelectorAll(".rel").forEach(r => r.onclick = () => select(+r.dataset.i, { fly: true }));
   $("#close").onclick = () => select(-1);
+  $("#close").setAttribute("aria-label", "Close the inspector");
+  if ($("#beliefbox")) beliefPanel(e, $("#beliefbox"));
   actions(e, $("#acts"));
+  for (const [sel, v] of typed) {          // what you were typing or choosing survives a redraw
+    const x = el.querySelector(sel);
+    if (x && x.value !== v && (x.tagName !== "SELECT" || [...x.options].some(o => o.value === v))) { x.value = v; if (x.id === "b-conf") x.dispatchEvent(new Event("input")); }
+  }
+  el.scrollTop = scrolled;
+  if (refocus) { const back = el.querySelector(refocus) || $("#beliefbox"); if (back) { if (!back.hasAttribute("tabindex") && back.id === "beliefbox") back.tabIndex = -1; back.focus({ preventScroll: true }); } }
 }
 
 function kindDetail(e, meta) {
@@ -637,11 +675,6 @@ function actions(e, box) {
                btn("retract", () => act("Retracted", () => api(`/v1/memory/${id}/retract`, { method: "POST" })), "danger"));
   }
   if (e.kind === "hypothesis") {
-    if (e.status === "open") {
-      for (const o of ["held", "failed", "inconclusive"]) {
-        box.append(btn(`it ${o === "inconclusive" ? "was inconclusive" : o}`, () => act(`Recorded: ${o}`, () => api(`/v1/mayank/hypotheses/${id}/resolve`, { method: "POST", body: { outcome: o } }))));
-      }
-    }
     const ta = document.createElement("textarea"); ta.placeholder = "Bring evidence. MAYANK puts it to the same challenge again and must revise only as far as it warrants.";
     box.append(ta, btn("challenge again with this evidence", () => {
       if (!ta.value.trim()) return toast("Write the evidence first.");
@@ -653,7 +686,7 @@ function actions(e, box) {
     box.append(btn("challenge this", () => challengeClaim(e.label)));
   }
   if (["hypothesis", "memory", "claim", "knowledge", "decision"].includes(e.kind)) {
-    box.append(btn("two models debate it", () => startDebate(e.label)));
+    box.append(btn("two models debate it", () => startDebate(e.label, BELIEF_KINDS.has(e.kind) ? e.id : null)));
   }
   if (e.kind === "assumption") {
     const [cid, k] = [e.id.slice(0, e.id.lastIndexOf("/")), +e.id.slice(e.id.lastIndexOf("/a") + 2)];
@@ -1067,6 +1100,7 @@ const COMMANDS = {
   putback: "putback: return pulled records", clear: "clear: selection, search and isolation",
   halt: "halt: Stop-all (no tool runs until resume)", resume: "resume: lift Stop-all",
   refresh: "refresh: reload the field", help: "help: keys and commands",
+  calibration: "calibration: how sure you were, against what happened (also B)",
 };
 function showCommands(v) {
   const w = v.slice(1).split(" ")[0];
@@ -1079,7 +1113,8 @@ async function command(text) {
   switch (cmd) {
     case "form": setForm(arg); break;
     case "ask": askMayank(arg); break;
-    case "debate": startDebate(arg || sel?.label); break;
+    case "debate": startDebate(arg || sel?.label, !arg && sel && BELIEF_KINDS.has(sel.kind) ? sel.id : null); break;
+    case "calibration": toggleCalibration(); break;
     case "do": startAmbition(arg, sel); break;
     case "timelapse": toggleTimelapse(); break;
     case "talk": toggleTalk(); break;
@@ -1110,11 +1145,16 @@ async function startGoal(objective, sel) {
   setTimeout(() => setForm("execution"), 900);
 }
 function help() {
-  toast("1–8 forms · drag to turn · right-drag to move · wheel to zoom · click a point to inspect · ⌘-click a second for the path between · drag a point out to keep it · I isolate · E expand · P put back · [ ] size · L light · / search or ask (end with ?) · T test a skill · V speak · G hands · H gesture tour · X headset preview · Z time-lapse · K talk · C camera hands · : commands", 10000);
+  toast("1–8 forms · drag to turn · right-drag to move · wheel to zoom · click a point to inspect · ⌘-click a second for the path between · drag a point out to keep it · I isolate · E expand · P put back · [ ] size · L light · / search or ask (end with ?) · T test a skill · B calibration · V speak · G hands · H gesture tour · X headset preview · Z time-lapse · K talk · C camera hands · : commands", 10000);
 }
 
 document.addEventListener("keydown", e => {
-  if (e.target === q || e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT") return;
+  if (e.target === q || ["TEXTAREA", "INPUT", "SELECT"].includes(e.target.tagName)) return;
+  const dialog = e.target.closest && e.target.closest("#assess, #calib");
+  if (dialog) {                          // keys inside a dialog stay there
+    if (e.key === "Escape" || (dialog.id === "calib" && (e.key === "b" || e.key === "B"))) { e.preventDefault(); dialog.id === "calib" ? closeCalibration() : endAssessment(); }
+    return;
+  }
   const n = +e.key;
   if (n >= 1 && n <= FORMS.length) setForm(FORMS[n - 1]);
   else if (e.key === "/" || e.key === ":") { e.preventDefault(); q.focus(); if (e.key === ":") { q.value = ":"; showCommands(":"); } }
@@ -1134,6 +1174,7 @@ document.addEventListener("keydown", e => {
   else if (e.key === "k" || e.key === "K") toggleTalk();
   else if (e.key === "c" || e.key === "C") toggleCamera();
   else if (e.key === "h" || e.key === "H") startTour();
+  else if (e.key === "b" || e.key === "B") toggleCalibration();
   else if (e.key === "x" || e.key === "X") setImmersive(!R.immersive);
   else if ((e.key === "m" || e.key === "M") && R.immersive) { R.showRoom = !R.showRoom; xrCaption(""); }
   else if (R.immersive && e.key.startsWith("Arrow")) {
@@ -1148,16 +1189,36 @@ function startAssessment(e) {
   const gen = generatorFor(e.label);
   if (!gen) { toast("MAYANK has no generator for this skill yet."); return; }
   select(-1);
-  A = { e, gen, d: difficultyFor(e.meta.p_mastery || 0), n: 0, right: 0, item: null, answered: false };
+  A = { e, gen, d: difficultyFor(e.meta.p_mastery || 0), n: 0, right: 0, item: null, answered: false, conf: null };
   R.light = 0.45;                       // the field steps back: nothing on screen helps you answer
   $("#assess").classList.add("show");
   $("#as-skill").textContent = e.meta.path ? e.meta.path.join(" / ") : e.label;
   $("#as-rule").textContent = "Answer from your own head. MAYANK wrote this question and computed its answer itself; no model is involved, and the working appears only after you answer. "
-    + (STATIC ? "This is a snapshot, so nothing is recorded: practice only." : "Your result is recorded as an unassisted check, and only unassisted checks move mastery.");
+    + (STATIC ? "This is a snapshot, so nothing is recorded: practice only." : "Your result is recorded as an unassisted check, and only unassisted checks move mastery.")
+    + " Before you check, say how sure you are: it is kept beside the answer, and calibration compares the two.";
   nextQuestion();
 }
+const SURE = [...document.querySelectorAll("#as-sure [role=radio]")];
+function setSure(c, focus = false) {   // a radio group: one tab stop, arrows move, Enter checks the answer
+  if (A) A.conf = c;
+  SURE.forEach((b, k) => {
+    const on = c != null && Math.abs(+b.dataset.c - c) < 1e-9;
+    b.setAttribute("aria-checked", on ? "true" : "false");
+    b.tabIndex = on || (c == null && k === 0) ? 0 : -1;
+    if (on && focus) b.focus();
+  });
+  $("#as-sure-msg").textContent = "";
+}
+SURE.forEach((b, k) => {
+  b.onclick = () => setSure(+b.dataset.c);
+  b.onkeydown = ev => {
+    const d = ["ArrowRight", "ArrowDown"].includes(ev.key) ? 1 : ["ArrowLeft", "ArrowUp"].includes(ev.key) ? -1 : 0;
+    if (d) { ev.preventDefault(); setSure(+SURE[(k + d + SURE.length) % SURE.length].dataset.c, true); }
+    else if (ev.key === "Enter") { ev.preventDefault(); if (!A || !A.conf) setSure(+b.dataset.c, true); submitAnswer(); }
+  };
+});
 function nextQuestion() {
-  A.item = A.gen(A.d, Math.random); A.answered = false;
+  A.item = A.gen(A.d, Math.random); A.answered = false; setSure(null);
   $("#as-q").textContent = A.item.q;
   $("#as-a").value = ""; $("#as-a").placeholder = ANSWER_HINT[A.item.kind];
   $("#as-result").innerHTML = ""; $("#as-submit").textContent = "check my answer";
@@ -1167,24 +1228,30 @@ function nextQuestion() {
 async function submitAnswer() {
   if (!A) return;
   if (A.answered) { nextQuestion(); return; }
-  if (!$("#as-a").value.trim()) return;
+  if (!$("#as-a").value.trim()) { $("#as-a").focus(); return; }
+  if (A.conf == null) {
+    $("#as-sure-msg").textContent = "How sure are you? Pick one before you check: it is kept beside your answer.";
+    (SURE.find(b => b.tabIndex === 0) || SURE[0]).focus();
+    return;
+  }
   const ok = checkAnswer(A.item, $("#as-a").value);
   A.answered = true; A.n++; if (ok) A.right++;
   const shown = A.item.kind === "number" ? +A.item.answer.toFixed(4) : A.item.answer;
-  $("#as-result").innerHTML = `<div class="${ok ? "right" : "wrong"}">${ok ? "Right." : `Not quite: the answer is ${esc(shown)}.`}</div><div class="body">${esc(A.item.why)}</div>`;
+  $("#as-result").innerHTML = `<div class="${ok ? "right" : "wrong"}">${ok ? "Right." : `Not quite: the answer is ${esc(shown)}.`} <span style="color:var(--ink3)">You said ${pct(A.conf)} sure.</span></div><div class="body">${esc(A.item.why)}</div>`;
   $("#as-score").textContent = `${A.right} of ${A.n} this session`;
   $("#as-submit").textContent = "next question";
   A.d = Math.max(0, Math.min(2, A.d + (ok ? 1 : -1)));
   if (!STATIC) {
-    try { const r = await api("/v1/growth/probe", { method: "POST", body: { skill: rawSkill(A.e), correct: ok, assisted: false } });
-          $("#as-score").textContent += ` · recorded · mastery now ${Math.round(r.p_mastery * 100)}%`; scheduleRefresh(600); }
+    try { const r = await api("/v1/mayank/tests/answer", { method: "POST", body: { skill: rawSkill(A.e), correct: ok, confidence: A.conf } });
+          $("#as-score").textContent += ` · recorded, with how sure you were · mastery now ${Math.round(r.p_mastery * 100)}%`; scheduleRefresh(600); }
     catch (err) { $("#as-score").textContent += ` · not recorded: ${err.message}`; }
   }
 }
 function endAssessment() { $("#assess").classList.remove("show"); A = null; R.light = 1; }
 $("#as-submit").onclick = submitAnswer;
 $("#as-close").onclick = endAssessment;
-$("#as-a").addEventListener("keydown", ev => { if (ev.key === "Enter") submitAnswer(); if (ev.key === "Escape") endAssessment(); });
+// Enter is consumed here: if it moves focus to the confidence choice, it must not also press a choice there
+$("#as-a").addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); submitAnswer(); } if (ev.key === "Escape") endAssessment(); });
 
 // ------------------------------------------------------------------ voice (Web Speech, where the browser has it)
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1405,7 +1472,7 @@ $("#cam-yes").onclick = async () => {
 };
 
 // ------------------------------------------------------------------ two models debate
-async function startDebate(claim) {
+async function startDebate(claim, about = null) {
   if (STATIC) { toast(READONLY); return; }
   claim = (claim || "").replace(/^\[demo\]\s*/, "").trim();
   if (!claim) { toast("Say the claim: :debate <claim>"); return; }
@@ -1419,10 +1486,11 @@ async function startDebate(claim) {
   try {
     // ALTER picks the models: different ones for each side and the judge when it has them and you allow
     // their vendor, otherwise its routing chooses each turn (and every turn says what served it).
-    const d = await api("/v1/mayank/debates", { method: "POST", body: { claim } });
+    const d = await api("/v1/mayank/debates", { method: "POST", body: about ? { claim, about } : { claim } });
     const m = d.models || [];
     head = top(m[0] && m[1] && m[0] !== m[1] ? "two models debate" : "debate · ALTER chooses each turn's model") +
-      `<div class="meta"><span>for: <b>${esc(m[0] || "ALTER's choice")}</b></span><span>against: <b>${esc(m[1] || "ALTER's choice")}</b></span><span>judge: <b>${esc(m[2] || "ALTER's choice")}</b></span></div>`;
+      `<div class="meta"><span>for: <b>${esc(m[0] || "ALTER's choice")}</b></span><span>against: <b>${esc(m[1] || "ALTER's choice")}</b></span><span>judge: <b>${esc(m[2] || "ALTER's choice")}</b></span></div>` +
+      `<div class="note">Each turn becomes a proposal on your belief in ${about ? "this record" : "this claim"}: none counts until you accept it (select the record to decide).</div>`;
     for (let k = 0; k < 4; k++) {
       draw(`<div class="note">${k % 2 ? "AGAINST" : "FOR"} is thinking…</div>`);
       const t = await api(`/v1/mayank/debates/${d.id}/turn`, { method: "POST" });
@@ -1494,8 +1562,455 @@ async function autopilot(rid, pid) {
   }
 }
 
+// ------------------------------------------------------------------ beliefs: how sure you are, and why
+// Your confidence in a hypothesis, assumption, claim or debate (beliefs.py). The numbers come from the
+// server; the page only draws them. A model's words reach a belief only as a proposal you accept or reject.
+const bpath = (id, tail = "") => `/v1/mayank/beliefs/${id.split("/").map(encodeURIComponent).join("/")}${tail}`;
+const fmtOdds = o => o >= 100 ? o.toFixed(0) : o >= 10 ? o.toFixed(1) : o.toFixed(2);
+const IDS = /\b(?:ch|clm|deb)_[0-9a-f]{20}(?:\/a\d+)?/g;
+function nameOf(id, n = 34) {
+  const j = S.model.byId.get(id);
+  return j != null ? `“${trunc(clean(S.model.entities[j].label), n)}”` : "a record no longer shown";
+}
+const causeText = c => String(c || "").replace(IDS, id => nameOf(id));
+function modelArgumentsHere(i) {   // what models have said about this record: proposals once you hold a belief
+  const m = S.model, e = m.entities[i];
+  let n = m.inn[i].filter(l => (l.rel === "contradicts" && ["counter", "alternative"].includes(m.entities[l.ai].kind))).length;
+  for (const l of m.inn[i]) if (l.rel === "debates") n += m.inn[l.ai].filter(x => m.entities[x.ai].kind === "argument").length;
+  if (e.kind === "debate") n += m.inn[i].filter(l => m.entities[l.ai].kind === "argument").length;
+  return n;
+}
+
+function beliefPanel(e, box) {
+  const b = e.meta.belief || null, closed = !!(b && b.resolution), live = !STATIC && !closed;
+  let h = `<span class="caps">your belief</span>`;
+  if (closed) {
+    const r = b.resolution, other = r.outcome === "held" ? "failed" : "held";
+    h += `<div class="bnum"><b>it ${r.outcome}</b><span>resolved ${esc(when(r.ts))}</span></div>
+      <div class="note">When it resolved you were at <b>${pct(r.effective)}</b>${r.first != null ? ` (you first said ${pct(r.first)})` : " (with no number of your own, so it is not scored)"}. For what rests on it, it now counts as ${r.outcome === "held" ? "100%" : "0%"}.</div>`;
+    if (!STATIC) h += `<div class="row"><button data-out="${other}" aria-label="Correct the outcome: it ${other}">correct it: it ${other}</button></div>`;
+  } else if (b && b.stated) {
+    h += `<div class="bnum"><b>${pct(b.effective)}</b><span>effective</span><span>own ${pct(b.own)}</span><span>you said ${pct(b.stated.p)}</span></div>`;
+  } else {
+    const n = modelArgumentsHere(S.selected);
+    h += `<div class="note">You haven't said how sure you are.${n ? ` When you do, the ${n} model argument${n > 1 ? "s" : ""} about it arrive here as proposals; none counts until you accept it.` : ""}</div>`;
+  }
+  if (live) {
+    const v = Math.round(100 * (b && b.stated ? Math.min(0.99, Math.max(0.01, b.stated.p)) : 0.5));
+    h += `<div class="conf"><label for="b-conf">How sure are you? <i>assuming what it rests on holds</i></label>
+      <div class="row"><input type="range" id="b-conf" min="1" max="99" step="1" value="${v}" aria-valuetext="${v}%" aria-label="How sure you are, assuming what it rests on holds">
+      <output id="b-conf-out" for="b-conf">${v}%</output><button id="b-conf-set" class="primary">${b && b.stated ? "change it" : "say it"}</button></div></div>`;
+  }
+  if (b && b.arithmetic) h += arithmeticHtml(b.arithmetic, closed);
+  if (b && b.history.length) h += sparkline(b.history);
+  h += ledgerHtml(b, live);
+  if (live) {
+    h += `<form class="evform" id="b-ev" aria-label="Add your own evidence"><span class="caps">add evidence</span>
+      <div class="row"><select id="b-ev-dir" aria-label="Does it support or contradict the claim?"><option value="supports">supports</option><option value="contradicts">contradicts</option></select>
+      <select id="b-ev-str" aria-label="How strong is it?"><option value="slight">slight (×1.5)</option><option value="moderate" selected>moderate (×3)</option><option value="strong">strong (×10)</option></select></div>
+      <input type="text" id="b-ev-text" maxlength="300" placeholder="what you know, in a few words" aria-label="Your evidence, in a few words">
+      <div class="row"><button type="submit" id="b-ev-add">add it</button></div></form>`;
+    const runs = S.model.entities.filter(x => x.kind === "task" && x.meta.tool === "run_tests" && x.status === "succeeded" && x.meta.exit_code != null);
+    if (runs.length) h += `<div class="row"><select id="b-ev-run" aria-label="A test run ALTER executed">${runs.slice(-30).reverse().map(t => `<option value="${esc(t.id)}">test run · exit ${esc(t.meta.exit_code)} · ${esc(when(t.t))}</option>`).join("")}</select><button id="b-ev-link" aria-label="Link this test run as observed evidence: a pass supports, a fail contradicts">link test run</button></div>`;
+  }
+  h += restsOnHtml(e, b, live);
+  if (!STATIC && !closed) {
+    h += `<div class="acts">` + ["held", "failed"].map(o => `<button data-out="${o}" aria-label="It ${o}: record the outcome">it ${o}</button>`).join("")
+      + (e.kind === "hypothesis" && e.status === "open" ? `<button data-out="inconclusive" aria-label="It was inconclusive: record that on the challenge">it was inconclusive</button>` : "")
+      + `</div>`;
+  }
+  if (!STATIC && b) h += `<div class="acts"><button id="b-del" class="danger" aria-label="Delete this belief and its whole history">delete this belief</button></div>`;
+  if (STATIC && b) h += `<div class="note">${esc(READONLY)}</div>`;
+  box.innerHTML = h;
+
+  const bid = e.id, conf = $("#b-conf");
+  if (conf) {
+    conf.oninput = () => { $("#b-conf-out").textContent = `${conf.value}%`; conf.setAttribute("aria-valuetext", `${conf.value}%`); };
+    const say = () => beliefAct(`You said ${conf.value}%`, "say how sure you are", bpath(bid, "/confidence"), { p: +conf.value / 100 });
+    $("#b-conf-set").onclick = say;
+    conf.addEventListener("keydown", ev => { if (ev.key === "Enter") say(); });
+  }
+  box.querySelectorAll("[data-acc]").forEach(x => x.onclick = () => {
+    const s = box.querySelector(`[data-str="${CSS.escape(x.dataset.acc)}"]`);
+    beliefAct("Accepted: it counts now", "accept", bpath(bid, `/evidence/${x.dataset.acc}/accept`), s ? { strength: s.value } : {});
+  });
+  box.querySelectorAll("[data-rej]").forEach(x => x.onclick = () =>
+    beliefAct("Set aside: it no longer counts", "reject", bpath(bid, `/evidence/${x.dataset.rej}/reject`), {}));
+  const form = $("#b-ev");
+  if (form) form.onsubmit = ev => {
+    ev.preventDefault();
+    const box = $("#b-ev-text"), text = box.value.trim();
+    if (!text) { toast("Say what the evidence is, in a few words."); box.focus(); return; }
+    box.value = "";   // sent: a redraw must not bring it back
+    beliefAct("Added: your evidence counts", "add evidence", bpath(bid, "/evidence"),
+              { provenance: "stated", direction: $("#b-ev-dir").value, strength: $("#b-ev-str").value, text })
+      .then(r => { if (!r && $("#b-ev-text") && !$("#b-ev-text").value) $("#b-ev-text").value = text; });
+  };
+  const link = $("#b-ev-link");
+  if (link) link.onclick = () => beliefAct("Linked: the test run counts as observed evidence", "link the test run", bpath(bid, "/evidence"),
+                                          { provenance: "observed", ref: $("#b-ev-run").value, strength: $("#b-ev-str") ? $("#b-ev-str").value : "moderate" });
+  const add = $("#b-ro-add");
+  if (add) add.onclick = () => beliefAct("It rests on that now", "rest it on that", bpath(bid, "/rests_on"), { on: $("#b-ro-sel").value });
+  box.querySelectorAll("[data-rm]").forEach(x => x.onclick = () =>
+    beliefAct("It no longer rests on that", "remove", bpath(bid, `/rests_on/${x.dataset.rm}`), null, "DELETE"));
+  box.querySelectorAll(".ro .lbl[data-i]").forEach(x => {
+    x.onclick = () => select(+x.dataset.i, { fly: true });
+    x.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select(+x.dataset.i, { fly: true }); } };
+  });
+  box.querySelectorAll("[data-out]").forEach(x => x.onclick = () => {
+    const o = x.dataset.out;
+    if (o === "inconclusive") return act("Recorded: inconclusive (your belief stays open)", () => api(`/v1/mayank/hypotheses/${bid}/resolve`, { method: "POST", body: { outcome: o } }));
+    if (!confirm(`Record that it ${o}? Your belief closes with the numbers it has now; that is what calibration scores.${e.kind === "hypothesis" ? " The challenge is settled the same way, so the challenger is scored on it too." : e.kind === "claim" ? " The claim is settled the same way in its project." : ""}`)) return;
+    beliefAct(`Recorded: it ${o}`, "record the outcome", bpath(bid, "/resolve"), { outcome: o });
+  });
+  const del = $("#b-del");
+  if (del) del.onclick = () => {
+    if (!confirm("Delete this belief and its whole history? Whatever rests on it stops resting on it. The record itself stays.")) return;
+    beliefAct("Deleted, with its history", "delete", bpath(bid), null, "DELETE");
+  };
+}
+
+function arithmeticHtml(a, closed) {
+  const why = s => `${s.strength} ${s.direction === "supports" ? "support" : "contradiction"} · ${s.provenance === "proposed" ? `accepted from ${trunc(s.by || "a model", 24)}` : s.provenance === "observed" ? "observed" : "yours"}`;
+  let odds = a.prior_odds;
+  const rows = [`<tr><td>prior</td><td class="n">${pct(a.prior_used)}</td><td class="o">odds ${fmtOdds(odds)}</td><td>${a.prior !== a.prior_used ? `you said ${pct(a.prior)}, read as ${pct(a.prior_used)}` : "you said"}</td></tr>`];
+  for (const s of a.steps) {
+    odds *= s.factor;
+    rows.push(`<tr><td>${s.factor >= 1 ? "×" : "÷"} ${+s.bf}</td><td class="n"></td><td class="o">odds ${fmtOdds(odds)}</td><td>${esc(why(s))}</td></tr>`);
+  }
+  rows.push(`<tr class="tot"><td>= own</td><td class="n">${pct(a.own)}</td><td class="o"></td><td>${a.own_clamped ? "kept short of certainty" : "odds ÷ (1 + odds)"}</td></tr>`);
+  for (const x of a.assumptions) rows.push(`<tr><td>×</td><td class="n">${pct(x.p)}</td><td class="o"></td><td>rests on ${esc(trunc(clean(x.label), 40))}${x.resolved ? ` (it ${x.resolved})` : ""}</td></tr>`);
+  if (a.assumptions.length) rows.push(`<tr class="tot"><td>= effective</td><td class="n">${pct(a.effective)}</td><td class="o"></td><td>own × each assumption</td></tr>`);
+  return `<div class="sect"><span class="caps">the arithmetic${closed ? " · when it resolved" : ""}</span><table class="arith"><caption class="caps" style="position:absolute;left:-9999px">From your stated confidence to the effective probability</caption>${rows.join("")}</table>
+    <div class="note">Each factor multiplies the odds (Bayes' rule): slight 1.5, moderate 3, strong 10. What it rests on is read as necessary and independent.</div></div>`;
+}
+
+function sparkline(hist) {
+  const pts = hist.map((x, k) => [k, x.effective]).filter(([, v]) => v != null);
+  const recent = hist.slice(-4).reverse().map(x => `<li>${esc(when(x.ts))} · ${pct(x.effective)} · ${esc(causeText(x.cause))}</li>`).join("");
+  if (!pts.length) return `<div class="sect"><span class="caps">history</span><ul class="hist">${recent}</ul></div>`;
+  const W = 300, H = 46, pad = 4, n = Math.max(1, hist.length - 1);
+  const X = k => pad + (W - 2 * pad) * k / n, Y = v => H - pad - (H - 2 * pad) * v;
+  const d = pts.map(([k, v], j) => `${j ? "L" : "M"}${X(k).toFixed(1)},${Y(v).toFixed(1)}`).join("");
+  const desc = `Effective probability across ${hist.length} change${hist.length > 1 ? "s" : ""}: from ${pct(pts[0][1])} to ${pct(pts[pts.length - 1][1])}.`;
+  return `<div class="sect"><span class="caps">history</span><svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(desc)}">
+    <line class="mid" x1="${pad}" x2="${W - pad}" y1="${Y(0.5)}" y2="${Y(0.5)}"/><path d="${d}"/>${pts.map(([k, v]) => `<circle cx="${X(k).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="2.4"/>`).join("")}</svg>
+    <ul class="hist" aria-label="The latest changes">${recent}</ul></div>`;
+}
+
+function ledgerHtml(b, live) {
+  if (!b || !b.evidence.length) return `<div class="sect"><span class="caps">evidence</span><div class="note">None yet.</div></div>`;
+  const rows = b.evidence.map(ev => {
+    const badge = ev.provenance === "proposed" ? `proposed · ${esc(trunc(ev.by, 26))}` : ev.provenance === "observed" ? "observed · ALTER's record" : "stated · you";
+    const state = ev.status === "pending" ? "pending: not counted" : ev.status === "rejected" ? (ev.provenance === "proposed" ? "rejected" : "set aside") : "counts";
+    let acts = "";
+    if (live) {
+      if (ev.provenance === "proposed" && ev.status !== "accepted")
+        acts += `<select data-str="${esc(ev.id)}" aria-label="Strength to accept it at">${["slight", "moderate", "strong"].map(s => `<option${s === ev.strength ? " selected" : ""}>${s}</option>`).join("")}</select><button data-acc="${esc(ev.id)}" aria-label="Accept this proposal; it will count">accept</button>`;
+      if (ev.status !== "rejected")
+        acts += `<button data-rej="${esc(ev.id)}" aria-label="${ev.provenance === "proposed" ? "Reject this proposal" : "Set this evidence aside"}">${ev.provenance === "proposed" ? "reject" : "set aside"}</button>`;
+    }
+    return `<li class="ev ${ev.status} ${ev.provenance}"><span class="badge ${ev.provenance}">${badge}</span> <span class="dir ${ev.direction}">${ev.direction}</span> · ${esc(ev.strength)} · <span class="st">${state}</span>
+      <div class="evtext">${esc(clean(ev.text))}</div><div class="note">${ev.what ? `${esc(ev.what)} · ` : ""}${esc(when(ev.ts))}</div>${acts ? `<div class="evacts">${acts}</div>` : ""}</li>`;
+  }).join("");
+  return `<div class="sect"><span class="caps">evidence · ${b.counted} counted · ${b.pending} pending</span><ul class="ledger">${rows}</ul></div>`;
+}
+
+function restsOnCandidates(e) {
+  const m = S.model, b = e.meta.belief, have = new Set(b ? b.rests_on : []);
+  const restsOn = (from, goal) => {   // does `from` already rest, at any depth, on `goal`? Then adding it would loop
+    const seen = new Set(), stack = [from];
+    while (stack.length) {
+      const x = stack.pop(); if (x === goal) return true; if (seen.has(x)) continue; seen.add(x);
+      const j = m.byId.get(x), xb = j != null ? m.entities[j].meta.belief : null;
+      if (xb) stack.push(...xb.rests_on);
+    }
+    return false;
+  };
+  const list = m.entities.filter(x => x.id !== e.id && x.meta.belief && x.meta.belief.effective != null && !have.has(x.id) && !restsOn(x.id, e.id));
+  return list.sort((x, y) => (x.id.startsWith(e.id + "/") ? 0 : 1) - (y.id.startsWith(e.id + "/") ? 0 : 1)).slice(0, 80);
+}
+function restsOnHtml(e, b, live) {
+  const m = S.model;
+  let h = `<div class="sect"><span class="caps">rests on</span>`;
+  const rows = (b ? b.rests_on : []).map(id => {
+    const j = m.byId.get(id), x = j != null ? m.entities[j] : null;
+    const p = x && x.meta.belief ? x.meta.belief.effective : ((b.arithmetic?.assumptions || []).find(a => a.id === id) || {}).p;
+    const name = clean(x ? x.label : id);
+    return `<li class="ro"><span class="n">${pct(p)}</span><span class="lbl"${j != null ? ` data-i="${j}" tabindex="0" role="link"` : ""}>${esc(trunc(name, 58))}</span>${live ? `<button data-rm="${esc(id)}" aria-label="Stop resting on ${esc(trunc(name, 40))}">remove</button>` : ""}</li>`;
+  }).join("");
+  h += rows ? `<ul class="ros">${rows}</ul>` : `<div class="note">Nothing. A belief rests on another when it needs that one to hold.</div>`;
+  if (live) {
+    const cands = restsOnCandidates(e);
+    h += cands.length
+      ? `<div class="row"><select id="b-ro-sel" aria-label="A belief this one needs to hold">${cands.map(x => `<option value="${esc(x.id)}">${pct(x.meta.belief.effective)} · ${esc(trunc(clean(x.label), 50))}</option>`).join("")}</select><button id="b-ro-add" aria-label="Rest this belief on the chosen one">add</button></div>`
+      : `<div class="note">To rest it on something (one of its assumptions, say), select that record and say how sure you are of it first.</div>`;
+  }
+  const deps = b ? b.dependents : [];
+  if (deps.length) h += `<div class="note">Resting on this: ${deps.map(id => esc(nameOf(id, 40))).join("; ")}</div>`;
+  return h + `</div>`;
+}
+
+async function beliefAct(done, what, path, body, method = "POST") {
+  if (STATIC) { toast(READONLY); return null; }
+  try {
+    const r = await api(path, { method, body: body || undefined });
+    const ch = (r.propagated || []).filter(numChanged), n = ch.length;
+    toast(done + (n ? ` · it reached ${n} belief${n > 1 ? "s" : ""} resting on it: ${ch.slice(0, 3).map(x => `${nameOf(x.id, 26)} ${pct(x.before)} → ${pct(x.after)}`).join("; ")}${n > 3 ? `; and ${n - 3} more` : ""}` : ""), n ? 7000 : 3800);
+    applyBeliefResult(r);
+    return r;
+  } catch (err) { toast(`Could not ${what}: ${err.message}`, 7000); return null; }
+}
+
+// the server's answer, applied at once: the numbers on each record, the rests_on links, then the pulse
+function applyBeliefResult(r) {
+  const m = S.model, views = [r.belief, ...(r.dependents || [])].filter(Boolean);
+  const before = new Map(views.map(b => [b.id, (m.entities[m.byId.get(b.id)]?.meta.belief || {}).effective]));
+  for (const b of views) { const i = m.byId.get(b.id); if (i != null) m.entities[i].meta.belief = b; }
+  if (r.deleted) { const i = m.byId.get(r.deleted); if (i != null) delete m.entities[i].meta.belief; }
+  relinkBeliefs(views, r.deleted);
+  const root = r.belief ? r.belief.id : r.deleted;
+  propagate(root, r.propagated || [], r.belief ? { before: before.get(r.belief.id), after: r.belief.effective } : null);
+  if (S.selected >= 0) inspector();
+}
+
+function relinkBeliefs(views, deleted) {
+  const f = S.field, ids = new Set(views.map(b => b.id));
+  const sig = ls => ls.filter(l => l.rel === "rests_on").map(l => `${l.a}>${l.b}`).sort().join("|");
+  const next = f.links.filter(l => !(l.rel === "rests_on" && (ids.has(l.a) || l.a === deleted || l.b === deleted)));
+  for (const b of views) for (const on of b.rests_on) if (S.model.byId.has(on)) next.push({ a: b.id, b: on, rel: "rests_on" });
+  if (sig(next) === sig(f.links)) return false;
+  const act = S.act;
+  f.links = next; S.model = buildModel(f); S.act = act;   // the same entities in the same order: indices hold
+  return true;
+}
+
+// ------------------------------------------------------------------ propagation: a change travels to what rests on it
+// The only animation beliefs add. A pulse runs along each rests_on link, from the belief that changed to the
+// one resting on it, one step at a time in the server's topological order; when it arrives, that record lights,
+// its peak moves to its new height and its label shows the change. Its colour says which way it went. Under
+// prefers-reduced-motion there is no pulse: the peaks are simply where they now belong.
+const PROP = { run: null, log: null };
+const PROP_STEP = 700, PROP_MOVE = 650;
+const easeIO = k => k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k);
+const numChanged = x => x.before !== x.after && !(x.before != null && x.after != null && Math.abs(x.after - x.before) < 1e-12);
+function propagate(rootId, prop, rootChange) {
+  finishPropagation();
+  const m = S.model, ri = m.byId.get(rootId), reduced = REDUCED.matches;
+  const was = S.formCache.get(S.form);
+  S.formCache.clear();
+  const next = formPositions(S.form), L = R.layers.entities;
+  const steps = [];
+  if (ri != null) steps.push({ i: ri, depth: 0, via: [], before: rootChange?.before, after: rootChange?.after });
+  for (const p of prop) {
+    const i = m.byId.get(p.id); if (i == null) continue;
+    steps.push({ i, depth: p.depth, via: p.via.map(v => m.byId.get(v)).filter(v => v != null), before: p.before, after: p.after });
+  }
+  // who moves, and with which change: a peak, and what is arranged around it (its assumptions, its experiment)
+  const owner = new Map();
+  for (const st of steps) {
+    owner.set(st.i, st);
+    if (S.form === "hypotheses") for (const l of m.inn[st.i]) if (["supports", "tests"].includes(l.rel) && !isPeak(m.entities[l.ai])) owner.set(l.ai, st);
+  }
+  const moving = new Map(), stray = [];
+  for (let j = 0; j < m.entities.length; j++) {
+    if (S.pulled.has(j)) continue;
+    const a = L.cpu.to, b = next.ent;
+    if (Math.abs(a[j * 3] - b[j * 3]) + Math.abs(a[j * 3 + 1] - b[j * 3 + 1]) + Math.abs(a[j * 3 + 2] - b[j * 3 + 2]) < 1e-5) continue;
+    const st = owner.get(j);
+    if (st) { if (!moving.has(st)) moving.set(st, []); moving.get(st).push(j); } else stray.push(j);
+  }
+  // the landscape: when only heights changed, each peak's hill rises or sinks with it
+  let structural = stray.length > 0;
+  const land = [];
+  if (S.form === "hypotheses" && was && was.peaks && next.peaks) {
+    const oldP = new Map(was.peaks.map(p => [p.i, p])), newP = new Map(next.peaks.map(p => [p.i, p]));
+    const same = oldP.size === newP.size && [...newP].every(([i, p]) => oldP.has(i) && Math.abs(oldP.get(i).x - p.x) < 1e-9 && Math.abs(oldP.get(i).z - p.z) < 1e-9);
+    if (!same) structural = true;
+    else for (const st of steps) {
+      const a = oldP.get(st.i), b = newP.get(st.i);
+      if (!a || !b || Math.abs(b.h - a.h) < 1e-7) continue;
+      const sub = R.layers.substrate.cpu.to, idx = [], g = [], r2 = (4 * b.s) ** 2;
+      for (let s = 0; s < sub.length / 3; s++) {
+        const dx = sub[s * 3] - b.x, dz = sub[s * 3 + 2] - b.z, d2 = dx * dx + dz * dz;
+        if (d2 < r2) { idx.push(s); g.push(Math.exp(-d2 / (2 * b.s * b.s))); }
+      }
+      land.push({ st, dh: b.h - a.h, idx: Int32Array.from(idx), g: Float32Array.from(g), base: Float32Array.from(idx, s => sub[s * 3 + 1]) });
+    }
+  }
+  const cur = L.cpu.to;
+  const groups = [...moving].map(([st, js]) => ({ st, items: js.map(j => [j, Array.from(cur.subarray(j * 3, j * 3 + 3)), Array.from(next.ent.subarray(j * 3, j * 3 + 3))]) }));
+  const pulses = [];
+  for (const st of steps) for (const v of st.via) {
+    if (!numChanged(st)) continue;
+    const up = st.after != null && st.before != null ? st.after - st.before : 0;
+    pulses.push({ a: v, b: st.i, depth: st.depth, color: up > 1e-9 ? [1.0, 0.82, 0.55] : up < -1e-9 ? [0.95, 0.42, 0.36] : [0.75, 0.72, 0.68] });
+  }
+  PROP.log = { root: rootId, order: steps.map(s => m.entities[s.i].id), depths: steps.map(s => s.depth),
+               changed: steps.filter(numChanged).map(s => m.entities[s.i].id),
+               edges: pulses.map(p => [m.entities[p.a].id, m.entities[p.b].id]), pulses: pulses.length, drawn: 0, maxPulses: 0,
+               moved: [...moving.values()].flat().map(j => m.entities[j].id), structural, reduced, done: false, form: S.form };
+  PROP.run = { steps, groups, land, pulses, next, structural, reduced, t0: null, lastLines: 0,
+               end: Math.max(0, ...steps.map(s => s.depth)) * PROP_STEP + PROP_MOVE + 60 };
+  if (reduced) finishPropagation();   // no pulse: everything is where it now belongs, at once
+}
+function landNote(st) {
+  if (!numChanged(st)) return null;
+  return `${pct(st.before)} → ${pct(st.after)}`;
+}
+function tickPropagation(now) {
+  const P = PROP.run; if (!P) return;
+  if (P.t0 == null) { if (R.morphing) return; P.t0 = now; }
+  const t = now - P.t0, L = R.layers.entities, Ls = R.layers.substrate;
+  const pts = [], cols = [];
+  for (const pu of P.pulses) {
+    const k = (t - (pu.depth - 1) * PROP_STEP) / PROP_STEP;
+    if (k < 0 || k > 1) continue;
+    const A = R.entityPos(pu.a), B = R.entityPos(pu.b);
+    for (let s = 0; s < 7; s++) {           // the head, then a fading tail behind it
+      const e = easeIO(Math.max(0, k - s * 0.04));
+      pts.push(A[0] + (B[0] - A[0]) * e, A[1] + (B[1] - A[1]) * e, A[2] + (B[2] - A[2]) * e);
+      cols.push(...pu.color, s ? 0.5 * (1 - s / 7) : 1);
+    }
+  }
+  if (pts.length) { R.setPulses(new Float32Array(pts), new Float32Array(cols)); PROP.log.drawn++; PROP.log.maxPulses = Math.max(PROP.log.maxPulses, pts.length / 7); }
+  else R.clearPulses();
+  let movedE = false, movedS = false;
+  for (const st of P.steps) {               // a record lights, and says what changed, when its pulse arrives
+    if (st.lit || t < st.depth * PROP_STEP) continue;
+    st.lit = true; if (st.depth === 0 || numChanged(st)) S.act[st.i] = 1;
+    const note = landNote(st); if (note) S.beliefNotes.set(st.i, { text: note, until: now + 4500 });
+  }
+  for (const g of P.groups) {
+    const k = (t - g.st.depth * PROP_STEP) / PROP_MOVE;
+    if (k < 0 || g.done) continue;
+    const e = easeIO(Math.min(1, k));
+    for (const [j, a, b] of g.items) {
+      const p = [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e];
+      L.cpu.from.set(p, j * 3); L.cpu.to.set(p, j * 3);
+    }
+    movedE = true; if (k >= 1) g.done = true;
+  }
+  for (const h of P.land) {
+    const k = (t - h.st.depth * PROP_STEP) / PROP_MOVE;
+    if (k < 0 || h.done) continue;
+    const e = easeIO(Math.min(1, k));
+    for (let n = 0; n < h.idx.length; n++) { const y = h.base[n] + h.dh * e * h.g[n], s = h.idx[n]; Ls.cpu.from[s * 3 + 1] = y; Ls.cpu.to[s * 3 + 1] = y; }
+    movedS = true; if (k >= 1) h.done = true;
+  }
+  if (movedE) R.updateTargets("entities", L.cpu.from, L.cpu.to);
+  if (movedS) R.updateTargets("substrate", Ls.cpu.from, Ls.cpu.to);
+  if (movedE && now - P.lastLines > 90) { P.lastLines = now; buildLines(); }
+  if (t >= P.end) finishPropagation();
+}
+function finishPropagation() {
+  const P = PROP.run; if (!P) return;
+  PROP.run = null; R.clearPulses();
+  const L = R.layers.entities, Ls = R.layers.substrate, now = performance.now();
+  for (const st of P.steps) if (!st.lit) { if (st.depth === 0 || numChanged(st)) S.act[st.i] = 1; const note = landNote(st); if (note) S.beliefNotes.set(st.i, { text: note, until: now + 4500 }); }
+  for (const g of P.groups) for (const [j, , b] of g.items) { L.cpu.from.set(b, j * 3); L.cpu.to.set(b, j * 3); }
+  for (const h of P.land) for (let n = 0; n < h.idx.length; n++) { const y = h.base[n] + h.dh * h.g[n], s = h.idx[n]; Ls.cpu.from[s * 3 + 1] = y; Ls.cpu.to[s * 3 + 1] = y; }
+  if (P.groups.length) R.updateTargets("entities", L.cpu.from, L.cpu.to);
+  if (P.land.length) R.updateTargets("substrate", Ls.cpu.from, Ls.cpu.to);
+  if (PROP.log) PROP.log.done = true;
+  if (P.structural) {                       // the layout itself changed (a peak appeared, a link moved a network)
+    if (P.reduced) { const t = formPositions(S.form); R.updateTargets("entities", applyPulled(t.ent.slice()), applyPulled(t.ent.slice())); R.updateTargets("substrate", t.sub.slice(), t.sub.slice()); R.mix = 1; buildLines(); }
+    else setForm(S.form, { frame: false });
+  } else buildLines();
+  updateState();
+}
+
+// ------------------------------------------------------------------ calibration: how sure you were, against what happened
+let calibReturn = null;
+async function toggleCalibration() {
+  const el = $("#calib");
+  if (el.classList.contains("show")) { closeCalibration(); return; }
+  calibReturn = document.activeElement;
+  el.innerHTML = `<span class="caps">calibration</span><div class="note">Reading your resolved beliefs…</div>`;
+  el.classList.add("show");
+  try { renderCalibration(await api("/v1/mayank/calibration")); }
+  catch (err) {
+    el.innerHTML = `<button class="x" id="calib-close" aria-label="Close calibration">×</button><span class="caps">calibration</span><div class="note" style="color:var(--rose)">${esc(err.message)}</div>`;
+    $("#calib-close").onclick = closeCalibration; $("#calib-close").focus();
+  }
+}
+function closeCalibration() {
+  $("#calib").classList.remove("show");
+  if (calibReturn && calibReturn.focus && document.contains(calibReturn)) calibReturn.focus();
+  calibReturn = null;
+}
+const num = (v, d = 3) => v == null ? "—" : (+v).toFixed(d);
+function reliabilitySvg(bins) {
+  const W = 340, H = 300, L = 46, Rt = 14, T = 12, Bt = 44, iw = W - L - Rt, ih = H - T - Bt;
+  const X = p => L + iw * p, Y = p => T + ih * (1 - p);
+  let s = `<svg class="rel" viewBox="0 0 ${W} ${H}" role="group" aria-label="Reliability diagram: the share of beliefs that held, against how sure you were. The table beside it has the same numbers.">`;
+  for (const v of [0, 0.25, 0.5, 0.75, 1]) {
+    s += `<line class="grid" x1="${X(0)}" x2="${X(1)}" y1="${Y(v)}" y2="${Y(v)}"/><line class="grid" x1="${X(v)}" x2="${X(v)}" y1="${Y(0)}" y2="${Y(1)}"/>`;
+    s += `<text x="${L - 7}" y="${Y(v) + 3.5}" text-anchor="end">${v * 100}%</text><text x="${X(v)}" y="${Y(0) + 15}" text-anchor="middle">${v * 100}%</text>`;
+  }
+  s += `<line class="diag" x1="${X(0)}" y1="${Y(0)}" x2="${X(1)}" y2="${Y(1)}"/>`;
+  s += `<text class="ax" x="${L + iw / 2}" y="${H - 8}" text-anchor="middle">how sure you were</text>`;
+  s += `<text class="ax" transform="translate(12 ${T + ih / 2}) rotate(-90)" text-anchor="middle">share that held</text>`;
+  for (const key of ["first", "final"]) for (const c of bins) {
+    const d = c[key]; if (!d.n) continue;
+    const r = Math.min(9, 4 + 1.5 * Math.sqrt(d.n)), x = X(d.mean_p).toFixed(1), y = Y(d.held).toFixed(1);
+    const tip = `${key === "first" ? "First stated" : "After updating"}: ${d.n} belief${d.n > 1 ? "s" : ""} at ${pct(d.mean_p)} on average; ${pct(d.held)} held.`;
+    s += `<g class="pt ${key}" tabindex="0" role="img" aria-label="${esc(tip)}" data-tip="${esc(tip)}"><circle class="hit" cx="${x}" cy="${y}" r="12"/><circle class="mk" cx="${x}" cy="${y}" r="${r.toFixed(1)}"/></g>`;
+  }
+  return s + `</svg>`;
+}
+function renderCalibration(c) {
+  const el = $("#calib"), sc = c.selfchecks || { n: 0 }, ch = c.challenger || {};
+  const helped = c.updating_helped;
+  const helpedText = helped == null ? "—" : helped > 1e-9 ? `yes, by ${num(helped)}` : helped < -1e-9 ? `no: worse by ${num(-helped)}` : "no change";
+  const range = cell => `${Math.round(cell.lo * 100)}–${Math.round(cell.hi * 100)}%`;
+  let h = `<button class="x" id="calib-close" aria-label="Close calibration">×</button><span class="caps">calibration</span>
+    <h2>How sure you were, against what happened</h2>
+    <div class="note">From resolved beliefs only: your first stated confidence, and your effective probability when the belief resolved, scored against the outcome.</div>`;
+  if (!c.n) h += `<div class="smalln">No resolved beliefs with a number of your own yet. Resolve a belief (it held, it failed) to start; ${c.min_for_bins} make a reliability diagram.</div>`;
+  else if (c.small_n) h += `<div class="smalln">From ${c.n} resolved belief${c.n > 1 ? "s" : ""}: too few to read much into.</div>`;
+  if (c.unscored) h += `<div class="note">${c.unscored} resolved without a number of your own: not scored.</div>`;
+  h += `<div class="tiles">
+      <div class="tile"><b>${c.n}</b><span>resolved and scored</span></div>
+      <div class="tile"><b>${num(c.brier_first)}</b><span>Brier, first stated</span></div>
+      <div class="tile"><b>${num(c.brier_final)}</b><span>Brier, after updating</span></div>
+      <div class="tile"><b>${esc(helpedText)}</b><span>updating helped (mean drop in Brier)</span></div></div>
+    <div class="note">${esc(c.explain || "")}</div>`;
+  if (c.bins) {
+    h += `<div class="grid2"><div><div class="legend" aria-hidden="true"><span><i class="first"></i>first stated</span><span><i class="final"></i>when it resolved</span><span><i class="diag"></i>perfectly calibrated</span></div>
+      ${reliabilitySvg(c.bins)}<div id="calib-tip" role="status" aria-live="polite"></div></div>
+      <table class="dt"><caption>The diagram in numbers</caption><thead><tr><th scope="col">how sure</th><th scope="col">first stated: beliefs</th><th scope="col">held</th><th scope="col">when it resolved: beliefs</th><th scope="col">held</th></tr></thead><tbody>
+      ${c.bins.map(cell => `<tr><th scope="row">${range(cell)}</th><td class="n">${cell.first.n}</td><td class="n">${cell.first.n ? pct(cell.first.held) : "—"}</td><td class="n">${cell.final.n}</td><td class="n">${cell.final.n ? pct(cell.final.held) : "—"}</td></tr>`).join("")}
+      </tbody></table></div>`;
+  } else h += `<div class="note" style="color:var(--ink2);margin-top:12px">${esc(c.note)} for a reliability diagram.</div>`;
+  if (c.rows.length) h += `<details><summary>the ${c.rows.length} resolved belief${c.rows.length > 1 ? "s" : ""}</summary><table class="dt"><caption>Each resolved belief</caption><thead><tr><th scope="col">belief</th><th scope="col">first</th><th scope="col">when it resolved</th><th scope="col">outcome</th><th scope="col">Brier first</th><th scope="col">Brier then</th></tr></thead><tbody>
+      ${c.rows.map(r => `<tr><td>${esc(trunc(clean(r.label), 60))}</td><td class="n">${pct(r.first)}</td><td class="n">${pct(r.final)}</td><td>${esc(r.outcome)}</td><td class="n">${num(r.brier_first)}</td><td class="n">${num(r.brier_final)}</td></tr>`).join("")}</tbody></table></details>`;
+  h += `<h3>Your self-marked checks</h3>`;
+  if (!sc.n) h += `<div class="note">None yet: in a test MAYANK marks (select a skill, T), say how sure you are before you check your answer.</div>`;
+  else {
+    h += `<div class="tiles"><div class="tile"><b>${sc.n}</b><span>answers with a confidence</span></div><div class="tile"><b>${pct(sc.accuracy)}</b><span>right</span></div>
+      <div class="tile"><b>${pct(sc.mean_confidence)}</b><span>how sure, on average</span></div><div class="tile"><b>${num(sc.brier)}</b><span>Brier</span></div></div>
+      <div class="note">${esc(sc.reading || "")}${sc.small_n ? ` · from ${sc.n} answer${sc.n > 1 ? "s" : ""}: too few to read much into` : ""}</div>
+      <table class="dt"><caption>By skill</caption><thead><tr><th scope="col">skill</th><th scope="col">answers</th><th scope="col">right</th><th scope="col">how sure</th><th scope="col">Brier</th><th scope="col">reading</th></tr></thead><tbody>
+      ${sc.skills.map(k => `<tr><td>${esc(clean(k.skill))}</td><td class="n">${k.n}</td><td class="n">${pct(k.accuracy)}</td><td class="n">${pct(k.mean_confidence)}</td><td class="n">${num(k.brier)}</td><td>${esc(k.reading || "")}${k.n < 5 ? " (few)" : ""}</td></tr>`).join("")}</tbody></table>
+      <table class="dt"><caption>By how sure you said you were</caption><thead><tr><th scope="col">you said</th><th scope="col">answers</th><th scope="col">right</th></tr></thead><tbody>
+      ${sc.levels.map(lv => `<tr><th scope="row">${pct(lv.confidence)}</th><td class="n">${lv.n}</td><td class="n">${lv.n ? pct(lv.accuracy) : "—"}</td></tr>`).join("")}</tbody></table>`;
+  }
+  h += `<h3>The challenger, beside you</h3><div class="note" style="color:var(--ink2)">${ch.challenger_brier != null
+    ? `Brier <b>${num(ch.challenger_brier)}</b> from ${ch.challenger_brier_n} decided challenges: the model's own estimate that each claim holds, scored against the same outcomes.`
+    : `Not scored yet: ${ch.challenger_brier_n || 0} decided challenge${(ch.challenger_brier_n || 0) === 1 ? "" : "s"} with an estimate, and it needs 10.`} ${esc(ch.note || "")}</div>`;
+  el.innerHTML = h;
+  $("#calib-close").onclick = closeCalibration;
+  const tip = $("#calib-tip");
+  el.querySelectorAll("svg.rel .pt").forEach(g => {
+    const show = () => { if (tip) tip.textContent = g.dataset.tip; };
+    g.addEventListener("pointerenter", show); g.addEventListener("focus", show);
+  });
+  $("#calib-close").focus();
+}
+
 // ------------------------------------------------------------------ live: the audit chain
-const STRUCTURAL = /^(task|goal|memory|claim|challenge|growth|run|project|note|model|plan|workspace|consent|autonomy|exchange)\./;
+const STRUCTURAL = /^(task|goal|memory|claim|challenge|growth|run|project|note|model|plan|workspace|consent|autonomy|exchange|belief|debate)\./;
 function onEvent(ev, opts = {}) {
   const m = S.model;
   let label = "";
@@ -1545,6 +2060,7 @@ async function liveLoop() {
 }
 function scheduleRefresh(ms = 1200) { clearTimeout(S.refreshTimer); S.refreshTimer = setTimeout(refresh, ms); }
 async function refresh() {
+  if (PROP.run) { scheduleRefresh(500); return; }   // let a propagation land where it was going first
   const field = await api("/v1/mayank/field").catch(err => { toast(`Could not refresh: ${err.message}`); return null; });
   if (!field) return;
   const old = S.model, prev = new Map(), selId = S.selected >= 0 ? old.entities[S.selected].id : null;
@@ -1580,6 +2096,7 @@ function frame(now) {
     if (any || R.morphing) updateState();
     tickTimelapse(dt);
     if (!CAM.hands.on) updateHands(now, dt);
+    tickPropagation(now);
     R.draw(now / 1000, dt);
     if (R.immersive) labelsEl.innerHTML = ""; else renderLabels();
   }
@@ -1634,7 +2151,13 @@ window.__mayank = {
   search: v => { q.value = v; return runSearch(v); }, activation: id => S.act[S.model.byId.get(id)] || 0,
   pulled: () => [...S.pulled.keys()].map(i => S.model.entities[i].id),
   ask: (text, opts) => askMayank(text, opts), assess: id => startAssessment(S.model.entities[S.model.byId.get(id)]),
-  get assessment() { return A ? { q: A.item.q, answer: A.item.answer, kind: A.item.kind, d: A.d, n: A.n, right: A.right } : null; },
+  get assessment() { return A ? { q: A.item.q, answer: A.item.answer, kind: A.item.kind, d: A.d, n: A.n, right: A.right, conf: A.conf } : null; },
+  belief: id => { const i = S.model.byId.get(id); return i == null ? null : S.model.entities[i].meta.belief || null; },
+  get propagation() { return PROP.log ? { ...PROP.log, active: !!PROP.run } : null; },
+  get pulsesOnScreen() { return R.pulsePts ? R.pulsePts.count : 0; },
+  worldOf: id => { const i = S.model.byId.get(id); return i == null ? null : R.entityPos(i); },
+  toggleCalibration, get calibrationOpen() { return $("#calib").classList.contains("show"); },
+  get reducedMotion() { return REDUCED.matches; },
   get highlighted() { return [...S.search.keys()].map(i => S.model.entities[i].id); },
   get xr() { return { hands: XR.hands, immersive: R.immersive, room: R.showRoom, tour: XR.tour ? TOUR[tourStep((performance.now() - XR.tour.t0) / 1000)].cap : null,
                       handJoints: R.handPts ? R.handPts.count : 0, hovered: S.hovered >= 0 ? S.model.entities[S.hovered].id : null }; },
