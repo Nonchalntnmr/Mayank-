@@ -227,6 +227,9 @@ _E4_SECRETS = {
     "compose list item": f"  - POSTGRES_PASSWORD={_WORDS}",
     "line start, as before": f"DB_PASSWORD={_WORDS}",
     "compose mapping, as before": f"    POSTGRES_PASSWORD: {_WORDS}",
+    "a password name in code": f'db_password = "{_WORDS}"',
+    "a pwd name in JSON": f'{{"admin_pwd": "{_WORDS}"}}',
+    "a passphrase name, .env shape": f"SMTP_PASSPHRASE={_WORDS}",
 }
 _E4_NOT_SECRETS = [
     "MAX_TOKENS=4096", "TOKEN_LIMIT=10", "api_key: ${API_KEY}", "export PATH=/usr/local/bin:$PATH",
@@ -241,6 +244,7 @@ _E4_NOT_SECRETS = [
     "password_hash = hashlib.sha256(password.encode()).hexdigest()", "cost_per_token = cost_per_token_usd / 1e6",
     "def login(password: str, api_key: str | None = None) -> None:", "db_password = db_password_from_env",
     "self.client_secret = client_secret", 'ACCESS_TOKEN = "access_token"', "see GITHUB_TOKEN: required for releases",
+    'password_label = "Password"', 'db_password = "changeme"', "pwd = os.getcwd()", "PWD=/home/someone/project",
 ]
 
 

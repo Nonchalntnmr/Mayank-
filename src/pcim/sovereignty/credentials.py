@@ -42,7 +42,8 @@ _STAND_IN = (
 # 256 and more (a base64 key, say), matched whole whatever follows.
 _TOKEN_CHARS = r"[A-Za-z0-9_\-+/=.~!@#%^*]"
 _VALUE = rf"(?:{_TOKEN_CHARS}{{8,255}}(?![A-Za-z0-9_\-+/=.~!@#%^*:$(\[{{<])|{_TOKEN_CHARS}{{256,}})"
-_SECRET_WORD = r"(?:PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|ACCESS_?KEY|PRIVATE_?KEY)"
+_PASSWORD_WORD = r"(?:PASSWORD|PASSWD|PWD|PASSPHRASE)"
+_SECRET_WORD = rf"(?:{_PASSWORD_WORD}|SECRET|TOKEN|API_?KEY|ACCESS_?KEY|PRIVATE_?KEY)"
 _ENV_NAME = rf"(?-i:[A-Z0-9_]{{0,64}}?{_SECRET_WORD}(?:_KEY)?)"  # DB_PASSWORD, AWS_SECRET_ACCESS_KEY, SECRET_KEY
 
 _PATTERNS: tuple[tuple[str, re.Pattern], ...] = (
@@ -56,23 +57,28 @@ _PATTERNS: tuple[tuple[str, re.Pattern], ...] = (
     ("Stripe secret key", re.compile(r"\b[rs]k_live_[0-9A-Za-z]{20,}")),
     ("JSON web token", re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}")),
     ("password assignment", re.compile(
-        r"(?i)\b(?:password|passwd|api[_-]?key|secret)\s*[:=]\s*['\"]?" + _STAND_IN + r"[^\s'\"]{8,}")),
-    # A name containing PASSWORD, SECRET, TOKEN, API_KEY, ACCESS_KEY or PRIVATE_KEY, given a value
-    # anywhere in a line (`export GITHUB_TOKEN=…`, `x=1; API_KEY="…"`, `cd x && DEPLOY_TOKEN=… make`).
+        r"(?i)\b(?:password|passwd|api[_-]?key|secret)\s*[:=]\s*['\"]?" + _STAND_IN + r"(?P<v>[^\s'\"]{8,})")),
+    # A name containing PASSWORD, PASSWD, PWD, PASSPHRASE, SECRET, TOKEN, API_KEY, ACCESS_KEY or
+    # PRIVATE_KEY, given a value anywhere in a line (`export GITHUB_TOKEN=…`, `x=1; API_KEY="…"`).
     # 1. The .env, shell and compose shape: an upper-case name that ends in the word, then `=`
     #    (DB_PASSWORD=…), or `:` at the start of a line (POSTGRES_PASSWORD: …; mid-line, `GITHUB_TOKEN:
     #    required` is prose). Any value that is not a stand-in, letters alone included.
-    # 2. Any other name or spacing, as code writes them (cost_per_token = …, "deploy_token": "…"). Code
+    # 2. A name that ends in a password word, then a quoted value, as code writes it
+    #    (db_password = "…", "admin_pwd": "…"): letters alone count too. Not password_label = "Password".
+    # 3. Any other name or spacing, as code writes them (cost_per_token = …, "deploy_token": "…"). Code
     #    holds such names all the time, so the value must look generated: a letter and a digit
     #    (MAX_TOKENS=128000 and TOKEN_LIMIT=10 are not secrets, nor is token = other_token).
+    # The value is group `v`, so a caller can withhold it and leave the name in place.
     ("secret in an assignment", re.compile(
-        rf"(?i)(?:(?<![A-Za-z0-9_]){_ENV_NAME}=|(?m:^)[ \t]*{_ENV_NAME}:[ \t]*)['\"]?{_STAND_IN}{_VALUE}"
+        rf"(?i)(?:(?<![A-Za-z0-9_]){_ENV_NAME}=['\"]?|(?m:^)[ \t]*{_ENV_NAME}:[ \t]*['\"]?"
+        rf"|(?<![A-Za-z0-9_])[A-Za-z0-9_]{{0,64}}?{_PASSWORD_WORD}['\"]?[ \t]*[=:][ \t]*['\"]"
         rf"|(?<![A-Za-z0-9_])[A-Za-z0-9_]{{0,64}}?{_SECRET_WORD}(?:_[A-Za-z0-9]+)*['\"]?[ \t]*[=:][ \t]*['\"]?"
-        rf"{_STAND_IN}(?={_TOKEN_CHARS}{{0,255}}?[0-9]){_VALUE}")),
+        rf"(?={_TOKEN_CHARS}{{0,255}}?[0-9]))"
+        rf"{_STAND_IN}(?P<v>{_VALUE})")),
     ("secret in JSON or YAML", re.compile(
         r"(?i)[\"']?\b(?:password|passwd|secret|api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|"
-        r"private[_-]?key)[\"']?[ \t]*:[ \t]*[\"']" + _STAND_IN + r"[^\"'\s]{6,}[\"']")),
-    ("password in a URL", re.compile(r"\b[a-zA-Z][a-zA-Z0-9+.-]{1,20}://[^\s/:@]{1,64}:[^\s/@]{3,128}@[^\s/]{2,}")),
+        r"private[_-]?key)[\"']?[ \t]*:[ \t]*[\"']" + _STAND_IN + r"(?P<v>[^\"'\s]{6,})[\"']")),
+    ("password in a URL", re.compile(r"\b[a-zA-Z][a-zA-Z0-9+.-]{1,20}://[^\s/:@]{1,64}:(?P<v>[^\s/@]{3,128})@[^\s/]{2,}")),
 )
 
 LOCAL_VENDORS = frozenset({"local", "mock"})
@@ -91,3 +97,21 @@ def redact(text: str) -> tuple[str, list[str]]:
 def find_credentials(text: str) -> list[str]:
     """Kinds of credential-shaped strings in `text`, in pattern order, without the values."""
     return [kind for kind, pat in _PATTERNS if pat.search(text or "")]
+
+
+# What the agent puts where a credential was (agent.py): a number per value per session, and the kind.
+WITHHELD = re.compile(r"\[withheld credential #(\d{1,6}): [A-Za-z ]{1,40}\]")
+
+
+def withhold(text: str, placeholder) -> tuple[str, list[str]]:
+    """`text` with the value of every credential-shaped match replaced by `placeholder(value, kind)`, and
+    the kinds replaced, in order. Unlike `redact`, the name in an assignment stays (`DB_PASSWORD=` then
+    the placeholder), so a model can still read the code around it; the caller keeps the values."""
+    out, kinds = text or "", []
+    for kind, pat in _PATTERNS:
+        def sub(m: re.Match, kind: str = kind, has_v: bool = "v" in pat.groupindex) -> str:
+            s, e = m.span("v") if has_v and m.start("v") >= 0 else m.span()
+            kinds.append(kind)
+            return m.string[m.start():s] + placeholder(m.string[s:e], kind) + m.string[e:m.end()]
+        out = pat.sub(sub, out)
+    return out, kinds
