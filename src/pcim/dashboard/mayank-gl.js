@@ -705,7 +705,7 @@ export class Renderer {
     return [(x * 0.5 + 0.5) * c.clientWidth, (1 - (y * 0.5 + 0.5)) * c.clientHeight, w];
   }
   pick(mx, my, radius = 16, filter = null) {
-    const L = this.layers.entities; if (!L) return -1;
+    const L = this.layers.entities; if (!L || !this.pv) return -1;   // no frame drawn yet: nothing is on screen to pick
     let best = -1, bd = radius * radius;
     for (let i = 0; i < L.count; i++) {
       if (filter && !filter(i)) continue;
