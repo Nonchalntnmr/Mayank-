@@ -230,7 +230,7 @@ headphones that can still happen, and the help panel says so.
   specification says that with `processLocally` false (the default) "user speech data might be sent to
   a remote server for processing"; MDN says that depending on the browser the audio "might be sent to a
   server-based recognition service" or "processed on the user's device". In Chrome, recognition is done
-  by Google's service (this is the longstanding behaviour, and the page says so in the notice in
+  by Google's servers by default (this is the longstanding behaviour, and the page says so in the notice in
   Chrome; it is not something we could check against a Google document from here). Elsewhere the
   notice says only that the browser may use its own speech service or process audio on the device. The
   page never sets `processLocally`.

@@ -1333,7 +1333,7 @@ $("#cmd").addEventListener("focusout", ev => {   // typing mode lasts while focu
 // happens, so the notice says what the Web Speech spec and MDN say, and names Chrome only where it is Chrome.
 function voicePrivacy() {
   const ua = navigator.userAgent, chrome = /Chrome\//.test(ua) && !/Edg\/|OPR\//.test(ua);
-  const where = chrome ? "Chrome sends your audio to Google's speech service to recognise it."
+  const where = chrome ? "By default, Chrome sends your audio to Google's servers to recognise it."
                        : "Your browser decides where speech is recognised: it may send your audio to its speech service, or process it on this device.";
   let reply = "";
   try { const vs = speechSynthesis.getVoices(), v = vs.find(x => x.default) || vs[0]; if (v && !v.localService) reply = "The spoken reply uses a network voice, so the reply text goes to that voice's provider."; } catch (_) {}
