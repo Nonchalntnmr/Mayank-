@@ -46,11 +46,11 @@ States:
 | 7 | metacognition: gaps, adaptive explanation, Socratic questions, recall, spaced repetition, confidence calibration, transfer; never optimise for dependence | `growth.py` measures skill alone against with help, and says why it never measures dependence. `spacing.py`: FSRS-4.5 review. Self-marked tests in MAYANK. LEARN mode. | real, the person's own confidence calibration included: beliefs and self-tests are scored (#38). Transfer is not measured. |
 | 8 | a closed loop from perception to adaptation; failed predictions detected; no uncontrolled self-modification | `feedback.py` turns actions into signals. `learning.py`: controlled continual learning, with no uncontrolled self-modification. Goal outcomes are written to memory as episodes, and challenges are resolved. | real for one loop: belief, evidence, outcome, calibration (#38). Outcomes come from the person, or for a goal's prediction from ALTER's goal record (#43), and a resolve-by date brings a belief back (#41). Other subsystems still close their own loops. |
 | 9 | a calm, precise interface; no decoration; every animation informative; progressive disclosure | MAYANK: particles are bound to records, and morphs and the time-lapse carry state. | partial: the surfaces for goals are CLI-first, and there is no progressive disclosure for newcomers. |
-| 10 | value within 30 seconds, in a public sandbox with no key | the public site is a read-only demo with made-up data | built (#40): a client-side sandbox (a calibration check and a live belief update), no key, labelled, inside the MAYANK experience. **Not yet public:** a preview exists; production waits for the owner. A sandbox where a model challenges any input needs a hosted model (see "Decisions"). |
+| 10 | value within 30 seconds, in a public sandbox with no key | the public site is a read-only demo with made-up data | missing. A client-side sandbox (a calibration check and a live belief update) was built in #40 and removed on 2026-11-28 at the owner's word: the public site is the full-screen demo without overlays. A sandbox where a model challenges any input would need a hosted model (see "Decisions"). |
 | 11 | a scientific foundation where every formula drives a mechanism | in use: BKT (`growth.py`), FSRS-4.5 (`spacing.py`), Wilson intervals (`pilot.py`), Brier (`challenge.py`), embeddings and PCA (MAYANK layout), a learned tier estimate for routing (`routing_learned.py`) | real for what is listed, and Bayes in log-odds with a noisy-AND for beliefs (#38, `docs/BELIEFS.md`). Not implemented, and not claimed: POMDPs, causal inference, information-theoretic uncertainty, multi-objective optimisation, active learning. |
 | 12 | measurable advantage over conventional assistants, across diverse users | `evaluation.py` scorecards. Preregistered evaluations against direct execution (eval_v5 to eval_v8), with failures published (eval_v7 failed its gate on false "done"). | partial: non-inferiority only. Retention, independent reasoning, calibration, personalisation and diverse users are unmeasured. The pilot (C1–C11) and `HUMAN_EVAL.md` are designed, not run. |
 | 13 | model-agnostic, local where possible, routing, caching, cost, privacy, portability | `registry.py`, `routing.py` and `mesh.py`: several vendors and local models, with consent per vendor and cost tracked. A local-first SQLite store encrypted with a per-user key. Identity isolation verified (C11). Backup and restore. | real for one person on one machine. Sync and multi-user hosting are missing on purpose. |
-| 14 | a public website: "Intelligence should compound." | the read-only demo | built (#40), per the owner's later direction: no landing page. MAYANK stays full screen, with "Intelligence should compound." as an intro, and the sandbox and what is real as panels inside it. A preview exists; production waits for the owner. |
+| 14 | a public website: "Intelligence should compound." | the read-only demo: full-screen MAYANK with made-up data, as the owner prefers it | partial. The intro, sandbox and "what is real" overlays from #40 were removed on 2026-11-28 at the owner's word; the full-screen demo is the site. |
 | 15 | phases, tests, honesty, parallel work | how the work is run: worktrees, tests and `check.sh` before any push, an identity scan, the owner merges | real |
 
 ## Phase 1, done on 2026-11-28: one complete loop
@@ -59,7 +59,7 @@ States:
   *proposed* evidence, which counts once the person accepts it. Evidence updates the belief by Bayes'
   rule in log-odds, changes propagate to what rests on it, and a resolution scores the first and the
   final answer (Brier), showing whether updating helped. Self-tests ask "how sure are you?" too. The
-  math is fixed in shared test vectors that the app and the sandbox both reproduce.
+  math is fixed in shared test vectors that the app reproduces.
 - **#43, goal predictions.** Each goal can carry a prediction, "done with no correction from you",
   asked once in a terminal and settled only by ALTER's goal record. Nothing can be stated about a goal
   after it ends.
@@ -69,7 +69,8 @@ States:
 - **#42, `alter pilot`.** One command per pilot task: log, start from a clean commit, scan the diff for
   identifiers, fill the sheet row.
 - **#39, safety follow-ups.** Every finding in `SAFETY_AUDIT_0.3.0a1.md` is fixed, decided or accepted.
-- **#40, the public site.** Built and previewed, not yet published.
+- **#40, the public site's overlays and sandbox.** Built, then removed at the owner's word: the full-screen
+  demo without them is the site.
 
 ## Then, in dependency order
 
@@ -85,11 +86,10 @@ States:
 
 Decided on 2026-11-28:
 - the five safety-audit decisions (`V1_GATE.md` §6, `SAFETY_AUDIT_0.3.0a1.md`);
-- the public sandbox stays model-free;
+- the public site stays the full-screen demo, without overlays;
 - ALTER stays a developer tool until the pilot passes.
 
 Still open:
-- **Publishing the new site:** a preview exists; production goes live on the owner's word.
 - **A sandbox where a model answers any visitor.** It would need a hosted model: who pays, rate limits,
   abuse handling.
 - **The name:** whether only MAYANK's visible interface says MAYANK, or everything does (the CLI,
