@@ -372,7 +372,7 @@ def _public(doc: dict, bid: str, vals: dict, rev: dict | None = None) -> dict:
             "stated_log": b["stated"], "evidence": b["evidence"], "rests_on": b["rests_on"], "dependents": deps,
             "own": o, "effective": e,
             "arithmetic": res.get("arithmetic") if res else _arithmetic(doc, bid, vals),
-            "history": b["history"],
+            "history": b["history"], "resolve_by": b.get("resolve_by"), "due": _is_due(b, dt.date.today()),
             "resolution": {k: v for k, v in res.items() if k != "arithmetic"} if res else None,
             "pending": sum(1 for x in b["evidence"] if x["status"] == "pending"),
             "counted": sum(1 for x in b["evidence"] if x["status"] == "accepted")}
@@ -799,3 +799,77 @@ def selfcheck_calibration(ci, uid: str) -> dict:
             "skills": [{"skill": s, **_summary([r for r in recs if r["skill"] == s])} for s in skills],
             "levels": [{"confidence": c, "n": len(x), "accuracy": _mean(1.0 if r["correct"] else 0.0 for r in x)}
                        for c in SELFCHECK_LEVELS for x in [[r for r in recs if r["confidence"] == c]]]}
+
+
+# ---------------------------------------------------------------- resolve-by dates and what is due
+PERSON_RESOLVED = ("hypothesis", "assumption", "claim", "debate")  # kinds the person settles; others settle elsewhere
+RESOLVE_BY_YEARS = 5
+UNDATED_AFTER_DAYS = 14  # an open belief this old with no date is counted, gently
+_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def _is_due(b: dict, today: dt.date) -> bool:
+    """Open, settled by the person, and its date is today or earlier."""
+    d = b.get("resolve_by")
+    return bool(d) and not b.get("resolution") and b["kind"] in PERSON_RESOLVED and d <= today.isoformat()
+
+
+def _parse_date(text) -> dt.date:
+    if not isinstance(text, str) or not _DATE.fullmatch(text):
+        raise ValueError("a date is YYYY-MM-DD")
+    try:
+        return dt.date.fromisoformat(text)
+    except ValueError:
+        raise ValueError("that is not a date") from None
+
+
+def set_resolve_by(ci, uid: str, bid: str, date: str | None) -> dict:
+    """The day the person means to settle an open belief by, today or later and at most five years ahead.
+    None removes it. A history entry says what changed."""
+    today = dt.date.today()
+    if date is not None:
+        d = _parse_date(date)
+        if d < today:
+            raise ValueError("that date has passed; pick today or later")
+        try:
+            last = today.replace(year=today.year + RESOLVE_BY_YEARS)
+        except ValueError:  # 29 February
+            last = today.replace(year=today.year + RESOLVE_BY_YEARS, day=28)
+        if d > last:
+            raise ValueError(f"at most {RESOLVE_BY_YEARS} years ahead")
+
+    def change(doc, now):
+        b = doc["beliefs"].get(bid)
+        if b is None:
+            raise KeyError(bid)
+        _open(b)
+        if date is None:
+            b.pop("resolve_by", None)
+            return "you removed the date"
+        b["resolve_by"] = date
+        return f"you set a date to resolve it: {date}"
+    out = _change(ci, uid, bid, change)
+    ci.audit.append(uid, "belief.resolve_by", belief=bid)
+    return out
+
+
+def due(ci, uid: str, today: dt.date | str | None = None) -> dict:
+    """Open beliefs the person settles whose date has come, oldest date first, and how many open ones of
+    that kind have no date and are more than two weeks old. Reads only."""
+    today = dt.date.fromisoformat(today) if isinstance(today, str) else (today or dt.date.today())
+    doc = _load(ci, uid)
+    B = doc["beliefs"]
+    vals, rev = _values(doc), _rev(B)
+    keys = sorted((k for k, b in B.items() if _is_due(b, today)), key=lambda k: (B[k]["resolve_by"], B[k]["created_at"]))
+    cutoff = dt.datetime.combine(today, dt.time.min, tzinfo=dt.timezone.utc) - dt.timedelta(days=UNDATED_AFTER_DAYS)
+    undated = sum(1 for b in B.values()
+                  if not b.get("resolution") and b["kind"] in PERSON_RESOLVED and not b.get("resolve_by")
+                  and dt.datetime.fromisoformat(b["created_at"]) < cutoff)
+    return {"today": today.isoformat(), "due": [_public(doc, k, vals, rev) for k in keys], "count": len(keys),
+            "undated": undated}
+
+
+def due_line(ci, uid: str) -> str | None:
+    """The one line that reminds the person, or None when nothing is due."""
+    n = due(ci, uid)["count"]
+    return f"{n} belief{' is' if n == 1 else 's are'} due to resolve: alter beliefs due" if n else None

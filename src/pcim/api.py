@@ -220,6 +220,10 @@ class BeliefOutcomeIn(BaseModel):
     outcome: Literal["held", "failed"]
 
 
+class BeliefResolveByIn(BaseModel):
+    date: str | None  # YYYY-MM-DD, or null to remove it
+
+
 class SelfCheckAnswerIn(BaseModel):
     skill: str = Field(min_length=1, max_length=200)
     correct: bool
@@ -794,6 +798,14 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
     @app.delete("/v1/mayank/beliefs/{bid:path}/rests_on/{on:path}")
     def belief_rests_on_remove(bid: str, on: str, uid: str = Depends(user)):
         return guard(beliefs.remove_rests_on, ci, uid, bid, on)
+
+    @app.get("/v1/mayank/beliefs/due")
+    def mayank_beliefs_due(uid: str = Depends(user)):
+        return beliefs.due(ci, uid)  # open beliefs whose resolve-by date has come; reads only
+
+    @app.put("/v1/mayank/beliefs/{bid:path}/resolve_by")
+    def belief_resolve_by(bid: str, body: BeliefResolveByIn, uid: str = Depends(user)):
+        return guard(beliefs.set_resolve_by, ci, uid, bid, body.date)
 
     @app.post("/v1/mayank/beliefs/{bid:path}/resolve")
     def belief_resolve(bid: str, body: BeliefOutcomeIn, uid: str = Depends(user)):

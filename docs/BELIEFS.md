@@ -105,12 +105,37 @@ dependents. Bounds: 2,000 beliefs, 200 evidence items each, 16 assumptions each.
 | `POST …/{id}/evidence/{eid}/accept` `{strength?}`, `…/reject` | decide on a proposal (reject also sets your own aside) |
 | `POST …/{id}/rests_on` `{on}`, `DELETE …/{id}/rests_on/{on}` | link and unlink |
 | `POST …/{id}/resolve` `{outcome}` | held or failed (again, to correct it) |
+| `PUT …/{id}/resolve_by` `{date: "YYYY-MM-DD" \| null}` | set or remove the date you mean to resolve it by |
+| `GET /v1/mayank/beliefs/due` | open beliefs whose date has come, oldest first, and how many have no date |
 | `DELETE /v1/mayank/beliefs/{id}` | delete the belief and its history; what rested on it stops resting on it |
 | `POST /v1/mayank/tests/answer` `{skill, correct, confidence}` | a self-marked check with its confidence |
 
 Each change returns the belief, the `propagated` list (id, via, depth, before, after) and the dependents'
 new state. Audit entries name ids only, never text. A static snapshot is read-only: it shows beliefs and
 its own calibration, and offers no control.
+
+## Resolve-by dates and reminders
+
+Calibration needs at least 10 resolved beliefs, so a belief that is never resolved scores nothing. A belief
+can carry a date to come back to it: `resolve_by`, ISO `YYYY-MM-DD`, set by the person.
+
+- **Set it** on an open belief (one you have stated a confidence on): today or later, at most five years
+  ahead. `None` (or `alter beliefs date ID none`) removes it. A resolved belief refuses it. Each change is
+  a history entry ("you set a date to resolve it: …", "you removed the date") and changes no number.
+  Documents written before this field existed load with no date.
+- **Due** means open, with a date that is today or earlier, and of a kind the person settles: hypothesis,
+  assumption, claim or debate (`beliefs.PERSON_RESOLVED`). A belief of any other kind is never listed.
+  The date is compared with the computer's local date. `beliefs.due` lists them oldest date first, and
+  also counts open beliefs of those kinds with no date that are more than 14 days old.
+- **Where you are reminded**, with no model call and nothing printed when nothing is due: `alter status`
+  and the start of the `alter` conversation print one line, `N beliefs are due to resolve: alter beliefs due`;
+  `alter weekly` prints it with the undated count ("N open beliefs have no date to resolve"); MAYANK shows
+  the count in its HUD and marks the belief in its panel.
+- **Terminal.** `alter beliefs` lists open beliefs with their effective probability and date;
+  `alter beliefs due`; `alter beliefs resolve ID held|failed` (the same as the button: a challenge's or
+  claim's record is settled the same way); `alter beliefs date ID YYYY-MM-DD|none`.
+
+Nothing is resolved for you: the reminder is a line, not an action.
 
 ## Not implemented
 
