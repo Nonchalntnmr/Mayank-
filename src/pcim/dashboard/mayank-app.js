@@ -1061,7 +1061,7 @@ async function askMayank(question, { spoken = false } = {}) {
     const r = await api("/v1/mayank/ask", { method: "POST", body: { question } });
     showAnswer({ question, ...r });
     S.answerSent = r.sent; showFoundations();
-    if (spoken && window.speechSynthesis) speak(r.text);
+    if (spoken && window.speechSynthesis) speak(r.test_double ? NO_MODEL_LINE : speakable(r.text));
     scheduleRefresh(400);
   } catch (err) { showAnswer({ question, error: err.message }); }
   finally { S.inflight--; }
@@ -1430,12 +1430,45 @@ function startListen() {
 }
 // Speech the body can see: `speaking` is true only while an utterance is actually playing (onstart to
 // onend), each word boundary the engine reports sends a wave down from the head, and a cancel stops it at once.
+// What a voice should say: no stand-in tags, note markers, record ids, links or markdown.
+function speakable(text) {
+  return String(text || "")
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/^\s*\[mock model\][^\n]*$/gim, " ")
+    .replace(/\[(?:\d+|n)\]/g, " ")
+    .replace(/https?:\/\/\S+/g, " ")
+    .replace(/\b(?:mem|clm|ch|deb|goal|plog|bev|run|task|int)_[A-Za-z0-9]+(?:\/[a-z]\d+)?/g, " ")
+    .replace(/[*_`#>|]+/g, " ")
+    .replace(/\(\s*\)|\[\s*\]/g, " ")
+    .replace(/\s+([.,;:!?])/g, "$1")
+    .replace(/\s+/g, " ").trim();
+}
+// The most natural voice this browser offers, on this device first. Novelty voices never.
+const NOVELTY = /^(albert|bad news|bahh|bells|boing|bubbles|cellos|fred|good news|jester|junior|kathy|organ|ralph|superstar|trinoids|whisper|wobble|zarvox|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley)\b/i;
+const NATURAL = ["ava", "zoe", "allison", "evan", "nathan", "samantha", "serena", "daniel", "kate", "oliver", "karen", "moira", "tessa"];
+function pickVoice() {
+  let vs = [];
+  try { vs = speechSynthesis.getVoices(); } catch (_) { return null; }
+  const lang = (navigator.language || "en-US").slice(0, 2).toLowerCase();
+  const score = v => {
+    if (NOVELTY.test(v.name)) return -1;
+    let s = (v.lang || "").toLowerCase().startsWith(lang) ? 10 : 0;
+    if (/premium/i.test(v.name)) s += 8; else if (/enhanced|natural|neural/i.test(v.name)) s += 6;
+    const k = NATURAL.findIndex(n => v.name.toLowerCase().startsWith(n));
+    if (k >= 0) s += 4 - k * 0.2;
+    if (v.localService) s += 3;             // on this device first: the reply text stays here
+    return s;
+  };
+  return vs.filter(v => score(v) >= 0).sort((a, b) => score(b) - score(a))[0] || null;
+}
 function stopSpeech() {
   S.speakId++; S.speaking = 0; R.clearWaves();
   if (window.speechSynthesis) speechSynthesis.cancel();
 }
 function utter(text, max, { onEnd } = {}) {
-  const u = new SpeechSynthesisUtterance(String(text).slice(0, max)), id = ++S.speakId;
+  const u = new SpeechSynthesisUtterance(String(text).slice(0, max)), id = ++S.speakId, v = pickVoice();
+  try { if (v) { u.voice = v; u.lang = v.lang; } } catch (_) {}   // a voice the engine refuses: keep its default
+  u.rate = 1.0; u.pitch = 1.0;
   u.onstart = () => { if (S.speakId === id) S.speaking = 1; };
   u.onboundary = ev => { if (S.speakId === id && S.speaking && (!ev.name || ev.name === "word")) R.pulseWave(0, 0.8); };
   u.onend = u.onerror = () => { if (S.speakId === id) { S.speaking = 0; R.clearWaves(); } if (onEnd) onEnd(); };
@@ -1601,13 +1634,15 @@ async function talkRespond(heard) {
     S.inflight--; counted = true;
     showAnswer({ question: heard, ...r }); S.answerSent = r.sent; scheduleRefresh(400);
     if (!TALK.on) return;
-    await speakLighting(r.text, r.sent);
+    if (r.test_double) { await speakLighting(TALK.toldNoModel ? "Still no real model connected." : NO_MODEL_LINE, []); TALK.toldNoModel = true; }
+    else await speakLighting(speakable(r.text), r.sent);
   } catch (err) { if (!counted) { S.inflight--; counted = true; } talkCap(`could not answer: ${err.message}`); await new Promise(res => setTimeout(res, 1800)); }
   if (!TALK.on) return;
   const T = TALK.cur;
   if (T && T.barge && T.adopted) return;            // they spoke over it: that recognizer is already listening, and finishRec answers it
   killRec(T); talkListen();
 }
+const NO_MODEL_LINE = "There's no real model connected here, so I can't answer for real. The text on screen is a stand-in.";
 function speakLighting(text, sent) {   // as it speaks, the records it was given light up one by one
   return new Promise(res => {
     if (!window.speechSynthesis) return res();
@@ -2475,6 +2510,7 @@ window.__mayank = {
   get talk() { return { on: TALK.on, phase: TALK.phase, armed: !!(TALK.cur && TALK.cur.barge && !TALK.cur.dead), adopted: !!(TALK.cur && TALK.cur.adopted) }; },
   get mic() { return { open: !!MIC.stream, level: S.micLevel, error: MIC.error, live: $("#micstate").classList.contains("show") }; },
   get cognitive() { return S.cog || null; },
+  get voice() { const v = pickVoice(); return v ? v.name : null; },   // which voice replies are spoken in
   get embody() { const E = R.embody; return { b: E.b, u: E.u, T: E.T, f: E.f, rate: E.rate, cycles: E.cycles, body: R.humanW, awake: R.awake, amp: E.amp, sec: E.sec.slice() }; },
   holdBreath: u => { R.embody.hold = u; },                         // for screenshots: freeze the breath at a phase (null to release)
   simulate: o => { Object.assign(S, o); },                          // for tests: set the real-signal variables the body reads

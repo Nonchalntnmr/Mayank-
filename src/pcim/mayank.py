@@ -693,8 +693,9 @@ def ask(ci, uid: str, question: str, **kw) -> dict:
         raise ValueError("the question is empty")
     r = ci.ask_routed(uid, question, **kw)
     rec = r.receipt or {}
-    return {"interaction_id": r.interaction_id, "text": r.text,
-            "served_by": (rec.get("route") or {}).get("served_by") or rec.get("model"),
+    served = (rec.get("route") or {}).get("served_by") or rec.get("model")
+    return {"interaction_id": r.interaction_id, "text": r.text, "served_by": served,
+            "test_double": str(served or "").lower().startswith("mock"),  # the offline stand-in, not a model
             "cost_usd": rec.get("cost_usd"), "sent": [s["id"] for s in rec.get("sent") or []],
             "withheld": len(rec.get("withheld_by_egress") or [])}
 
