@@ -22,25 +22,79 @@ function gauss(r) { // Box-Muller
 }
 
 // ------------------------------------------------------------------ the body (signed distance)
-const caps = [];   // [ax, ay, az, bx, by, bz, r, region]
-const ells = [];   // [cx, cy, cz, rx, ry, rz, region]
-function cap(a, b, r, region) { caps.push([...a, ...b, r, region]); }
-function ell(c, rr, region) { ells.push([...c, ...rr, region]); }
+// A gender-neutral figure in a relaxed contrapposto: weight on the +x leg, that hip a little higher, the
+// shoulder line tilting the other way, arms hanging a little away from the body with soft elbows,
+// hands with a palm and five gently curled fingers. Units: about 1.87 tall, y up, the face toward +z.
+const caps = [];   // [ax, ay, az, bx, by, bz, r0, r1, region, blend]   (a tapered capsule)
+const ells = [];   // [cx, cy, cz, rx, ry, rz, region, blend]
+function cap(a, b, r0, r1, region, k = 0.04) { caps.push([...a, ...b, r0, r1 === null ? r0 : r1, region, k]); }
+function ell(c, rr, region, k = 0.05) { ells.push([...c, ...rr, region, k]); }
 
-ell([0, 0.80, 0.0], [0.100, 0.122, 0.112], "head");
-ell([0, 0.715, 0.035], [0.062, 0.05, 0.065], "head");                 // jaw
-cap([0, 0.60, -0.005], [0, 0.70, 0.005], 0.046, "torso");              // neck
-ell([0, 0.43, 0.0], [0.185, 0.155, 0.105], "torso");                  // chest
-ell([0, 0.22, 0.005], [0.150, 0.140, 0.092], "torso");                // abdomen
-ell([0, 0.02, 0.0], [0.165, 0.095, 0.100], "legs");                   // pelvis
-cap([-0.17, 0.545, -0.01], [0.17, 0.545, -0.01], 0.058, "torso");     // shoulders
+// head: cranium, jaw and chin, then the face plane through a few ridges (density shows them, nothing is drawn on)
+ell([0.006, 0.815, -0.004], [0.098, 0.118, 0.108], "head", 0.03);
+ell([0.006, 0.738, 0.03], [0.060, 0.058, 0.066], "head", 0.03);
+ell([0.006, 0.706, 0.062], [0.026, 0.022, 0.026], "head", 0.02);
+cap([-0.056, 0.843, 0.094], [0.068, 0.843, 0.094], 0.013, 0.013, "head", 0.014);     // brow ridge
+cap([0.006, 0.812, 0.100], [0.006, 0.756, 0.124], 0.008, 0.010, "head", 0.008);       // nose ridge
+for (const s of [-1, 1]) ell([0.006 + 0.050 * s, 0.776, 0.080], [0.026, 0.017, 0.022], "head", 0.01); // cheekbones
+// neck, trapezius slope and clavicles
+cap([0.006, 0.598, -0.012], [0.006, 0.700, 0.004], 0.046, 0.041, "torso", 0.06);
+cap([0.006, 0.660, -0.032], [-0.145, 0.572, -0.02], 0.034, 0.028, "torso", 0.04);
+cap([0.006, 0.660, -0.032], [0.145, 0.556, -0.02], 0.034, 0.028, "torso", 0.04);
+cap([0.012, 0.574, 0.046], [-0.168, 0.566, 0.016], 0.014, 0.013, "torso", 0.012);
+cap([0.012, 0.574, 0.046], [0.168, 0.552, 0.016], 0.014, 0.013, "torso", 0.012);
+// trunk: a tapered rib cage, then a distinct abdomen, then the pelvis (tilted: the weight-bearing hip is higher)
+ell([0.002, 0.462, 0.006], [0.158, 0.105, 0.106], "torso");
+ell([0.000, 0.372, 0.006], [0.140, 0.098, 0.100], "torso");
+ell([-0.002, 0.286, 0.002], [0.106, 0.070, 0.080], "torso");
+ell([-0.004, 0.200, 0.016], [0.116, 0.088, 0.086], "torso");
+ell([0.012, 0.050, -0.004], [0.148, 0.085, 0.094], "legs");
+cap([-0.080, 0.030, -0.004], [0.090, 0.058, -0.004], 0.078, 0.078, "legs");
+cap([-0.115, 0.560, -0.012], [0.115, 0.544, -0.012], 0.040, 0.040, "torso");
+
+export const ARM = {   // shoulder, elbow, wrist per side (+1 = the weight-bearing side)
+  1: { sh: [0.190, 0.530, -0.008], el: [0.256, 0.262, -0.026], wr: [0.282, 0.030, 0.044] },
+  [-1]: { sh: [-0.190, 0.550, -0.008], el: [-0.268, 0.288, -0.012], wr: [-0.294, 0.044, 0.056] },
+};
+export const LEG = {   // hip, knee, ankle, ball of foot, toe
+  1: { hip: [0.092, 0.010, 0.0], kn: [0.102, -0.470, 0.012], an: [0.108, -0.885, -0.012], ball: [0.118, -0.930, 0.085], toe: [0.124, -0.940, 0.128] },
+  [-1]: { hip: [-0.092, -0.006, 0.0], kn: [-0.120, -0.465, 0.046], an: [-0.152, -0.878, 0.016], ball: [-0.176, -0.930, 0.098], toe: [-0.190, -0.940, 0.140] },
+};
+export const FINGERS = { 1: [], [-1]: [] };   // centre-lines of each finger, for the nerves that run into them
+export const PALM = {};
+
 for (const s of [-1, 1]) {
-  cap([0.205 * s, 0.535, -0.01], [0.285 * s, 0.24, 0.0], 0.047, "arms");
-  cap([0.285 * s, 0.24, 0.0], [0.33 * s, -0.035, 0.055], 0.038, "arms");
-  cap([0.33 * s, -0.035, 0.055], [0.345 * s, -0.135, 0.07], 0.030, "arms");
-  cap([0.085 * s, -0.04, 0.0], [0.105 * s, -0.47, 0.012], 0.072, "legs");
-  cap([0.105 * s, -0.47, 0.012], [0.115 * s, -0.875, -0.012], 0.050, "legs");
-  cap([0.115 * s, -0.91, -0.02], [0.125 * s, -0.935, 0.085], 0.032, "legs");
+  const A = ARM[s], L = LEG[s];
+  ell([A.sh[0] - 0.004 * s, A.sh[1] - 0.004, A.sh[2]], [0.054, 0.062, 0.056], "arms", 0.05);    // deltoid
+  const mid = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  cap(A.sh, mid(A.sh, A.el, 0.55), 0.042, 0.038, "arms");
+  cap(mid(A.sh, A.el, 0.55), A.el, 0.038, 0.033, "arms");
+  cap(A.el, mid(A.el, A.wr, 0.4), 0.034, 0.033, "arms");                                          // forearm bulges, then tapers
+  cap(mid(A.el, A.wr, 0.4), A.wr, 0.033, 0.025, "arms");
+  // the hand hangs with the palm toward the thigh: a palm, four curled fingers and a thumb
+  const inward = -s, w = A.wr;
+  const palm = [w[0] - 0.002 * s, w[1] - 0.050, w[2] + 0.010];
+  PALM[s] = palm;
+  ell(palm, [0.015, 0.047, 0.038], "arms", 0.006);
+  const zo = [-0.027, -0.009, 0.009, 0.027], len = [0.070, 0.080, 0.076, 0.060], curl = [0.8, 1.0, 1.1, 1.25];
+  zo.forEach((z0, f) => {
+    const k = [palm[0] - 0.003 * s, w[1] - 0.093, palm[2] + z0], q = len[f] / 0.075, c = curl[f];
+    const p1 = [k[0] + inward * 0.006 * c, k[1] - 0.040 * q, k[2]];
+    const p2 = [p1[0] + inward * 0.014 * c, p1[1] - 0.034 * q, p1[2] + 0.002];
+    cap(k, p1, 0.0088, 0.0080, "arms", 0.004); cap(p1, p2, 0.0080, 0.0066, "arms", 0.004);
+    FINGERS[s].push([k, p1, p2]);
+  });
+  const t0 = [palm[0], w[1] - 0.045, palm[2] + 0.036];
+  const t1 = [t0[0] + inward * 0.004, t0[1] - 0.030, t0[2] + 0.018], t2 = [t1[0] + inward * 0.010, t1[1] - 0.026, t1[2] + 0.010];
+  cap(t0, t1, 0.0108, 0.0095, "arms", 0.004); cap(t1, t2, 0.0095, 0.0075, "arms", 0.004);
+  FINGERS[s].push([t0, t1, t2]);
+  // legs: thigh and calf taper; the calf has its own belly; the foot has heel, ball and toes
+  cap(L.hip, L.kn, 0.078, 0.054, "legs");
+  cap(L.kn, L.an, 0.052, 0.028, "legs");
+  ell(mid(L.kn, L.an, 0.28), [0.046, 0.105, 0.050], "legs", 0.03);
+  cap(L.an, L.ball, 0.030, 0.026, "legs", 0.02);
+  ell([L.an[0] + 0.0, L.an[1] - 0.030, L.an[2] - 0.026], [0.030, 0.026, 0.036], "legs", 0.02);
+  cap(L.ball, L.toe, 0.024, 0.013, "legs", 0.01);
 }
 
 function sdCap(px, py, pz, c) {
@@ -48,7 +102,7 @@ function sdCap(px, py, pz, c) {
   const pax = px - c[0], pay = py - c[1], paz = pz - c[2];
   const h = Math.max(0, Math.min(1, (pax * bax + pay * bay + paz * baz) / (bax * bax + bay * bay + baz * baz)));
   const dx = pax - bax * h, dy = pay - bay * h, dz = paz - baz * h;
-  return Math.sqrt(dx * dx + dy * dy + dz * dz) - c[6];
+  return Math.sqrt(dx * dx + dy * dy + dz * dz) - (c[6] + (c[7] - c[6]) * h);
 }
 function sdEll(px, py, pz, e) { // approximate, good near the surface
   const x = (px - e[0]) / e[3], y = (py - e[1]) / e[4], z = (pz - e[2]) / e[5];
@@ -57,60 +111,220 @@ function sdEll(px, py, pz, e) { // approximate, good near the surface
 }
 function smin(a, b, k) { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; }
 
-export function bodySDF(x, y, z) {
-  let d = 1e9, region = "torso", best = 1e9;
-  for (const e of ells) { const v = sdEll(x, y, z, e); d = smin(d, v, 0.05); if (v < best) { best = v; region = e[6]; } }
-  for (const c of caps) { const v = sdCap(x, y, z, c); d = smin(d, v, 0.04); if (v < best) { best = v; region = c[7]; } }
-  return [d, region];
+let _reg = "torso";
+function sdf(x, y, z) {
+  let d = 1e9, best = 1e9;
+  for (const e of ells) { const v = sdEll(x, y, z, e); d = smin(d, v, e[7]); if (v < best) { best = v; _reg = e[6]; } }
+  for (const c of caps) { const v = sdCap(x, y, z, c); d = smin(d, v, c[9]); if (v < best) { best = v; _reg = c[8]; } }
+  return d;
+}
+export function bodySDF(x, y, z) { const d = sdf(x, y, z); return [d, _reg]; }
+function gradient(x, y, z, out) {
+  const e = 0.004;
+  let nx = sdf(x + e, y, z) - sdf(x - e, y, z), ny = sdf(x, y + e, z) - sdf(x, y - e, z), nz = sdf(x, y, z + e) - sdf(x, y, z - e);
+  const l = Math.hypot(nx, ny, nz) || 1;
+  out[0] = nx / l; out[1] = ny / l; out[2] = nz / l;
 }
 
-// Points on and inside the body: a shell (the silhouette), a sparse interior, a dense folded brain,
-// and the spine with nerves running out along the limbs.
-export function sampleBody(n, seed = 11) {
-  const r = rng(seed), pos = new Float32Array(n * 3), region = new Array(n);
-  let i = 0;
-  const put = (x, y, z, reg) => { pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; region[i] = reg; i++; };
-  const nBrain = Math.floor(n * 0.12), nSpine = Math.floor(n * 0.07);
-  // brain: a folded surface inside the skull (gyri from a sum of sines)
-  while (i < nBrain) {
-    const u = r() * Math.PI * 2, v = Math.acos(2 * r() - 1);
-    const fold = 0.06 * Math.sin(9 * u + 3 * Math.sin(5 * v)) * Math.sin(7 * v + 2 * Math.cos(4 * u));
-    const s = 0.80 + fold + (r() - 0.5) * 0.05;
-    const x = Math.sin(v) * Math.cos(u) * 0.088 * s, y = 0.825 + Math.cos(v) * 0.098 * s, z = Math.sin(v) * Math.sin(u) * 0.098 * s;
-    if (y > 0.76 || Math.abs(x) > 0.03) put(x, y, z - 0.004, "head");
+// ------------------------------------------------------------------ anatomical weights
+// The same formulas are in the vertex shader (for records, which have no stored weights), so a record
+// and the structure around it move together when the body breathes.
+const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const band = (y, a, b, s) => ss(a - s, a + s, y) * (1 - ss(b - s, b + s, y));
+export function anatomy(x, y, z, reg) {
+  const ax = Math.abs(x);
+  const chest = band(y, 0.29, 0.52, 0.05) * (1 - ss(0.15, 0.21, ax));
+  const abdomen = band(y, 0.10, 0.28, 0.05) * (1 - ss(0.13, 0.18, ax)) * (0.45 + 0.55 * ss(-0.03, 0.06, z));
+  const shoulders = Math.exp(-Math.pow(Math.hypot(ax - 0.19, y - 0.54) / 0.11, 2));
+  const neck = band(y, 0.60, 0.70, 0.03) * (1 - ss(0.05, 0.09, ax));
+  const head = ss(0.64, 0.72, y) * (1 - ss(0.12, 0.2, ax));
+  const hand = reg === "arms" ? ss(-0.03, -0.19, y) * ss(0.22, 0.26, ax) : 0;
+  return [chest, abdomen, shoulders, neck, head, hand];
+}
+
+// ------------------------------------------------------------------ the nervous tree
+// A spine from the sacrum to the skull base, intercostal arcs around the rib cage, trunks into each limb,
+// side branches off every trunk, twigs off every branch, and fine fibres into each finger and toe.
+// Every segment keeps the distance along the tree from the spine's root (the sacrum), for the shader.
+function spinePt(y) {
+  return [0.012 * (1 - y / 0.66), y, -0.060 + 0.020 * Math.sin(y * 5.5 + 0.5) + 0.045 * ss(0.45, 0.68, y)];
+}
+function buildTree(r) {
+  const segs = [], D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const chain = (pts, d0, w) => {
+    let d = d0; const cum = [d0];
+    for (let k = 0; k < pts.length - 1; k++) { const len = D(pts[k], pts[k + 1]); segs.push({ a: pts[k], b: pts[k + 1], d0: d, len, w }); d += len; cum.push(d); }
+    return cum;
+  };
+  const dSpine = y => (y - 0.03) * 1.03;
+  const unit = () => { const v = [gauss(r), gauss(r), gauss(r)], l = Math.hypot(...v) || 1; return v.map(x => x / l); };
+  // branches off a trunk: a branch, then two twigs off its end
+  const sprout = (pts, cum, count, radius, w) => {
+    for (let c = 0; c < count; c++) {
+      const k = Math.floor(r() * (pts.length - 1)), t = r(), a = pts[k], b = pts[k + 1];
+      const P = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+      const d = cum[k] + (cum[k + 1] - cum[k]) * t, u = unit(), L = radius * (0.55 + 0.4 * r());
+      const E = [P[0] + u[0] * L, P[1] + u[1] * L - 0.008, P[2] + u[2] * L];
+      const M = [(P[0] + E[0]) / 2 + gauss(r) * 0.004, (P[1] + E[1]) / 2, (P[2] + E[2]) / 2 + gauss(r) * 0.004];
+      const cb = chain([P, M, E], d, w * 0.6);
+      for (let q = 0; q < 2; q++) { const v = unit(); chain([E, [E[0] + v[0] * L * 0.45, E[1] + v[1] * L * 0.45 - 0.006, E[2] + v[2] * L * 0.45]], cb[2], w * 0.3); }
+    }
+  };
+  const spinePts = [0.03, 0.13, 0.23, 0.33, 0.43, 0.53, 0.64].map(spinePt);
+  chain(spinePts, 0, 3);
+  chain([spinePt(0.64), [0.006, 0.72, -0.04], [0.006, 0.78, -0.03]], dSpine(0.64), 3);
+  // intercostal arcs: from the spine around the rib cage toward the sternum, sloping down to the front
+  for (const s of [-1, 1]) for (let lv = 0; lv < 8; lv++) {
+    const y0 = 0.52 - lv * 0.03, rx = 0.158 - 0.006 * lv, rz = 0.105 - 0.001 * lv, pts = [];
+    for (let k = 0; k <= 9; k++) {
+      const a = 0.3 + 2.6 * k / 9;
+      pts.push([s * 0.80 * rx * Math.sin(a), y0 - 0.034 * a / Math.PI, 0.004 - 0.80 * rz * Math.cos(a)]);
+    }
+    chain(pts, dSpine(y0) + 0.02, 1.0);
   }
-  // spine and nerves
-  const spineEnd = i + nSpine;
-  while (i < spineEnd) {
-    const t = r();
-    if (t < 0.45) { // spine curve
-      const y = 0.66 - r() * 0.66;
-      put((r() - 0.5) * 0.012, y, -0.06 + 0.025 * Math.sin(y * 6) + (r() - 0.5) * 0.01, "torso");
-    } else { // nerve: from the spine along a limb, jittered
-      const limb = caps[3 + Math.floor(r() * (caps.length - 3))];
-      const h = r();
-      put(limb[0] + (limb[3] - limb[0]) * h + gauss(r) * 0.006, limb[1] + (limb[4] - limb[1]) * h + gauss(r) * 0.006,
-          limb[2] + (limb[5] - limb[2]) * h + gauss(r) * 0.006, limb[7]);
+  for (const s of [-1, 1]) {
+    const A = ARM[s], L = LEG[s], P = PALM[s];
+    const arm = [spinePt(0.52), [s * 0.07, 0.552, -0.05], [s * 0.14, 0.558, -0.032], A.sh, A.el, A.wr, [P[0], P[1] + 0.012, P[2]]];
+    const ca = chain(arm, dSpine(0.52), 3);
+    sprout(arm.slice(3), ca.slice(3), 7, 0.045, 1.2);
+    const dh = ca[ca.length - 1];
+    for (const f of FINGERS[s]) {
+      const cf = chain([[P[0], P[1] - 0.03, P[2]], ...f], dh, 1.0);
+      const e = f[2];
+      for (let q = 0; q < 2; q++) { const v = unit(); chain([e, [e[0] + v[0] * 0.012, e[1] + v[1] * 0.01 - 0.008, e[2] + v[2] * 0.012]], cf[3], 0.5); }
+    }
+    const leg = [spinePt(0.03), [s * 0.045, 0.018, -0.032], L.hip, L.kn, L.an, L.ball, L.toe];
+    const cl = chain(leg, 0.02, 1.4);
+    sprout(leg.slice(2), cl.slice(2), 12, 0.06, 1.2);
+    for (let q = 0; q < 3; q++) chain([L.toe, [L.toe[0] + (q - 1) * 0.012, L.toe[1] - 0.002, L.toe[2] + 0.02]], cl[cl.length - 1], 0.6);
+  }
+  return segs;
+}
+
+// ------------------------------------------------------------------ sampling the body
+// Layers (info.x): 0 membrane, 1 neural, 2 field, 3 atmosphere, 4 brain. info.y is the distance along the
+// nervous tree (neural) or the depth into the brain, 0 cortex to 1 core (brain). info.z is the head weight,
+// info.w the hand weight; anat holds chest, abdomen, shoulders, neck.
+export const LAYER = { membrane: 0, neural: 1, field: 2, atmosphere: 3, brain: 4 };
+const TREE_SPAN = 1.45;     // the longest path from the root, so distances normalise to about 0..1
+
+export function sampleBody(n, seed = 11) {
+  const r = rng(seed), pos = new Float32Array(n * 3), normal = new Float32Array(n * 3);
+  const info = new Float32Array(n * 4), anat = new Float32Array(n * 4), region = new Array(n), layer = new Uint8Array(n);
+  let i = 0;
+  const nm = [0, 0, 1];
+  const put = (x, y, z, lay, a, reg, nrm) => {
+    pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+    normal[i * 3] = nrm[0]; normal[i * 3 + 1] = nrm[1]; normal[i * 3 + 2] = nrm[2];
+    const w = anatomy(x, y, z, reg);
+    info[i * 4] = lay; info[i * 4 + 1] = a; info[i * 4 + 2] = lay === 4 ? 1 : w[4]; info[i * 4 + 3] = w[5];
+    anat[i * 4] = w[0]; anat[i * 4 + 1] = w[1]; anat[i * 4 + 2] = w[2]; anat[i * 4 + 3] = w[3];
+    layer[i] = lay; region[i] = reg; i++;
+  };
+  const nBrain = Math.floor(n * 0.10), nNeural = Math.floor(n * 0.13), nField = Math.floor(n * 0.07), nAtm = Math.floor(n * 0.08);
+  const nMem = n - nBrain - nNeural - nField - nAtm;
+
+  // brain: layered cortex shells (folded, with a longitudinal groove), then the thalamus, the corpus callosum,
+  // a ridged cerebellum and the brainstem
+  const BC = [0.006, 0.838, 0.0], BR = [0.074, 0.080, 0.086];
+  const cortex = (s, f, count) => {
+    for (let k = 0; k < count; k++) {
+      const u = r() * Math.PI * 2, v = Math.acos(2 * r() - 1);
+      const dx = Math.sin(v) * Math.cos(u), dy = Math.cos(v), dz = Math.sin(v) * Math.sin(u);
+      let fac = s * (1 + f * Math.sin(9 * u + 3 * Math.sin(5 * v)) * Math.sin(7 * v + 2 * Math.cos(4 * u)));
+      fac -= 0.10 * Math.exp(-Math.pow(dx / 0.07, 2)) * Math.max(0, dy) * s;
+      const x = BC[0] + dx * BR[0] * fac, y = BC[1] + dy * BR[1] * fac, z = BC[2] + dz * BR[2] * fac;
+      if (dy < -0.55 && dz < 0.2) continue;   // the cerebellum and stem sit there
+      put(x, y, z, 4, 1 - s, "head", [dx, dy, dz]);
+    }
+  };
+  const brainStart = i;
+  cortex(1.0, 0.07, Math.floor(nBrain * 0.42)); cortex(0.80, 0.05, Math.floor(nBrain * 0.18)); cortex(0.60, 0.04, Math.floor(nBrain * 0.14));
+  for (let k = 0; k < Math.floor(nBrain * 0.07); k++) put(0.006 + gauss(r) * 0.014, 0.835 + gauss(r) * 0.012, 0.005 + gauss(r) * 0.014, 4, 1, "head", nm);
+  for (let k = 0; k < Math.floor(nBrain * 0.04); k++) { const t = r(); put(0.006 + gauss(r) * 0.005, 0.862 + 0.032 * Math.sin(Math.PI * t) + gauss(r) * 0.003, -0.048 + 0.096 * t, 4, 0.85, "head", nm); }
+  for (let k = 0; k < Math.floor(nBrain * 0.11); k++) {
+    const u = r() * Math.PI * 2, v = Math.acos(2 * r() - 1), rr = 1 + 0.12 * Math.sin(38 * Math.cos(v));
+    put(0.006 + Math.sin(v) * Math.cos(u) * 0.044 * rr, 0.776 + Math.cos(v) * 0.024 * rr, -0.062 + Math.sin(v) * Math.sin(u) * 0.030 * rr, 4, 0.3, "head", [Math.sin(v) * Math.cos(u), Math.cos(v), Math.sin(v) * Math.sin(u)]);
+  }
+  while (i - brainStart < nBrain) { const t = r(); put(0.006 + gauss(r) * 0.009, 0.79 - 0.13 * t, -0.03 - 0.02 * t + gauss(r) * 0.009, 4, 0.45, "head", nm); }
+
+  // the nervous tree
+  const segs = buildTree(r), tot = segs.reduce((a, s) => a + s.len * s.w, 0), g = [0, 0, 1];
+  const neuralEnd = i + nNeural;
+  for (const sg of segs) {
+    const cnt = Math.round(nNeural * sg.len * sg.w / tot);
+    for (let k = 0; k < cnt && i < neuralEnd; k++) {
+      const t = r();
+      const x = sg.a[0] + (sg.b[0] - sg.a[0]) * t + gauss(r) * 0.0022, y = sg.a[1] + (sg.b[1] - sg.a[1]) * t + gauss(r) * 0.0022, z = sg.a[2] + (sg.b[2] - sg.a[2]) * t + gauss(r) * 0.0022;
+      sdf(x, y, z); gradient(x, y, z, g);
+      put(x, y, z, 1, Math.min(1, (sg.d0 + t * sg.len) / TREE_SPAN), _reg, g);
     }
   }
-  // shell and interior by rejection
-  while (i < n) {
+  while (i < neuralEnd) { const sg = segs[Math.floor(r() * 12)], t = r(); const x = sg.a[0] + (sg.b[0] - sg.a[0]) * t, y = sg.a[1] + (sg.b[1] - sg.a[1]) * t, z = sg.a[2] + (sg.b[2] - sg.a[2]) * t; sdf(x, y, z); put(x, y, z, 1, (sg.d0 + t * sg.len) / TREE_SPAN, _reg, nm); }
+
+  // a sparse volumetric field inside the body
+  const fieldEnd = i + nField;
+  while (i < fieldEnd) {
     const x = (r() - 0.5) * 0.8, y = -0.97 + r() * 1.92, z = (r() - 0.5) * 0.36;
-    const [d, reg] = bodySDF(x, y, z);
-    const shell = d < 0 && d > -0.012, interior = d < -0.012 && r() < 0.035;
-    if (shell || interior) put(x, y, z, reg);
+    const d = sdf(x, y, z);
+    if (d < -0.03 && d > -0.09) { gradient(x, y, z, g); put(x, y, z, 2, 0, _reg, g); }
   }
-  return { pos, region };
+
+  // points on the surface: pick a point near it, project it onto it, then place it up to 11 mm under the skin.
+  // Silhouette bias: accept more readily where the normal turns away from the main view (+z).
+  const surf = (box, bias) => {
+    for (let guard = 0; guard < 4000; guard++) {
+      const x = box[0] + r() * (box[1] - box[0]), y = box[2] + r() * (box[3] - box[2]), z = box[4] + r() * (box[5] - box[4]);
+      const d = sdf(x, y, z);
+      if (Math.abs(d) > 0.022) continue;   // a thin slab, so thin parts (neck, fingers) are not over-dense after projection
+      gradient(x, y, z, g);
+      const qx = x - g[0] * d, qy = y - g[1] * d, qz = z - g[2] * d;
+      gradient(qx, qy, qz, g);
+      const side = 1 - Math.abs(g[2]);
+      if (r() > bias[0] + bias[1] * side * side) continue;
+      if (sdf(qx + g[0] * 0.05, qy + g[1] * 0.05, qz + g[2] * 0.05) < 0.012 && r() < 0.8) continue;   // a crease, not a contour
+      return [qx, qy, qz, g[0], g[1], g[2]];
+    }
+    return null;
+  };
+  const boxes = {
+    body: [[-0.45, 0.45, -0.97, 0.95, -0.2, 0.2], [0.30, 0.70], 0.60],
+    head: [[-0.12, 0.13, 0.68, 0.94, -0.13, 0.14], [0.55, 0.45], 0.18],
+    handA: [[ARM[1].wr[0] - 0.07, ARM[1].wr[0] + 0.07, ARM[1].wr[1] - 0.22, ARM[1].wr[1] + 0.02, ARM[1].wr[2] - 0.05, ARM[1].wr[2] + 0.13], [0.7, 0.3], 0.06],
+    handB: [[ARM[-1].wr[0] - 0.07, ARM[-1].wr[0] + 0.07, ARM[-1].wr[1] - 0.22, ARM[-1].wr[1] + 0.02, ARM[-1].wr[2] - 0.05, ARM[-1].wr[2] + 0.13], [0.7, 0.3], 0.06],
+    feet: [[-0.24, 0.24, -0.96, -0.86, -0.07, 0.15], [0.6, 0.4], 0.04],
+  };
+  // atmosphere: points drawn out from the surface along its normal, thinning with distance
+  const atmEnd = i + nAtm;
+  while (i < atmEnd) {
+    const s = surf(boxes.body[0], [0.5, 0.5]); if (!s) continue;
+    const off = 0.025 + 0.24 * r() * r();
+    put(s[0] + s[3] * off + gauss(r) * 0.012, s[1] + s[4] * off + gauss(r) * 0.012, s[2] + s[5] * off + gauss(r) * 0.012, 3, 0, _reg, [s[3], s[4], s[5]]);
+  }
+  // the membrane
+  for (const [name, [box, bias, share]] of Object.entries(boxes)) {
+    const end = name === "body" ? n : Math.min(n, i + Math.floor(nMem * share));
+    const stop = name === "body" ? n : end;
+    while (i < stop) {
+      const s = surf(box, bias); if (!s) continue;
+      const depth = r() * r() * 0.011;
+      const x = s[0] - s[3] * depth, y = s[1] - s[4] * depth, z = s[2] - s[5] * depth;
+      sdf(x, y, z);
+      put(x, y, z, 0, 0, _reg, [s[3], s[4], s[5]]);
+    }
+  }
+  return { pos, region, normal, info, anat, layer };
 }
 
 // Region volumes for entity anchors: points well inside each part of the body.
+const DEEP = { head: -0.03, torso: -0.03, legs: -0.03, arms: -0.016 };
 function sampleRegion(reg, count, r) {
   const out = [];
   let guard = 0;
   while (out.length < count && guard++ < count * 4000) {
     const x = (r() - 0.5) * 0.8, y = -0.97 + r() * 1.92, z = (r() - 0.5) * 0.36;
     const [d, rr] = bodySDF(x, y, z);
-    if (d < -0.008 && rr === reg) out.push([x, y, z]);
+    if (d < (DEEP[reg] ?? -0.008) && rr === reg) out.push([x, y, z]);   // records sit well inside the silhouette, so their halos do not rough its edge
   }
   while (out.length < count) out.push([0, 0.3, 0]);
   return out;

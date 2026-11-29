@@ -2,6 +2,8 @@
 // entities (depth-tested discs), one for relations (lines), one for the instrument floor.
 // Positions morph on the GPU: every particle has a `from` and a `to` and its own delay, so a change
 // of form flows instead of cutting. CPU code mirrors the easing exactly (morphAt) for picking.
+// The human form is an organism, not a scan: it breathes through anatomical weights per particle (chest,
+// abdomen, shoulders, neck, head, hands) driven by a CPU oscillator (Embody), never by a global scale.
 
 const VS_POINTS = `#version 300 es
 precision highp float;
@@ -11,11 +13,25 @@ layout(location=2) in float aSeed;
 layout(location=3) in float aSize;
 layout(location=4) in vec3 aColor;
 layout(location=5) in float aRef;      // entity index this particle shows or belongs to; -1 none
+layout(location=6) in vec3 aNormal;    // outward surface normal of the body at this point
+layout(location=7) in vec4 aInfo;      // layer id, fibre distance (or brain depth), head weight, hand weight
+layout(location=8) in vec4 aAnat;      // chest, abdomen, shoulders, neck weights
 uniform mat4 uProj, uView;
-uniform float uTime, uMix, uScale, uBreath, uEntities, uLight, uFlow, uSubFollow;
+uniform float uTime, uMix, uScale, uEntities, uLight, uFlow, uSubFollow;
+uniform float uBody, uBA, uAwake, uReduced, uFocus;   // body-form weight, breath amplitude, awakening, reduced motion, camera distance
+uniform vec3 uEye, uTint;
+uniform vec4 uB0;      // breath: curve (0 exhaled .. 1 full), velocity, abdomen curve (lagged), glow (settles slowly)
+uniform vec4 uB1;      // breath wave front along the nervous tree
+uniform vec4 uSec;     // secondary motion: head yaw, head pitch, weight shift, finger curl
+uniform vec4 uAttn;    // attention: head yaw, pitch, upper-body yaw
+uniform vec4 uCog;     // cognitive state: neural, brain, disagreement, stillness
+uniform vec2 uUnc;     // selected record index, its uncertainty (0 sure .. 1 a coin flip)
+uniform vec4 uWaves[6];// real events in flight: start time, strength, kind (0 speech from the head, 1 fibre pulse from the spine)
 uniform sampler2D uState;              // per entity: r activation, g flags, b search, a visibility
 uniform int uIsEntity;
-out vec3 vColor; out float vAlpha; out float vRing; out float vCore;
+out vec3 vColor; out float vAlpha; out float vRing; out float vCore; out float vK; out float vBright; out float vFuzz;
+
+const vec3 PLAT = vec3(0.98, 0.90, 0.80), CYAN = vec3(0.30, 0.74, 0.86), VIOLET = vec3(0.52, 0.42, 0.80), AMBER = vec3(0.93, 0.67, 0.30);
 
 float stagger(float m, float s) { float t = clamp(m * 1.7 - s * 0.7, 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
 vec3 curl(vec3 p, float t) {
@@ -23,53 +39,164 @@ vec3 curl(vec3 p, float t) {
               sin(p.z * 6.7 + t * 0.7) + sin(p.x * 4.9 + t * 1.1),
               sin(p.x * 6.1 - t * 0.8) + sin(p.y * 5.7 + t * 0.5)) * 0.5;
 }
+vec3 rotY(vec3 v, float a) { float c = cos(a), s = sin(a); return vec3(c * v.x + s * v.z, v.y, -s * v.x + c * v.z); }
+vec3 rotX(vec3 v, float a) { float c = cos(a), s = sin(a); return vec3(v.x, c * v.y - s * v.z, s * v.y + c * v.z); }
+float band(float y, float a, float b, float s) { return smoothstep(a - s, a + s, y) * (1.0 - smoothstep(b - s, b + s, y)); }
+// the same weights as anatomy() in mayank-forms.js, for records, which carry none
+vec4 anatPos(vec3 p) {
+  float ax = abs(p.x);
+  return vec4(band(p.y, 0.29, 0.52, 0.05) * (1.0 - smoothstep(0.16, 0.22, ax)),
+              band(p.y, 0.10, 0.28, 0.05) * (1.0 - smoothstep(0.15, 0.20, ax)) * (0.45 + 0.55 * smoothstep(-0.03, 0.06, p.z)),
+              exp(-pow(length(vec2(ax - 0.19, p.y - 0.54)) / 0.11, 2.0)),
+              band(p.y, 0.60, 0.70, 0.03) * (1.0 - smoothstep(0.05, 0.09, ax)));
+}
 void main() {
   float m = stagger(uMix, aSeed);
   vec3 p = mix(aFrom, aTo, m);
   float mid = sin(m * 3.14159);
   p += curl(p * 1.3 + aSeed * 9.0, uTime) * (0.11 * mid + 0.0035);           // flow in transit, drift at rest
-  p.xz *= 1.0 + uBreath * 0.012 * sin(uTime * 1.25) * smoothstep(-0.2, 0.6, p.y); // breathing (body only)
+  bool ent = uIsEntity == 1;
+  vec3 n = aNormal; vec4 an = aAnat; float lay = aInfo.x, headW = aInfo.z, handW = aInfo.w, fd = aInfo.y;
+  if (ent) { an = anatPos(p); headW = smoothstep(0.64, 0.72, p.y) * (1.0 - smoothstep(0.12, 0.2, abs(p.x))); handW = 0.0; lay = 5.0; }
+
   vec4 st = vec4(0.0, 0.0, 0.0, 1.0);
   if (aRef >= 0.0) {
     float w = 2048.0;
     st = texelFetch(uState, ivec2(int(mod(aRef, w)), int(floor(aRef / w))), 0);
   }
   float act = st.r, flags = st.g * 255.0, search = st.b, vis = st.a;
-  if (uIsEntity == 0) vis = mix(1.0, vis, uSubFollow);   // structure of a form shows whatever it belongs to
-  bool selected = mod(flags, 2.0) >= 1.0, hovered = mod(floor(flags / 2.0), 2.0) >= 1.0;
-  bool trail = mod(floor(flags / 4.0), 2.0) >= 1.0, pending = mod(floor(flags / 8.0), 2.0) >= 1.0;
+
+  // ---- respiration and secondary motion: only on the human body, only through anatomical weights
+  float hb = uBody * uBA;
+  float b = uB0.x, bl = uB0.z, glow = uB0.w;
+  if (uBody > 0.001) {
+    vec3 d = vec3(0.0);
+    d.x += p.x * 0.135 * an.x * b;                                   // rib cage widens, chest-weighted
+    d.z += ((p.z + 0.02) * 0.150 + 0.012) * an.x * b;                // and deepens, with a slight lift
+    d.y += 0.030 * an.x * b + 0.040 * an.z * b + 0.014 * an.w * b;   // lift: chest, shoulders rise, neck follows
+    d.z += 0.055 * an.y * bl; d.x += p.x * 0.06 * an.y * bl;        // the abdomen moves forward, a beat later
+    if (lay > 2.5 && lay < 3.5) d -= n * 0.075 * b;                  // the atmosphere draws inward
+    p += d * hb;
+    float lowW = smoothstep(-0.85, 0.15, p.y);                       // a slow weight shift, planted at the feet
+    p.x += uSec.z * 0.020 * lowW * uBody;
+    float up = smoothstep(0.0, 0.5, p.y);                            // attention turns the upper body a little
+    p = vec3(0.006, 0.12, 0.0) + rotY(p - vec3(0.006, 0.12, 0.0), uAttn.z * up * uBody);
+    vec3 pv = vec3(0.006, 0.655 + 0.016 * b * hb, 0.0);               // the head turns about the base of the neck
+    float hw = headW * uBody;
+    p = pv + rotX(rotY(p - pv, (uSec.x + uAttn.x) * hw), (uSec.y + uAttn.y) * hw);
+    float hh = handW * handW * uSec.w * uBody;                       // a tiny finger curl, toward the thigh
+    p.x -= sign(p.x) * 0.010 * hh; p.z += 0.004 * hh;
+  }
+  // an uncertain belief is held diffusely: its own structure loosens in proportion to how near 50% it is
+  bool unc = aRef >= 0.0 && abs(aRef - uUnc.x) < 0.5 && uUnc.y > 0.0;
+  if (unc && !ent) p += curl(p * 2.3 + aSeed * 5.0, uTime * 1.4) * 0.045 * uUnc.y;
+
   vec4 mv = uView * vec4(p, 1.0);
   gl_Position = uProj * mv;
+  bool selected = mod(flags, 2.0) >= 1.0, hovered = mod(floor(flags / 2.0), 2.0) >= 1.0;
+  bool trail = mod(floor(flags / 4.0), 2.0) >= 1.0, pending = mod(floor(flags / 8.0), 2.0) >= 1.0;
+  bool conflict = mod(floor(flags / 16.0), 2.0) >= 1.0, contested = mod(floor(flags / 32.0), 2.0) >= 1.0;
+  if (!ent) vis = mix(1.0, vis, uSubFollow);   // structure of a form shows whatever it belongs to
   float boost = 1.0 + act * 1.6 + search * 1.2 + (hovered ? 0.8 : 0.0) + (selected ? 1.4 : 0.0) + (trail ? 0.5 : 0.0);
   float size = aSize * uScale * boost / max(0.25, -mv.z);
-  if (uIsEntity == 0) size *= mix(0.55, 1.0, vis);
-  gl_PointSize = clamp(size, uIsEntity == 1 ? 3.2 : 1.0, 64.0);   // a record is never smaller than a readable dot
+  if (!ent) size *= mix(0.55, 1.0, vis);
   vec3 c = aColor * (uLight * (0.7 + 0.3 * vis));
-  c = mix(c, vec3(1.0, 0.93, 0.84), clamp((act * 0.75 + search * 0.55) * (uIsEntity == 1 ? 1.0 : 0.6), 0.0, 1.0));
+  c = mix(c, vec3(1.0, 0.93, 0.84), clamp((act * 0.75 + search * 0.55) * (ent ? 1.0 : 0.6), 0.0, 1.0));
   if (pending) c = mix(c, vec3(0.50, 0.82, 0.86), 0.55 + 0.25 * sin(uTime * 4.0));
-  bool conflict = mod(floor(flags / 16.0), 2.0) >= 1.0;
-  if (conflict) c = mix(c, vec3(0.86, 0.42, 0.37), 0.5 + 0.3 * sin(uTime * 3.0));   // a contradiction does not rest
+  if (conflict || contested) c = mix(c, AMBER, 0.5 + 0.3 * sin(uTime * 3.0));   // a contradiction does not rest, and it is amber
   float flowPulse = 0.65 + 0.35 * sin(uTime * 2.6 - aSeed * 40.0);
-  float base = uIsEntity == 1 ? 1.0 : mix(1.0, flowPulse, uFlow);
-  vAlpha = base * mix(0.04, 1.0, vis) * (uIsEntity == 1 ? 1.0 : 0.62 + act * 0.32 + search * 0.3);   // a lit region glows, it does not bloom
-  vColor = c; vRing = selected ? 1.0 : (hovered ? 0.6 : 0.0); vCore = uIsEntity == 1 ? 1.0 : 0.0;
+  float base = ent ? 1.0 : mix(1.0, flowPulse, uFlow);
+  float alpha = base * mix(0.04, 1.0, vis) * (ent ? 1.0 : 0.62 + act * 0.32 + search * 0.3);   // a lit region glows, it does not bloom
+  float k = 3.2, bright = 0.0;
+
+  if (!ent && uBody > 0.001) {
+    // ---- the body's own light: layer by layer. Copper is the main read; cyan and violet are accents.
+    vec3 ed = normalize(uEye - p);
+    float ndv = dot(n, ed);
+    float rim = pow(1.0 - clamp(abs(ndv), 0.0, 1.0), 2.0);            // brighter where the surface turns from the eye
+    float facing = smoothstep(-0.4, 0.45, ndv);
+    float att = 1.0 - 0.30 * clamp((-mv.z - uFocus) / 0.35, -1.0, 1.0);   // the near side reads brighter than the far
+    float wave = 0.0, waveN = 0.0;
+    for (int i = 0; i < 6; i++) {
+      vec4 w = uWaves[i];
+      float age = uTime - w.x;
+      if (w.y <= 0.0 || age < 0.0 || age > 2.0) continue;
+      float fade = (1.0 - age / 2.0) * w.y;
+      if (w.z < 0.5) {
+        if (uReduced > 0.5) wave += fade * (headW * 0.9 + an.x * 0.5);                     // no travel: a static glow
+        else wave += fade * exp(-pow((p.y - (0.95 - age * 0.78)) / 0.075, 2.0)) * step(-0.2, p.y);
+      } else {
+        if (uReduced > 0.5) waveN += fade * 0.5;
+        else waveN += fade * exp(-pow((fd - age * 0.75) / 0.11, 2.0));
+      }
+    }
+    vec3 cB; float aB, sB;
+    if (lay < 0.5) {                                                   // membrane
+      vec3 cu = uTint * (0.85 + 0.3 * fract(aSeed * 13.0));   // one continuous tint over the whole body; only records carry a kind's colour
+      cB = mix(cu, PLAT, clamp(rim * 0.40 + 0.02, 0.0, 0.45));
+      cB *= (0.46 + 1.1 * rim + 0.12 * facing) * att * uLight;   // a luminous outline and depth, dimmer inside, so records read first
+      cB *= 1.0 + 1.1 * glow * hb * (an.x + 0.4 * an.y) + 0.12 * b * hb * an.z;              // light rises in the chest, settles slowly
+      cB += PLAT * wave * 0.9;
+      aB = 0.62; sB = 0.78 + 0.3 * rim; k = 4.0;
+    } else if (lay < 1.5) {                                            // neural: a restrained cyan
+      float shimmer = 0.5 + 0.5 * sin(uTime * 1.1 + aSeed * 37.0);      // a calm, uniform baseline, not a claim
+      float bw = uReduced > 0.5 ? 0.45 * b : exp(-pow((fd - uB1.x) / 0.13, 2.0));   // the breath's soft wave up the tree
+      float live = uCog.x * (0.35 + 1.4 * act);                         // only where real records are involved
+      cB = CYAN * (0.52 + 0.16 * shimmer + 0.55 * bw * hb + live + waveN * 1.1) * att * uLight;
+      cB = mix(cB, AMBER * length(cB) * 0.9, uCog.z * 0.25);
+      cB += PLAT * wave * 0.6;
+      aB = 0.55 + 0.4 * (bw * hb + live + waveN); sB = 0.9; k = 4.5;
+      bright = clamp(live + waveN * 0.8, 0.0, 1.0);
+    } else if (lay < 2.5) {                                            // sparse volumetric field
+      cB = uTint * 0.55 * att * uLight; aB = 0.34; sB = 0.9; k = 3.5;
+    } else if (lay < 3.5) {                                            // faint violet atmosphere
+      float tw = 0.7 + 0.3 * sin(uTime * 0.7 + aSeed * 50.0);
+      cB = VIOLET * 0.34 * tw * att * (0.8 + 0.5 * b * hb) * uLight; aB = 0.45; sB = 1.7; k = 2.6;
+    } else {                                                           // brain: cortex shells to a bright core
+      float core = aInfo.y;
+      float think = uCog.y * max(0.0, sin(uTime * 2.4 + aSeed * 60.0)) * step(0.62, fract(aSeed * 7.0));
+      cB = mix(vec3(0.95, 0.66, 0.40), PLAT, 0.25 + 0.5 * core) * (0.62 + 0.42 * core) * att * uLight;
+      cB *= 1.0 + 0.9 * glow * hb * core + 1.6 * think;
+      cB += PLAT * wave * 0.8;
+      aB = 0.8; sB = 1.0; k = 3.6; bright = clamp(think * 0.8 + 0.4 * glow * hb * core, 0.0, 1.0);
+    }
+    if (lay < 0.5 || lay > 1.5) {
+      cB = mix(cB, vec3(1.0, 0.93, 0.84), clamp((act * 0.75 + search * 0.55) * 0.6, 0.0, 1.0));
+      aB *= 0.8 + act * 0.4 + search * 0.4;
+    }
+    bright = max(bright, clamp(wave, 0.0, 1.0));
+    c = mix(c, cB, uBody); alpha = mix(alpha, aB * mix(0.04, 1.0, vis) , uBody); size = mix(size, size * sB, uBody); k = mix(3.2, k, uBody);
+  }
+  if (unc) { alpha *= 1.0 - 0.3 * uUnc.y; size *= 1.0 + 0.7 * uUnc.y; }
+  if (ent) {
+    size *= 2.5; c = mix(c * 1.25, vec3(1.0, 0.93, 0.84), 0.22);       // records: the largest, brightest points, the sprite carrying a halo
+    if (unc) size *= 1.0 + 0.6 * uUnc.y;
+  }
+  size *= 1.0 + 1.1 * bright;
+  if (!ent) size = min(size, 7.0);                      // close up, structure stays fine grained
+  gl_PointSize = clamp(size, ent ? 8.0 : 1.0, 64.0);   // a record is never smaller than a readable dot
+  vColor = c; vAlpha = alpha * uAwake; vRing = selected ? 1.0 : (hovered ? 0.6 : 0.0); vCore = ent ? 1.0 : 0.0;
+  vK = k; vBright = bright; vFuzz = unc ? uUnc.y : 0.0;
 }`;
 
 const FS_POINTS = `#version 300 es
 precision highp float;
-in vec3 vColor; in float vAlpha; in float vRing; in float vCore;
+in vec3 vColor; in float vAlpha; in float vRing; in float vCore; in float vK; in float vBright; in float vFuzz;
 out vec4 o;
 void main() {
   vec2 q = gl_PointCoord * 2.0 - 1.0;
   float r = length(q);
   if (r > 1.0) discard;
   if (vCore > 0.5) {
-    float disc = smoothstep(1.0, 0.82, r) * (0.55 + 0.45 * smoothstep(0.9, 0.0, r));
-    float ring = vRing > 0.0 ? smoothstep(0.08, 0.0, abs(r - 0.86)) * vRing : 0.0;
-    float hole = vRing > 0.9 ? smoothstep(0.52, 0.62, r) : 1.0;     // a selected entry is a ring, as in a record you hold
-    o = vec4(vColor * (disc * hole + ring * 1.4), max(disc * hole, ring) * vAlpha);
+    float rr = r / 0.56;                                              // the disc, inside a soft halo
+    float disc = rr < 1.0 ? smoothstep(1.0, 0.82, rr) * (0.55 + 0.45 * smoothstep(0.9, 0.0, rr)) : 0.0;
+    disc *= 1.0 - 0.5 * vFuzz * smoothstep(0.2, 1.0, rr);
+    float ring = vRing > 0.0 ? smoothstep(0.08, 0.0, abs(rr - 0.86)) * vRing : 0.0;
+    float hole = vRing > 0.9 ? smoothstep(0.52, 0.62, rr) : 1.0;     // a selected entry is a ring, as in a record you hold
+    float halo = (0.32 + 0.25 * vFuzz) * exp(-r * r * 4.0) * (1.0 - smoothstep(0.7, 1.0, r));
+    o = vec4(vColor * (disc * hole + ring * 1.4 + halo * vAlpha), max(max(disc * hole, ring), halo * 0.5) * vAlpha);
   } else {
-    float glow = exp(-r * r * 3.2);
+    float glow = exp(-r * r * vK) + vBright * 0.45 * (1.0 - r) * (1.0 - r);
     o = vec4(vColor * glow * vAlpha, glow * vAlpha);
   }
 }`;
@@ -79,12 +206,12 @@ precision highp float;
 layout(location=0) in vec3 aFrom;
 layout(location=1) in vec3 aTo;
 layout(location=2) in vec4 aColor;
-uniform mat4 uProj, uView; uniform float uMix;
+uniform mat4 uProj, uView; uniform float uMix, uAwake;
 out vec4 vColor;
 void main() {
   float t = clamp(uMix * 1.7 - 0.35, 0.0, 1.0); t = t * t * (3.0 - 2.0 * t);
   gl_Position = uProj * uView * vec4(mix(aFrom, aTo, t), 1.0);
-  vColor = aColor;
+  vColor = aColor * vec4(1.0, 1.0, 1.0, uAwake);
 }`;
 const FS_LINES = `#version 300 es
 precision highp float; in vec4 vColor; out vec4 o; void main() { o = vec4(vColor.rgb * vColor.a, vColor.a); }`;
@@ -92,14 +219,17 @@ precision highp float; in vec4 vColor; out vec4 o; void main() { o = vec4(vColor
 const VS_BG = `#version 300 es
 layout(location=0) in vec2 aPos; out vec2 vUv;
 void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.999, 1.0); }`;
+// deep obsidian with depth: a warm bloom behind the figure, a faint violet haze high up, a floor glow under the feet
 const FS_BG = `#version 300 es
-precision highp float; in vec2 vUv; uniform float uTime; uniform vec2 uRes; out vec4 o;
+precision highp float; in vec2 vUv; uniform float uTime; uniform vec2 uRes; uniform float uAwake; out vec4 o;
 float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
 void main() {
-  vec2 p = (vUv - vec2(0.5, 0.56)) * vec2(uRes.x / uRes.y, 1.0);
+  vec2 p = (vUv - vec2(0.5, 0.54)) * vec2(uRes.x / uRes.y, 1.0);
   float d = length(p);
-  vec3 c = vec3(0.020, 0.016, 0.014) + vec3(0.075, 0.045, 0.030) * exp(-d * d * 3.5);
-  c += vec3(0.012, 0.014, 0.020) * smoothstep(0.2, 1.2, vUv.y);
+  vec3 c = vec3(0.016, 0.013, 0.013) + vec3(0.085, 0.052, 0.034) * exp(-d * d * 3.2) * (0.35 + 0.65 * uAwake);
+  c += vec3(0.020, 0.016, 0.034) * exp(-pow((vUv.y - 0.78) / 0.30, 2.0)) * exp(-p.x * p.x * 5.0);
+  c += vec3(0.060, 0.033, 0.020) * exp(-(pow(p.x / 0.42, 2.0) + pow((vUv.y - 0.115) / 0.035, 2.0)));
+  c *= 1.0 - 0.38 * smoothstep(0.55, 1.15, d);
   c += (h(gl_FragCoord.xy + fract(uTime)) - 0.5) * 0.012;             // film grain, against banding
   o = vec4(c, 1.0);
 }`;
@@ -117,6 +247,90 @@ const FS_LENS = `#version 300 es
 precision highp float; in vec2 vUv; uniform vec2 uRes; out vec4 o;
 void main() { vec2 p = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0); float d = length(p * vec2(0.92, 1.0));
   float a = smoothstep(0.43, 0.56, d); o = vec4(0.0, 0.0, 0.0, a); }`;
+
+
+// ---------------------------------------------------------------- embodiment: breath, secondary motion, state
+// Pure functions of their inputs, so they are tested in node (tests/test_mayank_embody.py).
+const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+// What the body is doing, from what is really happening. Each flag below is set by the page from a real
+// signal (see docs/MAYANK.md); with none of them set the state is idle. These are visual metaphors for
+// computational states, not claims about feeling.
+export function cognitiveState(sig = {}) {
+  const s = {
+    listening: !!sig.listening, speaking: !!sig.speaking, reasoning: !!sig.reasoning, executing: Math.max(0, Math.min(1, +sig.executing || 0)),
+    debating: !!sig.debating, learning: !!sig.learning, selected: !!sig.selected,
+    uncertainty: sig.uncertainty == null ? null : Math.max(0, Math.min(1, +sig.uncertainty)),
+  };
+  let mode = "idle";
+  if (s.speaking) mode = "speaking";
+  else if (s.listening) mode = "listening";
+  else if (s.reasoning) mode = "reasoning";
+  else if (s.debating) mode = "disagreement";
+  else if (s.executing > 0.05) mode = "executing";
+  else if (s.learning) mode = "learning";
+  const P = { // breathRate multiplies the idle pace; depth scales the amplitude; stillness damps secondary motion
+    idle: { breathRate: 0.94, breathDepth: 1.10, stillness: 0 },
+    listening: { breathRate: 0.90, breathDepth: 0.85, stillness: 0.65 },
+    speaking: { breathRate: 1.05, breathDepth: 0.90, stillness: 0.2 },
+    reasoning: { breathRate: 1.25, breathDepth: 0.85, stillness: 0.25 },
+    disagreement: { breathRate: 1.10, breathDepth: 0.90, stillness: 0.3 },
+    executing: { breathRate: 1.05, breathDepth: 0.92, stillness: 0.45 },
+    learning: { breathRate: 1.0, breathDepth: 1.0, stillness: 0.1 },
+  }[mode];
+  return {
+    mode, ...P,
+    neural: s.executing > 0.05 ? 0.35 + 0.65 * s.executing : (s.speaking ? 0.2 : 0),   // intensity along the real records involved
+    brain: s.reasoning ? 1 : 0,                                                          // localized activity in the brain while a request is out
+    disagreement: s.debating ? 1 : 0,
+    learning: s.learning ? 1 : 0,
+    attention: s.listening ? 0.8 : (s.selected ? 0.55 : 0),
+    uncertainty: s.uncertainty == null ? 0 : 1 - Math.min(1, Math.abs(s.uncertainty - 0.5) * 2),   // 1 at 50%, 0 at certainty
+  };
+}
+
+// The breath: asymmetric (inhale ~40%, exhale ~60% with a short rest), its period drawn afresh each
+// cycle between 4 and 7 s at idle, with jitter inside the cycle. Weight shift and head/finger micro-motion
+// run on their own incommensurate clocks, so nothing locks to the breath.
+export function breathCurve(u, f) {
+  if (u < f) return 0.5 - 0.5 * Math.cos(Math.PI * u / f);
+  return 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, (u - f) / (1 - f) * 1.1));
+}
+export class Embody {
+  constructor(seed = 7) {
+    this.s = seed >>> 0 || 1; this.u = 0; this.f = 0.4; this.T = this._period();
+    this.rate = 1; this.depth = 1; this.still = 0; this.b = 0; this.v = 0; this.bAbd = 0; this.glow = 0; this.front = 0;
+    this.t = 0; this.hold = null; this.shiftPh = 1.3; this.cycles = 0; this.sec = [0, 0, 0, 0];
+  }
+  rand() { let s = this.s; s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; this.s = s; return s / 4294967296; }
+  _period() { return 4 + 3 * (this.rand() + this.rand() + this.rand()) / 3; }   // 4..7 s, centred near 5.5
+  reset() { this.u = 0; this.b = 0; this.glow = 0; }
+  step(dt, cog, reduced = false) {
+    dt = Math.max(0, Math.min(0.1, dt)); this.t += dt;
+    const k = (tau) => 1 - Math.exp(-dt / tau);
+    this.rate += (cog.breathRate - this.rate) * k(1.5); this.depth += (cog.breathDepth - this.depth) * k(1.2); this.still += (cog.stillness - this.still) * k(0.8);
+    const jit = 1 + 0.07 * Math.sin(this.t * 0.83 + 1.7) + 0.04 * Math.sin(this.t * 1.91);
+    this.u += dt * this.rate * jit / this.T;
+    if (this.hold != null) this.u = this.hold;
+    if (this.u >= 1) { this.u -= 1; this.T = this._period(); this.f = 0.38 + 0.04 * this.rand(); this.cycles++; }
+    const prev = this.b;
+    this.b = breathCurve(this.u, this.f);
+    this.bAbd = breathCurve(((this.u - 0.06) % 1 + 1) % 1, this.f);
+    if (dt > 0) this.v += ((this.b - prev) / dt - this.v) * 0.3;
+    this.glow = Math.max(this.b, this.glow * Math.exp(-dt / 1.3));                // light rises with the inhale and settles slowly
+    this.front = this.u < this.f ? 1.1 * this.u / this.f : 1.1 + (this.u - this.f) * 0.5;
+    const t = this.t, calm = 1 - 0.7 * this.still, sc = reduced ? 0.33 : 1;
+    this.shiftPh += dt * 6.2832 / (12 + 2 * Math.sin(t * 0.05));                   // a weight shift every ~10-14 s
+    this.sec = [
+      sc * calm * 0.034 * (Math.sin(t * 0.31 + 1.3) + 0.6 * Math.sin(t * 0.77 + 0.2)),     // head yaw
+      sc * calm * 0.022 * (Math.sin(t * 0.43 + 0.4) + 0.5 * Math.sin(t * 1.07 + 2.1)),     // head pitch
+      sc * Math.sin(this.shiftPh),                                                          // weight shift
+      sc * (0.5 + 0.5 * Math.sin(t * 0.37 + 0.9)) * (0.75 + 0.25 * Math.sin(t * 1.3)),      // finger curl
+    ];
+    this.amp = this.depth * (reduced ? 0.33 : 1);
+    return this;
+  }
+}
 
 export function basis(eye, f) {   // right = forward × world up; up = right × forward
   const rl = Math.hypot(f[2], f[0]) || 1, r = [-f[2] / rl, 0, f[0] / rl];
@@ -176,7 +390,7 @@ export function mul(a, b) {
 export class Camera {
   constructor() {
     this.theta = 0.0; this.phi = 1.42; this.radius = 3.3; this.target = [0, 0.05, 0];
-    this.vt = 0; this.vp = 0; this.fly = null; this.auto = true; this.idleSince = performance.now();
+    this.vt = 0; this.vp = 0; this.fly = null; this.auto = true; this.still = false; this.idleSince = performance.now();
   }
   frame(theta, phi, radius, target, ms = 1400) {
     this.fly = { t0: performance.now(), ms, from: [this.theta, this.phi, this.radius, ...this.target],
@@ -191,7 +405,7 @@ export class Camera {
       if (k >= 1) this.fly = null;
     }
     this.theta += this.vt; this.phi += this.vp; this.vt *= 0.9; this.vp *= 0.9;
-    if (this.auto && now - this.idleSince > 6000 && !this.fly) this.theta += dt * 0.045;
+    if (this.auto && !this.still && now - this.idleSince > 6000 && !this.fly) this.theta += dt * 0.045;
     this.phi = Math.max(0.15, Math.min(Math.PI - 0.15, this.phi));
     this.radius = Math.max(0.35, Math.min(9, this.radius));
   }
@@ -224,7 +438,9 @@ export class Renderer {
     this.state = gl.createTexture();
     this.layers = {}; this.lines = null; this.floor = null;
     this.mix = 1; this.morphStart = 0; this.morphMs = 2400;
-    this.camera = new Camera(); this.scale = 1; this.light = 1; this.breath = 1; this.flow = 0; this.subFollow = 1;
+    this.camera = new Camera(); this.scale = 1; this.light = 1; this.breath = true; this.flow = 0; this.subFollow = 1;
+    this.embody = new Embody(); this.cog = cognitiveState({}); this.waves = []; this.humanW = 0; this.fromW = 0;
+    this.tint = [1.2, 0.78, 0.52]; this.reduced = false; this.awakenAt = null; this.awake = 1; this.attn = [0, 0, 0]; this.unc = [-1, 0]; this.clock = 0;
     this.frames = []; this.drawMs = 0;
   }
 
@@ -249,6 +465,7 @@ export class Renderer {
     };
     put("from", 0, a.from, 3); put("to", 1, a.to, 3); put("seed", 2, a.seed, 1); put("size", 3, a.size, 1);
     put("color", 4, a.color, 3); put("ref", 5, a.ref, 1);
+    if (a.normal) { put("normal", 6, a.normal, 3); put("info", 7, a.info, 4); put("anat", 8, a.anat, 4); }
     L.count = a.seed.length; L.cpu = a;
   }
   updateTargets(name, from, to) {
@@ -332,7 +549,17 @@ export class Renderer {
     return basis(eye, f.map(v => v / n));
   }
 
-  startMorph(ms = 2400) { this.mix = 0; this.morphStart = performance.now(); this.morphMs = ms; }
+  startMorph(ms = 2400) { this.mix = 0; this.morphStart = performance.now(); this.morphMs = ms; this.fromW = this.humanW; }
+  // the body's weight: it fades out as the particles leave the human form and back in as they return; a
+  // rebuild that stays human keeps it at 1, so breathing never pops
+  _humanWeight() {
+    const k = this.mix;
+    return this.breath ? this.fromW + (1 - this.fromW) * ss(0.62, 1, k) : this.fromW * (1 - ss(0, 0.22, k));
+  }
+  awaken() { this.awakenAt = performance.now(); this.awake = 0; this.embody.reset(); }
+  // a real event in flight: kind 0 a wave down from the head (speech), kind 1 a pulse out along the nervous tree
+  pulseWave(kind, strength = 0.8) { this.waves.push({ t0: this.clock, s: strength, kind }); if (this.waves.length > 6) this.waves.shift(); }
+  clearWaves() { this.waves.length = 0; }
   get morphing() { return this.mix < 1; }
 
   resize() {
@@ -355,6 +582,9 @@ export class Renderer {
     this.resize();
     this.camera.update(dt);
     if (this.mix < 1) this.mix = Math.min(1, (performance.now() - this.morphStart) / this.morphMs);
+    this.clock = t; this.humanW = this._humanWeight();
+    this.embody.step(dt, this.cog, this.reduced);
+    if (this.awakenAt != null) this.awake = ss(0, this.reduced ? 700 : 1700, performance.now() - this.awakenAt);
     if (this.immersive) {
       const half = Math.floor(W / 2), b = this.headBasis(), proj = perspective(1.05, half / Math.max(1, H), 0.02, 60);
       this.eyes = [-1, 1].map(side => {
@@ -376,13 +606,13 @@ export class Renderer {
     gl.viewport(...vp); gl.enable(gl.SCISSOR_TEST); gl.scissor(...vp);
     gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.BLEND);
     gl.useProgram(this.bg.p);
-    gl.uniform1f(this.bg.u.uTime, t); gl.uniform2f(this.bg.u.uRes, vp[2], vp[3]);
+    gl.uniform1f(this.bg.u.uTime, t); gl.uniform2f(this.bg.u.uRes, vp[2], vp[3]); gl.uniform1f(this.bg.u.uAwake, this.awake);
     gl.bindVertexArray(this.bgVao); gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); // additive: structure and relations glow
     gl.useProgram(this.lin.p);
     gl.uniformMatrix4fv(this.lin.u.uProj, false, proj); gl.uniformMatrix4fv(this.lin.u.uView, false, view);
-    gl.uniform1f(this.lin.u.uMix, 1);
+    gl.uniform1f(this.lin.u.uMix, 1); gl.uniform1f(this.lin.u.uAwake, this.awake);
     if (this.immersive && this.showRoom && this.room) { gl.bindVertexArray(this.room.vao); gl.drawArrays(gl.LINES, 0, this.room.count); }
     if (this.floor) { gl.bindVertexArray(this.floor.vao); gl.drawArrays(gl.LINES, 0, this.floor.count); }
     if (this.lines && this.lines.count) { gl.uniform1f(this.lin.u.uMix, this.mix); gl.bindVertexArray(this.lines.vao); gl.drawArrays(gl.LINES, 0, this.lines.count); }
@@ -390,7 +620,18 @@ export class Renderer {
     gl.useProgram(this.pts.p);
     const u = this.pts.u;
     gl.uniformMatrix4fv(u.uProj, false, proj); gl.uniformMatrix4fv(u.uView, false, view);
-    gl.uniform1f(u.uTime, t); gl.uniform1f(u.uMix, this.mix); gl.uniform1f(u.uBreath, this.breath);
+    gl.uniform1f(u.uTime, t); gl.uniform1f(u.uMix, this.mix);
+    const E = this.embody, cg = this.cog, tg = this.camera.target;
+    gl.uniform1f(u.uBody, this.humanW); gl.uniform1f(u.uBA, E.amp); gl.uniform1f(u.uAwake, this.awake); gl.uniform1f(u.uReduced, this.reduced ? 1 : 0);
+    const ex = -(view[0] * view[12] + view[1] * view[13] + view[2] * view[14]), ey = -(view[4] * view[12] + view[5] * view[13] + view[6] * view[14]), ez = -(view[8] * view[12] + view[9] * view[13] + view[10] * view[14]);
+    gl.uniform3f(u.uEye, ex, ey, ez); gl.uniform3f(u.uTint, this.tint[0], this.tint[1], this.tint[2]); gl.uniform1f(u.uFocus, Math.hypot(ex - tg[0], ey - tg[1], ez - tg[2]));
+    gl.uniform4f(u.uB0, E.b, E.v, E.bAbd, E.glow); gl.uniform4f(u.uB1, E.front, 0, 0, 0);
+    gl.uniform4f(u.uSec, E.sec[0], E.sec[1], E.sec[2], E.sec[3]); gl.uniform4f(u.uAttn, this.attn[0], this.attn[1], this.attn[2], 0);
+    gl.uniform4f(u.uCog, cg.neural, cg.brain, cg.disagreement, E.still); gl.uniform2f(u.uUnc, this.unc[0], this.unc[1]);
+    const wv = new Float32Array(24);
+    this.waves = this.waves.filter(w => this.clock - w.t0 < 2.2);
+    this.waves.forEach((w, i) => { wv.set([w.t0, w.s, w.kind, 0], i * 4); });
+    gl.uniform4fv(u["uWaves[0]"], wv);
     gl.uniform1f(u.uLight, this.light); gl.uniform1f(u.uFlow, this.flow); gl.uniform1f(u.uSubFollow, this.subFollow);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.state); gl.uniform1i(u.uState, 0);
     const pxScale = vp[3] / 900 * (this.immersive ? 0.7 : 1);
@@ -402,6 +643,7 @@ export class Renderer {
       gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.uniform1i(u.uIsEntity, 1); gl.uniform1f(u.uScale, 12.0 * this.scale * pxScale);
+      gl.vertexAttrib3f(6, 0, 0, 1); gl.vertexAttrib4f(7, 5, 0, 0, 0); gl.vertexAttrib4f(8, 0, 0, 0, 0);
       gl.bindVertexArray(this.layers.entities.vao); gl.drawArrays(gl.POINTS, 0, this.layers.entities.count);
     }
     if (this.pulsePts && this.pulsePts.count) {              // propagation pulses, over the records they connect
@@ -463,7 +705,7 @@ export class Renderer {
     return [(x * 0.5 + 0.5) * c.clientWidth, (1 - (y * 0.5 + 0.5)) * c.clientHeight, w];
   }
   pick(mx, my, radius = 16, filter = null) {
-    const L = this.layers.entities; if (!L) return -1;
+    const L = this.layers.entities; if (!L || !this.pv) return -1;   // no frame drawn yet: nothing is on screen to pick
     let best = -1, bd = radius * radius;
     for (let i = 0; i < L.count; i++) {
       if (filter && !filter(i)) continue;

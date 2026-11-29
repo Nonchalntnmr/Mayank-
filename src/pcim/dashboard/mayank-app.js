@@ -1,7 +1,7 @@
 // MAYANK: the page. Reads the field from /v1/mayank/field, draws it, follows the audit chain live,
 // and acts only through ALTER's own routes (approve, deny, pause, steer, halt, probe, challenge).
-import { Renderer } from "/static/mayank-gl.js";
-import { FORMS, ENTITY_FORMS, sampleBody, assignParents, substrateFor, rng, hash01, isPeak } from "/static/mayank-forms.js";
+import { Renderer, cognitiveState } from "/static/mayank-gl.js";
+import { FORMS, ENTITY_FORMS, sampleBody, assignParents, substrateFor, rng, hash01, isPeak, peakP } from "/static/mayank-forms.js";
 import { generatorFor, difficultyFor, check as checkAnswer, ANSWER_HINT } from "/static/mayank-learn.js";
 import { POSES, blendPose, handJoints, BONES, toWorld, roomLines, TOUR } from "/static/mayank-xr.js";
 import { CameraHands } from "/static/mayank-hands.js";
@@ -77,7 +77,8 @@ const KIND_T = {
   model: 0.46, run: 0.42, agent: 0.37, task: 0.31, claim: 0.24, evidence: 0.16, commit: 0.12, exchange: 0.09,
 };
 const KIND_NAME = { counter: "counterexample", exchange: "request", objective: "outcome / step", knowledge: "vault note" };
-const ROSE = [0.81, 0.42, 0.37], CYAN = [0.53, 0.79, 0.81], IVORY = [1, 0.95, 0.87];
+const ROSE = [0.88, 0.64, 0.30],   // contradiction: a restrained amber
+   CYAN = [0.53, 0.79, 0.81], IVORY = [1, 0.95, 0.87];
 const NEGATIVE = new Set(["failed", "denied", "gap", "contested", "refuted", "expired", "cancelled", "against"]);
 const ACTIVE = new Set(["running", "approved", "awaiting_approval", "queued"]);
 
@@ -96,6 +97,8 @@ const S = {
   pulled: new Map(), isolate: false, hiddenKinds: new Set(), search: new Map(), trail: new Set(), path: [],
   act: null, cursor: 0, live: false, body: null, parent: null, subSeeds: null, formCache: new Map(),
   pendingActivate: new Set(), refreshTimer: 0, fps: 0, lastEvents: [], beliefNotes: new Map(),
+  // real signals the body reads (see cognitiveSignals)
+  inflight: 0, speaking: 0, speakId: 0, debating: 0, debateSet: new Set(), execLevel: 0, learnUntil: 0,
 };
 function localGet(k, d) { try { return localStorage.getItem(k) || d; } catch (_) { return d; } }
 function localSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
@@ -105,6 +108,8 @@ const R = (() => {
   catch (e) { fatal(`MAYANK needs WebGL2. ${e.message}`); throw e; }
 })();
 
+R.reduced = REDUCED.matches; R.camera.still = REDUCED.matches;
+REDUCED.addEventListener?.("change", ev => { R.reduced = ev.matches; R.camera.still = ev.matches; });
 function fatal(msg) { const f = $("#fatal"); f.textContent = msg; f.style.display = "grid"; }
 function toast(msg, ms = 3800) {
   const t = $("#toast"); t.textContent = msg; t.classList.add("show");
@@ -157,6 +162,7 @@ function formPositions(form) {
 }
 
 function initParticles(previous) {
+  bodyTint();
   const m = S.model, E = m.entities.length;
   PROP.run = null; R.clearPulses();
   if (!S.body) {
@@ -176,10 +182,14 @@ function initParticles(previous) {
     eColor.set(entityColor(e, S.palette), i * 3); eSize[i] = entitySize(e); eSeed[i] = hash01(e.id); eRef[i] = i;
     const was = previous?.get(e.id);
     if (was) eFrom.set(was, i * 3);
-    else if (previous) eFrom.set([(hash01(e.id + "x") - 0.5) * 0.05, 0.82, (hash01(e.id + "z") - 0.5) * 0.05], i * 3);
-    else { const r = 2.4 + 1.6 * hash01(e.id + "r"), a = 6.283 * hash01(e.id + "a"); eFrom.set([Math.cos(a) * r, (hash01(e.id + "y") - 0.5) * 2.5, Math.sin(a) * r], i * 3); }
   });
   const eTo = applyPulled(target.ent.slice());
+  // a record with no earlier place (the first load, or one that just arrived) enters from the atmosphere around the body
+  m.entities.forEach((e, i) => {
+    if (previous?.get(e.id)) return;
+    const a = 6.283 * hash01(e.id + "a"), el = (hash01(e.id + "y") - 0.5) * 2.2, rad = (previous ? 0.45 : 0.7) + 0.5 * hash01(e.id + "r");
+    eFrom.set([eTo[i * 3] + Math.cos(a) * Math.cos(el) * rad, eTo[i * 3 + 1] + Math.sin(el) * rad * 0.8, eTo[i * 3 + 2] + Math.sin(a) * Math.cos(el) * rad], i * 3);
+  });
   R.setLayer("entities", { from: eFrom, to: eTo, seed: eSeed, size: eSize, color: eColor, ref: eRef });
 
   // substrate: same count across rebuilds, so it continues; on first load it condenses from a cloud
@@ -191,20 +201,26 @@ function initParticles(previous) {
     const k = 0.55 + 0.45 * r();
     sColor[s * 3] = base[0] * k; sColor[s * 3 + 1] = base[1] * k; sColor[s * 3 + 2] = base[2] * k;
     sSize[s] = (0.45 + 0.9 * Math.pow(r(), 3)) * (S.body.region[s] === "head" ? 0.62 : 1); sRef[s] = p;
+    if (S.body.layer[s] === 1) sSize[s] *= 0.8;
     if (S.body.region[s] === "head") { sColor[s * 3] *= 0.8; sColor[s * 3 + 1] *= 0.62; sColor[s * 3 + 2] *= 0.5; }
   }
   let sFrom;
   if (previous && R.layers.substrate) sFrom = R.currentPositions("substrate");
   else {
     sFrom = new Float32Array(N_SUB * 3);
+    // MAYANK assembles from darkness: every particle starts out in the atmosphere around the body
+    const bp = S.body.pos, bn = S.body.normal;
     for (let s = 0; s < N_SUB; s++) {
-      const a = r() * 6.283, b = Math.acos(2 * r() - 1), rad = 2.2 + r() * 2.6;
-      sFrom[s * 3] = Math.sin(b) * Math.cos(a) * rad; sFrom[s * 3 + 1] = Math.cos(b) * rad * 0.7; sFrom[s * 3 + 2] = Math.sin(b) * Math.sin(a) * rad;
+      const off = 0.25 + 0.95 * r() * r() + (S.body.layer[s] === 3 ? 0 : 0.1);
+      for (let c = 0; c < 3; c++) sFrom[s * 3 + c] = bp[s * 3 + c] + bn[s * 3 + c] * off + (r() - 0.5) * 0.3;
     }
   }
-  R.setLayer("substrate", { from: sFrom, to: target.sub.slice(), seed: S.subSeeds, size: sSize, color: sColor, ref: sRef });
+  R.setLayer("substrate", { from: sFrom, to: target.sub.slice(), seed: S.subSeeds, size: sSize, color: sColor, ref: sRef,
+                            normal: S.body.normal, info: S.body.info, anat: S.body.anat });
+  if (!previous) { R.awaken(); if (REDUCED.matches) { R.mix = 1; R.humanW = 1; } }
   S.act = new Float32Array(E);
-  R.startMorph(previous ? 1800 : 3600);
+  R.startMorph(previous ? 1800 : 2600);
+  if (!previous && REDUCED.matches) { R.mix = 1; R.humanW = 1; R.fromW = 1; }
   buildLines(); legend(); counts(); dueHud(); updateState();
 }
 
@@ -213,7 +229,10 @@ function applyPulled(arr) {
   return arr;
 }
 
+// the body's membrane takes one continuous tint from the palette; only records carry a kind's own colour
+function bodyTint() { const c = grad(PALETTES[S.palette], 0.56); R.tint = c.map(v => v * 1.9); }
 function recolor() {
+  bodyTint();
   const m = S.model, E = m.entities.length, eColor = new Float32Array(E * 3);
   m.entities.forEach((e, i) => eColor.set(entityColor(e, S.palette), i * 3));
   R.updateColors("entities", eColor);
@@ -259,8 +278,8 @@ function setForm(form, { frame = true } = {}) {
   const t = formPositions(form);
   R.updateTargets("entities", cur, applyPulled(t.ent.slice()));
   R.updateTargets("substrate", curS, t.sub.slice());
+  R.breath = form === "human";
   R.startMorph(2600);
-  R.breath = form === "human" ? 1 : 0;
   R.flow = form === "execution" || form === "network" ? 1 : 0;
   R.subFollow = ["human", "network", "constellation", "execution"].includes(form) ? 1 : 0;
   if (frame) { const f = FRAMING[form]; R.camera.frame(f[0], f[1], f[2], f[3], 2200); }
@@ -362,6 +381,7 @@ function updateState() {
     if (S.trail.has(i)) flags |= 4;
     if (e.status === "awaiting_approval") flags |= 8;
     if (e.meta && e.meta.conflict) flags |= 16;
+    if (S.debateSet.has(i)) flags |= 32;
     stateBuf[i * 4] = Math.round(Math.min(1, S.act[i]) * 255);
     stateBuf[i * 4 + 1] = flags;
     stateBuf[i * 4 + 2] = Math.round((S.search.get(i) || 0) * 255);
@@ -1026,6 +1046,7 @@ async function askMayank(question, { spoken = false } = {}) {
   if (!question || !confirmModel()) return;
   out.classList.remove("show"); q.value = "";   // the question moves to the answer panel
   showAnswer({ question, pending: true });
+  S.inflight++;
   try {
     const r = await api("/v1/mayank/ask", { method: "POST", body: { question } });
     showAnswer({ question, ...r });
@@ -1033,6 +1054,7 @@ async function askMayank(question, { spoken = false } = {}) {
     if (spoken && window.speechSynthesis) speak(r.text);
     scheduleRefresh(400);
   } catch (err) { showAnswer({ question, error: err.message }); }
+  finally { S.inflight--; }
 }
 function showFoundations() {
   S.search = new Map((S.answerSent || []).map(id => [S.model.byId.get(id), 1]).filter(([i]) => i != null));
@@ -1280,10 +1302,23 @@ function listen() {
   rec.onend = () => { listening = null; $("#mic").classList.remove("on"); q.placeholder = SMALL ? "Search, or : for commands" : "Search what ALTER knows, ask a question, or type : for a command"; };
   rec.start();
 }
+// Speech the body can see: `speaking` is true only while an utterance is actually playing (onstart to
+// onend), each word boundary the engine reports sends a wave down from the head, and a cancel stops it at once.
+function stopSpeech() {
+  S.speakId++; S.speaking = 0; R.clearWaves();
+  if (window.speechSynthesis) speechSynthesis.cancel();
+}
+function utter(text, max, { onEnd } = {}) {
+  const u = new SpeechSynthesisUtterance(String(text).slice(0, max)), id = ++S.speakId;
+  u.onstart = () => { if (S.speakId === id) S.speaking = 1; };
+  u.onboundary = ev => { if (S.speakId === id && S.speaking && (!ev.name || ev.name === "word")) R.pulseWave(0, 0.8); };
+  u.onend = u.onerror = () => { if (S.speakId === id) { S.speaking = 0; R.clearWaves(); } if (onEnd) onEnd(); };
+  return u;
+}
 function speak(text) {
   if (!window.speechSynthesis) return;
-  speechSynthesis.cancel();
-  speechSynthesis.speak(new SpeechSynthesisUtterance(String(text).slice(0, 900)));
+  speechSynthesis.cancel(); S.speaking = 0;
+  speechSynthesis.speak(utter(text, 900));
 }
 $("#mic").onclick = listen;
 
@@ -1371,7 +1406,7 @@ document.querySelectorAll("#timebar .speed").forEach(b => b.onclick = () => { TL
 const TALK = { on: false, phase: "" };
 function talkCap(text) { const el = $("#talkcap"); el.textContent = text; el.classList.toggle("show", TALK.on); }
 function toggleTalk() {
-  if (TALK.on) { TALK.on = false; try { TALK.rec && TALK.rec.abort(); } catch (_) {} if (window.speechSynthesis) speechSynthesis.cancel(); talkCap(""); $("#talkbtn").classList.remove("on"); return; }
+  if (TALK.on) { TALK.on = false; try { TALK.rec && TALK.rec.abort(); } catch (_) {} stopSpeech(); talkCap(""); $("#talkbtn").classList.remove("on"); return; }
   if (STATIC) { toast(READONLY); return; }
   if (!SR) { toast("This browser has no speech recognition. Chrome and Safari do."); return; }
   if (!confirmModel()) return;
@@ -1381,20 +1416,24 @@ function talkListen() {
   if (!TALK.on) return;
   const rec = new SR(); TALK.rec = rec;
   rec.lang = navigator.language || "en-US"; rec.interimResults = true;
+  rec.onstart = () => { S.talkRec = true; };
   talkCap("listening… (say “stop talking” to end)"); TALK.phase = "listening";
   let heard = "";
   rec.onresult = ev => { const r = ev.results[ev.results.length - 1]; heard = r[0].transcript.trim(); talkCap(`“${heard}”`); };
   rec.onerror = ev => { if (ev.error !== "no-speech" && ev.error !== "aborted") toast(`Voice: ${ev.error}`); };
   rec.onend = async () => {
+    S.talkRec = false;
     if (!TALK.on) return;
     if (!heard) { setTimeout(talkListen, 250); return; }
     if (/^(stop talking|goodbye|stop)\b/i.test(heard)) { toggleTalk(); return; }
     TALK.phase = "thinking"; talkCap("thinking…");
+    S.inflight++; let counted = false;
     try {
       const r = await api("/v1/mayank/ask", { method: "POST", body: { question: heard } });
+      S.inflight--; counted = true;
       showAnswer({ question: heard, ...r }); S.answerSent = r.sent; scheduleRefresh(400);
       await speakLighting(r.text, r.sent);
-    } catch (err) { talkCap(`could not answer: ${err.message}`); await new Promise(res => setTimeout(res, 1800)); }
+    } catch (err) { if (!counted) { S.inflight--; counted = true; } talkCap(`could not answer: ${err.message}`); await new Promise(res => setTimeout(res, 1800)); }
     talkListen();
   };
   rec.start();
@@ -1405,10 +1444,9 @@ function speakLighting(text, sent) {   // as it speaks, the records it was given
     TALK.phase = "speaking"; talkCap("answering…");
     const ids = (sent || []).map(id => S.model.byId.get(id)).filter(i => i != null);
     let k = 0;
-    const u = new SpeechSynthesisUtterance(String(text).slice(0, 1200));
-    u.onboundary = () => { if (ids.length) { const i = ids[k++ % ids.length]; S.act[i] = 1; S.search.set(i, 1); updateState(); } };
-    u.onend = u.onerror = () => res();
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    const u = utter(text, 1200, { onEnd: res }), body = u.onboundary;
+    u.onboundary = ev => { body(ev); if (ids.length) { const i = ids[k++ % ids.length]; S.act[i] = 1; S.search.set(i, 1); updateState(); } };
+    speechSynthesis.cancel(); S.speaking = 0; speechSynthesis.speak(u);
   });
 }
 
@@ -1488,6 +1526,15 @@ async function startDebate(claim, about = null) {
   const draw = (tail = "") => { panel.innerHTML = head + turns + tail; panel.classList.add("show"); $("#deb-close").onclick = () => panel.classList.remove("show"); };
   draw(`<div class="note">Opening the debate…</div>`);
   setForm("hypotheses");
+  S.debating++;
+  const aboutI = about != null ? S.model.byId.get(about) : null;
+  const lightSides = () => {   // the competing structures around the record under debate, lit as each real turn arrives
+    if (aboutI == null) return;
+    const set = new Set([aboutI]);
+    for (const l of [...S.model.out[aboutI], ...S.model.inn[aboutI]]) if (l.rel === "supports" || l.rel === "contradicts") set.add(l.ai === aboutI ? l.bi : l.ai);
+    for (const i of set) S.act[i] = 1;
+    S.debateSet = new Set([...set].filter(i => i !== aboutI)); updateState();
+  };
   try {
     // ALTER picks the models: different ones for each side and the judge when it has them and you allow
     // their vendor, otherwise its routing chooses each turn (and every turn says what served it).
@@ -1498,16 +1545,20 @@ async function startDebate(claim, about = null) {
       `<div class="note">Each turn becomes a proposal on your belief in ${about ? "this record" : "this claim"}: none counts until you accept it (select the record to decide).</div>`;
     for (let k = 0; k < 4; k++) {
       draw(`<div class="note">${k % 2 ? "AGAINST" : "FOR"} is thinking…</div>`);
-      const t = await api(`/v1/mayank/debates/${d.id}/turn`, { method: "POST" });
+      S.inflight++;
+      let t; try { t = await api(`/v1/mayank/debates/${d.id}/turn`, { method: "POST" }); } finally { S.inflight--; }
+      lightSides();
       turns += `<div class="turn ${t.side}"><div class="who">${t.side.toUpperCase()} · ${esc(t.served_by || "")}${t.p != null ? ` · est. ${Math.round(t.p * 100)}%` : ""}</div><div class="body">${esc(t.text)}</div></div>`;
       S.search = new Map((t.sent || []).map(id => [S.model.byId.get(id), 1]).filter(([i]) => i != null)); updateState();
       draw();
     }
     draw(`<div class="note">The judge is reading both sides…</div>`);
-    const j = await api(`/v1/mayank/debates/${d.id}/judge`, { method: "POST" });
+    S.inflight++;
+    let j; try { j = await api(`/v1/mayank/debates/${d.id}/judge`, { method: "POST" }); } finally { S.inflight--; }
     turns += `<div class="turn judge"><div class="who">JUDGE · ${esc(j.served_by || "")}${j.p != null ? ` · P(claim holds) = ${j.p}` : ""}</div><div class="body">${esc(j.text)}</div></div>`;
     draw(); scheduleRefresh(300);
   } catch (err) { draw(`<div class="note" style="color:var(--rose)">${esc(err.message)}</div>`); }
+  finally { S.debating--; setTimeout(() => { if (!S.debating) { S.debateSet = new Set(); updateState(); } }, 6000); }
 }
 
 // ------------------------------------------------------------------ an ambition, on autopilot
@@ -2064,6 +2115,9 @@ function onEvent(ev, opts = {}) {
   row.className = "fresh"; tick.prepend(row); setTimeout(() => row.classList.remove("fresh"), 2500);
   while (tick.children.length > 9) tick.lastChild.remove();
   S.lastEvents.push(ev); if (S.lastEvents.length > 50) S.lastEvents.shift();
+  if (!opts.replay) {   // a live audit event (or the recorded one a snapshot replays): the body is executing, and a pulse runs out the nerves
+    S.execLevel = Math.min(1, S.execLevel + 0.4); S.execAt = performance.now(); R.pulseWave(1, 0.8);
+  }
   if (STRUCTURAL.test(ev.event) && !STATIC && !opts.replay) scheduleRefresh();
 }
 function setLive(on, text) {
@@ -2113,6 +2167,11 @@ async function refresh() {
     S.formCache.clear(); recolor(); S.act = keepAct; counts();
   } else {
     initParticles(prev);
+    const fresh = S.model.entities.filter(e => !prev.has(e.id));
+    if (fresh.length) {   // new records: they enter from the atmosphere and settle where they belong
+      S.learnUntil = performance.now() + 5000; S.learnCount = fresh.length;
+      fresh.forEach(e => { S.act[S.model.byId.get(e.id)] = 0.8; });
+    }
   }
   dueHud();
   for (const ref of S.pendingActivate) { const i = S.model.byId.get(ref); if (i != null) S.act[i] = 1; }
@@ -2125,10 +2184,38 @@ async function refresh() {
 }
 
 // ------------------------------------------------------------------ frame loop
+// The body reads only real signals: each is a variable this page sets from something that actually
+// happened (a request in flight, an utterance playing, the recognizer listening, an audit event, new
+// records on refresh, a debate running, the selected belief's own probability).
+function cognitiveSignals(now) {
+  let unc = null;
+  if (S.selected >= 0) { const p = peakP(S.model.entities[S.selected]); if (p != null) unc = p; }
+  return {
+    listening: !!listening || !!S.talkRec, speaking: !!S.speaking, reasoning: S.inflight > 0, executing: S.execLevel,
+    debating: S.debating > 0, learning: now < S.learnUntil, selected: S.selected >= 0, uncertainty: unc,
+  };
+}
+const attnNow = [0, 0, 0];
+function embodyTick(now, dt) {
+  S.execLevel = S.execAt && now - S.execAt < 3500 ? S.execLevel * Math.exp(-dt / 2.2) : 0;
+  const sig = cognitiveSignals(now);
+  R.cog = S.cog = cognitiveState(sig);
+  R.unc = sig.uncertainty != null && S.selected >= 0 ? [S.selected, S.cog.uncertainty] : [-1, 0];
+  // attention: with a record selected, the head and upper torso turn subtly toward it
+  let ty = 0, tp = 0, tt = 0;
+  if (S.selected >= 0 && S.form === "human" && !REDUCED.matches) {
+    const p = R.entityPos(S.selected), k = S.cog.attention;
+    ty = Math.max(-0.3, Math.min(0.3, (p[0] - 0.006) * 1.3)) * k; tp = Math.max(-0.16, Math.min(0.1, (p[1] - 0.82) * 0.12)) * k; tt = ty * 0.3;
+  }
+  const k = 1 - Math.exp(-dt / 0.7);
+  attnNow[0] += (ty - attnNow[0]) * k; attnNow[1] += (tp - attnNow[1]) * k; attnNow[2] += (tt - attnNow[2]) * k;
+  R.attn = attnNow;
+}
 let last = performance.now(), frames = 0, fpsT = last;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (S.model) {
+    embodyTick(now, dt);
     let any = false;
     for (let i = 0; i < S.act.length; i++) if (S.act[i] > 0.002) { S.act[i] *= Math.exp(-dt / 2.4); any = true; }
     if (any || R.morphing) updateState();
@@ -2174,6 +2261,7 @@ async function start() {
   setForm(S.form, { frame: false });
   const f = FRAMING.human; R.camera.theta = 0.9; R.camera.radius = 5.2; R.camera.phi = 1.3; R.camera.frame(f[0], f[1], f[2], f[3], 3800);
   if (STATIC) replayLoop(); else { setLive(true, "live"); liveLoop(); }
+  fpsT = performance.now(); frames = 0;   // the first second is setup, not drawing
   window.__mayank.ready = true;
   if (!field.entities.length) toast("This store has no records yet. Seed demonstration data with scripts/mayank_demo.py, or start working with ALTER.", 9000);
 }
@@ -2204,6 +2292,12 @@ window.__mayank = {
   timelapseTo: u => setTimelapse(u), toggleTimelapse, toggleTalk, startDebate, startAmbition,
   camera: { inject: f => CAM.hands.process(f), get gestures() { return CAM.hands.gestures.slice(); }, get status() { return CAM.hands.status; } },
   get talk() { return { on: TALK.on, phase: TALK.phase }; },
+  get cognitive() { return S.cog || null; },
+  get embody() { const E = R.embody; return { b: E.b, u: E.u, T: E.T, f: E.f, rate: E.rate, cycles: E.cycles, body: R.humanW, awake: R.awake, amp: E.amp, sec: E.sec.slice() }; },
+  holdBreath: u => { R.embody.hold = u; },                         // for screenshots: freeze the breath at a phase (null to release)
+  simulate: o => { Object.assign(S, o); },                          // for tests: set the real-signal variables the body reads
+  waves: (k, v) => R.pulseWave(k, v),
+  view: (theta, phi, radius, target, ms = 0) => R.camera.frame(theta, phi, radius, target, ms),   // for screenshots
   get theta() { return R.camera.theta; },
 };
 requestAnimationFrame(frame);
