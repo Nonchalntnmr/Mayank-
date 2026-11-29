@@ -18,7 +18,7 @@ from typing import Literal
 
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -222,6 +222,12 @@ class BeliefOutcomeIn(BaseModel):
 
 class BeliefResolveByIn(BaseModel):
     date: str | None  # YYYY-MM-DD, or null to remove it
+
+
+class VoiceIn(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+    voice: str | None = Field(default=None, max_length=40)
+    speed: float = 1.0
 
 
 class SelfCheckAnswerIn(BaseModel):
@@ -798,6 +804,24 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
     @app.delete("/v1/mayank/beliefs/{bid:path}/rests_on/{on:path}")
     def belief_rests_on_remove(bid: str, on: str, uid: str = Depends(user)):
         return guard(beliefs.remove_rests_on, ci, uid, bid, on)
+
+    # The natural voice (voice.py): runs on this computer; no reply text leaves it.
+    @app.get("/v1/mayank/voice")
+    def mayank_voice_status(uid: str = Depends(user)):
+        from . import voice
+        st = voice.status()
+        return st | {"voices": voice.voices() if st["installed"] else []}
+
+    @app.post("/v1/mayank/voice")
+    def mayank_voice(body: VoiceIn, uid: str = Depends(user)):
+        from . import voice
+        try:
+            samples, rate = voice.synthesize(body.text, body.voice or voice.DEFAULT_VOICE, body.speed)
+        except voice.VoiceUnavailable as e:
+            raise HTTPException(503, str(e)) from None
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from None
+        return Response(voice.wav(samples, rate), media_type="audio/wav", headers={"Cache-Control": "no-store"})
 
     @app.get("/v1/mayank/beliefs/due")
     def mayank_beliefs_due(uid: str = Depends(user)):

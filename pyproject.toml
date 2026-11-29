@@ -31,6 +31,9 @@ neural = ["torch>=2.2"]
 semantic = ["sentence-transformers>=6,<7"]
 # MCP server (pcim-mcp): the context layer under Claude Code, Codex, Gemini CLI.
 mcp = ["mcp>=2,<3"]
+# A natural voice for MAYANK that runs on this computer (src/pcim/voice.py): Kokoro-82M on ONNX Runtime.
+# The model files come once with `alter voice install`, checked by SHA-256.
+voice = ["kokoro-onnx==0.4.7"]
 test = ["pytest>=8", "fastapi>=0.110"]
 all = ["contextual-intelligence[api,anthropic,neural,mcp,test]"]
 
