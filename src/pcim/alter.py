@@ -36,6 +36,10 @@
     alter vault search "…" | eval [FILE] | download
                                            notes marked `private: true` and the vault.exclude folders are
                                            never read, by this or by anything else in ALTER
+    alter beliefs [due | resolve ID held|failed | date ID YYYY-MM-DD|none]
+                                           your open beliefs with how likely each is now and the date you
+                                           mean to resolve it by; `due` lists those whose date has come
+                                           (no model call)
     alter report [--days N] [--json] [--project here|all]
                                            the pilot's metrics from ALTER's own records (no model call)
     alter report --log "task" --estimate-minutes N
@@ -479,6 +483,9 @@ def cmd_status(argv: list[str]) -> int:
         print(terminal_safe(f"    {g.id}  {gs.shown_status(g):17} {g.objective[:70]}"))
         for t in G.pending_tasks(ci, uid, g):
             print(terminal_safe(f"      waiting for you: {t['id']} {t['tool']} {t['what']}  (alter approve / alter deny)"))
+    line = _due_line(ci, uid)
+    if line:
+        print("  " + line)
     return 0
 
 
@@ -991,6 +998,72 @@ def cmd_restore(argv: list[str]) -> int:
 
 
 # --------------------------------------------------------------------------- weekly, doctor
+def _due_line(ci, uid) -> str | None:
+    """The reminder line, or None. A store that cannot be read never stops the command it rides on."""
+    from . import beliefs
+    try:
+        return beliefs.due_line(ci, uid)
+    except Exception:
+        return None
+
+
+def _undated(ci, uid) -> int:
+    from . import beliefs
+    try:
+        return beliefs.due(ci, uid)["undated"]
+    except Exception:
+        return 0
+
+
+def cmd_beliefs(argv: list[str]) -> int:
+    from . import beliefs
+    ci, uid = T._open()
+    sub = argv[0] if argv else "list"
+
+    def show(rows) -> None:
+        for b in rows:
+            p = b["effective"]
+            when = b["resolve_by"] or "no date"
+            print(terminal_safe(f"  {b['id']}  {'no number' if p is None else f'{p * 100:.0f}%':>9}  {when:10}  "
+                                f"{b['kind']:10} {b['label'][:70]}" + ("  DUE" if b["due"] else "")))
+    try:
+        if sub == "list" and len(argv) <= 1:
+            rows = [b for b in beliefs.export(ci, uid)["beliefs"] if not b["resolution"]]
+            if not rows:
+                print("No open beliefs. MAYANK is where you state how sure you are of a claim.")
+                return 0
+            print(f"{len(rows)} open belief{'s' if len(rows) != 1 else ''} (how likely now, resolve by):")
+            show(sorted(rows, key=lambda b: (b["resolve_by"] or "9999", b["created_at"])))
+            return 0
+        if sub == "due" and len(argv) == 1:
+            r = beliefs.due(ci, uid)
+            if not r["due"]:
+                print("Nothing is due to resolve.")
+            else:
+                print(f"{r['count']} due to resolve (alter beliefs resolve ID held|failed):")
+                show(r["due"])
+            if r["undated"]:
+                print(f"{r['undated']} open belief{' has' if r['undated'] == 1 else 's have'} no date to resolve "
+                      "(alter beliefs date ID YYYY-MM-DD)")
+            return 0
+        if sub == "resolve" and len(argv) == 3 and argv[2] in beliefs.OUTCOMES:
+            beliefs.resolve(ci, uid, argv[1], argv[2])
+            print(terminal_safe(f"Resolved {argv[1]}: it {argv[2]}."))
+            return 0
+        if sub == "date" and len(argv) == 3:
+            beliefs.set_resolve_by(ci, uid, argv[1], None if argv[2].lower() == "none" else argv[2])
+            print(f"Removed the date on {argv[1]}." if argv[2].lower() == "none" else f"{argv[1]} is to be resolved by {argv[2]}.")
+            return 0
+    except KeyError:
+        print(terminal_safe(f"alter beliefs: no belief {argv[1]} (state how sure you are of it in MAYANK first)"), file=sys.stderr)
+        return 1
+    except (ValueError, RuntimeError) as e:  # Closed is a RuntimeError
+        print(terminal_safe(f"alter beliefs: {e}"), file=sys.stderr)
+        return 1
+    print("usage: alter beliefs [due | resolve ID held|failed | date ID YYYY-MM-DD|none]", file=sys.stderr)
+    return 2
+
+
 def cmd_weekly(argv: list[str]) -> int:
     rc = T.cmd_weekly(argv)
     ci, uid = T._open()
@@ -1011,6 +1084,12 @@ def cmd_weekly(argv: list[str]) -> int:
           + (f" ({', '.join(f'{v} {k}' for k, v in sorted(by.items()))})" if gl else "")
           + f" · files changed {len(files)} · cost ${cost:.2f}. Done = tests passed after the last change.")
     print("  All goal work is AI-assisted; your own unassisted practice is `ci practice` / `ci skills`.")
+    d = _due_line(ci, uid)
+    n = _undated(ci, uid)
+    if d:
+        print("  " + d)
+    if n:
+        print(f"  {n} open belief{' has' if n == 1 else 's have'} no date to resolve (alter beliefs date ID YYYY-MM-DD)")
     return rc
 
 
@@ -1306,6 +1385,9 @@ class Conversation:
         if g:
             self.out(terminal_safe(f"Active goal {g.id} ({self.gs.shown_status(g)}): {g.objective[:80]}"))
             self.watch(g.id)
+        line = _due_line(self.ci, self.uid)
+        if line:
+            self.out(line)
         self.out('Type a goal or a question. "status", "pause", /help, /quit.')
         th = threading.Thread(target=self._loop, daemon=True)
         th.start()
@@ -1417,7 +1499,7 @@ def main(argv: list[str] | None = None) -> int:
     from .embed import EmbedderUnavailable
     table = {"init": cmd_init, "setup": cmd_setup, "config": cmd_config, "status": cmd_status, "context": cmd_context, "goals": cmd_goals, "goal": cmd_goals,
              "tasks": cmd_tasks, "memory": cmd_memory, "permissions": cmd_permissions, "vault": cmd_vault,
-             "weekly": cmd_weekly, "doctor": cmd_doctor, "ask": cmd_ask, "report": cmd_report,
+             "weekly": cmd_weekly, "doctor": cmd_doctor, "ask": cmd_ask, "report": cmd_report, "beliefs": cmd_beliefs,
              "backup": cmd_backup, "restore": cmd_restore, "runs": cmd_runs,
              "approve": lambda a: cmd_resolve(a, True), "deny": lambda a: cmd_resolve(a, False),
              "say": lambda a: cmd_event("steer", a), "pause": lambda a: cmd_event("pause", a),

@@ -205,7 +205,7 @@ function initParticles(previous) {
   R.setLayer("substrate", { from: sFrom, to: target.sub.slice(), seed: S.subSeeds, size: sSize, color: sColor, ref: sRef });
   S.act = new Float32Array(E);
   R.startMorph(previous ? 1800 : 3600);
-  buildLines(); legend(); counts(); updateState();
+  buildLines(); legend(); counts(); dueHud(); updateState();
 }
 
 function applyPulled(arr) {
@@ -413,7 +413,7 @@ function renderLabels() {
     const b = e.meta.belief, note = S.beliefNotes.get(i);
     let extra = (e.kind === "hypothesis" || e.kind === "debate") && e.meta.p_claim_holds != null ? ` · est. ${Math.round(e.meta.p_claim_holds * 100)}%` : "";
     if (b && b.resolution) extra = e.status === b.resolution.outcome ? "" : ` · ${b.resolution.outcome}`;
-    else if (b && b.effective != null) extra = ` · yours ${pct(b.effective)}`;
+    else if (b && b.effective != null) extra = ` · yours ${pct(b.effective)}${b.due ? " · due" : ""}`;
     if (note) extra = ` · ${note.text}`;
     const name = e.kind === "skill" && !big && e.meta.path ? e.meta.path[e.meta.path.length - 1] : e.label;
     const tail = e.kind === "skill" ? ` · ${Math.round((e.meta.p_mastery || 0) * 100)}%` : extra;
@@ -463,6 +463,11 @@ function buildChrome() {
   $("#light").onclick = () => { R.light = R.light > 0.9 ? 0.55 : 1; $("#light").textContent = `light: ${R.light > 0.9 ? "full" : "dim"}`; };
   $("#reset").onclick = () => { const f = FRAMING[S.form]; R.camera.frame(f[0], f[1], f[2], f[3], 1400); };
   $("#putback").onclick = putBack;
+  $("#duebtn").onclick = () => {   // the oldest date first; again for the next
+    if (!S.dueList || !S.dueList.length) return;
+    const at = S.dueList.indexOf(S.selected);
+    select(S.dueList[(at + 1) % S.dueList.length], { fly: true });
+  };
   $("#handsbtn").onclick = () => setHands(!XR.hands);
   $("#tourbtn").onclick = startTour;
   $("#vrbtn").onclick = () => setImmersive(!R.immersive);
@@ -1581,6 +1586,29 @@ function modelArgumentsHere(i) {   // what models have said about this record: p
   return n;
 }
 
+// A date you mean to settle an open belief by (beliefs.py set_resolve_by); once it has come the belief is marked due.
+const isoDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function resolveByHtml(b) {
+  const live = !STATIC, d = b.resolve_by, today = new Date(), last = new Date(today); last.setFullYear(today.getFullYear() + 5);
+  let h = `<div class="resolveby${b.due ? " due" : ""}">`;
+  if (b.due) h += `<div class="duenote" role="status">Due: you meant to resolve this by ${esc(d)}. Say whether it held or failed.</div>`;
+  if (live) {
+    h += `<label for="b-rb">Resolve by <i>${d ? "" : "optional: a date to come back to it"}</i></label>
+      <div class="row"><input type="date" id="b-rb" value="${esc(d || "")}" min="${isoDay(today)}" max="${isoDay(last)}" aria-label="The date you mean to resolve this belief by">
+      <button id="b-rb-set">set</button>${d ? `<button id="b-rb-clear" aria-label="Remove the resolve-by date">clear</button>` : ""}</div>`;
+  } else if (d) h += `<div class="note">Resolve by ${esc(d)}</div>`;
+  return h + `</div>`;
+}
+// The HUD count of beliefs whose date has come. It only shows what the server marked due, and a click goes to them in turn.
+function dueHud() {
+  const btn = $("#duebtn");
+  if (!btn || !S.model) return;
+  const list = S.model.entities.map((e, i) => [e, i]).filter(([e]) => e.meta.belief && e.meta.belief.due)
+    .sort((a, b) => (a[0].meta.belief.resolve_by || "").localeCompare(b[0].meta.belief.resolve_by || ""));
+  S.dueList = list.map(([, i]) => i);
+  btn.hidden = !list.length;
+  if (list.length) btn.textContent = `${list.length} belief${list.length > 1 ? "s" : ""} due to resolve`;
+}
 function beliefPanel(e, box) {
   const b = e.meta.belief || null, closed = !!(b && b.resolution), live = !STATIC && !closed;
   let h = `<span class="caps">your belief</span>`;
@@ -1591,6 +1619,7 @@ function beliefPanel(e, box) {
     if (!STATIC) h += `<div class="row"><button data-out="${other}" aria-label="Correct the outcome: it ${other}">correct it: it ${other}</button></div>`;
   } else if (b && b.stated) {
     h += `<div class="bnum"><b>${pct(b.effective)}</b><span>effective</span><span>own ${pct(b.own)}</span><span>you said ${pct(b.stated.p)}</span></div>`;
+    h += resolveByHtml(b);
   } else {
     const n = modelArgumentsHere(S.selected);
     h += `<div class="note">You haven't said how sure you are.${n ? ` When you do, the ${n} model argument${n > 1 ? "s" : ""} about it arrive here as proposals; none counts until you accept it.` : ""}</div>`;
@@ -1624,6 +1653,13 @@ function beliefPanel(e, box) {
   box.innerHTML = h;
 
   const bid = e.id, conf = $("#b-conf");
+  const rb = $("#b-rb");
+  if (rb) {
+    $("#b-rb-set").onclick = () => rb.value ? beliefAct(`Resolve by ${rb.value}`, "set the date", bpath(bid, "/resolve_by"), { date: rb.value }, "PUT")
+                                            : (toast("Pick a date first."), rb.focus());
+    const clr = $("#b-rb-clear");
+    if (clr) clr.onclick = () => beliefAct("Removed the date", "remove the date", bpath(bid, "/resolve_by"), { date: null }, "PUT");
+  }
   if (conf) {
     conf.oninput = () => { $("#b-conf-out").textContent = `${conf.value}%`; conf.setAttribute("aria-valuetext", `${conf.value}%`); };
     const say = () => beliefAct(`You said ${conf.value}%`, "say how sure you are", bpath(bid, "/confidence"), { p: +conf.value / 100 });
@@ -1771,6 +1807,7 @@ function applyBeliefResult(r) {
   relinkBeliefs(views, r.deleted);
   const root = r.belief ? r.belief.id : r.deleted;
   propagate(root, r.propagated || [], r.belief ? { before: before.get(r.belief.id), after: r.belief.effective } : null);
+  dueHud();
   if (S.selected >= 0) inspector();
 }
 
@@ -2077,6 +2114,7 @@ async function refresh() {
   } else {
     initParticles(prev);
   }
+  dueHud();
   for (const ref of S.pendingActivate) { const i = S.model.byId.get(ref); if (i != null) S.act[i] = 1; }
   S.pendingActivate.clear();
   S.selected = selId && S.model.byId.has(selId) ? S.model.byId.get(selId) : -1;

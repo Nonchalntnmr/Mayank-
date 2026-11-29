@@ -213,6 +213,15 @@ select { font: inherit; font-size: 11.5px; color: var(--ink); background: rgba(0
 #inspector .belief { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 #inspector .bnum { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; color: var(--ink3); font-size: 11px; margin-top: 6px; }
 #inspector .bnum b { font-size: 24px; font-weight: 300; color: var(--ink); }
+#inspector .resolveby { margin-top: 10px; }
+#inspector .resolveby label { color: var(--ink2); font-size: 11.5px; display: block; }
+#inspector .resolveby label i { color: var(--ink3); font-style: normal; }
+#inspector .resolveby input[type=date] { font: 11.5px var(--mono); color: var(--ink); background: rgba(0, 0, 0, .35);
+  border: 1px solid var(--line); border-radius: 8px; padding: 3px 6px; color-scheme: dark; }
+#inspector .resolveby.due { border-left: 2px solid var(--copper); padding-left: 10px; }
+#inspector .resolveby .duenote { color: var(--copper); font-size: 11.5px; margin-bottom: 4px; }
+#duebtn { pointer-events: auto; justify-self: start; margin-top: 2px; color: var(--copper); border-color: rgba(207, 138, 90, .5); font-size: 11px; padding: 2px 10px; }
+#duebtn[hidden] { display: none; }
 #inspector .conf { margin-top: 10px; }
 #inspector .conf label { color: var(--ink2); font-size: 11.5px; display: block; }
 #inspector .conf label i { color: var(--ink3); font-style: normal; }
@@ -304,6 +313,7 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
 <div id="status">
   <div class="live"><span class="dot" id="livedot"></span><span id="livetext">connecting</span></div>
   <div class="mono" style="color:var(--ink3)" id="counts"></div>
+  <button id="duebtn" hidden aria-label="Open the beliefs whose resolve-by date has come">0 due</button>
 </div>
 <div id="ticker" aria-live="polite"></div>
 
