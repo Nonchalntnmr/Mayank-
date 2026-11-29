@@ -269,6 +269,7 @@ def test_ask_answers_through_routing_and_says_what_it_drew_on(world):
     a = r.json()
     assert a["text"] and a["served_by"] and a["interaction_id"]
     assert a["sent"]                                    # the records sent with the question, by id
+    assert a["test_double"] is str(a["served_by"]).lower().startswith("mock")  # the page never reads a stand-in aloud
     mayank._fields.clear()
     f = c.get("/v1/mayank/field", headers=h).json()
     by = {e["id"]: e for e in f["entities"]}

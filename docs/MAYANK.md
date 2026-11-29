@@ -104,6 +104,11 @@ The same particles move between forms. Each record keeps its point, and only the
 
   The chain is also highlighted in the field.
 - **Find a path:** ⌘-click a second point to see the path between the two.
+- **Talk or type.** Voice is the way in. A calm microphone orb sits at the bottom centre with the line
+  "Talk to MAYANK": click it or press `K`. Typing is always one key away: press `/` (or `:`), or click
+  "Type instead" beside the orb. There is no permanent search bar; the input is the small "Type
+  instead" field, and it widens when you focus it. Where voice cannot work (the browser has no speech
+  recognition, or this is the read-only snapshot) the orb gives way to the input, and a line says why.
 - **Search:** `/` searches by meaning (the store's embedder) and by words. Matching records light
   up, and the rest dim.
 - **Commands:** `:` opens a command line: `form`, `challenge <claim>`, `approve`, `deny`, `isolate`,
@@ -111,8 +116,17 @@ The same particles move between forms. Each record keeps its point, and only the
 - **Pull out:** drag a point to pull it out of the field, where it stays. "Put back N entries" returns
   every pulled point.
 - **Shortcuts:** `1`–`8` switch forms, `I` isolates, `E` expands, `[` and `]` change point size, `L`
-  changes the light.
-- **Palettes:** copper (the default), lava, ocean, aurora and mono.
+  changes the light. `?` opens the help panel, which lists them all.
+- **The control tray** (bottom right) keeps the few controls you reach for: reset view (`R`), light
+  (`L`), time-lapse (`Z`), help (`?`) and "more". "More" opens a panel with the palettes (copper, the
+  default, lava, ocean, aurora and mono), point size (`[` `]`), camera hands (`C`), simulated hands
+  (`G`), the gesture tour (`H`), the headset preview (`X`) and the frame rate. Every control keeps
+  its shortcut and an accessible name. `Esc` closes the panel.
+- **The legend** (bottom left) is a quiet strip of coloured dots, "Records · N kinds". Open it to
+  hide or show a kind. It remembers whether you left it open.
+- **Panels** share one style: the inspector with its belief panel, the answer, the debate, a run,
+  calibration (`B`), the help and the toasts. They are quiet glass over the field with a close button
+  and a visible focus ring. A reading panel (calibration, help, a check) dims the field behind it.
 
 ## Acting through ALTER
 
@@ -170,8 +184,8 @@ and their problems.
 claim wins until you settle it.
 
 **Voice** uses the browser's Web Speech API, where available (Chrome, Safari). Press `V` or the
-microphone, then say a search or a question. Questions are asked, and spoken answers are read
-aloud.
+small microphone in the input, then say a search or a question. Questions are asked, and spoken
+answers are read aloud. `Esc` stops a spoken answer.
 
 **Your history as a time-lapse (`Z`).** Press play and the field rebuilds itself record by record,
 from your oldest note to now:
@@ -185,13 +199,54 @@ from your oldest note to now:
 The slider moves through records rather than empty months: time is warped by where things happened,
 and the bar shows the real date and a count. You can scrub, pause, and play at 1×, 4× or 16×.
 
-**Talk (`K`).** A spoken conversation:
+**Talk (`K`).** A spoken conversation, started only by you (a click on the orb, or `K`):
 - you speak, MAYANK answers aloud, and it listens again;
-- while it speaks, the records it was given light up one by one;
-- "stop talking" ends it.
+- while it speaks, the records it was given light up one by one, and the answer scrolls as a caption;
+- "stop talking", `K` or `Esc` ends it.
 
+The first time, a notice says what leaves the computer (below), and you confirm the microphone.
 Each answer is a routed model call, and the page asks once per session. It uses the browser's Web
-Speech API. In Chrome, speech recognition is done by Google's service.
+Speech API.
+
+**The body listens.** When talk (or `V`) is listening, the page reads the microphone's level with
+`getUserMedia` and a Web Audio `AnalyserNode`: the root-mean-square of the live signal, mapped from
+-55 to -15 dBFS onto 0 to 1, with a quick attack and a slow release. That level is a signal in
+`cognitiveSignals` (`level`, or `null` when the microphone is not open), and nothing animates
+attention without it. While MAYANK is in the listening state with a live level, its attention follows
+the level and its head leans in a little, in proportion. The orb's ring follows it too. If the
+browser will not give the page the microphone, the recognizer's own listening state still puts the
+body in the listening mode at its fixed attention, and the level is simply absent. Under
+`prefers-reduced-motion` the lean and the pulsing invitation stop; the ring is drawn still.
+
+**Barge-in.** While MAYANK speaks, a second recognizer stays armed. When the person starts to speak
+(the recognizer's `speechstart`, or a result), and the microphone level is above 0.3 where we have
+one, the page cancels `speechSynthesis`, ends the speaking state and its waves in the same call, and
+keeps listening: the words said over MAYANK become the next question. The level check is there so
+that MAYANK's own voice coming back through the speakers is not taken for the person. Without
+headphones that can still happen, and the help panel says so.
+
+**Privacy: what leaves the machine during voice use.**
+- *Audio.* Recognition is the browser's, and the page cannot see where it happens. The Web Speech
+  specification says that with `processLocally` false (the default) "user speech data might be sent to
+  a remote server for processing"; MDN says that depending on the browser the audio "might be sent to a
+  server-based recognition service" or "processed on the user's device". In Chrome, recognition is done
+  by Google's servers by default (this is the longstanding behaviour, and the page says so in the notice in
+  Chrome; it is not something we could check against a Google document from here). Elsewhere the
+  notice says only that the browser may use its own speech service or process audio on the device. The
+  page never sets `processLocally`.
+- *The microphone stream.* The page's own stream (for the level) goes only to an `AnalyserNode`. It is
+  not recorded, not played back and not sent anywhere. Its tracks are stopped when talk or voice
+  search ends and when the page is hidden.
+- *Text.* The words recognised, and the records ALTER selects for them, go to the model through
+  ALTER's routing, after the one-time-per-session confirmation. Consent, egress checks and the audit
+  apply as for a typed question.
+- *Spoken replies.* The page uses the browser's default voice. If the browser reports that voice as
+  not local (`SpeechSynthesisVoice.localService` false), the notice adds that the reply text goes to
+  that voice's provider.
+- *Indicators.* While the microphone stream or a recognizer is live, "Microphone on" is shown above
+  the orb, the orb is filled, and its caption says what it is doing. The spec asks browsers for their
+  own indicator as well; the browser's tab indicator is separate from this one.
+- *The static snapshot* cannot ask a model or talk, so it offers typing only.
 
 **Camera hands (`C`).** Real hand tracking from the computer's camera, using Google's MediaPipe
 HandLandmarker in the browser:
@@ -420,7 +475,11 @@ These parts of the brief are not implemented. Nothing on the page pretends other
   landmark frames. The full pipeline (camera, tracker download, tracking) was tested with Chrome's
   fake camera, which shows no hands. How well it tracks a real hand has to be judged on a real camera.
 - **Voice and talk on real hardware.** Both were tested with a stand-in speech recognizer and
-  synthesizer, because a headless browser has no microphone. Recognition itself is the browser's.
+  synthesizer, because a headless browser has no microphone. The microphone level was tested with
+  Chrome's fake audio device (a real `getUserMedia` stream and `AnalyserNode`). Barge-in was tested
+  by firing the recognizer's events at the real handlers. Not tested live: the real recognizer's
+  `speechstart` timing, and whether a laptop's own speaker output trips the barge-in despite echo
+  cancellation. Recognition itself is the browser's.
 - **Questions for arbitrary skills.** Tests cover the 23 generators. MAYANK does not ask a model to
   write questions for other skills.
 - **Plans run only from the terminal.** Plans are drawn, but compiling or running an intent-compiler
