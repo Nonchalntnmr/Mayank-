@@ -89,8 +89,8 @@ async function run(browser, label, options, viaKeyboard) {
   await page.locator("#ms-sandbox .table-alt summary").click();
   const rows = await page.locator("#ms-sandbox tr[data-level]").count();
   check(`${label}: reliability chart and its table`, rows === 6 && await page.locator("#ms-sandbox svg.chart circle.pt").count() === 6);
-  check(`${label}: the MAYANK line, marked in progress`,
-        /MAYANK keeps this score on your own beliefs and tests, over time\.\s*In progress/i.test(await page.locator("#ms-sandbox .mayank").innerText()));
+  check(`${label}: the MAYANK line, marked built, with the pilot not run`,
+        /MAYANK keeps this score on your own beliefs and tests, over time\.\s*Built.*human pilot has not run/is.test(await page.locator("#ms-sandbox .mayank").innerText()));
   await page.locator("#ms-sandbox .res-title").scrollIntoViewIfNeeded();
   await shot("3-score");
 
