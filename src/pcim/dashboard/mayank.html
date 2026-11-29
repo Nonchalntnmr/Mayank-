@@ -357,8 +357,8 @@ svg.spark path { fill: none; stroke: #c27b4b; stroke-width: 2; stroke-linejoin: 
 svg.spark circle { fill: #c27b4b; } svg.spark .mid { stroke: rgba(239, 232, 219, .16); stroke-width: 1; }
 
 /* ---- calibration: a centred reading surface over the brightest labels, nearly opaque, for contrast ---- */
-#calib { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(880px, calc(100vw - 32px));
-  max-height: 88vh; overflow: auto; padding: 26px 30px; display: none; z-index: 6; background: rgba(15, 13, 12, 0.95); }
+#calib { position: fixed; left: 50%; top: calc(50% - 56px); transform: translate(-50%, -50%); width: min(880px, calc(100vw - 32px));
+  max-height: calc(100vh - 190px); overflow: auto; padding: 26px 30px; display: none; z-index: 6; background: rgba(15, 13, 12, 0.95); }
 #calib.show { display: block; animation: rise .4s var(--ease); }
 #calib h2 { margin: 6px 36px 4px 0; font-size: 18px; } #calib h3 { margin: 24px 0 6px; font-size: 14px; }
 #calib .note { margin-top: 6px; }
@@ -403,7 +403,7 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
   #brand { top: 16px; } #brand h1 { font-size: 17px; } #brand .sub { display: none; }
   #status { top: 46px; } #status .mono { display: none; }
   #forms { top: 12px; } #forms button { font-size: 9.5px; line-height: 14px; padding: 2px 4px; } #forms button .k { display: none; }
-  #demo { top: 76px; left: var(--edge); transform: none; font-size: 9px; letter-spacing: .12em; padding: 5px 12px; white-space: normal; max-width: calc(100vw - 150px); border-radius: 12px; line-height: 1.4; }
+  #demo { top: 76px; left: var(--edge); transform: none; font-size: 9px; letter-spacing: .12em; padding: 5px 12px; white-space: normal; max-width: calc(100vw - 250px); border-radius: 12px; line-height: 1.4; }
   #cmd { width: calc(100vw - 24px); bottom: 64px; padding: 6px 8px 6px 6px; gap: 10px; } #cmd.typing { width: calc(100vw - 24px); }
   body.typing-first #cmd { width: calc(100vw - 24px); }
   #talkbtn { width: 48px; height: 48px; } #talkline { font-size: 14px; }
@@ -413,7 +413,7 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
   #inspector { left: 12px; right: 12px; width: auto; top: auto; bottom: 126px; max-height: 46vh; padding: 18px; }
   #answer { left: 12px; right: 12px; width: auto; top: auto; bottom: 126px; max-height: 46vh; }
   #debate { left: 12px; right: 12px; width: auto; top: 100px; max-height: 50vh; }
-  #calib .grid2 { grid-template-columns: 1fr; } #help .cols { grid-template-columns: 1fr; }
+  #calib .grid2 { grid-template-columns: 1fr; } #calib { top: calc(50% - 40px); max-height: calc(100vh - 220px); } #help .cols { grid-template-columns: 1fr; }
   .zone { display: none; }
 }
 </style>
