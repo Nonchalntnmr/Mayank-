@@ -456,6 +456,12 @@ function legend() {
     const k = b.dataset.kind; S.hiddenKinds.has(k) ? S.hiddenKinds.delete(k) : S.hiddenKinds.add(k);
     legend(); updateState();
   });
+  $("#legenddots").innerHTML = m.kindList.map(k => `<i class="${S.hiddenKinds.has(k) ? "off" : ""}" style="background:${css(entityColor({ kind: k, status: "", weight: 1 }, S.palette))}"></i>`).join("");
+  $("#legendtoggle").firstElementChild.textContent = `Records · ${m.kindList.length} kinds`;
+}
+function setLegend(open, remember = true) {
+  $("#legendwrap").classList.toggle("open", open); $("#legendtoggle").setAttribute("aria-expanded", String(open));
+  if (remember) localSet("mayank.legend", open ? "open" : "closed");
 }
 function counts() {
   const f = S.field;
@@ -466,11 +472,12 @@ function counts() {
   if (bad.length) toast(`Could not read: ${bad.map(s => `${s.name} (${s.error})`).join("; ")}`, 9000);
   const demo = $("#demo");
   if (STATIC) { demo.style.display = "block"; demo.textContent = SMALL ? "Demo · made-up data · read-only" : "Demonstration snapshot · made-up data · read-only"; }
-  else if (f.demo) { demo.style.display = "block"; demo.textContent = `Demonstration data · ${f.demo} of ${f.entities.length} records are demo (scripts/mayank_demo.py)`; }
+  else if (f.demo) { demo.style.display = "block"; demo.textContent = SMALL ? `Demonstration data · ${f.demo} of ${f.entities.length} are demo` : `Demonstration data · ${f.demo} of ${f.entities.length} records are demo (scripts/mayank_demo.py)`; }
   else demo.style.display = "none";
 }
 function buildChrome() {
-  if (SMALL) $("#q").placeholder = "Search, or : for commands";
+  setLegend(localGet("mayank.legend", "closed") === "open", false);
+  $("#legendtoggle").onclick = () => setLegend(!$("#legendwrap").classList.contains("open"));
   $("#forms").innerHTML = FORMS.map((f, i) => `<button data-form="${f}">${f}<span class="k">${i + 1}</span></button>`).join("");
   $("#forms").querySelectorAll("button").forEach(b => b.onclick = () => setForm(b.dataset.form));
   $("#palettes").innerHTML = Object.keys(PALETTES).map(p => `<button data-p="${p}" class="${p === S.palette ? "on" : ""}">${p}</button>`).join("");
@@ -492,7 +499,10 @@ function buildChrome() {
   $("#tourbtn").onclick = startTour;
   $("#vrbtn").onclick = () => setImmersive(!R.immersive);
   $("#tlbtn").onclick = toggleTimelapse; $("#talkbtn").onclick = toggleTalk; $("#cambtn").onclick = toggleCamera;
+  $("#helpbtn").onclick = help; $("#morebtn").onclick = () => setMore(!$("#morepanel").classList.contains("show"));
+  document.addEventListener("pointerdown", e => { if ($("#morepanel").classList.contains("show") && !e.target.closest("#perf")) setMore(false); });
 }
+function setMore(on) { $("#morepanel").classList.toggle("show", on); $("#morebtn").setAttribute("aria-expanded", String(on)); }
 
 // ------------------------------------------------------------------ selection and inspector
 function select(i, { fly = false } = {}) {
@@ -549,7 +559,7 @@ function inspector() {
   S.inspected = m0.entities[i].id;
   const m = S.model, e = m.entities[i], meta = e.meta || {};
   const proj = e.project != null && m.byId.has(e.project) ? m.entities[m.byId.get(e.project)].label : null;
-  let h = `<button class="x" id="close">×</button>
+  let h = `<button class="x" id="close" aria-label="Close (Esc)">×</button>
     <span class="caps"><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${css(entityColor(e, S.palette))};margin-right:8px"></i>${esc(KIND_NAME[e.kind] || e.kind)}${e.status ? " · " + esc(e.status) : ""}</span>
     <h2>${esc(e.label)}</h2>
     <div class="meta">${e.t ? `<span>${esc(when(e.t))}</span>` : ""}${proj ? `<span>in <b>${esc(trunc(proj, 40))}</b></span>` : ""}${e.source ? `<span>source <b>${esc(trunc(e.source, 40))}</b></span>` : ""}${e.demo ? `<span style="color:var(--copper)">demonstration record</span>` : ""}</div>`;
@@ -1063,7 +1073,7 @@ function showFoundations() {
 function showAnswer(a) {
   const el = $("#answer");
   if (!a) { el.classList.remove("show"); return; }
-  let h = `<button class="x" id="ans-close">×</button><span class="caps">mayank · answer</span><h3>${esc(a.question)}</h3>`;
+  let h = `<button class="x" id="ans-close" aria-label="Close the answer">×</button><span class="caps">mayank · answer</span><h3>${esc(a.question)}</h3>`;
   if (a.pending) h += `<div class="note">Routing your question through ALTER…</div>`;
   else if (a.error) h += `<div class="note" style="color:var(--rose)">${esc(a.error)}</div>`;
   else {
@@ -1172,20 +1182,38 @@ async function startGoal(objective, sel) {
   setTimeout(() => setForm("execution"), 900);
 }
 function help() {
-  toast("1–8 forms · drag to turn · right-drag to move · wheel to zoom · click a point to inspect · ⌘-click a second for the path between · drag a point out to keep it · I isolate · E expand · P put back · [ ] size · L light · / search or ask (end with ?) · T test a skill · B calibration · V speak · G hands · H gesture tour · X headset preview · Z time-lapse · K talk · C camera hands · : commands", 10000);
+  const el = $("#help");
+  if (el.classList.contains("show")) { closeHelp(); return; }
+  const k = (keys, what) => `<dt>${keys.split(" ").map(x => `<kbd>${x}</kbd>`).join(" ")}</dt><dd>${what}</dd>`;
+  el.innerHTML = `<button class="x" id="help-close" aria-label="Close help (Esc)">×</button><span class="caps">help</span><h2>Talk to it, or type</h2>
+    <div class="cols"><div>
+      <h3>Talk</h3><dl>${k("K", "start or end a spoken conversation")}${k("V", "speak one search or question")}${k("/ :", "type instead: search, end with ? to ask, : for commands")}${k("Esc", "stop talking, close this")}</dl>
+      <h3>Move</h3><dl>${k("drag", "turn")}${k("right-drag", "move")}${k("wheel", "zoom")}${k("R", "reset view")}${k("[ ]", "point size")}${k("L", "light")}</dl>
+    </div><div>
+      <h3>Forms</h3><dl>${k("1 – 8", "switch form")}${k("Z", "time-lapse")}${k("B", "calibration")}</dl>
+      <h3>Records</h3><dl>${k("click", "inspect")}${k("⌘ click", "path to a second record")}${k("I E P", "isolate, expand, put back")}${k("T", "test a skill (select it first)")}</dl>
+      <h3>More</h3><dl>${k("G H", "hands, gesture tour")}${k("C", "camera hands")}${k("X", "headset preview")}</dl>
+    </div></div>
+    <div class="priv"><p><b>Voice and privacy.</b> ${esc(voicePrivacy().join(" "))}</p>
+    <p>If MAYANK talks over itself without headphones, its own voice is reaching the microphone: use headphones, or press K to end.</p></div>`;
+  el.classList.add("show"); $("#help-close").onclick = closeHelp; $("#help-close").focus();
 }
+function closeHelp() { $("#help").classList.remove("show"); const b = $("#helpbtn"); b && b.focus(); }
 
 document.addEventListener("keydown", e => {
   if (e.target === q || ["TEXTAREA", "INPUT", "SELECT"].includes(e.target.tagName)) return;
-  const dialog = e.target.closest && e.target.closest("#assess, #calib");
+  const dialog = e.target.closest && e.target.closest("#assess, #calib, #help, #talknotice");
   if (dialog) {                          // keys inside a dialog stay there
-    if (e.key === "Escape" || (dialog.id === "calib" && (e.key === "b" || e.key === "B"))) { e.preventDefault(); dialog.id === "calib" ? closeCalibration() : endAssessment(); }
+    if (e.key === "Escape" || (dialog.id === "calib" && (e.key === "b" || e.key === "B"))) {
+      e.preventDefault();
+      if (dialog.id === "calib") closeCalibration(); else if (dialog.id === "help") closeHelp(); else if (dialog.id === "talknotice") hideNotice(); else endAssessment();
+    }
     return;
   }
   const n = +e.key;
   if (n >= 1 && n <= FORMS.length) setForm(FORMS[n - 1]);
-  else if (e.key === "/" || e.key === ":") { e.preventDefault(); q.focus(); if (e.key === ":") { q.value = ":"; showCommands(":"); } }
-  else if (e.key === "Escape") { if (R.immersive) setImmersive(false); S.isolate = false; select(-1); clearSearch(); }
+  else if (e.key === "/" || e.key === ":") { e.preventDefault(); q.focus(); if (e.key === ":") { q.value = ":"; showCommands(":"); } }   // typing is one key away from anywhere
+  else if (e.key === "Escape") { if (R.immersive) setImmersive(false); setMore(false); hideNotice(); stopSpeech(); S.isolate = false; select(-1); clearSearch(); }
   else if (e.key === "i" || e.key === "I") toggleIsolate();
   else if (e.key === "e" || e.key === "E") expand();
   else if (e.key === "p" || e.key === "P") putBack();
@@ -1284,9 +1312,107 @@ $("#as-a").addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.prev
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let listening = null;
 if (!SR) $("#mic").style.display = "none";
+// Talk needs a recognizer and a model to ask. Without them (no recognizer, or a read-only snapshot) the invitation
+// becomes typing, and says why.
+const VOICE_OK = !!SR && !STATIC;
+document.body.classList.toggle("typing-first", !VOICE_OK);
+if (!VOICE_OK) {
+  $("#talkline").textContent = "Type to MAYANK";
+  $("#talksub").textContent = STATIC ? "Read-only snapshot: you can search, not ask or talk."
+                                     : "This browser has no speech recognition (Chrome and Safari do).";
+}
+const phBase = () => VOICE_OK ? "Type instead" : (SMALL ? "Search, or : for commands" : "Search what ALTER knows, ask, or : for a command");
+q.placeholder = phBase();
+q.addEventListener("focus", () => { $("#cmd").classList.add("typing"); q.placeholder = SMALL ? "Search, ask (end with ?), or :" : "Search what ALTER knows · end with ? to ask · : for commands"; });
+$("#cmd").addEventListener("focusout", ev => {   // typing mode lasts while focus is anywhere in the dock's input (the field, its mic)
+  if ($("#cmd").contains(ev.relatedTarget) && ev.relatedTarget !== $("#talkbtn")) return;
+  $("#cmd").classList.remove("typing"); if (!listening) q.placeholder = phBase();
+});
+
+// What leaves this machine, said before the first use. Recognition is the browser's: the page cannot see where it
+// happens, so the notice says what the Web Speech spec and MDN say, and names Chrome only where it is Chrome.
+function voicePrivacy() {
+  const ua = navigator.userAgent, chrome = /Chrome\//.test(ua) && !/Edg\/|OPR\//.test(ua);
+  const where = chrome ? "Chrome sends your audio to Google's speech service to recognise it."
+                       : "Your browser decides where speech is recognised: it may send your audio to its speech service, or process it on this device.";
+  let reply = "";
+  try { const vs = speechSynthesis.getVoices(), v = vs.find(x => x.default) || vs[0]; if (v && !v.localService) reply = "The spoken reply uses a network voice, so the reply text goes to that voice's provider."; } catch (_) {}
+  return [where + " MAYANK does not record audio: it reads only how loud the microphone is, in this tab, to show it is listening.",
+          "Your words, and the records ALTER selects for them, go to the model you allow, through ALTER's routing." + (reply ? " " + reply : "")];
+}
+const NOTICE_KEY = "mayank.voice.noticed";
+function hideNotice() { $("#talknotice").classList.remove("show"); }
+function voiceGate(go) {
+  if (localGet(NOTICE_KEY, "")) { go(); return; }
+  const n = $("#talknotice"), [a, b] = voicePrivacy();
+  n.innerHTML = `<span class="caps">before you talk</span><h3>What leaves this computer</h3><p>${esc(a)}</p><p>${esc(b)}</p>
+    <div class="acts"><button class="primary" id="vn-go">Turn the microphone on</button><button id="vn-no">Not now</button></div>`;
+  n.classList.add("show");
+  $("#vn-go").onclick = () => { localSet(NOTICE_KEY, "1"); hideNotice(); go(); };
+  $("#vn-no").onclick = () => { hideNotice(); $("#talkbtn").focus(); };
+  $("#vn-go").focus();
+}
+
+// The microphone level: a real signal, read only while the person has asked it to listen. getUserMedia is called
+// from their click or key, the stream goes only to an AnalyserNode (never to the speakers, never recorded or sent),
+// and the tracks are stopped the moment talk or voice search ends.
+const MIC = { stream: null, ctx: null, an: null, buf: null, opening: false, level: 0, error: "" };
+async function micOpen() {
+  if (MIC.stream || MIC.opening || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  MIC.opening = true; MIC.error = "";
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    if (!(TALK.on || listening)) { stream.getTracks().forEach(t => t.stop()); return; }   // it ended while the browser was asking
+    const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC(), an = ctx.createAnalyser();
+    an.fftSize = 1024; an.smoothingTimeConstant = 0;
+    ctx.createMediaStreamSource(stream).connect(an);
+    Object.assign(MIC, { stream, ctx, an, buf: new Float32Array(an.fftSize) });
+    stream.getAudioTracks()[0].addEventListener("ended", micClose);
+    if (ctx.state === "suspended") ctx.resume();
+  } catch (err) { MIC.error = err.name || String(err); }
+  finally { MIC.opening = false; syncMic(); }
+}
+function micClose() {
+  if (MIC.stream) MIC.stream.getTracks().forEach(t => t.stop());
+  if (MIC.ctx) MIC.ctx.close().catch(() => {});
+  Object.assign(MIC, { stream: null, ctx: null, an: null, buf: null, level: 0 });
+  syncMic();
+}
+function micReadLevel(dt) {   // RMS of the live signal -> 0..1 (-55 dBFS to -15 dBFS): quick attack, slow release
+  if (!MIC.an) return null;
+  MIC.an.getFloatTimeDomainData(MIC.buf);
+  let sum = 0; for (let i = 0; i < MIC.buf.length; i++) sum += MIC.buf[i] * MIC.buf[i];
+  const raw = Math.max(0, Math.min(1, (20 * Math.log10(Math.sqrt(sum / MIC.buf.length) + 1e-6) + 55) / 40));
+  MIC.level += (raw - MIC.level) * (1 - Math.exp(-dt / (raw > MIC.level ? 0.04 : 0.3)));
+  return MIC.level;
+}
+window.addEventListener("pagehide", micClose);
+// One place that says whether the microphone is on, and shows it.
+function syncMic() {
+  const want = TALK.on || !!listening;
+  if (want && !MIC.stream) micOpen(); else if (!want && MIC.stream) { micClose(); return; }
+  const live = !!MIC.stream || !!listening || !!S.talkRec;
+  $("#micstate").classList.toggle("show", live);
+  $("#micwhy").textContent = TALK.on ? " · K or Esc to end" : "";
+  $("#talkbtn").classList.toggle("on", TALK.on); $("#talkbtn").setAttribute("aria-pressed", String(TALK.on));
+  $("#mic").classList.toggle("on", !!listening);
+  if (!live) $("#cmd").style.setProperty("--lvl", "0");
+  dock();
+}
+function dock() {
+  if (!VOICE_OK) return;
+  let t = "Talk to MAYANK", sub = "Click, or press K";
+  if (TALK.on) [t, sub] = ({ listening: ["Listening", "Say “stop talking” to end"], thinking: ["Thinking", "Asking through ALTER"], speaking: ["Speaking", "Talk over me to interrupt"] })[TALK.phase] || ["Talk mode", "Starting"];
+  else if (listening) [t, sub] = ["Listening", "Say a search or a question"];
+  $("#talkline").textContent = t; $("#talksub").textContent = sub;
+}
 function listen() {
   if (!SR) { toast("This browser has no speech recognition. Chrome and Safari do."); return; }
   if (listening) { listening.stop(); return; }
+  voiceGate(startListen);
+}
+function startListen() {
+  if (listening) return;
   const rec = new SR();
   rec.lang = navigator.language || "en-US"; rec.interimResults = true; rec.maxAlternatives = 1;
   listening = rec; $("#mic").classList.add("on"); q.placeholder = "Listening…";
@@ -1299,8 +1425,8 @@ function listen() {
     }
   };
   rec.onerror = ev => toast(`Voice: ${ev.error}`);
-  rec.onend = () => { listening = null; $("#mic").classList.remove("on"); q.placeholder = SMALL ? "Search, or : for commands" : "Search what ALTER knows, ask a question, or type : for a command"; };
-  rec.start();
+  rec.onend = () => { listening = null; q.placeholder = phBase(); syncMic(); };
+  rec.start(); syncMic();
 }
 // Speech the body can see: `speaking` is true only while an utterance is actually playing (onstart to
 // onend), each word boundary the engine reports sends a wave down from the head, and a cancel stops it at once.
@@ -1403,50 +1529,96 @@ $("#tl-close").onclick = endTimelapse;
 document.querySelectorAll("#timebar .speed").forEach(b => b.onclick = () => { TL.speed = +b.dataset.s; drawTimebar(); });
 
 // ------------------------------------------------------------------ talk: a spoken conversation
-const TALK = { on: false, phase: "" };
-function talkCap(text) { const el = $("#talkcap"); el.textContent = text; el.classList.toggle("show", TALK.on); }
+// listen -> ask -> speak, and listen again. While it speaks a second recognizer stays armed: the person's speech
+// (the recognizer's speechstart or a result, above a real microphone level when we have one) cancels the speech
+// and the animation at once, and that same recognizer carries on listening to what they say.
+const TALK = { on: false, phase: "", cur: null, speakDone: null };
+const BARGE_MIN = 0.3;   // mic level (0..1) below which a "speech start" is taken for MAYANK's own voice coming back
+function setPhase(p) { TALK.phase = p; dock(); }
+function talkCap(text) { const el = $("#talkcap"); el.textContent = text; el.classList.toggle("show", TALK.on && !!text); }
 function toggleTalk() {
-  if (TALK.on) { TALK.on = false; try { TALK.rec && TALK.rec.abort(); } catch (_) {} stopSpeech(); talkCap(""); $("#talkbtn").classList.remove("on"); return; }
+  if (TALK.on) { endTalk(); return; }
   if (STATIC) { toast(READONLY); return; }
   if (!SR) { toast("This browser has no speech recognition. Chrome and Safari do."); return; }
-  if (!confirmModel()) return;
-  TALK.on = true; $("#talkbtn").classList.add("on"); talkListen();
+  voiceGate(() => { if (!confirmModel()) return; TALK.on = true; syncMic(); talkListen(); });
+}
+function endTalk() {
+  TALK.on = false; killRec(TALK.cur); TALK.cur = null; stopSpeech(); talkCap(""); setPhase(""); S.talkRec = false; syncMic();
+}
+function killRec(T) { if (!T) return; T.dead = true; try { T.rec.abort(); } catch (_) {} }
+function newTalkRec(barge) {
+  const rec = new SR(), T = { rec, heard: "", dead: false, barge, adopted: false };
+  rec.lang = navigator.language || "en-US"; rec.interimResults = true;
+  rec.onstart = () => { if (!T.dead) { S.talkRec = true; syncMic(); } };
+  const spoke = () => { if (!T.dead && T.barge && TALK.phase === "speaking") bargeIn(T); };
+  rec.onspeechstart = spoke;
+  rec.onresult = ev => {
+    if (T.dead) return;
+    const r = ev.results[ev.results.length - 1], text = r[0].transcript.trim();
+    if (!text) return;
+    spoke();
+    if (TALK.phase !== "listening") return;
+    T.heard = text; talkCap(`“${text}”`);
+  };
+  rec.onerror = ev => {
+    if (T.dead) return;
+    if (ev.error === "not-allowed" || ev.error === "service-not-allowed") { toast(`Voice: ${ev.error}. The browser did not allow the microphone or its speech service.`, 7000); endTalk(); return; }
+    if (ev.error !== "no-speech" && ev.error !== "aborted") toast(`Voice: ${ev.error}`);
+  };
+  rec.onend = () => finishRec(T);
+  TALK.cur = T;
+  try { rec.start(); } catch (_) {}
+  return T;
 }
 function talkListen() {
   if (!TALK.on) return;
-  const rec = new SR(); TALK.rec = rec;
-  rec.lang = navigator.language || "en-US"; rec.interimResults = true;
-  rec.onstart = () => { S.talkRec = true; };
-  talkCap("listening… (say “stop talking” to end)"); TALK.phase = "listening";
-  let heard = "";
-  rec.onresult = ev => { const r = ev.results[ev.results.length - 1]; heard = r[0].transcript.trim(); talkCap(`“${heard}”`); };
-  rec.onerror = ev => { if (ev.error !== "no-speech" && ev.error !== "aborted") toast(`Voice: ${ev.error}`); };
-  rec.onend = async () => {
-    S.talkRec = false;
+  setPhase("listening"); talkCap("Listening… say “stop talking” to end");
+  newTalkRec(false);
+}
+function armBarge() { if (TALK.on && TALK.phase === "speaking") newTalkRec(true); }
+function finishRec(T) {   // a recognizer ended
+  if (T.dead) return;
+  T.dead = true; S.talkRec = false; syncMic();
+  if (!TALK.on || TALK.cur !== T) return;
+  if (T.barge && !T.adopted) { armBarge(); return; }   // the browser closes quiet sessions: keep one armed while it speaks
+  if (!T.heard) { setTimeout(talkListen, 250); return; }
+  talkRespond(T.heard);
+}
+function bargeIn(T) {
+  if (T.adopted || TALK.phase !== "speaking") return;
+  if (MIC.an && MIC.level < BARGE_MIN) return;      // too quiet to be a voice
+  T.adopted = true;
+  stopSpeech();                                     // speechSynthesis.cancel() and the speaking animation, now
+  if (TALK.speakDone) TALK.speakDone();
+  setPhase("listening"); talkCap("Listening…");
+}
+async function talkRespond(heard) {
+  if (/^(stop talking|goodbye|stop)\b/i.test(heard)) { endTalk(); return; }
+  setPhase("thinking"); talkCap("Thinking…");
+  S.inflight++; let counted = false;
+  try {
+    const r = await api("/v1/mayank/ask", { method: "POST", body: { question: heard } });
+    S.inflight--; counted = true;
+    showAnswer({ question: heard, ...r }); S.answerSent = r.sent; scheduleRefresh(400);
     if (!TALK.on) return;
-    if (!heard) { setTimeout(talkListen, 250); return; }
-    if (/^(stop talking|goodbye|stop)\b/i.test(heard)) { toggleTalk(); return; }
-    TALK.phase = "thinking"; talkCap("thinking…");
-    S.inflight++; let counted = false;
-    try {
-      const r = await api("/v1/mayank/ask", { method: "POST", body: { question: heard } });
-      S.inflight--; counted = true;
-      showAnswer({ question: heard, ...r }); S.answerSent = r.sent; scheduleRefresh(400);
-      await speakLighting(r.text, r.sent);
-    } catch (err) { if (!counted) { S.inflight--; counted = true; } talkCap(`could not answer: ${err.message}`); await new Promise(res => setTimeout(res, 1800)); }
-    talkListen();
-  };
-  rec.start();
+    await speakLighting(r.text, r.sent);
+  } catch (err) { if (!counted) { S.inflight--; counted = true; } talkCap(`could not answer: ${err.message}`); await new Promise(res => setTimeout(res, 1800)); }
+  if (!TALK.on) return;
+  const T = TALK.cur;
+  if (T && T.barge && T.adopted) return;            // they spoke over it: that recognizer is already listening, and finishRec answers it
+  killRec(T); talkListen();
 }
 function speakLighting(text, sent) {   // as it speaks, the records it was given light up one by one
   return new Promise(res => {
     if (!window.speechSynthesis) return res();
-    TALK.phase = "speaking"; talkCap("answering…");
+    setPhase("speaking"); talkCap(trunc(text, 150));
     const ids = (sent || []).map(id => S.model.byId.get(id)).filter(i => i != null);
     let k = 0;
+    TALK.speakDone = res;
     const u = utter(text, 1200, { onEnd: res }), body = u.onboundary;
     u.onboundary = ev => { body(ev); if (ids.length) { const i = ids[k++ % ids.length]; S.act[i] = 1; S.search.set(i, 1); updateState(); } };
     speechSynthesis.cancel(); S.speaking = 0; speechSynthesis.speak(u);
+    armBarge();
   });
 }
 
@@ -1521,7 +1693,7 @@ async function startDebate(claim, about = null) {
   if (!claim) { toast("Say the claim: :debate <claim>"); return; }
   if (!confirmModel()) return;
   const panel = $("#debate");
-  const top = caps => `<button class="x" id="deb-close">×</button><span class="caps">${caps}</span><h3>${esc(claim)}</h3>`;
+  const top = caps => `<button class="x" id="deb-close" aria-label="Close the debate">×</button><span class="caps">${caps}</span><h3>${esc(claim)}</h3>`;
   let head = top("debate"), turns = "";
   const draw = (tail = "") => { panel.innerHTML = head + turns + tail; panel.classList.add("show"); $("#deb-close").onclick = () => panel.classList.remove("show"); };
   draw(`<div class="note">Opening the debate…</div>`);
@@ -1589,7 +1761,7 @@ function drawAutopilot(note = "") {
   const r = S.model.entities[i], m = r.meta || {}, u = m.usage || {}, lim = m.limits || {};
   const agents = S.model.inn[i].filter(l => S.model.entities[l.ai].kind === "agent").map(l => S.model.entities[l.ai]);
   const meter = (v, max, label) => `<div class="meter"><span>${label}</span><span class="mono">${v ?? 0} / ${max ?? "?"}</span><div class="bar"><div style="width:${Math.min(100, 100 * (v || 0) / (max || 1))}%"></div></div></div>`;
-  el.innerHTML = `<button class="x" id="ap-close">×</button><span class="caps">autopilot · ${esc(r.status)}</span><h3>${esc(r.label)}</h3>
+  el.innerHTML = `<button class="x" id="ap-close" aria-label="Close the run">×</button><span class="caps">autopilot · ${esc(r.status)}</span><h3>${esc(r.label)}</h3>
     ${meter(u.steps, lim.max_model_steps, "model steps")}${meter(u.tool_calls, lim.max_tool_calls, "tool calls")}${meter(m.attempts, lim.max_attempts, "agent attempts")}
     <div class="meta"><span>cost so far <b>$${(+m.cost_usd || 0).toFixed(4)}</b></span>${(m.pending || []).length ? `<span style="color:var(--cyan)"><b>${m.pending.length}</b> waiting for you</span>` : ""}</div>
     ${agents.map(a => `<div class="agent"><i class="${esc(a.status)}"></i>${esc(a.meta.role)} · ${esc(a.status)}</div>`).join("")}
@@ -2193,13 +2365,21 @@ function cognitiveSignals(now) {
   return {
     listening: !!listening || !!S.talkRec, speaking: !!S.speaking, reasoning: S.inflight > 0, executing: S.execLevel,
     debating: S.debating > 0, learning: now < S.learnUntil, selected: S.selected >= 0, uncertainty: unc,
+    // the microphone's real level, 0..1, only while it is open and something is listening; null otherwise (never animated without it)
+    level: S.micLevel != null && (!!listening || !!S.talkRec) ? S.micLevel : null,
   };
 }
 const attnNow = [0, 0, 0];
+const LEAN = -0.09;   // head pitch (radians) at full voice level
 function embodyTick(now, dt) {
   S.execLevel = S.execAt && now - S.execAt < 3500 ? S.execLevel * Math.exp(-dt / 2.2) : 0;
+  S.micLevel = micReadLevel(dt);
   const sig = cognitiveSignals(now);
   R.cog = S.cog = cognitiveState(sig);
+  // attentive state scaled by the voice: while listening with a live level, attention follows it
+  const heard = S.cog.mode === "listening" && sig.level != null;
+  if (heard) S.cog.attention = 0.3 + 0.7 * sig.level;
+  if (sig.level != null || S.lvlShown) { S.lvlShown = sig.level != null ? sig.level : 0; $("#cmd").style.setProperty("--lvl", S.lvlShown.toFixed(2)); }
   R.unc = sig.uncertainty != null && S.selected >= 0 ? [S.selected, S.cog.uncertainty] : [-1, 0];
   // attention: with a record selected, the head and upper torso turn subtly toward it
   let ty = 0, tp = 0, tt = 0;
@@ -2207,7 +2387,8 @@ function embodyTick(now, dt) {
     const p = R.entityPos(S.selected), k = S.cog.attention;
     ty = Math.max(-0.3, Math.min(0.3, (p[0] - 0.006) * 1.3)) * k; tp = Math.max(-0.16, Math.min(0.1, (p[1] - 0.82) * 0.12)) * k; tt = ty * 0.3;
   }
-  const k = 1 - Math.exp(-dt / 0.7);
+  if (heard && S.form === "human" && !REDUCED.matches) tp += LEAN * sig.level;   // the head and shoulders lean in toward the voice
+  const k = 1 - Math.exp(-dt / (heard ? 0.3 : 0.7));
   attnNow[0] += (ty - attnNow[0]) * k; attnNow[1] += (tp - attnNow[1]) * k; attnNow[2] += (tt - attnNow[2]) * k;
   R.attn = attnNow;
 }
@@ -2291,7 +2472,8 @@ window.__mayank = {
   get timelapse() { return TL.on ? { u: TL.u, now: TL.now, shown: TL.tnum.filter(x => x == null || x <= TL.now).length, playing: TL.playing } : null; },
   timelapseTo: u => setTimelapse(u), toggleTimelapse, toggleTalk, startDebate, startAmbition,
   camera: { inject: f => CAM.hands.process(f), get gestures() { return CAM.hands.gestures.slice(); }, get status() { return CAM.hands.status; } },
-  get talk() { return { on: TALK.on, phase: TALK.phase }; },
+  get talk() { return { on: TALK.on, phase: TALK.phase, armed: !!(TALK.cur && TALK.cur.barge && !TALK.cur.dead), adopted: !!(TALK.cur && TALK.cur.adopted) }; },
+  get mic() { return { open: !!MIC.stream, level: S.micLevel, error: MIC.error, live: $("#micstate").classList.contains("show") }; },
   get cognitive() { return S.cog || null; },
   get embody() { const E = R.embody; return { b: E.b, u: E.u, T: E.T, f: E.f, rate: E.rate, cycles: E.cycles, body: R.humanW, awake: R.awake, amp: E.amp, sec: E.sec.slice() }; },
   holdBreath: u => { R.embody.hold = u; },                         // for screenshots: freeze the breath at a phase (null to release)
