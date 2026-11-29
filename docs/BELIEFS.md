@@ -89,30 +89,6 @@ engine reproduces every one to 1e-9.
 - **A model's proposal can be accepted uncritically.** Acceptance is a person's decision; MAYANK only
   makes sure it is one.
 
-## Cost
-
-A change reads and rewrites one document under the store's write lock. Recomputing every value is
-O(B + L) for B beliefs and L links (topological order), and the propagation walk touches only the
-dependents. Bounds: 2,000 beliefs, 200 evidence items each, 16 assumptions each.
-
-## API
-
-| Route | Does |
-|---|---|
-| `GET /v1/mayank/beliefs` | full export: every belief with its evidence, history and computed numbers, and the self-check confidences |
-| `GET /v1/mayank/calibration` | the report above |
-| `POST /v1/mayank/beliefs/{id}/confidence` `{p}` | state or change your confidence |
-| `POST …/{id}/evidence` `{provenance: stated\|observed, direction, strength, text, ref}` | add evidence |
-| `POST …/{id}/evidence/{eid}/accept` `{strength?}`, `…/reject` | decide on a proposal (reject also sets your own aside) |
-| `POST …/{id}/rests_on` `{on}`, `DELETE …/{id}/rests_on/{on}` | link and unlink |
-| `POST …/{id}/resolve` `{outcome}` | held or failed (again, to correct it) |
-| `DELETE /v1/mayank/beliefs/{id}` | delete the belief and its history; what rested on it stops resting on it |
-| `POST /v1/mayank/tests/answer` `{skill, correct, confidence}` | a self-marked check with its confidence |
-
-Each change returns the belief, the `propagated` list (id, via, depth, before, after) and the dependents'
-new state. Audit entries name ids only, never text. A static snapshot is read-only: it shows beliefs and
-its own calibration, and offers no control.
-
 ## Goal predictions
 
 Goals are what you run every day, so each one can be a prediction that ALTER's own records settle.
@@ -165,6 +141,30 @@ so the objective's words do not outlive the goal.
 
 **Turn it off:** `alter config set predictions off` (on by default; `alter config get predictions`).
 Predictions already made stay, and are still settled from the goal record.
+
+## Cost
+
+A change reads and rewrites one document under the store's write lock. Recomputing every value is
+O(B + L) for B beliefs and L links (topological order), and the propagation walk touches only the
+dependents. Bounds: 2,000 beliefs, 200 evidence items each, 16 assumptions each.
+
+## API
+
+| Route | Does |
+|---|---|
+| `GET /v1/mayank/beliefs` | full export: every belief with its evidence, history and computed numbers, and the self-check confidences |
+| `GET /v1/mayank/calibration` | the report above |
+| `POST /v1/mayank/beliefs/{id}/confidence` `{p}` | state or change your confidence |
+| `POST …/{id}/evidence` `{provenance: stated\|observed, direction, strength, text, ref}` | add evidence |
+| `POST …/{id}/evidence/{eid}/accept` `{strength?}`, `…/reject` | decide on a proposal (reject also sets your own aside) |
+| `POST …/{id}/rests_on` `{on}`, `DELETE …/{id}/rests_on/{on}` | link and unlink |
+| `POST …/{id}/resolve` `{outcome}` | held or failed (again, to correct it) |
+| `DELETE /v1/mayank/beliefs/{id}` | delete the belief and its history; what rested on it stops resting on it |
+| `POST /v1/mayank/tests/answer` `{skill, correct, confidence}` | a self-marked check with its confidence |
+
+Each change returns the belief, the `propagated` list (id, via, depth, before, after) and the dependents'
+new state. Audit entries name ids only, never text. A static snapshot is read-only: it shows beliefs and
+its own calibration, and offers no control.
 
 ## Not implemented
 

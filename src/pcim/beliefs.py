@@ -685,6 +685,107 @@ def sync_debate(ci, uid: str, d: dict) -> int:
     return _mutate(ci, uid, fn)
 
 
+# ---------------------------------------------------------------- goal predictions (docs/BELIEFS.md)
+# "This goal ends done, with no correction from you." The person may say how sure they are when a goal
+# starts; ALTER's own goal record settles it, never the person. Nothing here creates a belief: only
+# state_confidence does, and only when the person answers.
+GOAL_CLAIM = "Done with no correction from you"
+BY_GOAL_RECORD = "ALTER's goal record"
+PREDICTIONS_STATE = "alter_goal_predictions"  # the person's switch: {"on": bool}; on until they turn it off
+MAX_GOAL_RESULTS = 5000  # resolved goal predictions kept; open ones, and every other kind, count against MAX_BELIEFS
+
+
+def _goal_target(ci, uid: str, bid: str) -> dict:
+    from .goals import GoalStore
+    g = GoalStore(ci).get(uid, bid)  # KeyError: not this person's goal
+    return {"kind": "goal", "label": f"{GOAL_CLAIM}: {_clip(g.objective, 160)}"}
+
+
+def _room(B: dict, kind: str) -> None:
+    """A prediction on every goal must not crowd out the rest: a resolved goal prediction does not count
+    against MAX_BELIEFS (it has its own, larger limit)."""
+    done = sum(1 for b in B.values() if b["kind"] == "goal" and b.get("resolution"))
+    if len(B) - done >= MAX_BELIEFS:
+        raise ValueError(f"at most {MAX_BELIEFS} beliefs; delete some first")
+    if done >= MAX_GOAL_RESULTS and kind == "goal":
+        raise ValueError(f"at most {MAX_GOAL_RESULTS} resolved goal predictions; delete some first")
+
+
+def _corrected(ci, uid: str, g) -> bool:
+    """Has the person filed a correction of this goal (a follow-up that records it in `corrects`)?"""
+    from .goals import GoalStore
+    return any(x.payload.get("corrects") == g.id for x in GoalStore(ci).list(uid, g.project_id, limit=500))
+
+
+def _goal_record(ci, uid: str, bid: str) -> str | None:
+    """How ALTER's record says the goal went: held only if it finished done and nobody corrected it;
+    failed for any other end (cancelled included) or a correction. None while it is still going."""
+    from .goals import FINAL, GoalError, GoalStore
+    try:
+        g = GoalStore(ci).get(uid, bid)
+    except (KeyError, GoalError):
+        return None
+    if g.status not in FINAL:
+        return None
+    return "held" if g.status == "done" and not _corrected(ci, uid, g) else "failed"
+
+
+def _observed_goal(ci, uid: str, ref: str, bid) -> tuple[str, str, str]:
+    from .goals import FINAL, GoalStore
+    if ci is None:
+        raise ValueError("observed evidence needs ALTER's goal records")
+    if ref == bid:
+        raise ValueError("how a goal ended settles its own prediction: it is not evidence for it")
+    g = GoalStore(ci).get(uid, ref)  # KeyError: not this person's goal
+    if g.status not in FINAL:
+        raise ValueError("observed evidence comes from a finished goal (done, unverified, failed, stopped or cancelled)")
+    held = _goal_record(ci, uid, ref) == "held"  # the same reading as its prediction: a correction is a miss
+    text = f"goal {ref}: {g.status}" + (", then corrected by you" if g.status == "done" and not held else "")
+    return ("supports" if held else "contradicts"), text, BY_GOAL_RECORD
+
+
+def _goal_still_going(ci, uid: str, bid: str, tgt: dict) -> None:
+    """A prediction is made before the outcome is known: nothing is stated about a goal that has ended."""
+    if tgt["kind"] == "goal" and _goal_record(ci, uid, bid) is not None:
+        raise Closed("that goal has ended: a prediction is made before its outcome is known")
+
+
+def predictions_on(ci, uid: str) -> bool:
+    loaded = ci.store.load_policy_state(uid, PREDICTIONS_STATE)
+    return json.loads(loaded[1]).get("on", True) if loaded else True
+
+
+def set_predictions(ci, uid: str, on: bool) -> None:
+    ci.store.update_policy_state(uid, PREDICTIONS_STATE, lambda cur: json.dumps({"on": bool(on)}).encode(),
+                                 note="goal predictions switch")
+
+
+def settle_goal(ci, uid: str, gid: str) -> str | None:
+    """Resolve the person's prediction on this goal from ALTER's goal record: held or failed, or None when
+    there is none to settle (never stated, goal still going, or already settled that way). A correction
+    of a goal that had held changes its outcome to failed."""
+    b = _load(ci, uid)["beliefs"].get(gid)
+    if not b or b["kind"] != "goal" or not b["stated"]:
+        return None
+    outcome = _goal_record(ci, uid, gid)
+    if outcome is None or (b.get("resolution") or {}).get("outcome") == outcome:
+        return None
+    resolve(ci, uid, gid, outcome, by=BY_GOAL_RECORD)
+    return outcome
+
+
+def goal_prediction_line(ci, uid: str, gid: str) -> str | None:
+    """One line for `alter goals show`: what the person said, and how it went. None if they said nothing."""
+    b = _load(ci, uid)["beliefs"].get(gid)
+    if not b or b["kind"] != "goal" or not b["stated"]:
+        return None
+    said = f"you said {_pct(b['stated'][0]['p'])}"
+    res = b.get("resolution")
+    if not res:
+        return f"{said} · not settled yet"
+    return f"{said} · it {res['outcome']}" + (" after your correction" if res.get("corrected_at") else "")
+
+
 # ---------------------------------------------------------------- reading
 def export(ci, uid: str) -> dict:
     """Everything stored about the person's beliefs and self-check confidence, with the computed numbers."""
@@ -818,104 +919,3 @@ def selfcheck_calibration(ci, uid: str) -> dict:
             "skills": [{"skill": s, **_summary([r for r in recs if r["skill"] == s])} for s in skills],
             "levels": [{"confidence": c, "n": len(x), "accuracy": _mean(1.0 if r["correct"] else 0.0 for r in x)}
                        for c in SELFCHECK_LEVELS for x in [[r for r in recs if r["confidence"] == c]]]}
-
-
-# ---------------------------------------------------------------- goal predictions (docs/BELIEFS.md)
-# "This goal ends done, with no correction from you." The person may say how sure they are when a goal
-# starts; ALTER's own goal record settles it, never the person. Nothing here creates a belief: only
-# state_confidence does, and only when the person answers.
-GOAL_CLAIM = "Done with no correction from you"
-BY_GOAL_RECORD = "ALTER's goal record"
-PREDICTIONS_STATE = "alter_goal_predictions"  # the person's switch: {"on": bool}; on until they turn it off
-MAX_GOAL_RESULTS = 5000  # resolved goal predictions kept; open ones, and every other kind, count against MAX_BELIEFS
-
-
-def _goal_target(ci, uid: str, bid: str) -> dict:
-    from .goals import GoalStore
-    g = GoalStore(ci).get(uid, bid)  # KeyError: not this person's goal
-    return {"kind": "goal", "label": f"{GOAL_CLAIM}: {_clip(g.objective, 160)}"}
-
-
-def _room(B: dict, kind: str) -> None:
-    """A prediction on every goal must not crowd out the rest: a resolved goal prediction does not count
-    against MAX_BELIEFS (it has its own, larger limit)."""
-    done = sum(1 for b in B.values() if b["kind"] == "goal" and b.get("resolution"))
-    if len(B) - done >= MAX_BELIEFS:
-        raise ValueError(f"at most {MAX_BELIEFS} beliefs; delete some first")
-    if done >= MAX_GOAL_RESULTS and kind == "goal":
-        raise ValueError(f"at most {MAX_GOAL_RESULTS} resolved goal predictions; delete some first")
-
-
-def _corrected(ci, uid: str, g) -> bool:
-    """Has the person filed a correction of this goal (a follow-up that records it in `corrects`)?"""
-    from .goals import GoalStore
-    return any(x.payload.get("corrects") == g.id for x in GoalStore(ci).list(uid, g.project_id, limit=500))
-
-
-def _goal_record(ci, uid: str, bid: str) -> str | None:
-    """How ALTER's record says the goal went: held only if it finished done and nobody corrected it;
-    failed for any other end (cancelled included) or a correction. None while it is still going."""
-    from .goals import FINAL, GoalError, GoalStore
-    try:
-        g = GoalStore(ci).get(uid, bid)
-    except (KeyError, GoalError):
-        return None
-    if g.status not in FINAL:
-        return None
-    return "held" if g.status == "done" and not _corrected(ci, uid, g) else "failed"
-
-
-def _observed_goal(ci, uid: str, ref: str, bid) -> tuple[str, str, str]:
-    from .goals import FINAL, GoalStore
-    if ci is None:
-        raise ValueError("observed evidence needs ALTER's goal records")
-    if ref == bid:
-        raise ValueError("how a goal ended settles its own prediction: it is not evidence for it")
-    g = GoalStore(ci).get(uid, ref)  # KeyError: not this person's goal
-    if g.status not in FINAL:
-        raise ValueError("observed evidence comes from a finished goal (done, unverified, failed, stopped or cancelled)")
-    held = _goal_record(ci, uid, ref) == "held"  # the same reading as its prediction: a correction is a miss
-    text = f"goal {ref}: {g.status}" + (", then corrected by you" if g.status == "done" and not held else "")
-    return ("supports" if held else "contradicts"), text, BY_GOAL_RECORD
-
-
-def _goal_still_going(ci, uid: str, bid: str, tgt: dict) -> None:
-    """A prediction is made before the outcome is known: nothing is stated about a goal that has ended."""
-    if tgt["kind"] == "goal" and _goal_record(ci, uid, bid) is not None:
-        raise Closed("that goal has ended: a prediction is made before its outcome is known")
-
-
-def predictions_on(ci, uid: str) -> bool:
-    loaded = ci.store.load_policy_state(uid, PREDICTIONS_STATE)
-    return json.loads(loaded[1]).get("on", True) if loaded else True
-
-
-def set_predictions(ci, uid: str, on: bool) -> None:
-    ci.store.update_policy_state(uid, PREDICTIONS_STATE, lambda cur: json.dumps({"on": bool(on)}).encode(),
-                                 note="goal predictions switch")
-
-
-def settle_goal(ci, uid: str, gid: str) -> str | None:
-    """Resolve the person's prediction on this goal from ALTER's goal record: held or failed, or None when
-    there is none to settle (never stated, goal still going, or already settled that way). A correction
-    of a goal that had held changes its outcome to failed."""
-    b = _load(ci, uid)["beliefs"].get(gid)
-    if not b or b["kind"] != "goal" or not b["stated"]:
-        return None
-    outcome = _goal_record(ci, uid, gid)
-    if outcome is None or (b.get("resolution") or {}).get("outcome") == outcome:
-        return None
-    resolve(ci, uid, gid, outcome, by=BY_GOAL_RECORD)
-    return outcome
-
-
-def goal_prediction_line(ci, uid: str, gid: str) -> str | None:
-    """One line for `alter goals show`: what the person said, and how it went. None if they said nothing."""
-    b = _load(ci, uid)["beliefs"].get(gid)
-    if not b or b["kind"] != "goal" or not b["stated"]:
-        return None
-    said = f"you said {_pct(b['stated'][0]['p'])}"
-    res = b.get("resolution")
-    if not res:
-        return f"{said} · not settled yet"
-    return f"{said} · it {res['outcome']}" + (" after your correction" if res.get("corrected_at") else "")
