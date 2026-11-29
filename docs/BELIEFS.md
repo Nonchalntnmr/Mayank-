@@ -37,7 +37,7 @@ is `moderate`.
 
 ## The formulas, and the mechanism each drives
 
-The reference cases are `tests/fixtures/beliefs_vectors.json` (shared with the browser sandbox); the
+The reference cases are `tests/fixtures/beliefs_vectors.json`; the
 engine reproduces every one to 1e-9.
 
 1. **Own probability**, P(claim | what it rests on holds):
