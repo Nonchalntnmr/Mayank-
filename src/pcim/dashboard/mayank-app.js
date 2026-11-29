@@ -1,7 +1,7 @@
 // MAYANK: the page. Reads the field from /v1/mayank/field, draws it, follows the audit chain live,
 // and acts only through ALTER's own routes (approve, deny, pause, steer, halt, probe, challenge).
 import { Renderer, cognitiveState } from "/static/mayank-gl.js";
-import { FORMS, ENTITY_FORMS, sampleBody, assignParents, substrateFor, rng, hash01, isPeak, peakP } from "/static/mayank-forms.js";
+import { FORMS, ENTITY_FORMS, linkFade, sampleBody, assignParents, substrateFor, lookFor, zoneLabelData, layoutLabels, semanticClusters, makeCurves, formLinks, relGroup, EDGE_GROUPS, MASTERY, rng, hash01, isPeak, peakP } from "/static/mayank-forms.js";
 import { generatorFor, difficultyFor, check as checkAnswer, ANSWER_HINT } from "/static/mayank-learn.js";
 import { POSES, blendPose, handJoints, BONES, toWorld, roomLines, TOUR } from "/static/mayank-xr.js";
 import { CameraHands } from "/static/mayank-hands.js";
@@ -152,13 +152,46 @@ function entitySize(e) {
 function formPositions(form) {
   if (S.formCache.has(form)) return S.formCache.get(form);
   const m = S.model;
-  m._focus = null;                       // set by the forms that are about some records only
+  m._focus = null; m._lay = null;        // set by the forms that are about some records only
   const ent = ENTITY_FORMS[form](m);
   const sub = substrateFor(form, m, ent, S.body, S.parent, S.subSeeds);
-  const res = { ent, sub, focus: m._focus ? new Set(m._focus) : null,
+  const res = { ent, sub, focus: m._focus ? new Set(m._focus) : null, layout: m._lay,
                 peaks: form === "hypotheses" ? (m._peaks || []).map(p => ({ ...p })) : null };
   S.formCache.set(form, res);
   return res;
+}
+// structure's look in a form (colour, opacity, size, motion per particle), from its roles; cached with the form
+function formLook(form) {
+  const res = formPositions(form);
+  if (!res.look) res.look = lookFor(form, S.model, res.sub, { sColor: S.sColor, colorOfKind: kind => entityColor({ kind, status: "" }, S.palette) });
+  return res;
+}
+// Choreography: who sets off first. Leaving the body, it dissolves from the head down; coming back, it assembles from
+// the feet up; between any two other forms, the records and their structure sweep through the semantic clusters in
+// order, so related records travel together. Structure follows the record it belongs to in the form it enters.
+function morphDelays(prev, form, curE, curS) {
+  const m = S.model, E = m.entities.length, cl = E ? semanticClusters(m) : null, K = Math.max(1, (cl ? cl.clusters.length : 1) - 1);
+  const t = formPositions(form), yN = y => Math.max(0, Math.min(1, (y + 0.95) / 1.9)), cut = v => Math.max(0, Math.min(0.97, v));
+  const baseE = new Float32Array(E);
+  for (let i = 0; i < E; i++) {
+    baseE[i] = prev === "human" ? 0.1 + 0.56 * (1 - yN(curE[i * 3 + 1])) : form === "human" ? 0.1 + 0.56 * yN(t.ent[i * 3 + 1]) : 0.1 + 0.56 * cl.id[i] / K;
+  }
+  const eSeed = new Float32Array(E);
+  for (let i = 0; i < E; i++) eSeed[i] = cut(baseE[i] + 0.2 * hash01(m.entities[i].id));
+  const n = S.subSeeds.length, sSeed = new Float32Array(n), ref = t.sub.ref;
+  for (let s = 0; s < n; s++) {
+    const u = S.subSeeds[s];
+    if (prev === "human") sSeed[s] = cut(0.1 + 0.56 * (1 - yN(curS[s * 3 + 1])) + 0.24 * u);
+    else if (form === "human") sSeed[s] = cut(0.1 + 0.56 * yN(t.sub[s * 3 + 1]) + 0.24 * u);
+    else sSeed[s] = ref[s] >= 0 ? cut(baseE[ref[s]] + 0.2 * u) : 0.1 + 0.8 * u;
+  }
+  return { eSeed, sSeed };
+}
+// hand the substrate layer its look and owners for a change of form (from the form it leaves to the one it enters)
+function pushLook(prev, form) {
+  const lt = formLook(form), lf = formLook(prev);
+  R.setLook("substrate", { fa: lf.look.a, fb: lf.look.b, ta: lt.look.a, tb: lt.look.b, refT: lt.sub.ref });
+  R.setRef("substrate", lf.sub.ref);
 }
 
 function initParticles(previous) {
@@ -170,9 +203,11 @@ function initParticles(previous) {
     const r = rng(23); S.subSeeds = new Float32Array(N_SUB).map(() => r());
   }
   S.formCache.clear();
+  m._focus = null; m._lay = null;
   const human = ENTITY_FORMS.human(m);
   S.parent = assignParents(S.body.pos, human, E);
   S.formCache.set("human", { ent: human, sub: substrateFor("human", m, human, S.body, S.parent, S.subSeeds), focus: null });
+  structureColors();
   const target = formPositions(S.form);
 
   // entities: colors, sizes, seeds; positions continue from where each was (or emerge from the head)
@@ -193,16 +228,11 @@ function initParticles(previous) {
   R.setLayer("entities", { from: eFrom, to: eTo, seed: eSeed, size: eSize, color: eColor, ref: eRef });
 
   // substrate: same count across rebuilds, so it continues; on first load it condenses from a cloud
-  const sColor = new Float32Array(N_SUB * 3), sSize = new Float32Array(N_SUB), sRef = new Float32Array(N_SUB);
+  const sColor = S.sColor.slice(), sSize = new Float32Array(N_SUB), sRef = new Float32Array(N_SUB);
   const r = rng(31);
   for (let s = 0; s < N_SUB; s++) {
-    const p = S.parent[s];
-    const base = p >= 0 ? entityColor(m.entities[p], S.palette) : grad(PALETTES[S.palette], 0.45);
-    const k = 0.55 + 0.45 * r();
-    sColor[s * 3] = base[0] * k; sColor[s * 3 + 1] = base[1] * k; sColor[s * 3 + 2] = base[2] * k;
-    sSize[s] = (0.45 + 0.9 * Math.pow(r(), 3)) * (S.body.region[s] === "head" ? 0.62 : 1); sRef[s] = p;
+    r(); sSize[s] = (0.45 + 0.9 * Math.pow(r(), 3)) * (S.body.region[s] === "head" ? 0.62 : 1); sRef[s] = target.sub.ref[s];
     if (S.body.layer[s] === 1) sSize[s] *= 0.8;
-    if (S.body.region[s] === "head") { sColor[s * 3] *= 0.8; sColor[s * 3 + 1] *= 0.62; sColor[s * 3 + 2] *= 0.5; }
   }
   let sFrom;
   if (previous && R.layers.substrate) sFrom = R.currentPositions("substrate");
@@ -217,11 +247,23 @@ function initParticles(previous) {
   }
   R.setLayer("substrate", { from: sFrom, to: target.sub.slice(), seed: S.subSeeds, size: sSize, color: sColor, ref: sRef,
                             normal: S.body.normal, info: S.body.info, anat: S.body.anat });
+  { const lk = formLook(S.form); R.setLook("substrate", { fa: lk.look.a, fb: lk.look.b, ta: lk.look.a, tb: lk.look.b, refT: lk.sub.ref }); }
   if (!previous) { R.awaken(); if (REDUCED.matches) { R.mix = 1; R.humanW = 1; } }
   S.act = new Float32Array(E);
   R.startMorph(previous ? 1800 : 2600);
   if (!previous && REDUCED.matches) { R.mix = 1; R.humanW = 1; R.fromW = 1; }
   buildLines(); legend(); counts(); dueHud(); updateState();
+}
+
+// each structure particle's own colour: its owner record's kind, a little dimmer, with a touch of variation
+function structureColors() {
+  const m = S.model, r = rng(31), sc = S.sColor && S.sColor.length === N_SUB * 3 ? S.sColor : (S.sColor = new Float32Array(N_SUB * 3));
+  for (let s = 0; s < N_SUB; s++) {
+    const p = S.parent[s], base = p >= 0 ? entityColor(m.entities[p], S.palette) : grad(PALETTES[S.palette], 0.45);
+    const k = 0.55 + 0.45 * r(); r();
+    sc[s * 3] = base[0] * k; sc[s * 3 + 1] = base[1] * k; sc[s * 3 + 2] = base[2] * k;
+    if (S.body.region[s] === "head") { sc[s * 3] *= 0.8; sc[s * 3 + 1] *= 0.62; sc[s * 3 + 2] *= 0.5; }
+  }
 }
 
 function applyPulled(arr) {
@@ -236,34 +278,35 @@ function recolor() {
   const m = S.model, E = m.entities.length, eColor = new Float32Array(E * 3);
   m.entities.forEach((e, i) => eColor.set(entityColor(e, S.palette), i * 3));
   R.updateColors("entities", eColor);
-  const sc = new Float32Array(N_SUB * 3), r = rng(31);
-  for (let s = 0; s < N_SUB; s++) {
-    const p = S.parent[s], base = p >= 0 ? entityColor(m.entities[p], S.palette) : grad(PALETTES[S.palette], 0.45);
-    const k = 0.55 + 0.45 * r(); r();
-    sc[s * 3] = base[0] * k; sc[s * 3 + 1] = base[1] * k; sc[s * 3 + 2] = base[2] * k;
-    if (S.body.region[s] === "head") { sc[s * 3] *= 0.8; sc[s * 3 + 1] *= 0.62; sc[s * 3 + 2] *= 0.5; }
-  }
-  R.updateColors("substrate", sc);
+  structureColors(); R.updateColors("substrate", S.sColor.slice());
+  for (const res of S.formCache.values()) res.look = null;      // looks carry colour: recompute them for the new palette
+  const lk = formLook(S.form);
+  R.setLook("substrate", { fa: lk.look.a, fb: lk.look.b, ta: lk.look.a, tb: lk.look.b, refT: lk.sub.ref }); R.setRef("substrate", lk.sub.ref);
   legend(); buildLines();
 }
 
 // ------------------------------------------------------------------ forms
 const FRAMING = {
-  human: [0.0, 1.5, 3.85, [0, -0.04, 0]], constellation: [0.5, 0.98, 3.6, [0, -0.05, 0]], network: [0.3, 1.32, 2.7, [0, 0.12, 0]],
-  timeline: [0.6, 1.36, 4.3, [0, 0.08, 0]], grid: [0, 1.5708, 3.75, [0, 0.2, 0]], execution: [0, 1.5, 3.05, [0, 0.12, 0]],
-  hypotheses: [0.4, 1.02, 3.3, [0, -0.3, 0]], mastery: [0.2, 1.08, 4.1, [0, -0.18, 0]],
+  human: [0.0, 1.5, 3.85, [0, -0.04, 0]], constellation: [0.5, 1.2, 3.9, [0, 0.05, 0]], network: [0.35, 1.28, 3.8, [0, 0.08, 0]],
+  timeline: [0.5, 1.3, 4.5, [-0.15, 0.0, 0]], grid: [0, 1.52, 4.0, [0, 0.15, 0]], execution: [0.06, 1.5, 3.7, [0, 0.1, 0]],
+  hypotheses: [0.5, 1.05, 4.3, [0, -0.12, 0]], mastery: [0.3, 1.1, 4.3, [0, -0.12, 0]],
 };
+// each form fills the frame at any shape: a portrait screen stands further back, in proportion to how narrow it is
+function frameFor(form) {
+  const f = FRAMING[form], asp = Math.max(0.35, innerWidth / Math.max(1, innerHeight));
+  return [f[0], f[1], form === "human" || asp >= 1 ? f[2] : f[2] * Math.pow(1 / asp, 0.62), f[3]];
+}
 const FORM_NOTE = {
   human: () => "Head: memory, skills and hypotheses. Torso: projects, goals, plans and decisions. Arms: runs, agents and tasks. Legs: claims, evidence and requests. Within each part, records that mean similar things sit together.",
-  constellation: () => `Position is meaning: each record's text, embedded by this store's own embedder (${S.field.embedder}) and projected to three dimensions. Near means similar.`,
-  network: () => `Every filament is a relation ALTER recorded (${S.model.links.length}): supersedes, contradicts, evidence, depends on, part of, informed.`,
-  timeline: () => "Time rises up the helix, oldest at the bottom. Each kind keeps its own lane.",
-  grid: () => "One band per kind, oldest first, left to right: the record laid flat.",
-  execution: () => "Read left to right: what each goal was given (its sources) and its project, then the goal or run, then the agents and every tool call made for it, then the claims those calls support. A cyan pulse is waiting for your approval.",
-  hypotheses: () => (S.model.entities.some(e => e.kind === "hypothesis" || e.kind === "debate") ? "" : "Nothing challenged yet: select any record and choose “challenge this” or “two models debate it”, or type :debate <claim>. ") + "Each peak is a claim: a hypothesis you put to MAYANK, a debate, or a claim you said how sure you are of. Its height is your effective probability where you have one (your confidence, moved by the evidence you accepted, times what it rests on); otherwise the model's estimate, which is an estimate, not a measurement. Assumptions ring the base; counterexamples and the strongest alternative sit in the valleys. A change travels as a pulse to what rests on it. B shows your calibration.",
+  constellation: () => `Position is meaning: each record's text, embedded by this store's own embedder (${S.field.embedder}) and projected to three dimensions. Near means similar. Each glow is a group of records that sit close together, named by the kinds it holds.`,
+  network: () => `Every filament is a relation ALTER recorded (${S.model.links.length}), coloured by what kind of relation it is: supports and evidence, contradicts, derived from and depends on, or part of, informed and linked. Packets run along the supporting and derived ones, in the direction the support or derivation flows.`,
+  timeline: () => "Time runs left to right, oldest at the left and now at the right; one lane per kind. Each tick is a real date. Spacing blends real time with order, so records written in one sitting stay readable. A lane glows where its records fall. Records with no recorded time wait at the far left.",
+  grid: () => "The whole record as a table: a row for each kind, a column for each status. Each point is one record, in the cell its kind and status put it in, oldest first. A cell's shading deepens with how many records it holds.",
+  execution: () => "Read left to right: what each goal was given (its sources) and its project, then the goal or run, then the agents and every tool call made for it, then the claims those calls support. Packets run left to right along each recorded relation. A cyan pulse is waiting for your approval.",
+  hypotheses: () => (S.model.entities.some(e => e.kind === "hypothesis" || e.kind === "debate") ? "" : "Nothing challenged yet: select any record and choose “challenge this” or “two models debate it”, or type :debate <claim>. ") + "Each peak is a claim: a hypothesis you put to MAYANK, a debate, or a claim you said how sure you are of. Its height is your effective probability where you have one (your confidence, moved by the evidence you accepted, times what it rests on); otherwise the model's estimate, which is an estimate, not a measurement. Assumptions ring the base; counterexamples and the strongest alternative sit in the valleys. The rings mark 0, 25, 50, 75 and 100%: a record level with a ring stands at that probability. A change travels as a pulse to what rests on it. B shows your calibration.",
   mastery: () => {
     const now = Date.now(), due = S.model.entities.filter(e => e.kind === "skill" && e.meta.review && Date.parse(e.meta.review.due) <= now);
-    return `Your skills, by path. Height is mastery, moved only by unassisted checks: an assisted success never counts.`
+    return `Your skills, by path, grown from the root: domains, then areas, then skills. A skill stands as high as its mastery (Bayesian knowledge tracing), moved only by unassisted checks: an assisted success never counts.`
       + (S.field.next_challenge ? ` Next challenge: ${S.field.next_challenge.replace("[demo] ", "")}.` : "")
       + (due.length ? ` Due for review now (FSRS): ${due.slice(0, 5).map(e => e.meta.path[e.meta.path.length - 1]).join(", ")}${due.length > 5 ? ` and ${due.length - 5} more` : ""}.` : "")
       + (S.model.entities.some(e => e.kind === "skill") ? " Select a skill and press T to be tested." : " No skills recorded yet: `alter practice` or `ci practice` records unassisted checks, and each skill appears here as it is checked.");
@@ -273,56 +316,73 @@ const FORM_NOTE = {
 function setForm(form, { frame = true } = {}) {
   if (!FORMS.includes(form) || !S.model) return;
   if (PROP.run) finishPropagation();
-  const cur = R.currentPositions("entities"), curS = R.currentPositions("substrate");
-  S.form = form;
+  const cur = R.currentPositions("entities"), curS = R.currentPositions("substrate"), prev = S.form;
+  S.prevForm = prev; S.form = form;
   const t = formPositions(form);
+  const d = morphDelays(prev, form, cur, curS);
+  R.setSeeds("entities", d.eSeed); R.setSeeds("substrate", d.sSeed);
   R.updateTargets("entities", cur, applyPulled(t.ent.slice()));
   R.updateTargets("substrate", curS, t.sub.slice());
+  pushLook(prev, form);
   R.breath = form === "human";
-  R.startMorph(2600);
-  R.flow = form === "execution" || form === "network" ? 1 : 0;
-  R.subFollow = ["human", "network", "constellation", "execution"].includes(form) ? 1 : 0;
-  if (frame) { const f = FRAMING[form]; R.camera.frame(f[0], f[1], f[2], f[3], 2200); }
+  R.startMorph(REDUCED.matches ? 450 : 1800, true);     // about 1.8 s; under reduced motion a quick crossfade
+  R.flow = 0;
+  R.subFollow = 1;
+  R.floorOn = form === "human" || form === "constellation" || form === "hypotheses" || form === "mastery";
+  if (frame) { const f = frameFor(form); R.camera.frame(f[0], f[1], f[2], f[3], REDUCED.matches ? 400 : 1900); }
   document.querySelectorAll("#forms button").forEach(b => b.classList.toggle("on", b.dataset.form === form));
   $("#formnote").textContent = FORM_NOTE[form]();
   buildLines(); updateState();
 }
 
 // ------------------------------------------------------------------ relations (lines)
-const REL_COLOR = {
-  supports: [0.81, 0.54, 0.35, 0.35], contradicts: [0.81, 0.42, 0.37, 0.45], supersedes: [0.53, 0.79, 0.81, 0.4],
-  evidence: [0.96, 0.92, 0.85, 0.32], depends_on: [0.9, 0.76, 0.6, 0.35], part_of: [0.96, 0.92, 0.85, 0.12],
-  ran_for: [0.81, 0.54, 0.35, 0.22], tests: [0.96, 0.92, 0.85, 0.4], revises: [0.53, 0.79, 0.81, 0.55],
-  derived_from: [0.9, 0.76, 0.6, 0.3], informed: [0.96, 0.92, 0.85, 0.12], serves: [0.9, 0.76, 0.6, 0.3], produced: [0.96, 0.92, 0.85, 0.3],
-  interrogates: [0.86, 0.5, 0.42, 0.55], served_by: [0.53, 0.79, 0.81, 0.3], used: [0.53, 0.79, 0.81, 0.25],
-  links_to: [0.97, 0.9, 0.8, 0.16], follows: [0.85, 0.65, 0.48, 0.2],
-  rests_on: [0.98, 0.86, 0.64, 0.55], debates: [0.86, 0.5, 0.42, 0.4],
-};
+// Relations are drawn as curves, in the colour of their family (EDGE_GROUPS). In a form that draws them (the network,
+// execution, hypotheses) they bend as that form says: bundled through their clusters, or as channels. Everywhere else
+// only contradictions, and what touches the selected record or the chain it rests on, are drawn, as gentle arcs.
+// During a change of form, each line is the same relation in the old layout and in the new one; those the old form
+// did not draw fade in, and those the new form does not draw fade out.
+const LINE_ALPHA = [0.34, 0.62, 0.38, 0.12];       // by family: supports, contradicts, derived, structure
 function buildLines() {
   const m = S.model; if (!m) return;
   const L = R.layers.entities, from = L.cpu.from, to = L.cpu.to;
-  const focus = formPositions(S.form).focus;
-  let list = [];
-  if (S.form === "network") list = m.links;
-  else if (S.form === "execution" || S.form === "hypotheses") list = m.links.filter(l => focus && focus.has(l.ai) && focus.has(l.bi));
+  const prev = R.morphing && S.prevForm && S.prevForm !== S.form ? S.prevForm : S.form;
   const sel = S.selected;
   const extra = sel >= 0 ? m.out[sel].concat(m.inn[sel]) : [];
   const trailLinks = m.links.filter(l => S.trail.has(l.ai) && S.trail.has(l.bi));
-  const contra = m.links.filter(l => l.rel === "contradicts");   // competing structures stay visible in every form
-  let all = [...new Set([...list, ...contra, ...extra, ...trailLinks])];
+  const inForm = new Map();
+  for (const f of new Set([S.form, prev])) {
+    const set = new Set(formLinks(f, m, formPositions(f).focus));
+    inForm.set(f, set);
+  }
+  const hot = new Set([...extra, ...trailLinks]);
+  let all = [...new Set([...inForm.get(S.form), ...inForm.get(prev), ...m.links.filter(l => l.rel === "contradicts"), ...hot])];
   if (TL.on) all = all.filter(l => visibility(l.ai) > 0 && visibility(l.bi) > 0);
-  const f = new Float32Array(all.length * 6), t = new Float32Array(all.length * 6), c = new Float32Array(all.length * 8);
+  const nseg = all.length > 1500 ? 4 : all.length > 700 ? 7 : 12;
+  const cFrom = makeCurves(prev, m, from), cTo = makeCurves(S.form, m, to);
+  const V = all.length * nseg * 2, f = new Float32Array(V * 3), t = new Float32Array(V * 3), c = new Float32Array(V * 4), af = new Float32Array(V);
+  const pf = new Float32Array((nseg + 1) * 3), pt = new Float32Array((nseg + 1) * 3);
+  const toPos = to, fromPos = from;
+  const alphaIn = (form, l) => {
+    const pos = form === S.form ? toPos : fromPos, fd = linkFade(form, pos, l), fh = linkFade(form, pos, l, 2.6);
+    return alphaRaw(form, l) * (hot.has(l) || (sel >= 0 && (l.ai === sel || l.bi === sel)) ? fh : fd);
+  };
+  const alphaRaw = (form, l) => {
+    const g = relGroup(l.rel), isHot = hot.has(l) || (sel >= 0 && (l.ai === sel || l.bi === sel));
+    if (isHot) return Math.min(1, LINE_ALPHA[g] * 2.2 + 0.15);
+    if (inForm.get(form).has(l)) return LINE_ALPHA[g] * (form === "network" ? 0.8 : 1);
+    const fc = formPositions(form).focus;      // in a form about some records, a contradiction between two others is not drawn
+    return l.rel === "contradicts" && (!fc || (fc.has(l.ai) && fc.has(l.bi))) ? 0.42 : 0;
+  };
   all.forEach((l, k) => {
-    for (const [j, idx] of [[0, l.ai], [1, l.bi]]) {
-      f.set(from.subarray(idx * 3, idx * 3 + 3), k * 6 + j * 3);
-      t.set(to.subarray(idx * 3, idx * 3 + 3), k * 6 + j * 3);
+    cFrom(l, nseg, pf); cTo(l, nseg, pt);
+    const col = EDGE_GROUPS[relGroup(l.rel)].color, aT = alphaIn(S.form, l), aF = prev === S.form ? aT : alphaIn(prev, l);
+    for (let j = 0; j < nseg; j++) for (let e = 0; e < 2; e++) {
+      const v = (k * nseg + j) * 2 + e, q = (j + e) * 3;
+      f.set(pf.subarray(q, q + 3), v * 3); t.set(pt.subarray(q, q + 3), v * 3);
+      c.set([col[0], col[1], col[2], aT], v * 4); af[v] = aF;
     }
-    const col = REL_COLOR[l.rel] || [0.9, 0.85, 0.8, 0.15];
-    const hi = (sel >= 0 && (l.ai === sel || l.bi === sel)) || (S.trail.has(l.ai) && S.trail.has(l.bi));
-    const a = hi ? Math.min(1, col[3] * 2.4) : col[3] * (S.form === "network" ? 0.8 : 1);
-    c.set([col[0], col[1], col[2], a, col[0], col[1], col[2], a], k * 8);
   });
-  R.setLines(f, t, c);
+  R.setLines(f, t, c, af);
 }
 
 function buildFloor() {
@@ -391,55 +451,113 @@ function updateState() {
 }
 
 // ------------------------------------------------------------------ labels
+// A label never covers another or the HUD. Each frame the candidates (records and the form's own zone labels) are
+// ranked, placed greedily in screen space by layoutLabels (mayank-forms.js) and the rest are left out: the
+// selected and hovered record always, then your search hits and the path you are following, then the form's own
+// subjects (peaks, goals and runs, skills), then the records with the most relations, the most weight and the
+// newest. Hover or focus a point and it is named.
 const labelsEl = $("#labels");
-function zoneLabels() {
-  const m = S.model, out = [];
-  if (S.form === "human") {
-    out.push([[0.36, 0.86, 0], "memory · skills · hypotheses"], [[0.46, 0.38, 0], "projects · goals · plans"],
-             [[-0.62, 0.12, 0], "runs · agents · tasks"], [[0.42, -0.56, 0], "claims · evidence · requests"]);
-  } else if (S.form === "grid") {
-    const n = m.kindList.length;
-    m.kindList.forEach((k, ri) => out.push([[-1.24, 0.86 - (ri + 0.5) * 1.42 / n, 0], KIND_NAME[k] || k]));
-  } else if (S.form === "mastery") {
-    for (const nd of m._treeNodes || []) out.push([[nd.x, nd.y - 0.06, nd.z], nd.label.replace("[demo] ", "")]);
-  } else if (S.form === "timeline") {
-    out.push([[0, -0.95, 0], "oldest"], [[0, 1.1, 0], "newest"]);
+const LAB = { font: "", wcache: new Map(), prev: new Set(), html: "", avoid: [], avoidAt: -999, frame: 0, rank: null, rankFor: null };
+const labCanvas = document.createElement("canvas").getContext("2d");
+function textW(text, px, spacing = 0) {
+  const k = `${px}|${spacing}|${text}`;
+  let w = LAB.wcache.get(k);
+  if (w == null) {
+    if (!LAB.font) LAB.font = getComputedStyle(document.body).fontFamily || "sans-serif";
+    labCanvas.font = `${px}px ${LAB.font}`;
+    w = labCanvas.measureText(text).width + spacing * px * text.length;
+    if (LAB.wcache.size > 3000) LAB.wcache.clear();
+    LAB.wcache.set(k, w);
   }
-  return out;
+  return w;
+}
+// the rectangles the HUD occupies, so no label sits under it (looked up a few times a second)
+function labelAvoid(now) {
+  if (now - LAB.avoidAt < 400) return LAB.avoid;
+  LAB.avoidAt = now; LAB.avoid = [];
+  for (const el of document.querySelectorAll("#brand, #status, #forms, #formnote, #legend, #perf, #cmd, #ticker, #demo, #tl, .panel.show")) {
+    const cs = getComputedStyle(el); if (cs.display === "none" || cs.visibility === "hidden" || +cs.opacity < 0.05) continue;
+    const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue;
+    LAB.avoid.push({ x: r.left - 4, y: r.top - 4, w: r.width + 8, h: r.height + 8 });
+  }
+  return LAB.avoid;
+}
+// how important each record is to name when nothing else decides: its relations, its weight, how recent it is
+function labelRank() {
+  const m = S.model;
+  if (LAB.rank && LAB.rankFor === m) return LAB.rank;
+  const E = m.entities.length, deg = m.entities.map((e, i) => m.out[i].length + m.inn[i].length), maxD = Math.max(1, ...deg);
+  const ts = m.entities.map(e => (e.t ? Date.parse(e.t) : NaN)), ok = ts.filter(t => !isNaN(t)), t0 = ok.length ? Math.min(...ok) : 0, t1 = ok.length ? Math.max(...ok) : 1;
+  const score = m.entities.map((e, i) => deg[i] / maxD * 1.6 + (e.weight ?? 0.5) * 1.4 + (isNaN(ts[i]) ? 0 : (ts[i] - t0) / Math.max(1, t1 - t0)) * 0.8);
+  const order = [...Array(E).keys()].sort((a, b) => score[b] - score[a]).slice(0, 24), top = score[order[0]] || 1;
+  LAB.rankFor = m; return (LAB.rank = order.map(i => [i, 1 + 3 * score[i] / top]));
+}
+function labelCandidates() {
+  const m = S.model, c = new Map();
+  const add = (i, prio, must = false, big = false) => {
+    if (i < 0 || visibility(i) <= 0.1) return;
+    const o = c.get(i);
+    c.set(i, { prio: Math.max(prio, o ? o.prio : 0), must: must || (o && o.must), big: big || (o && o.big) });
+  };
+  if (S.form !== "human") for (const [i, p] of labelRank()) add(i, p);
+  if (S.form === "hypotheses") m.entities.forEach((e, i) => { if (isPeak(e)) add(i, 5.5 + (e.weight ?? 0.5)); });
+  if (S.form === "execution") m.entities.forEach((e, i) => { if (["goal", "run", "project", "plan"].includes(e.kind)) add(i, 6.5); else if (["task", "agent", "claim"].includes(e.kind)) add(i, 4.5); });
+  if (S.form === "mastery") {
+    const now = Date.now();
+    m.entities.forEach((e, i) => { if (e.kind === "skill") add(i, 3 + 2 * (1 - (e.meta.p_mastery || 0)) + (e.meta.review && Date.parse(e.meta.review.due) <= now ? 1.5 : 0)); });
+  }
+  for (const [i, n] of S.beliefNotes) { if (n.until > performance.now()) add(i, 20, true, true); else S.beliefNotes.delete(i); }
+  for (const i of S.pulled.keys()) add(i, 20, true, true);
+  for (const [i] of [...S.search.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)) add(i, 9);
+  S.path.forEach(i => add(i, 8));
+  add(S.hovered, 30, true, true); add(S.selected, 30, true, true);
+  return c;
 }
 function renderLabels() {
   if (!S.model) return;
-  const m = S.model, show = new Map();
-  const add = (i, big) => { if (i >= 0 && visibility(i) > 0.1) show.set(i, big || show.get(i) || false); };
-  if (S.form === "hypotheses") m.entities.forEach((e, i) => { if (e.kind === "hypothesis" || isPeak(e)) add(i, false); });
-  const nowMs = performance.now();
-  for (const [i, n] of S.beliefNotes) { if (n.until > nowMs) add(i, true); else S.beliefNotes.delete(i); }
-  if (S.form === "execution") m.entities.forEach((e, i) => { if (["goal", "run", "project", "plan"].includes(e.kind)) add(i, false); });
-  if (S.form === "mastery") m.entities.forEach((e, i) => { if (e.kind === "skill") add(i, false); });
-  for (const i of S.pulled.keys()) add(i, true);
-  for (const [i] of [...S.search.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6)) add(i, false);
-  S.path.forEach(i => add(i, false));
-  add(S.hovered, true); add(S.selected, true);
-  let html = "";
-  if (!R.morphing || R.mix > 0.85) {
-    for (const [p, text] of zoneLabels()) {
-      const [x, y, w] = R.toScreen(p);
-      if (w > 0) html += `<div class="zone" style="left:${x}px;top:${y}px">${esc(text)}</div>`;
-    }
-  }
-  for (const [i, big] of show) {
+  const now = performance.now(), m = S.model, W = innerWidth, H = innerHeight, small = W <= 800;
+  if (++LAB.frame % 2) return;            // names need not move at 60 fps
+  const items = [], meta = new Map();
+  for (const [i, o] of labelCandidates()) {
     const e = m.entities[i], [x, y, w] = R.toScreen(R.entityPos(i));
-    if (w <= 0) continue;
-    const b = e.meta.belief, note = S.beliefNotes.get(i);
+    if (w <= 0 || x < -40 || y < -40 || x > W + 40 || y > H + 40) continue;
+    const b = e.meta.belief, note = S.beliefNotes.get(i), big = o.big;
     let extra = (e.kind === "hypothesis" || e.kind === "debate") && e.meta.p_claim_holds != null ? ` · est. ${Math.round(e.meta.p_claim_holds * 100)}%` : "";
     if (b && b.resolution) extra = e.status === b.resolution.outcome ? "" : ` · ${b.resolution.outcome}`;
     else if (b && b.effective != null) extra = ` · yours ${pct(b.effective)}${b.due ? " · due" : ""}`;
     if (note) extra = ` · ${note.text}`;
-    const name = e.kind === "skill" && !big && e.meta.path ? e.meta.path[e.meta.path.length - 1] : e.label;
+    const name = trunc(e.kind === "skill" && !big && e.meta.path ? e.meta.path[e.meta.path.length - 1] : e.label, big ? 70 : 40);
     const tail = e.kind === "skill" ? ` · ${Math.round((e.meta.p_mastery || 0) * 100)}%` : extra;
-    html += `<div class="lab${big ? " big" : ""}" style="left:${x}px;top:${y}px"><small>${esc(KIND_NAME[e.kind] || e.kind)}${e.status ? " · " + esc(e.status) : ""}${tail}</small>${esc(trunc(name, big ? 70 : 46))}</div>`;
+    const small1 = `${KIND_NAME[e.kind] || e.kind}${e.status ? " · " + e.status : ""}${tail}`;
+    const w1 = Math.max(textW(name, big ? 13 : 11.5), textW(small1.toUpperCase(), 10, 0.14)) * 1.06 + 18;
+    const key = "r" + i;
+    items.push({ key, x, y, w: w1, h: big ? 38 : 34, prio: o.prio, must: o.must, kind: "rec" });
+    meta.set(key, `<div class="lab at${big ? " big" : ""}" style="left:%Xpx;top:%Ypx"><small>${esc(small1)}</small>${esc(name)}</div>`);
   }
-  labelsEl.innerHTML = html;
+  if ((!R.morphing || R.mix > 0.85) && !(small && S.form === "human")) {
+    const res = formPositions(S.form);
+    if (!res.zones) res.zones = zoneLabelData(S.form, m, res.ent, res.layout, k => KIND_NAME[k] || k);
+    for (const z of res.zones) {
+      const [x, y, w] = R.toScreen(z.p); if (w <= 0) continue;
+      const tight = S.form !== "human", w1 = Math.max(textW(z.text.toUpperCase(), tight ? 9 : 9.5, tight ? 0.14 : 0.32), z.sub ? textW(z.sub, 8.5, 0.04) : 0) * 1.06 + 16;
+      items.push({ key: "z" + z.key, x, y, w: w1, h: z.sub ? 27 : 17, prio: z.prio, kind: "zone", align: z.align });
+      meta.set("z" + z.key, `<div class="zone at${tight ? " tight" : ""}" style="left:%Xpx;top:%Ypx">${esc(z.text)}${z.sub ? `<small>${esc(z.sub)}</small>` : ""}</div>`);
+    }
+  }
+  const avoid = labelAvoid(now).concat([{ x: 0, y: H - 120, w: W, h: 120 }]);   // the control tray and dock live down there
+  if (S.form === "human") {                // and the body's own silhouette
+    const q = [[-0.4, 1.0], [0.4, 1.0], [-0.4, -1.0], [0.4, -1.0]].map(([x, y]) => R.toScreen([x, y, 0]));
+    const x0 = Math.min(...q.map(v => v[0])), x1 = Math.max(...q.map(v => v[0])), y0 = Math.min(...q.map(v => v[1])), y1 = Math.max(...q.map(v => v[1]));
+    avoid.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+  }
+  const placed = layoutLabels(items, { W, H, cap: small ? 4 : ({ hypotheses: 8, execution: 12, mastery: 9 }[S.form] || 6), zoneCap: small ? 12 : 40, avoid, prev: LAB.prev });
+  LAB.prev = new Set(placed.keys());
+  let html = "";
+  if (!small && (S.form === "network" || S.form === "execution")) {
+    html += `<div class="key">${EDGE_GROUPS.map(g => `<div><i style="background:rgb(${g.color.map(v => Math.round(v * 255)).join(",")})"></i>${esc(g.name)}</div>`).join("")}</div>`;
+  }
+  for (const [key, b] of placed) html += meta.get(key).replace("%X", Math.round(b.x)).replace("%Y", Math.round(b.y));
+  if (html !== LAB.html) { labelsEl.innerHTML = html; LAB.html = html; }
 }
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const trunc = (s, n) => (s = String(s || "")).length > n ? s.slice(0, n - 1) + "…" : s;
@@ -488,7 +606,7 @@ function buildChrome() {
   $("#smaller").onclick = () => R.scale = Math.max(0.4, R.scale / 1.2);
   $("#larger").onclick = () => R.scale = Math.min(3, R.scale * 1.2);
   $("#light").onclick = () => { R.light = R.light > 0.9 ? 0.55 : 1; $("#light").textContent = `light: ${R.light > 0.9 ? "full" : "dim"}`; };
-  $("#reset").onclick = () => { const f = FRAMING[S.form]; R.camera.frame(f[0], f[1], f[2], f[3], 1400); };
+  $("#reset").onclick = () => { const f = frameFor(S.form); R.camera.frame(f[0], f[1], f[2], f[3], 1400); };
   $("#putback").onclick = putBack;
   $("#duebtn").onclick = () => {   // the oldest date first; again for the next
     if (!S.dueList || !S.dueList.length) return;
@@ -1602,7 +1720,7 @@ function masteryAt(t) {   // in the mastery form, each skill stands as high as i
     const hist = e.meta.history || [];
     let p = 0;
     for (const [ts, pv] of hist) { if (Date.parse(ts) <= t) p = pv; else break; }
-    const y = -0.45 + p * 1.05;
+    const y = MASTERY.base + p * MASTERY.rise;
     if (Math.abs(to[i * 3 + 1] - y) > 0.004) { to[i * 3 + 1] = y; moved = true; }
   });
   if (moved) { R.updateTargets("entities", cur, to); R.startMorph(500); }
@@ -2521,7 +2639,7 @@ function frame(now) {
     if (!CAM.hands.on) updateHands(now, dt);
     tickPropagation(now);
     R.draw(now / 1000, dt);
-    if (R.immersive) labelsEl.innerHTML = ""; else renderLabels();
+    if (R.immersive) { labelsEl.innerHTML = ""; LAB.html = ""; } else renderLabels();
   }
   frames++;
   if (now - fpsT > 1000) {
@@ -2557,7 +2675,7 @@ async function start() {
   buildChrome(); buildFloor();
   initParticles(null);
   setForm(S.form, { frame: false });
-  const f = FRAMING.human; R.camera.theta = 0.9; R.camera.radius = 5.2; R.camera.phi = 1.3; R.camera.frame(f[0], f[1], f[2], f[3], 3800);
+  const f = frameFor("human"); R.camera.theta = 0.9; R.camera.radius = 5.2; R.camera.phi = 1.3; R.camera.frame(f[0], f[1], f[2], f[3], 3800);
   if (STATIC) replayLoop(); else { setLive(true, "live"); liveLoop(); }
   fpsT = performance.now(); frames = 0;   // the first second is setup, not drawing
   window.__mayank.ready = true;

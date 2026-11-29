@@ -16,9 +16,14 @@ layout(location=5) in float aRef;      // entity index this particle shows or be
 layout(location=6) in vec3 aNormal;    // outward surface normal of the body at this point
 layout(location=7) in vec4 aInfo;      // layer id, fibre distance (or brain depth), head weight, hand weight
 layout(location=8) in vec4 aAnat;      // chest, abdomen, shoulders, neck weights
+layout(location=9) in vec4 aLookFA;    // structure's look in the form it leaves: colour, opacity
+layout(location=10) in vec4 aLookFB;   //   size, flow speed, flow phase, mode (1 height shaded, 2 breathing)
+layout(location=11) in vec4 aLookTA;   // and in the form it enters
+layout(location=12) in vec4 aLookTB;
+layout(location=13) in float aRefT;    // the record it belongs to in the form it enters
 uniform mat4 uProj, uView;
 uniform float uTime, uMix, uScale, uEntities, uLight, uFlow, uSubFollow;
-uniform float uBody, uBA, uAwake, uReduced, uFocus;   // body-form weight, breath amplitude, awakening, reduced motion, camera distance
+uniform float uBody, uBA, uAwake, uReduced, uFocus, uXfade;   // body-form weight, breath amplitude, awakening, reduced motion, camera distance
 uniform vec3 uEye, uTint;
 uniform vec4 uB0;      // breath: curve (0 exhaled .. 1 full), velocity, abdomen curve (lagged), glow (settles slowly)
 uniform vec4 uB1;      // breath wave front along the nervous tree
@@ -39,6 +44,13 @@ vec3 curl(vec3 p, float t) {
               sin(p.z * 6.7 + t * 0.7) + sin(p.x * 4.9 + t * 1.1),
               sin(p.x * 6.1 - t * 0.8) + sin(p.y * 5.7 + t * 0.5)) * 0.5;
 }
+// records and structure travel on gentle arcs, bowed sideways and lifted a little, and settle where they belong
+vec3 arcOff(vec3 d, float seed, float mid) {
+  float L = length(d), al = length(d.xz);
+  vec3 ax = al > 1e-4 ? vec3(-d.z, 0.0, d.x) / al : vec3(1.0, 0.0, 0.0);
+  float sg = fract(seed * 37.0) > 0.5 ? 1.0 : -1.0;
+  return (ax * sg * 0.19 + vec3(0.0, 0.09, 0.0)) * L * mid;
+}
 vec3 rotY(vec3 v, float a) { float c = cos(a), s = sin(a); return vec3(c * v.x + s * v.z, v.y, -s * v.x + c * v.z); }
 vec3 rotX(vec3 v, float a) { float c = cos(a), s = sin(a); return vec3(v.x, c * v.y - s * v.z, s * v.y + c * v.z); }
 float band(float y, float a, float b, float s) { return smoothstep(a - s, a + s, y) * (1.0 - smoothstep(b - s, b + s, y)); }
@@ -51,18 +63,23 @@ vec4 anatPos(vec3 p) {
               band(p.y, 0.60, 0.70, 0.03) * (1.0 - smoothstep(0.05, 0.09, ax)));
 }
 void main() {
-  float m = stagger(uMix, aSeed);
+  bool snap = uReduced > 0.5 && uXfade > 0.5;                                   // reduced motion: a quick crossfade, nothing travels
+  float m = snap ? step(0.5, uMix) : stagger(uMix, aSeed);
   vec3 p = mix(aFrom, aTo, m);
-  float mid = sin(m * 3.14159);
-  p += curl(p * 1.3 + aSeed * 9.0, uTime) * (0.11 * mid + 0.0035);           // flow in transit, drift at rest
+  float mid = snap ? 0.0 : sin(m * 3.14159);
+  if (uReduced < 0.5) p += arcOff(aTo - aFrom, aSeed, mid);
+  p += curl(p * 1.3 + aSeed * 9.0, uTime) * ((0.11 * mid + 0.0035) * (1.0 - 0.9 * uReduced));   // flow in transit, drift at rest
   bool ent = uIsEntity == 1;
+  vec4 lA = mix(aLookFA, aLookTA, m), lB = mix(aLookFB, aLookTB, m);
+  float lMode = m > 0.5 ? aLookTB.w : aLookFB.w;
+  float refIdx = ent ? aRef : (m > 0.5 ? aRefT : aRef);
   vec3 n = aNormal; vec4 an = aAnat; float lay = aInfo.x, headW = aInfo.z, handW = aInfo.w, fd = aInfo.y;
   if (ent) { an = anatPos(p); headW = smoothstep(0.64, 0.72, p.y) * (1.0 - smoothstep(0.12, 0.2, abs(p.x))); handW = 0.0; lay = 5.0; }
 
   vec4 st = vec4(0.0, 0.0, 0.0, 1.0);
-  if (aRef >= 0.0) {
+  if (refIdx >= 0.0) {
     float w = 2048.0;
-    st = texelFetch(uState, ivec2(int(mod(aRef, w)), int(floor(aRef / w))), 0);
+    st = texelFetch(uState, ivec2(int(mod(refIdx, w)), int(floor(refIdx / w))), 0);
   }
   float act = st.r, flags = st.g * 255.0, search = st.b, vis = st.a;
 
@@ -88,7 +105,7 @@ void main() {
     p.x -= sign(p.x) * 0.010 * hh; p.z += 0.004 * hh;
   }
   // an uncertain belief is held diffusely: its own structure loosens in proportion to how near 50% it is
-  bool unc = aRef >= 0.0 && abs(aRef - uUnc.x) < 0.5 && uUnc.y > 0.0;
+  bool unc = refIdx >= 0.0 && abs(refIdx - uUnc.x) < 0.5 && uUnc.y > 0.0;
   if (unc && !ent) p += curl(p * 2.3 + aSeed * 5.0, uTime * 1.4) * 0.045 * uUnc.y;
 
   vec4 mv = uView * vec4(p, 1.0);
@@ -99,14 +116,26 @@ void main() {
   if (!ent) vis = mix(1.0, vis, uSubFollow);   // structure of a form shows whatever it belongs to
   float boost = 1.0 + act * 1.6 + search * 1.2 + (hovered ? 0.8 : 0.0) + (selected ? 1.4 : 0.0) + (trail ? 0.5 : 0.0);
   float size = aSize * uScale * boost / max(0.25, -mv.z);
-  if (!ent) size *= mix(0.55, 1.0, vis);
-  vec3 c = aColor * (uLight * (0.7 + 0.3 * vis));
+  if (!ent) size *= mix(0.55, 1.0, vis) * lB.x;
+  vec3 c = (ent ? aColor : lA.rgb) * (uLight * (0.7 + 0.3 * vis));
+  // structure's own motion and light: packets travelling along a filament, a height-shaded landscape, a contradiction that breathes
+  float pk = 0.0;
+  if (!ent && lB.y > 0.001) pk = uReduced > 0.5 ? 0.12 : pow(0.5 + 0.5 * sin(6.2832 * (lB.z - uTime * lB.y)), 6.0);
+  if (!ent && lMode > 0.5 && lMode < 1.5) {
+    float hh = smoothstep(-0.78, 0.45, p.y);
+    c = mix(vec3(0.42, 0.26, 0.24), vec3(1.0, 0.86, 0.70), hh) * (0.55 + 0.45 * hh) * uLight;
+    float ct = 1.0 - smoothstep(0.0, 0.10, abs(sin((p.y + 0.55) * 11.424)));   // a contour at every quarter of probability
+    c *= 1.0 + 0.9 * ct; pk += 0.25 * ct;
+  }
+  if (!ent && lMode > 1.5) c = mix(c, AMBER, 0.3 + (uReduced > 0.5 ? 0.0 : 0.2 * sin(uTime * 2.4 + aSeed * 30.0)));
+  c *= 1.0 + 1.1 * pk;
   c = mix(c, vec3(1.0, 0.93, 0.84), clamp((act * 0.75 + search * 0.55) * (ent ? 1.0 : 0.6), 0.0, 1.0));
   if (pending) c = mix(c, vec3(0.50, 0.82, 0.86), 0.55 + 0.25 * sin(uTime * 4.0));
   if (conflict || contested) c = mix(c, AMBER, 0.5 + 0.3 * sin(uTime * 3.0));   // a contradiction does not rest, and it is amber
   float flowPulse = 0.65 + 0.35 * sin(uTime * 2.6 - aSeed * 40.0);
   float base = ent ? 1.0 : mix(1.0, flowPulse, uFlow);
-  float alpha = base * mix(0.04, 1.0, vis) * (ent ? 1.0 : 0.62 + act * 0.32 + search * 0.3);   // a lit region glows, it does not bloom
+  float alpha = base * mix(0.04, 1.0, vis) * (ent ? 1.0 : (0.62 + act * 0.32 + search * 0.3) * lA.a);   // a lit region glows, it does not bloom
+  if (!ent) size *= 1.0 + 0.5 * pk;
   float k = 3.2, bright = 0.0;
 
   if (!ent && uBody > 0.001) {
@@ -169,13 +198,17 @@ void main() {
   }
   if (unc) { alpha *= 1.0 - 0.3 * uUnc.y; size *= 1.0 + 0.7 * uUnc.y; }
   if (ent) {
-    size *= 2.5; c = mix(c * 1.25, vec3(1.0, 0.93, 0.84), 0.22);       // records: the largest, brightest points, the sprite carrying a halo
+    size *= 2.5; c = mix(c * 1.25 + vec3(0.17, 0.12, 0.085), vec3(1.0, 0.93, 0.84), 0.3);       // records: the largest, brightest points, the sprite carrying a halo
     if (unc) size *= 1.0 + 0.6 * uUnc.y;
   }
   size *= 1.0 + 1.1 * bright;
   if (!ent) size = min(size, 7.0);                      // close up, structure stays fine grained
-  gl_PointSize = clamp(size, ent ? 8.0 : 1.0, 64.0);   // a record is never smaller than a readable dot
-  vColor = c; vAlpha = alpha * uAwake; vRing = selected ? 1.0 : (hovered ? 0.6 : 0.0); vCore = ent ? 1.0 : 0.0;
+  if (ent) size = min(size, 1.9 * uScale);                  // a record stays a distinct point at close range, never a glob
+  if (ent) size = mix(min(size, 5.0), size, smoothstep(0.05, 0.4, vis));   // a distant record out of focus never swells as the camera nears it
+  gl_PointSize = clamp(size, ent ? mix(3.0, 8.0, smoothstep(0.05, 0.4, vis)) : 1.0, 64.0);   // a record is never smaller than a readable dot (a distant one, out of focus, may be)
+  float fx = uXfade > 0.5 ? clamp(abs(2.0 * uMix - 1.0) * 1.15, 0.0, 1.0) : 1.0;   // reduced motion: out, then in
+  if (!ent) c *= 1.0 + 0.4 * (1.0 - uBody);       // structure outside the body is exposed as the body is
+  vColor = c; vAlpha = alpha * uAwake * fx; vRing = selected ? 1.0 : (hovered ? 0.6 : 0.0); vCore = ent ? 1.0 : 0.0;
   vK = k; vBright = bright; vFuzz = unc ? uUnc.y : 0.0;
 }`;
 
@@ -188,12 +221,12 @@ void main() {
   float r = length(q);
   if (r > 1.0) discard;
   if (vCore > 0.5) {
-    float rr = r / 0.56;                                              // the disc, inside a soft halo
+    float rr = r / 0.64;                                              // the disc, inside a soft halo
     float disc = rr < 1.0 ? smoothstep(1.0, 0.82, rr) * (0.55 + 0.45 * smoothstep(0.9, 0.0, rr)) : 0.0;
     disc *= 1.0 - 0.5 * vFuzz * smoothstep(0.2, 1.0, rr);
     float ring = vRing > 0.0 ? smoothstep(0.08, 0.0, abs(rr - 0.86)) * vRing : 0.0;
     float hole = vRing > 0.9 ? smoothstep(0.52, 0.62, rr) : 1.0;     // a selected entry is a ring, as in a record you hold
-    float halo = (0.32 + 0.25 * vFuzz) * exp(-r * r * 4.0) * (1.0 - smoothstep(0.7, 1.0, r));
+    float halo = (0.19 + 0.25 * vFuzz) * exp(-r * r * 5.0) * (1.0 - smoothstep(0.7, 1.0, r));
     o = vec4(vColor * (disc * hole + ring * 1.4 + halo * vAlpha), max(max(disc * hole, ring), halo * 0.5) * vAlpha);
   } else {
     float glow = exp(-r * r * vK) + vBright * 0.45 * (1.0 - r) * (1.0 - r);
@@ -206,12 +239,17 @@ precision highp float;
 layout(location=0) in vec3 aFrom;
 layout(location=1) in vec3 aTo;
 layout(location=2) in vec4 aColor;
-uniform mat4 uProj, uView; uniform float uMix, uAwake;
+layout(location=3) in float aAF;       // opacity in the form it leaves (a relation not drawn there starts at 0)
+uniform mat4 uProj, uView; uniform float uMix, uAwake, uXfade, uReduced;
 out vec4 vColor;
 void main() {
-  float t = clamp(uMix * 1.7 - 0.35, 0.0, 1.0); t = t * t * (3.0 - 2.0 * t);
+  bool snap = uReduced > 0.5 && uXfade > 0.5;
+  float t = snap ? step(0.5, uMix) : clamp(uMix * 1.7 - 0.35, 0.0, 1.0); t = t * t * (3.0 - 2.0 * t);
   gl_Position = uProj * uView * vec4(mix(aFrom, aTo, t), 1.0);
-  vColor = aColor * vec4(1.0, 1.0, 1.0, uAwake);
+  // relations dim while the records travel, and the new ones come up as they land
+  float ta = smoothstep(0.35, 0.85, uMix), env = 1.0 - 0.8 * sin(3.14159 * clamp(uMix, 0.0, 1.0));
+  float a = snap ? (uMix < 0.5 ? aAF : aColor.a) * clamp(abs(2.0 * uMix - 1.0) * 1.15, 0.0, 1.0) : mix(aAF, aColor.a, ta) * env;
+  vColor = vec4(aColor.rgb, a * uAwake);
 }`;
 const FS_LINES = `#version 300 es
 precision highp float; in vec4 vColor; out vec4 o; void main() { o = vec4(vColor.rgb * vColor.a, vColor.a); }`;
@@ -342,6 +380,21 @@ export function morphAt(mixv, seed) { // must match stagger() in VS_POINTS
   let t = Math.max(0, Math.min(1, mixv * 1.7 - seed * 0.7));
   return t * t * (3 - 2 * t);
 }
+// Where a particle is part-way through a morph, mirroring the vertex shader (without its small drift): a gentle
+// arc, bowed sideways and lifted. With reduced motion and a form change it is a snap at the half-way point, and
+// with reduced motion alone there is no arc.
+export function placeAt(f, t, i, seed, mixv, reduced, xfade, out) {
+  const snap = reduced && xfade, m = snap ? (mixv < 0.5 ? 0 : 1) : morphAt(mixv, seed), mid = snap ? 0 : Math.sin(m * 3.14159);
+  const dx = t[i * 3] - f[i * 3], dy = t[i * 3 + 1] - f[i * 3 + 1], dz = t[i * 3 + 2] - f[i * 3 + 2];
+  out[0] = f[i * 3] + dx * m; out[1] = f[i * 3 + 1] + dy * m; out[2] = f[i * 3 + 2] + dz * m;
+  if (!reduced && mid > 0) {
+    const L = Math.hypot(dx, dy, dz), al = Math.hypot(dx, dz), sg = (Math.fround(Math.fround(seed) * 37) % 1) > 0.5 ? 1 : -1;
+    if (al > 1e-4) { out[0] += (-dz / al) * sg * 0.19 * L * mid; out[2] += (dx / al) * sg * 0.19 * L * mid; }
+    else out[0] += sg * 0.19 * L * mid;
+    out[1] += 0.09 * L * mid;
+  }
+  return out;
+}
 
 function compile(gl, vs, fs) {
   const p = gl.createProgram();
@@ -441,7 +494,7 @@ export class Renderer {
     this.camera = new Camera(); this.scale = 1; this.light = 1; this.breath = true; this.flow = 0; this.subFollow = 1;
     this.embody = new Embody(); this.cog = cognitiveState({}); this.waves = []; this.humanW = 0; this.fromW = 0;
     this.tint = [1.2, 0.78, 0.52]; this.reduced = false; this.awakenAt = null; this.awake = 1; this.attn = [0, 0, 0]; this.unc = [-1, 0]; this.clock = 0;
-    this.frames = []; this.drawMs = 0;
+    this.frames = []; this.drawMs = 0; this.xfade = false; this.floorOn = true; this.floorK = 1;
   }
 
   setStateTexture(data, w, h) {
@@ -468,6 +521,31 @@ export class Renderer {
     if (a.normal) { put("normal", 6, a.normal, 3); put("info", 7, a.info, 4); put("anat", 8, a.anat, 4); }
     L.count = a.seed.length; L.cpu = a;
   }
+  // the look of a layer's structure in the form it leaves and the form it enters (see lookFor in mayank-forms.js),
+  // and which record each particle belongs to in the new form
+  setLook(name, look) {
+    const gl = this.gl, L = this.layers[name];
+    gl.bindVertexArray(L.vao);
+    const put = (key, loc, data, comps) => {
+      const buf = L.bufs[key] || (L.bufs[key] = gl.createBuffer());
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, comps, gl.FLOAT, false, 0, 0);
+    };
+    put("lookFA", 9, look.fa, 4); put("lookFB", 10, look.fb, 4); put("lookTA", 11, look.ta, 4); put("lookTB", 12, look.tb, 4); put("refT", 13, look.refT, 1);
+    look.same = false; L.look = look;
+  }
+  setRef(name, ref) {
+    const gl = this.gl, L = this.layers[name];
+    gl.bindBuffer(gl.ARRAY_BUFFER, L.bufs.ref); gl.bufferSubData(gl.ARRAY_BUFFER, 0, ref);
+    L.cpu.ref = ref;
+  }
+  // new per-particle delays (the order a morph sweeps in); only changed while the layer is at rest or about to move
+  setSeeds(name, seed) {
+    const gl = this.gl, L = this.layers[name];
+    gl.bindBuffer(gl.ARRAY_BUFFER, L.bufs.seed); gl.bufferSubData(gl.ARRAY_BUFFER, 0, seed);
+    L.cpu.seed = seed;
+  }
   updateTargets(name, from, to) {
     const gl = this.gl, L = this.layers[name];
     gl.bindBuffer(gl.ARRAY_BUFFER, L.bufs.from); gl.bufferSubData(gl.ARRAY_BUFFER, 0, from);
@@ -479,11 +557,11 @@ export class Renderer {
     gl.bindBuffer(gl.ARRAY_BUFFER, L.bufs.color); gl.bufferSubData(gl.ARRAY_BUFFER, 0, color);
     L.cpu.color = color;
   }
-  setLines(from, to, color) {
+  setLines(from, to, color, alphaFrom) {
     const gl = this.gl;
-    const L = this.lines || (this.lines = { vao: gl.createVertexArray(), bufs: [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()] });
+    const L = this.lines || (this.lines = { vao: gl.createVertexArray(), bufs: [gl.createBuffer(), gl.createBuffer(), gl.createBuffer(), gl.createBuffer()] });
     gl.bindVertexArray(L.vao);
-    [[from, 3], [to, 3], [color, 4]].forEach(([d, c], i) => {
+    [[from, 3], [to, 3], [color, 4], [alphaFrom || new Float32Array(from.length / 3).fill(1), 1]].forEach(([d, c], i) => {
       gl.bindBuffer(gl.ARRAY_BUFFER, L.bufs[i]); gl.bufferData(gl.ARRAY_BUFFER, d, gl.DYNAMIC_DRAW);
       gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, c, gl.FLOAT, false, 0, 0);
     });
@@ -549,12 +627,22 @@ export class Renderer {
     return basis(eye, f.map(v => v / n));
   }
 
-  startMorph(ms = 2400) { this.mix = 0; this.morphStart = performance.now(); this.morphMs = ms; this.fromW = this.humanW; }
+  // fade: this is a change of form (so, under reduced motion, a quick crossfade instead of anything travelling)
+  startMorph(ms = 2400, fade = false) {
+    this.mix = 0; this.morphStart = performance.now(); this.morphMs = ms; this.fromW = this.humanW; this.xfade = fade;
+    if (!fade) this._lookSame();   // a move within one form (a pulled record, a rebuild) keeps the structure looking as it does
+  }
+  _lookSame() {
+    const L = this.layers.substrate, k = L && L.look; if (!k || k.same) return;
+    const gl = this.gl; gl.bindVertexArray(L.vao);
+    for (const [key, data] of [["lookFA", k.ta], ["lookFB", k.tb], ["ref", k.refT]]) { gl.bindBuffer(gl.ARRAY_BUFFER, L.bufs[key]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); }
+    k.fa = k.ta; k.fb = k.tb; k.same = true; L.cpu.ref = k.refT;
+  }
   // the body's weight: it fades out as the particles leave the human form and back in as they return; a
   // rebuild that stays human keeps it at 1, so breathing never pops
   _humanWeight() {
     const k = this.mix;
-    return this.breath ? this.fromW + (1 - this.fromW) * ss(0.62, 1, k) : this.fromW * (1 - ss(0, 0.22, k));
+    return this.breath ? this.fromW + (1 - this.fromW) * ss(0.62, 1, k) : this.fromW * (1 - ss(0.08, 0.62, k));   // the breath fades as the body dissolves
   }
   awaken() { this.awakenAt = performance.now(); this.awake = 0; this.embody.reset(); }
   // a real event in flight: kind 0 a wave down from the head (speech), kind 1 a pulse out along the nervous tree
@@ -583,6 +671,7 @@ export class Renderer {
     this.camera.update(dt);
     if (this.mix < 1) this.mix = Math.min(1, (performance.now() - this.morphStart) / this.morphMs);
     this.clock = t; this.humanW = this._humanWeight();
+    this.floorK += ((this.floorOn ? 1 : 0) - this.floorK) * (1 - Math.exp(-dt / 0.35));   // the instrument floor eases in and out with the form
     this.embody.step(dt, this.cog, this.reduced);
     if (this.awakenAt != null) this.awake = ss(0, this.reduced ? 700 : 1700, performance.now() - this.awakenAt);
     if (this.immersive) {
@@ -613,8 +702,9 @@ export class Renderer {
     gl.useProgram(this.lin.p);
     gl.uniformMatrix4fv(this.lin.u.uProj, false, proj); gl.uniformMatrix4fv(this.lin.u.uView, false, view);
     gl.uniform1f(this.lin.u.uMix, 1); gl.uniform1f(this.lin.u.uAwake, this.awake);
+    gl.uniform1f(this.lin.u.uXfade, this.xfade ? 1 : 0); gl.uniform1f(this.lin.u.uReduced, this.reduced ? 1 : 0);
     if (this.immersive && this.showRoom && this.room) { gl.bindVertexArray(this.room.vao); gl.drawArrays(gl.LINES, 0, this.room.count); }
-    if (this.floor) { gl.bindVertexArray(this.floor.vao); gl.drawArrays(gl.LINES, 0, this.floor.count); }
+    if (this.floor && this.floorK > 0.01) { gl.uniform1f(this.lin.u.uAwake, this.awake * this.floorK); gl.bindVertexArray(this.floor.vao); gl.drawArrays(gl.LINES, 0, this.floor.count); gl.uniform1f(this.lin.u.uAwake, this.awake); }
     if (this.lines && this.lines.count) { gl.uniform1f(this.lin.u.uMix, this.mix); gl.bindVertexArray(this.lines.vao); gl.drawArrays(gl.LINES, 0, this.lines.count); }
 
     gl.useProgram(this.pts.p);
@@ -622,7 +712,7 @@ export class Renderer {
     gl.uniformMatrix4fv(u.uProj, false, proj); gl.uniformMatrix4fv(u.uView, false, view);
     gl.uniform1f(u.uTime, t); gl.uniform1f(u.uMix, this.mix);
     const E = this.embody, cg = this.cog, tg = this.camera.target;
-    gl.uniform1f(u.uBody, this.humanW); gl.uniform1f(u.uBA, E.amp); gl.uniform1f(u.uAwake, this.awake); gl.uniform1f(u.uReduced, this.reduced ? 1 : 0);
+    gl.uniform1f(u.uXfade, this.xfade ? 1 : 0); gl.uniform1f(u.uBody, this.humanW); gl.uniform1f(u.uBA, E.amp); gl.uniform1f(u.uAwake, this.awake); gl.uniform1f(u.uReduced, this.reduced ? 1 : 0);
     const ex = -(view[0] * view[12] + view[1] * view[13] + view[2] * view[14]), ey = -(view[4] * view[12] + view[5] * view[13] + view[6] * view[14]), ez = -(view[8] * view[12] + view[9] * view[13] + view[10] * view[14]);
     gl.uniform3f(u.uEye, ex, ey, ez); gl.uniform3f(u.uTint, this.tint[0], this.tint[1], this.tint[2]); gl.uniform1f(u.uFocus, Math.hypot(ex - tg[0], ey - tg[1], ez - tg[2]));
     gl.uniform4f(u.uB0, E.b, E.v, E.bAbd, E.glow); gl.uniform4f(u.uB1, E.front, 0, 0, 0);
@@ -644,6 +734,7 @@ export class Renderer {
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.uniform1i(u.uIsEntity, 1); gl.uniform1f(u.uScale, 12.0 * this.scale * pxScale);
       gl.vertexAttrib3f(6, 0, 0, 1); gl.vertexAttrib4f(7, 5, 0, 0, 0); gl.vertexAttrib4f(8, 0, 0, 0, 0);
+      gl.vertexAttrib4f(9, 1, 1, 1, 1); gl.vertexAttrib4f(10, 1, 0, 0, 0); gl.vertexAttrib4f(11, 1, 1, 1, 1); gl.vertexAttrib4f(12, 1, 0, 0, 0); gl.vertexAttrib1f(13, -1);
       gl.bindVertexArray(this.layers.entities.vao); gl.drawArrays(gl.POINTS, 0, this.layers.entities.count);
     }
     if (this.pulsePts && this.pulsePts.count) {              // propagation pulses, over the records they connect
@@ -687,16 +778,12 @@ export class Renderer {
   // where entity i is right now (without the small drift), for picking and labels
   entityPos(i) {
     const L = this.layers.entities; if (!L) return [0, 0, 0];
-    const m = morphAt(this.mix, L.cpu.seed[i]), f = L.cpu.from, to = L.cpu.to;
-    return [f[i * 3] + (to[i * 3] - f[i * 3]) * m, f[i * 3 + 1] + (to[i * 3 + 1] - f[i * 3 + 1]) * m, f[i * 3 + 2] + (to[i * 3 + 2] - f[i * 3 + 2]) * m];
+    return placeAt(L.cpu.from, L.cpu.to, i, L.cpu.seed[i], this.mix, this.reduced, this.xfade, [0, 0, 0]);
   }
   currentPositions(name) {
     const L = this.layers[name], n = L.count, out = new Float32Array(n * 3), f = L.cpu.from, to = L.cpu.to, s = L.cpu.seed;
-    for (let i = 0; i < n; i++) {
-      const m = morphAt(this.mix, s[i]);
-      out[i * 3] = f[i * 3] + (to[i * 3] - f[i * 3]) * m; out[i * 3 + 1] = f[i * 3 + 1] + (to[i * 3 + 1] - f[i * 3 + 1]) * m;
-      out[i * 3 + 2] = f[i * 3 + 2] + (to[i * 3 + 2] - f[i * 3 + 2]) * m;
-    }
+    const q = [0, 0, 0];
+    for (let i = 0; i < n; i++) { placeAt(f, to, i, s[i], this.mix, this.reduced, this.xfade, q); out[i * 3] = q[0]; out[i * 3 + 1] = q[1]; out[i * 3 + 2] = q[2]; }
     return out;
   }
   toScreen(p) {
