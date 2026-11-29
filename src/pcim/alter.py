@@ -16,6 +16,8 @@
                                            shared specialist execution; same state as the web dashboard
     alter goals [list | show ID | start "…" [--background] | resume ID [--background]
                  | say ID "…" | pause ID | cancel ID | accept ID | forget ID]
+                                           in a terminal, a new goal asks how sure you are it ends done with no
+                                           correction from you; `show` prints what you said and how it went
     alter say GOAL "…"                     tell a goal something; to a finished goal it is a correction:
                                            a follow-up goal that waits for you if it changes nothing
                                            (alter goals accept GOAL closes a waiting goal as done, on your word)
@@ -28,7 +30,8 @@
     alter memory [forget ID | remember "…"]
     alter config [list | get KEY | set KEY VALUE]
                                            your settings: vault, vault.path, vault.exclude, vault.providers,
-                                           github, memory, autonomy.mode
+                                           github, memory, autonomy.mode, predictions (on|off: the question
+                                           "how sure are you it ends done with no correction from you?")
     alter permissions [vault on [--path P] [--provider P …] | vault off | vault topic "name in the vault" …
                        | github on|off | memory on|off
                        | provider claude-cli|anthropic|openai|… on|off
@@ -66,6 +69,7 @@ import time
 from pathlib import Path
 
 from . import __version__
+from . import beliefs
 from . import goals as G
 from . import terminal as T
 from .textsafe import terminal_safe
@@ -340,6 +344,7 @@ CONFIG_KEYS = {
     "github": "on|off: read the project's pull requests with gh; they go to the model with each goal",
     "memory": "on|off: store each goal's outcome in your memory",
     "autonomy.mode": "copilot|collaborative|autonomous: autonomous acts without asking only within an autonomy grant",
+    "predictions": "on|off: ask how sure you are that each goal ends done with no correction from you (a terminal only)",
 }
 _ON, _OFF = ("on", "true", "yes", "1"), ("off", "false", "no", "0")
 KEEP_OUT = ('never read or sent: a note with `private: true` in its frontmatter, and the folders of '
@@ -372,7 +377,8 @@ def _config(ci, uid: str, ws) -> dict[str, str]:
     return {"vault": "on" if s["vault"] else "off", "vault.path": s["vault_path"],
             "vault.exclude": ",".join(s["vault_exclude"]), "vault.providers": ",".join(s["vault_vendors"]),
             "github": "on" if s["github"] else "off", "memory": "on" if G.has_outcome_grant(ci, uid) else "off",
-            "autonomy.mode": ws.get_mode(uid)}
+            "autonomy.mode": ws.get_mode(uid),
+            "predictions": "on" if beliefs.predictions_on(ci, uid) else "off"}
 
 
 def cmd_config(argv: list[str]) -> int:
@@ -420,6 +426,8 @@ def cmd_config(argv: list[str]) -> int:
             thirdeye.set_vault_vendors(ws, uid, [value])
         elif key == "memory":
             _set_outcome_memory(ci, uid, _onoff(value))
+        elif key == "predictions":
+            beliefs.set_predictions(ci, uid, _onoff(value))
         else:
             ws.set_mode(uid, value.strip().lower())
     except (ValueError, WorkspaceError) as e:
@@ -528,6 +536,36 @@ def _exit_for(g: G.Goal) -> int:
     return {"done": 0, "waiting_approval": 6, "waiting_answer": 6, "paused": 5}.get(g.status, 1)
 
 
+ASK_PREDICTION = "How sure are you it ends done with no correction from you? 1–99 %, Enter to skip: "
+
+
+def ask_prediction(ci, uid, g: G.Goal, *, quiet: bool = False, ask=input) -> float | None:
+    """Ask once, in a terminal only, how sure the person is that the goal ends done with no correction
+    from them, and keep the answer (beliefs.py). Enter skips; a bad answer is asked once more, then skipped.
+    ALTER's own goal record settles it later. Never blocks a script, a test or a background run."""
+    try:
+        if quiet or not (sys.stdin.isatty() and sys.stdout.isatty()) or not beliefs.predictions_on(ci, uid):
+            return None
+        for _ in range(2):
+            try:
+                raw = ask(ASK_PREDICTION).strip().rstrip("%").strip()
+            except (EOFError, KeyboardInterrupt):
+                return None
+            if not raw:
+                return None
+            try:
+                n = float(raw)
+            except ValueError:
+                n = 0.0
+            if 1 <= n <= 99:
+                beliefs.state_confidence(ci, uid, g.id, n / 100)
+                return n / 100
+            print("A number from 1 to 99, or Enter to skip.")
+    except Exception as e:  # noqa: BLE001 - a prediction must never get in the way of the goal
+        print(f"ALTER: could not keep your prediction ({type(e).__name__}); the goal goes on.", file=sys.stderr)
+    return None
+
+
 def start_goal(ci, uid, here, objective: str, *, background: bool = False, limits: dict | None = None,
                quiet: bool = False, model: str | None = None) -> tuple[G.Goal, int]:
     r = G.GoalRunner(ci, uid, here, out=(lambda s: None) if quiet else None)
@@ -541,6 +579,7 @@ def start_goal(ci, uid, here, objective: str, *, background: bool = False, limit
     if not quiet:
         print(f"ALTER: goal {g.id} · context: {c['remembered']} remembered, {c['sourced']} sourced"
               + (f" · not included: {'; '.join(c['withheld'])}" if c["withheld"] else ""))
+    ask_prediction(ci, uid, g, quiet=quiet)
     if background:
         pid = G.spawn_worker(ci, g.id, here.root, g.payload["window_s"])
         if not quiet:
@@ -674,6 +713,7 @@ def _correct(ci, uid, prev: G.Goal, text: str) -> int:
     c = g.payload["context"]
     print(f"ALTER: goal {g.id} follows up goal {prev.id} ({prev.status}) with your correction · context: "
           f"{c['remembered']} remembered, {c['sourced']} sourced")
+    ask_prediction(ci, uid, g)  # a follow-up is a new prediction
     return _run_foreground(ci, uid, here, g)
 
 
@@ -1146,6 +1186,7 @@ class Conversation:
         self._last_status = None
         self._stop = threading.Event()
         self._lock = threading.Lock()
+        self._inp = input
 
     def active(self) -> G.Goal | None:
         return _latest_active(self.ci, self.uid, self.here) if self.here else None
@@ -1204,6 +1245,7 @@ class Conversation:
             self.out(f"ALTER: {e}")
             return True
         self.out(f"ALTER: on it (goal {g.id}, a follow-up to {last[0].id} with your correction).")
+        ask_prediction(self.ci, self.uid, g, ask=self._inp)
         self._spawn(g)
         return True
 
@@ -1254,6 +1296,7 @@ class Conversation:
             c = g.payload["context"]
             self.out(f"ALTER: on it (goal {g.id}; context {c['remembered']} remembered, {c['sourced']} sourced). "
                      "Keep talking: I read what you say at my next step.")
+            ask_prediction(self.ci, self.uid, g, ask=self._inp)
             self._spawn(g)
             return True
         k = control(text)
@@ -1309,6 +1352,7 @@ class Conversation:
         self.out('Type a goal or a question. "status", "pause", /help, /quit.')
         th = threading.Thread(target=self._loop, daemon=True)
         th.start()
+        self._inp = inp
         try:
             while True:
                 try:

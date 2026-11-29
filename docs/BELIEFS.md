@@ -1,7 +1,7 @@
 # Beliefs
 
 A belief is how sure you are of a claim MAYANK already shows: a challenged hypothesis, one of its
-assumptions, a claim from a project's ledger, or a debate. It keeps that record's id. You state a
+assumptions, a claim from a project's ledger, a debate, or a goal. It keeps that record's id. You state a
 confidence, evidence moves it by Bayes' rule, a change travels to every belief that rests on it, and
 when the claim resolves your calibration is scored. The engine is `src/pcim/beliefs.py`; the page is
 the belief panel in MAYANK's inspector, and the calibration view (`B`, or `:calibration`).
@@ -20,7 +20,8 @@ like every other policy state. Each belief holds:
   by, status, ts}`. Provenance is one of:
   - `stated`: yours. Counts.
   - `observed`: a record ALTER holds: a `run_tests` task it executed. The result decides the direction
-    (passed supports, failed contradicts), as when a test settles a claim in the ledger. Counts.
+    (passed supports, failed contradicts), as when a test settles a claim in the ledger; or a goal that
+    has finished (`ref` is its id: `done` supports, any other end contradicts). Counts.
   - `proposed`: a model's, with its name. `pending` until you accept it (it then counts, at the strength
     you choose) or reject it. The API refuses to accept `proposed` evidence from a client.
 - `rests_on`: the beliefs this one needs. A link that would close a loop is refused.
@@ -111,6 +112,56 @@ dependents. Bounds: 2,000 beliefs, 200 evidence items each, 16 assumptions each.
 Each change returns the belief, the `propagated` list (id, via, depth, before, after) and the dependents'
 new state. Audit entries name ids only, never text. A static snapshot is read-only: it shows beliefs and
 its own calibration, and offers no control.
+
+## Goal predictions
+
+Goals are what you run every day, so each one can be a prediction that ALTER's own records settle.
+
+**The claim:** "this goal ends done, with no correction from you." The belief's id is the goal's id and
+its label is `Done with no correction from you: <the objective>`.
+
+**Asking.** When you start a goal from a terminal (`alter "…"`, `alter goals start`, `alter say` to a
+finished goal, or a goal in the `alter` conversation), ALTER asks one line: `How sure are you it ends
+done with no correction from you? 1–99 %, Enter to skip`. Enter skips. A bad answer is asked once more,
+then skipped. An answer is a stated confidence like any other (`beliefs.state_confidence`). Nothing
+asks when input or output is not a terminal, so scripts, tests and background workers never block. A
+correction starts a follow-up goal, which is a new prediction and is asked again. Nothing is ever
+created for a goal you did not answer for.
+
+**Held and failed.** ALTER's goal record decides, not you:
+
+- *held*: the goal finished `done` (verified, unchanged, answered, or accepted by you with
+  `alter goals accept`), and you have filed no correction of it;
+- *failed*: it finished `unverified`, `failed`, `stopped` or `cancelled`;
+- *failed, later*: you correct it (`alter say GOAL "…"` or `/fix …`). If it had resolved held, its
+  outcome is corrected to failed, and the follow-up goal is a prediction of its own.
+
+Cancelled counts as failed, as in the pilot's rule that a cancelled goal is not verified-done:
+cancelling a bad run cannot hide a miss.
+
+**Resolved by the record.** When a goal ends (a background worker included) or is corrected, ALTER
+settles your prediction, if you made one, and stores `by: "ALTER's goal record"` in the resolution.
+If settling fails, the goal's outcome is kept as it is and the audit log notes `belief.goal_unsettled`.
+Resolving such a belief by hand is refused when it disagrees with the record, as for hypotheses and
+claims.
+
+Observed evidence from another belief can name a finished goal (`goal <id>: <status>`); a goal's own
+end is not evidence for its own prediction.
+
+**Shown.** `alter goals show GOAL` has a line such as `prediction: you said 80% · it held`. Resolved
+goal predictions appear in the calibration view like any other belief; their label says what was
+claimed. A goal's belief panel is not in MAYANK's inspector yet: state it from the terminal, or through
+the API with the goal's id.
+
+**Limit.** Resolved goal predictions do not count against the 2,000-belief limit; they have their own,
+5,000. Open ones count.
+
+**Privacy.** The label holds the first 160 characters of the goal's objective, sealed like every belief.
+Forgetting a goal (`alter goals forget`, or deleting its project) deletes its belief and history too,
+so the objective's words do not outlive the goal.
+
+**Turn it off:** `alter config set predictions off` (on by default; `alter config get predictions`).
+Predictions already made stay, and are still settled from the goal record.
 
 ## Not implemented
 

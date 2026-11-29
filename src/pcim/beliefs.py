@@ -1,18 +1,20 @@
 """Beliefs: how sure the person is of a claim MAYANK shows, how evidence moves that, and how well it went.
 
-A belief is a record MAYANK already draws (a hypothesis, one of its assumptions, a claim, or a debate)
-under that record's own id, plus what the person adds:
+A belief is a record MAYANK already draws (a hypothesis, one of its assumptions, a claim, a debate, or
+a goal) under that record's own id, plus what the person adds:
 
     stated      the person's confidence p0, read as "assuming what it rests on holds", with its time;
                 every change is kept, so the first one can be scored later
     evidence    items for or against the claim, each slight, moderate or strong, and where it came from:
                   stated    by the person                                             counts
-                  observed  from ALTER's own records: a test run ALTER executed       counts
+                  observed  from ALTER's own records: a test run ALTER executed, or a    counts
+                            finished goal
                   proposed  by a model (a debate turn, a challenger's counterexample),
                             with the model's name: it never counts until the person accepts it
     rests_on    other beliefs this one needs: necessary and independent assumptions. No cycles.
     history     append-only: {ts, own, effective, cause} on every change, propagated ones included
-    resolution  held or failed, set by the person. It closes the belief.
+    resolution  held or failed, set by the person. It closes the belief. (A goal's is set by ALTER's own
+                goal record, not the person: see "Goal predictions" at the end of this file.)
 
 The arithmetic (docs/BELIEFS.md; tests/fixtures/beliefs_vectors.json holds the reference cases):
 
@@ -48,7 +50,7 @@ P_MIN, P_MAX = 0.01, 0.99  # a stated confidence is read inside this range
 POST_MIN, POST_MAX = 0.001, 0.999  # a posterior never reaches certainty
 DIRECTIONS = ("supports", "contradicts")
 OUTCOMES = ("held", "failed")
-KINDS = ("hypothesis", "assumption", "claim", "debate")
+KINDS = ("hypothesis", "assumption", "claim", "debate", "goal")
 PROPOSAL_STRENGTH = "moderate"  # a model's proposal; the person can change it when accepting
 SELFCHECK_LEVELS = (0.5, 0.6, 0.7, 0.8, 0.9, 0.99)
 MIN_FOR_BINS = 10  # the same bar as the challenger's calibration (challenge.MIN_FOR_CALIBRATION)
@@ -105,7 +107,7 @@ def _pct(p) -> str:
 # ---------------------------------------------------------------- what a belief can be about
 def target(ci, uid: str, bid: str, ledger=None) -> dict:
     """The record a belief is about, {"kind", "label"}: this person's hypothesis, one of its assumptions,
-    a claim, or a debate. KeyError for anything else."""
+    a claim, a debate, or a goal. KeyError for anything else."""
     bid = str(bid or "")
     if bid.startswith("ch_"):
         from . import challenge
@@ -130,6 +132,8 @@ def target(ci, uid: str, bid: str, ledger=None) -> dict:
         if d is None:
             raise KeyError(bid)
         return {"kind": "debate", "label": d.get("claim") or ""}
+    if bid.startswith("goal_"):
+        return _goal_target(ci, uid, bid)
     raise KeyError(bid)
 
 
@@ -233,8 +237,7 @@ def _get_or_create(doc: dict, bid: str, tgt: dict, props: list, now: str) -> dic
     B = doc["beliefs"]
     b = B.get(bid)
     if b is None:
-        if len(B) >= MAX_BELIEFS:
-            raise ValueError(f"at most {MAX_BELIEFS} beliefs; delete some first")
+        _room(B, tgt["kind"])
         b = B[bid] = _new(bid, tgt, now)
     if not b.get("resolution"):
         n = _import(b, props, now)
@@ -417,7 +420,8 @@ def state_confidence(ci, uid: str, bid: str, p, *, ledger=None) -> dict:
 def add_evidence(ci, uid: str, bid: str, *, direction=None, strength: str = "moderate", text: str = "",
                  provenance: str = "stated", ref: str | None = None, queue=None, ledger=None) -> dict:
     """The person's own evidence (stated), or a record ALTER holds (observed: a test run it executed,
-    whose result decides the direction: passed supports, failed contradicts). A model's output is never
+    whose result decides the direction: passed supports, failed contradicts; or a finished goal: done
+    supports, any other end contradicts). A model's output is never
     posted here: it arrives as a proposal, from the model's own record."""
     if strength not in BF:
         raise ValueError(f"strength is one of {tuple(BF)}")
@@ -429,7 +433,7 @@ def add_evidence(ci, uid: str, bid: str, *, direction=None, strength: str = "mod
             raise ValueError("say what the evidence is")
         by = "you"
     elif provenance == "observed":
-        direction, text, by = _observed(uid, ref, queue)
+        direction, text, by = _observed(uid, ref, queue, ci=ci, bid=bid)
     elif provenance == "proposed":
         raise ValueError("a model's proposal comes only from the model's own record (a debate turn, a challenge); "
                          "it cannot be posted")
@@ -456,9 +460,11 @@ def add_evidence(ci, uid: str, bid: str, *, direction=None, strength: str = "mod
     return out
 
 
-def _observed(uid: str, ref, queue) -> tuple[str, str, str]:
+def _observed(uid: str, ref, queue, ci=None, bid=None) -> tuple[str, str, str]:
     if not ref:
-        raise ValueError("observed evidence names the record it comes from: a test run's task id")
+        raise ValueError("observed evidence names the record it comes from: a test run's task id, or a finished goal")
+    if str(ref).startswith("goal_"):
+        return _observed_goal(ci, uid, ref, bid)
     if queue is None:
         raise ValueError("observed evidence needs ALTER's task records")
     t = queue.get(uid, ref)  # KeyError: not this person's task
@@ -567,7 +573,8 @@ def remove_rests_on(ci, uid: str, bid: str, on: str) -> dict:
 
 
 def _record_outcome(ci, uid: str, bid: str, kind: str, ledger) -> str | None:
-    """What the underlying record already says happened: a challenge's outcome, or a claim's settlement."""
+    """What the underlying record already says happened: a challenge's outcome, a claim's settlement, or
+    how a goal ended."""
     if kind == "hypothesis":
         from . import challenge
         rec = next((r for r in challenge.records(ci, uid) if r["id"] == bid), None)
@@ -577,10 +584,12 @@ def _record_outcome(ci, uid: str, bid: str, kind: str, ledger) -> str | None:
         if rows:
             res = _ledger(ci, ledger).get(uid, rows[0]["project_id"], bid).get("resolution") or {}
             return {"verified": "held", "refuted": "failed"}.get(res.get("decision"))
+    if kind == "goal":
+        return _goal_record(ci, uid, bid)
     return None
 
 
-def resolve(ci, uid: str, bid: str, outcome: str, *, ledger=None, sync_record: bool = True) -> dict:
+def resolve(ci, uid: str, bid: str, outcome: str, *, ledger=None, sync_record: bool = True, by: str | None = None) -> dict:
     """What happened, set by the person. The belief keeps the numbers it had at this moment (they are
     what calibration scores), and counts as 1 (held) or 0 (failed) for whatever rests on it.
     One outcome is one fact: a challenged hypothesis's record, or a claim in the ledger, is settled the
@@ -591,6 +600,8 @@ def resolve(ci, uid: str, bid: str, outcome: str, *, ledger=None, sync_record: b
     stored = _load(ci, uid)["beliefs"].get(bid) or {}
     was = (stored.get("resolution") or {}).get("outcome")
     record = _record_outcome(ci, uid, bid, tgt["kind"], ledger) if sync_record else None
+    if tgt["kind"] == "goal" and record and record != outcome:
+        raise Closed(f"ALTER's goal record says it {record}: the record settles a goal's prediction, not you")
     if record and record != outcome and record != was:
         raise Closed(f"its record already says it {record}; settle that record the same way first")
 
@@ -601,12 +612,16 @@ def resolve(ci, uid: str, bid: str, outcome: str, *, ledger=None, sync_record: b
             if res["outcome"] == outcome:
                 raise Closed(f"already resolved: it {outcome}")
             prev, res["outcome"], res["corrected_at"] = res["outcome"], outcome, now
+            if by:
+                res["by"] = by
             return f"outcome corrected: it {outcome} (not {prev})"
         vals = _values(doc)
         o, e = vals[bid]
         b["resolution"] = {"outcome": outcome, "ts": now, "own": o, "effective": e,
                            "first": b["stated"][0]["p"] if b["stated"] else None,
                            "arithmetic": _arithmetic(doc, bid, vals)}
+        if by:
+            b["resolution"]["by"] = by
         return f"resolved: it {outcome}"
     out = _change(ci, uid, bid, change)
     ci.audit.append(uid, "belief.resolve", belief=bid, outcome=outcome)
@@ -799,3 +814,96 @@ def selfcheck_calibration(ci, uid: str) -> dict:
             "skills": [{"skill": s, **_summary([r for r in recs if r["skill"] == s])} for s in skills],
             "levels": [{"confidence": c, "n": len(x), "accuracy": _mean(1.0 if r["correct"] else 0.0 for r in x)}
                        for c in SELFCHECK_LEVELS for x in [[r for r in recs if r["confidence"] == c]]]}
+
+
+# ---------------------------------------------------------------- goal predictions (docs/BELIEFS.md)
+# "This goal ends done, with no correction from you." The person may say how sure they are when a goal
+# starts; ALTER's own goal record settles it, never the person. Nothing here creates a belief: only
+# state_confidence does, and only when the person answers.
+GOAL_CLAIM = "Done with no correction from you"
+BY_GOAL_RECORD = "ALTER's goal record"
+PREDICTIONS_STATE = "alter_goal_predictions"  # the person's switch: {"on": bool}; on until they turn it off
+MAX_GOAL_RESULTS = 5000  # resolved goal predictions kept; open ones, and every other kind, count against MAX_BELIEFS
+
+
+def _goal_target(ci, uid: str, bid: str) -> dict:
+    from .goals import GoalStore
+    g = GoalStore(ci).get(uid, bid)  # KeyError: not this person's goal
+    return {"kind": "goal", "label": f"{GOAL_CLAIM}: {_clip(g.objective, 160)}"}
+
+
+def _room(B: dict, kind: str) -> None:
+    """A prediction on every goal must not crowd out the rest: a resolved goal prediction does not count
+    against MAX_BELIEFS (it has its own, larger limit)."""
+    done = sum(1 for b in B.values() if b["kind"] == "goal" and b.get("resolution"))
+    if len(B) - done >= MAX_BELIEFS:
+        raise ValueError(f"at most {MAX_BELIEFS} beliefs; delete some first")
+    if done >= MAX_GOAL_RESULTS and kind == "goal":
+        raise ValueError(f"at most {MAX_GOAL_RESULTS} resolved goal predictions; delete some first")
+
+
+def _corrected(ci, uid: str, g) -> bool:
+    """Has the person filed a correction of this goal (a follow-up that records it in `corrects`)?"""
+    from .goals import GoalStore
+    return any(x.payload.get("corrects") == g.id for x in GoalStore(ci).list(uid, g.project_id, limit=500))
+
+
+def _goal_record(ci, uid: str, bid: str) -> str | None:
+    """How ALTER's record says the goal went: held only if it finished done and nobody corrected it;
+    failed for any other end (cancelled included) or a correction. None while it is still going."""
+    from .goals import FINAL, GoalError, GoalStore
+    try:
+        g = GoalStore(ci).get(uid, bid)
+    except (KeyError, GoalError):
+        return None
+    if g.status not in FINAL:
+        return None
+    return "held" if g.status == "done" and not _corrected(ci, uid, g) else "failed"
+
+
+def _observed_goal(ci, uid: str, ref: str, bid) -> tuple[str, str, str]:
+    from .goals import FINAL, GoalStore
+    if ci is None:
+        raise ValueError("observed evidence needs ALTER's goal records")
+    if ref == bid:
+        raise ValueError("how a goal ended settles its own prediction: it is not evidence for it")
+    g = GoalStore(ci).get(uid, ref)  # KeyError: not this person's goal
+    if g.status not in FINAL:
+        raise ValueError("observed evidence comes from a finished goal (done, unverified, failed, stopped or cancelled)")
+    return ("supports" if g.status == "done" else "contradicts"), f"goal {ref}: {g.status}", "ALTER's goal record"
+
+
+def predictions_on(ci, uid: str) -> bool:
+    loaded = ci.store.load_policy_state(uid, PREDICTIONS_STATE)
+    return json.loads(loaded[1]).get("on", True) if loaded else True
+
+
+def set_predictions(ci, uid: str, on: bool) -> None:
+    ci.store.update_policy_state(uid, PREDICTIONS_STATE, lambda cur: json.dumps({"on": bool(on)}).encode(),
+                                 note="goal predictions switch")
+
+
+def settle_goal(ci, uid: str, gid: str) -> str | None:
+    """Resolve the person's prediction on this goal from ALTER's goal record: held or failed, or None when
+    there is none to settle (never stated, goal still going, or already settled that way). A correction
+    of a goal that had held changes its outcome to failed."""
+    b = _load(ci, uid)["beliefs"].get(gid)
+    if not b or b["kind"] != "goal" or not b["stated"]:
+        return None
+    outcome = _goal_record(ci, uid, gid)
+    if outcome is None or (b.get("resolution") or {}).get("outcome") == outcome:
+        return None
+    resolve(ci, uid, gid, outcome, by=BY_GOAL_RECORD)
+    return outcome
+
+
+def goal_prediction_line(ci, uid: str, gid: str) -> str | None:
+    """One line for `alter goals show`: what the person said, and how it went. None if they said nothing."""
+    b = _load(ci, uid)["beliefs"].get(gid)
+    if not b or b["kind"] != "goal" or not b["stated"]:
+        return None
+    said = f"you said {_pct(b['stated'][0]['p'])}"
+    res = b.get("resolution")
+    if not res:
+        return f"{said} · not settled yet"
+    return f"{said} · it {res['outcome']}" + (" after your correction" if res.get("corrected_at") else "")

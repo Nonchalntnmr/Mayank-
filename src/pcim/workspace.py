@@ -222,7 +222,9 @@ class Workspace:
         try:  # ALTER's goals for this project (their payloads were sealed with the key just destroyed)
             gids = [r["id"] for r in self.store.query("SELECT id FROM goals WHERE project_id=? AND user_id=?",
                                                       (project_id, user_id))]
+            from .goals import forget_prediction
             for gid in gids:
+                forget_prediction(self.ci, user_id, gid)  # what you predicted of a goal goes with it
                 self.store.execute("DELETE FROM goal_events WHERE goal_id=?", (gid,))
             self.store.execute("DELETE FROM goals WHERE project_id=? AND user_id=?", (project_id, user_id))
             counts["goals"] = len(gids)
