@@ -41,6 +41,11 @@
     alter report --log "task" --estimate-minutes N
                                            log a task and your own estimate, before ALTER works on it
     alter report --forget-log              delete every pilot log entry
+    alter pilot "task" --estimate N [--background] [--participant ID]
+                                           one pilot task: log it, start its goal from a clean commit, then
+                                           scan its diff and fill the sheet row (alter pilot finish [ENTRY]
+                                           for a goal that waited, paused or ran in the background)
+    alter pilot status                     tasks logged, sheet rows, progress against the V1 minimum sample
     alter resume GOAL                     resume a paused goal (`alter resume` alone clears Stop-all, as `ci resume`)
     alter weekly · models · twin · mesh · audit · doctor · halt · resume · plan · do · …
                                            every `ci` command works here too (`ci` itself still works)
@@ -1399,6 +1404,297 @@ def cmd_runs(argv: list[str]) -> int:
     return 0
 
 
+# --------------------------------------------------------------------------- pilot
+# One command for PILOT.md §5's "Per task". It measures nothing new: the log entry, the goal, the identity
+# scan and the sheet row are what the manual steps make. It never changes the person's repository.
+PILOT_GATE = {"finished goals": 30, "paused or interrupted goals": 5, "calendar days": 10}  # V1_GATE.md §5
+
+
+def _git_out(root: str, *args: str) -> tuple[int, str]:
+    import subprocess
+    try:
+        r = subprocess.run(["git", "-C", root, *args], capture_output=True, text=True, errors="replace")
+    except OSError:  # git is not installed
+        return 127, ""
+    return r.returncode, r.stdout.strip()
+
+
+def _pilot_ask(label: str, hint: str = "", default: str | None = None, check=None) -> str:
+    """One prompt, asked again until the answer is valid. EOFError and KeyboardInterrupt stop it."""
+    from .pilot_sheet import PilotError
+    while True:
+        raw = input(f"  {label}" + (f" ({hint})" if hint else "") + (f" [{default}]" if default is not None else "")
+                    + ": ").strip()
+        raw = raw or (default or "")
+        try:
+            return check(raw) if check else raw
+        except PilotError as e:
+            print(f"    {e}")
+
+
+def _pilot_participant(given: str | None, ask: bool) -> str | None:
+    """The participant, or None after saying why."""
+    from . import pilot_sheet as S
+    try:
+        return S.resolve_participant(given, (lambda: _pilot_ask("participant id", "P01 …")) if ask else None)
+    except S.PilotError as e:
+        print(f"alter pilot: {e}", file=sys.stderr)
+        return None
+
+
+def cmd_pilot(argv: list[str]) -> int:
+    """`alter pilot "task" --estimate N`, `alter pilot finish [ENTRY]`, `alter pilot status`."""
+    if argv[:1] == ["finish"]:
+        return _pilot_finish(argv[1:])
+    if argv[:1] == ["status"]:
+        return _pilot_status(argv[1:])
+    return _pilot_start(argv)
+
+
+def _pilot_start(argv: list[str]) -> int:
+    from . import pilot
+    ap = argparse.ArgumentParser(prog="alter pilot", description="Log a task, start its goal from a known commit, "
+                                 "then scan its diff and fill the sheet row. Also: alter pilot finish [ENTRY], "
+                                 "alter pilot status")
+    ap.add_argument("task", nargs="+", help="the task, in your own words (also the goal's text)")
+    ap.add_argument("--estimate", type=float, required=True, help="minutes it would take you alone")
+    ap.add_argument("--background", action="store_true", help="work in the background; finish it later by hand")
+    ap.add_argument("--participant", metavar="ID", help="your pilot id (P01 …); stored once in the pilot folder")
+    ap.add_argument("--turns", type=int)
+    ap.add_argument("--budget", type=float, help="cost limit in USD")
+    ap.add_argument("--minutes", type=int, help="time window")
+    ap.add_argument("--model", help="pin provider:model for the goal's agent (e.g. claude-cli:sonnet)")
+    a = ap.parse_args(argv)
+    task = " ".join(" ".join(a.task).split())
+    ci, uid, here = _ctx()
+    if not _need_here(here):
+        return 2
+    if _git_out(here.root, "rev-parse", "--git-dir")[0]:
+        print("alter pilot: this project is not a git repository. The scan of the goal's diff needs one "
+              "(git init, then a first commit).", file=sys.stderr)
+        return 2
+    rc, base = _git_out(here.root, "rev-parse", "--verify", "HEAD")
+    if rc:
+        print("alter pilot: the repository has no commit yet. Make one, so the goal starts from a known commit.",
+              file=sys.stderr)
+        return 2
+    rc, dirty = _git_out(here.root, "status", "--porcelain", "--untracked-files=all")
+    if rc or dirty:
+        lines = dirty.splitlines()
+        untracked = sum(ln.startswith("??") for ln in lines)
+        print(f"alter pilot: the working tree has changes ({len(lines) - untracked} tracked, {untracked} untracked). "
+              "Commit or stash them first, so the goal starts from a known commit. ALTER does not do it for you.",
+              file=sys.stderr)
+        return 2
+    if a.model:
+        from .registry import VENDOR
+        if a.model.partition(":")[0] not in VENDOR:
+            print(f"alter: --model takes provider:model, e.g. claude-cli:sonnet (got {a.model!r})", file=sys.stderr)
+            return 2
+    if _pilot_participant(a.participant, sys.stdin.isatty()) is None:
+        return 2
+    rep = pilot.compute(ci, uid, days=None, project_id=here.project_id)
+    unrun = [e for e in rep["pilot_log"]["entries"] if e["goal"] is None]
+    if unrun:  # a goal goes with the earliest entry that has none: a new entry would not get this goal
+        raw = next(o for o in pilot.log_entries(ci, uid) if o["id"] == unrun[0]["entry"])
+        if len(unrun) == 1 and (raw["text"], raw["estimate_minutes"], raw.get("base")) == (
+                task[:pilot.LOG_TEXT_MAX], round(a.estimate, 1), base):
+            entry = raw["id"]
+            print(f"ALTER: {entry} is already logged for this task and was never started; using it.")
+        else:
+            print(f"alter pilot: {unrun[0]['entry']} is logged but has no goal, so a goal started now would be "
+                  f"linked to it, not to this task. Start that task first: alter \"{unrun[0]['text'][:60]}\" "
+                  "(or run this command again with the same task, estimate and commit).", file=sys.stderr)
+            return 2
+    else:
+        try:
+            entry = pilot.log_task(ci, uid, task, a.estimate, here.project_id, base=base)["id"]
+        except ValueError as e:
+            print(f"alter: {e}", file=sys.stderr)
+            return 2
+        print(f"Logged {entry}: your estimate {a.estimate:g} min · the goal starts from commit {base[:10]}.")
+    print("Start your own stopwatch now. Run it only while you attend to the task (PILOT.md §5).")
+    g, code = start_goal(ci, uid, here, task, background=a.background, limits=_limits(a), model=a.model)
+    gs = G.GoalStore(ci)
+    g = gs.get(uid, g.id)
+    if g.status in G.FINAL:
+        print()
+        _pilot_finish_entry(ci, uid, here, entry, a.participant)
+    else:
+        print(f"\nThe goal is {gs.shown_status(g)}. When it reaches a final status, run: alter pilot finish {entry}")
+    return code
+
+
+def _pilot_finish(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(prog="alter pilot finish")
+    ap.add_argument("entry", nargs="?", help="a pilot log id (default: the latest without a sheet row)")
+    ap.add_argument("--base", help="the commit the goal started from, for an entry `alter pilot` did not log")
+    ap.add_argument("--participant", metavar="ID")
+    a = ap.parse_args(argv)
+    ci, uid, here = _ctx()
+    if not _need_here(here):
+        return 2
+    return _pilot_finish_entry(ci, uid, here, a.entry, a.participant, a.base)
+
+
+def _scan_report(r) -> int:
+    """Print the scan by label, count and file name, never a value. Returns the count to record."""
+    print(f"Identity scan of the goal's diff against {r.base[:10]}: {r.added} added lines"
+          + (f", including {r.untracked_read} untracked file(s) read whole" if r.untracked_read is not None else ""))
+    if r.unreadable:
+        print(terminal_safe(f"  could not read: {', '.join(r.unreadable)}"))
+    for label in sorted(r.hits):
+        if r.hits[label]:
+            print(terminal_safe(f"  {label}: {r.hits[label]} in {', '.join(sorted(r.files.get(label, ())))}"))
+    print(f"  {r.total} hit(s) in {len(r.flagged_files)} file(s)" + (": clean" if not r.total else "")
+          + ". Values are never printed." + (" Review those files before you commit (C10)." if r.total else ""))
+    return r.total
+
+
+def _pilot_finish_entry(ci, uid, here, entry: str | None, participant: str | None, base: str | None = None) -> int:
+    import subprocess
+
+    from . import identity_scan, pilot
+    from . import pilot_sheet as S
+    rep = pilot.compute(ci, uid, days=None, project_id=here.project_id)
+    rows = {e["entry"]: e for e in rep["pilot_log"]["entries"]}
+    tty = sys.stdin.isatty()
+    who = _pilot_participant(participant, tty)
+    if who is None and tty:
+        return 2
+    try:
+        done = S.filled_entries(S.sheet_path(who)) if who else set()
+    except S.PilotError as e:
+        print(f"alter pilot: {e}", file=sys.stderr)
+        return 2
+    if entry:
+        hit = [k for k in rows if k.startswith(entry)]
+        if entry in rows:
+            hit = [entry]
+        if len(hit) != 1:
+            print(f"alter: no single pilot entry {entry} in this project (alter pilot status lists them)",
+                  file=sys.stderr)
+            return 2
+        entry = hit[0]
+    else:
+        todo = [e for e in rows.values() if e["entry"] not in done]
+        if not todo:
+            print("alter pilot: every entry in this project already has a sheet row.")
+            return 0
+        entry = max(todo, key=lambda e: e["at"])["entry"]
+    row = rows[entry]
+    if entry in done:
+        print(f"alter pilot: {entry} already has a row in {S.sheet_path(who)}. A second one is never written.",
+              file=sys.stderr)
+        return 2
+    if row["goal"] is None:
+        print(f"alter pilot: {entry} has no goal yet. Start it: alter \"{row['text'][:60]}\"", file=sys.stderr)
+        return 2
+    gs = G.GoalStore(ci)
+    g = gs.get(uid, row["goal"])
+    if g.status not in G.FINAL:
+        print(f"alter pilot: goal {g.id} is {gs.shown_status(g)}, not finished. Finish it first "
+              f"(alter goals show {g.id}), then run: alter pilot finish {entry}", file=sys.stderr)
+        return 2
+    base = base or next((o.get("base") for o in pilot.log_entries(ci, uid) if o["id"] == entry), None)
+    if not base:
+        print(f"alter pilot: {entry} has no recorded base commit (it was logged by alter report --log). "
+              "Pass --base COMMIT.", file=sys.stderr)
+        return 2
+    if _git_out(here.root, "rev-parse", "--verify", "--quiet", f"{base}^{{commit}}")[0]:
+        print(f"alter pilot: {base} is not a commit in this repository.", file=sys.stderr)
+        return 2
+    try:
+        scan = identity_scan.diff_scan(base, untracked=True, cwd=here.root)
+    except (subprocess.CalledProcessError, OSError) as e:
+        print(f"alter pilot: the identity scan failed ({type(e).__name__}); nothing was written.", file=sys.stderr)
+        return 2
+    hits = _scan_report(scan)
+    g_row = next((r for r in rep["per_goal"] if r["goal"] == g.id), {})
+    parked = bool(g_row.get("paused") or g_row.get("interruptions"))
+    print(f"\nSheet row for {entry} (goal {g.id}: {row['status']}" + (f", {row['verdict']}" if row["verdict"] else "")
+          + ").")
+    if row["wall_minutes"] is not None:
+        print(f"  Reference only: ALTER's elapsed time was {row['wall_minutes']:g} min. person_minutes is your own "
+              "stopwatch, never this.")
+    if not tty:
+        print(f"  Not a terminal, so nothing is written. Add the row to "
+              f"{S.sheet_path(who) if who else 'your sheet'} by hand, or run `alter pilot finish` in a terminal.")
+        print(f"    entry={entry}  participant={who or '(yours)'}  identity_hits={hits}")
+        print(f"    deliberate_interrupt: the goal was {'paused or interrupted' if parked else 'not paused or interrupted'}"
+              ", which suggests " + ("yes" if parked else "no") + "; it is your intent, so you answer")
+        print("    columns you fill: " + ", ".join(c for c in S.COLUMNS if c in S.HELP and c != "identity_hits"))
+        return 0
+    print("  Answer each one. Ctrl-C stops, and nothing is written until the last answer.")
+    try:
+        r = {"entry": entry, "participant": who, "identity_hits": str(hits)}
+        for col in ("kind", "difficulty", "got_what_asked", "person_minutes", "finish_minutes", "lost_work",
+                    "surprise"):
+            r[col] = _pilot_ask(col, S.HELP[col], check=lambda v, c=col: S.check_value(c, v))
+        r["deliberate_interrupt"] = _pilot_ask(
+            "deliberate_interrupt", S.HELP["deliberate_interrupt"] + "; suggested from the goal's record",
+            default="yes" if parked else "no", check=lambda v: S.check_value("deliberate_interrupt", v))
+        r["notes"] = _pilot_ask("notes", S.HELP["notes"] + ("; name the kind of surprise" if r["surprise"] == "yes"
+                                                            else ""), check=lambda v: S.check_value("notes", v))
+    except (EOFError, KeyboardInterrupt):
+        print("\nStopped. Nothing was written. Run `alter pilot finish` again.", file=sys.stderr)
+        return 1
+    try:
+        S.append_row(S.sheet_path(who), r)
+    except S.PilotError as e:
+        print(f"alter pilot: {e}", file=sys.stderr)
+        return 2
+    print(f"Wrote the row to {S.sheet_path(who)}.")
+    return 0
+
+
+def _pilot_status(argv: list[str]) -> int:
+    """Entries, rows and progress against V1_GATE.md §5's minimum sample. No model call."""
+    import datetime as dt
+
+    from . import pilot
+    from . import pilot_sheet as S
+    argparse.ArgumentParser(prog="alter pilot status").parse_args(argv)
+    ci, uid, _here = _ctx()
+    rep = pilot.compute(ci, uid, days=None)
+    entries = rep["pilot_log"]["entries"]
+    per_goal = {r["goal"]: r for r in rep["per_goal"]}
+    linked = [per_goal[e["goal"]] for e in entries if e["goal"] in per_goal]
+    try:
+        who = S.resolve_participant(None)
+    except S.PilotError:
+        who = None
+    filled: set[str] = set()
+    try:
+        filled = S.filled_entries(S.sheet_path(who)) if who else set()
+    except S.PilotError as e:
+        print(f"alter pilot: {e}", file=sys.stderr)
+    print(f"Pilot status (ALTER's records, no model call) · participant {who or 'not set'} · folder {S.pilot_dir()}")
+    if not entries:
+        print("No tasks logged yet: alter pilot \"task\" --estimate N")
+    for e in entries:
+        goal = f"{e['goal']} {e['status']}" if e["goal"] else "no goal yet (logged, not run)"
+        print(terminal_safe(f"  {e['entry']}  {e['at'][:10]}  {goal:34} row {'filled' if e['entry'] in filled else 'missing'}"
+                            f"  \"{e['text'][:50]}\""))
+    if who:
+        n = sum(e["entry"] in filled for e in entries)
+        print(f"Sheet rows: {n} filled, {len(entries) - n} missing, of {len(entries)} entries.")
+    else:
+        print("Sheet rows: not known until the participant is set (alter pilot \"…\" --estimate N --participant ID).")
+    fin = sum(r["final"] for r in linked)
+    parked = sum(bool(r["paused"] or r["interruptions"]) for r in linked)
+    first = min((e["at"] for e in entries), default=None)
+    days = (dt.datetime.now(dt.timezone.utc).date() - dt.date.fromisoformat(first[:10])).days if first else 0
+    print("Against V1_GATE.md §5's minimum sample, counting goals that came from a logged task:")
+    for label, n in (("finished goals", fin), ("paused or interrupted goals", parked), ("calendar days", days)):
+        print(f"  {label}: {n} of {PILOT_GATE[label]}" + ("  (met)" if n >= PILOT_GATE[label] else ""))
+    print("  (calendar days: whole days from the first logged task to today, UTC)")
+    extra = rep["goals"]["n"] - len(linked)
+    if extra:
+        print(f"{extra} goal(s) have no log entry; a goal run without one is a protocol deviation (PILOT.md §4).")
+    return 0
+
+
 # --------------------------------------------------------------------------- main
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
@@ -1419,7 +1715,7 @@ def main(argv: list[str] | None = None) -> int:
              "tasks": cmd_tasks, "memory": cmd_memory, "permissions": cmd_permissions, "vault": cmd_vault,
              "weekly": cmd_weekly, "doctor": cmd_doctor, "ask": cmd_ask, "report": cmd_report,
              "backup": cmd_backup, "restore": cmd_restore, "runs": cmd_runs,
-             "approve": lambda a: cmd_resolve(a, True), "deny": lambda a: cmd_resolve(a, False),
+             "approve": lambda a: cmd_resolve(a, True), "deny": lambda a: cmd_resolve(a, False), "pilot": cmd_pilot,
              "say": lambda a: cmd_event("steer", a), "pause": lambda a: cmd_event("pause", a),
              "cancel": lambda a: cmd_event("cancel", a), "ci": T.main}
     try:

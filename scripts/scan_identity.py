@@ -42,53 +42,13 @@ Exits 1 if any identifier is found in content or messages; metadata alone does n
 """
 from __future__ import annotations
 
-import json
-import os
 import subprocess
 import sys
 
-from pcim.adapters.cli_probe import markers as _machine_markers
-
-
-def markers() -> dict[str, str]:
-    """This machine's identifiers. SCAN_IDENTITY_MARKERS (a JSON file of label -> value) replaces
-    them; only tests use it, and the scan says so when it does."""
-    path = os.environ.get("SCAN_IDENTITY_MARKERS")
-    if path:
-        print(f"(identifiers read from {path}, not from this machine)", file=sys.stderr)
-        return json.loads(open(path).read())
-    return _machine_markers()
-
-
-def _git(*args: str) -> str:
-    return subprocess.run(["git", *args], capture_output=True, text=True, check=True,
-                          errors="replace").stdout
-
-
-def _marks() -> dict[str, str]:
-    """markers(), plus the fragments a hand-written grep pattern tends to spell out."""
-    base = {label: value.lower() for label, value in markers().items()}  # read once
-    out = dict(base)
-    email = base.get("account email") or base.get("git user.email") or ""
-    if "@" in email and len(email.split("@", 1)[1]) >= 6:
-        domain = email.split("@", 1)[1]
-        out["email domain"] = domain
-        if len(domain.split(".")[0]) >= 6:
-            out["email domain label"] = domain.split(".")[0]
-    names = {t for k in ("account full name", "account display name", "git user.name")
-             for t in base.get(k, "").replace(".", " ").split() if len(t) >= 4}
-    for i, t in enumerate(sorted(names)):
-        out[f"name token {i + 1}"] = t
-    user = base.get("username ($USER)", "")
-    for t in names:
-        rest = user.replace(t, "")
-        if rest != user and len(rest) >= 4:
-            out["username fragment"] = rest
-    host = base.get("hostname", "")
-    label = host.split(".")[0]  # `name.local`, `name.example.org` -> `name`
-    if label != host and len(label) >= 6:
-        out["hostname label"] = label
-    return out
+from pcim.identity_scan import diff_scan
+from pcim.identity_scan import git as _git
+from pcim.identity_scan import markers  # noqa: F401  (rewrite_history.py reads it from here)
+from pcim.identity_scan import marks as _marks
 
 
 def _inherited(base: str, path: str, value: str) -> int:
@@ -97,59 +57,17 @@ def _inherited(base: str, path: str, value: str) -> int:
     return r.stdout.decode("utf-8", errors="replace").lower().count(value) if r.returncode == 0 else 0
 
 
-def _new_files() -> tuple[str, list[str]]:
-    """The repository's top, and the files in it git does not track yet, minus ignored ones."""
-    top = _git("rev-parse", "--show-toplevel").strip()
-    return top, [n for n in _git("-C", top, "ls-files", "--others", "--exclude-standard", "-z").split("\0") if n]
-
-
 def scan_diff(base: str, untracked: bool = False) -> int:
-    diff = _git("diff", base)
-    marks = _marks()
-    hits = {label: 0 for label in marks}
-    files: dict[str, set[str]] = {}
-    added = 0
-
-    def count(low: str, where: str | None) -> None:
-        for label, value in marks.items():
-            n = low.count(value)
-            if n:
-                hits[label] += n
-                if where:
-                    files.setdefault(label, set()).add(where)
-
-    current = None
-    for line in diff.splitlines():
-        if line.startswith("+++ "):
-            current = line[6:] if line.startswith("+++ b/") else None
-            continue
-        if not line.startswith("+"):
-            continue
-        added += 1
-        count(line[1:].lower(), current)
-    new: list[str] = []
-    unreadable: list[str] = []
-    if untracked:
-        top, new = _new_files()
-        for name in new:
-            try:
-                with open(os.path.join(top, name), "rb") as f:
-                    data = f.read()
-            except OSError:  # a dangling symlink, say: named below, never silently skipped
-                unreadable.append(name)
-                continue
-            for line in data.decode("utf-8", errors="replace").splitlines():
-                added += 1
-                count(line.lower(), name)
-    print(f"scanned {added} added lines against {base}"
-          + (f", including {len(new) - len(unreadable)} untracked file(s) read whole" if untracked else
+    r = diff_scan(base, untracked)
+    print(f"scanned {r.added} added lines against {base}"
+          + (f", including {r.untracked_read} untracked file(s) read whole" if untracked else
              " (untracked files not read: --untracked reads them)"))
-    if unreadable:
-        print(f"  could not read: {', '.join(unreadable)}")
-    for label in sorted(hits):
-        where = f"   in: {', '.join(sorted(files.get(label, ())))}" if hits[label] else ""
-        print(f"  {label:22} {hits[label]}{where}")
-    return 1 if any(hits.values()) else 0
+    if r.unreadable:
+        print(f"  could not read: {', '.join(r.unreadable)}")
+    for label in sorted(r.hits):
+        where = f"   in: {', '.join(sorted(r.files.get(label, ())))}" if r.hits[label] else ""
+        print(f"  {label:22} {r.hits[label]}{where}")
+    return 1 if r.total else 0
 
 
 def scan_history(base: str, head: str = "HEAD") -> int:

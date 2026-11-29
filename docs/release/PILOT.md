@@ -100,7 +100,8 @@ Questions go to `alter ask`, not to goals.
 - Every logged task is run and counted.
 - A task logged but never started is reported as "logged, not run", with the reason.
 
-**Logged before the run.** Before ALTER sees the task, in the project folder:
+**Logged before the run.** Before ALTER sees the task, in the project folder. The recommended way is
+`alter pilot` (§5), which logs the task and then starts its goal. The manual equivalent is:
 
 ```
 alter report --log "one line saying what the task is" --estimate-minutes N
@@ -141,7 +142,47 @@ alter report --log "one line saying what the task is" --estimate-minutes N
 4. Choose how to work: with approvals, or with an autonomy grant. Either is fine, and the records
    show which.
 
-**Per task:**
+**Per task, recommended: `alter pilot`.** One command does steps 1 to 3 and 6, and asks the questions of
+step 7. It measures the same things as the manual steps below.
+
+```
+alter pilot "the task, in your own words" --estimate N [--background] [--participant P01]
+alter pilot finish [ENTRY]     # a goal that waited, paused or ran in the background
+alter pilot status             # no model call
+```
+
+- **Where it runs.** In the project's folder, which must be a git repository with at least one commit.
+- **A clean tree.** If the working tree has any change, tracked or untracked, it refuses and tells you to
+  commit or stash first. It never commits, stashes or resets for you.
+- **Log and base.** It logs the task with your estimate (as `alter report --log` does) and records HEAD as
+  the base commit, which stays in the local log and is not in `alter report --json`.
+  - If an earlier log entry has no goal yet, it refuses: the next goal in the project would be linked to
+    that entry. Start that task first. Running the same command again with that task, estimate and
+    commit reuses the entry.
+- **The goal.** It starts a goal with the same text, in the foreground unless `--background`. Start your
+  own stopwatch then, and stop it as in step 3. ALTER's wall time is never used for `person_minutes`.
+- **Finish.** When the goal reaches a final status, `alter pilot` runs finish. Finish refuses while the
+  goal is not final. It scans the goal's diff from the base commit, including untracked files, with the
+  same logic as step 6 and from the installed package, so it needs no source checkout. It prints labels,
+  counts and file names, never values. The count it records is the total of the per-label hits.
+- **The row.** In a terminal, finish asks each column of §6 and refuses invalid answers. `entry`,
+  `participant` and `identity_hits` are filled for you. `deliberate_interrupt` is suggested from whether
+  the goal was paused or interrupted, and you answer. It then appends one row to
+  `<pilot folder>/<participant>_PILOT_SHEET.csv`, creating it with the blank sheet's header and mode 0600,
+  and never writes a second row for an entry. Without a terminal it prints what the row needs and writes
+  nothing.
+- **The pilot folder** is `$ALTER_PILOT_DIR`, else `$ALTER_HOME/pilot`, else `~/.alter/pilot`. Your id comes
+  from `--participant`, which is stored once in that folder; failing that, from the prefix of the only
+  `*_PILOT_SHEET.csv` there; failing that, it asks, or refuses without a terminal.
+- **Status** lists the tasks logged with their goals, the rows filled and missing, and progress against
+  `V1_GATE.md` §5's minimum sample: finished goals of 30, goals paused or interrupted of 5, and calendar
+  days of 10. Days are counted as whole days from the first logged task to today (UTC), among goals that
+  came from a logged task.
+
+Deliberate interruptions (below) work the same way: Ctrl-C the foreground goal, or run `alter pause` on a
+background one, resume it, and run `alter pilot finish` when it ends.
+
+**Per task, the manual steps** (what `alter pilot` does, for a machine or a case where you prefer them):
 1. Log it (§3).
 2. Commit or stash, so the goal starts from a known commit. Note that commit; it is the scan's
    base.
