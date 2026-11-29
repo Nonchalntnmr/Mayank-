@@ -109,13 +109,28 @@ def test_a_manual_resolve_that_disagrees_with_the_record_is_refused(env):
     with pytest.raises(beliefs.Closed, match="goal record says it held"):
         beliefs.resolve(ci, "u", g2.id, "failed")
     assert belief(ci, g2.id)["resolution"]["outcome"] == "held"
-    # stated after the goal ended, the record still decides
-    g3 = start(r2, "later")
-    r2._finish(g3, "stopped", "x")
-    beliefs.state_confidence(ci, "u", g3.id, 0.4)
+    # while the goal is still going, nobody resolves its prediction by hand, either way
+    g4 = said(r2, 0.6, "still going")
+    for outcome in ("held", "failed"):
+        with pytest.raises(beliefs.Closed, match="still going"):
+            beliefs.resolve(ci, "u", g4.id, outcome)
+    assert belief(ci, g4.id)["resolution"] is None
+    # and agreeing with the record by hand is not a way in either: only the record settles it
+    r2._finish(g4, "failed", "x")
     with pytest.raises(beliefs.Closed):
-        beliefs.resolve(ci, "u", g3.id, "held")
-    assert beliefs.resolve(ci, "u", g3.id, "failed")["belief"]["resolution"]["outcome"] == "failed"
+        beliefs.resolve(ci, "u", g4.id, "failed")
+
+
+def test_no_prediction_or_evidence_about_a_goal_after_it_has_ended(env):
+    ci, ws, p, repo, here = env
+    r, _ = runner(ci, here, [])
+    g = start(r, "later")
+    r._finish(g, "stopped", "x")  # hindsight is not a prediction: it would flatter the calibration
+    with pytest.raises(beliefs.Closed, match="has ended"):
+        beliefs.state_confidence(ci, "u", g.id, 0.4)
+    with pytest.raises(beliefs.Closed, match="has ended"):
+        beliefs.add_evidence(ci, "u", g.id, direction="supports", text="it looked fine")
+    assert belief(ci, g.id) is None
 
 
 def test_a_goal_with_no_prediction_makes_no_belief(env):
@@ -225,6 +240,15 @@ def test_observed_evidence_from_a_finished_goal_goes_both_ways_and_only_when_fin
     b = beliefs.add_evidence(ci, "u", mine.id, provenance="observed", ref=lost.id)["belief"]
     assert b["evidence"][-1]["direction"] == "contradicts" and b["evidence"][-1]["text"] == f"goal {lost.id}: cancelled"
     assert b["own"] == pytest.approx(beliefs.own(0.5, [("supports", "strong"), ("contradicts", "moderate")]))
+    fixed = store.create("u", p.id, "four")  # done, then corrected: read as its prediction is, a miss
+    fixed.status = "done"
+    store.save(fixed)
+    follow = store.create("u", p.id, "four, again")
+    follow.payload["corrects"] = fixed.id
+    store.save(follow)
+    b = beliefs.add_evidence(ci, "u", mine.id, provenance="observed", ref=fixed.id)["belief"]
+    assert (b["evidence"][-1]["direction"], b["evidence"][-1]["text"]) == (
+        "contradicts", f"goal {fixed.id}: done, then corrected by you")
     for bad in (running.id, mine.id):  # still going; and a goal is not evidence for its own prediction
         with pytest.raises(ValueError):
             beliefs.add_evidence(ci, "u", mine.id, provenance="observed", ref=bad)
@@ -246,9 +270,10 @@ def test_the_api_takes_a_goal_as_observed_evidence(world):
     assert ev["direction"] == "contradicts" and ev["text"] == f"goal {g.id}: failed"
     live = store.create("ana", pid, "still going")
     assert post(world, f"/v1/mayank/beliefs/{bid}/evidence", {"provenance": "observed", "ref": live.id}).status_code == 422
-    # and the goal itself takes a confidence through the same route
-    r = conf(world, g.id, 0.7)
-    assert r["belief"]["kind"] == "goal" and stored(world, g.id)["label"].startswith("Done with no correction from you: ship it")
+    # a goal still going takes a confidence through the same route; one that has ended does not (hindsight)
+    r = conf(world, live.id, 0.7)
+    assert r["belief"]["kind"] == "goal" and stored(world, live.id)["label"].startswith("Done with no correction from you: still going")
+    assert post(world, f"/v1/mayank/beliefs/{g.id}/confidence", {"p": 0.7}).status_code == 409
 
 
 def test_resolved_goal_predictions_do_not_count_against_the_belief_cap(env, monkeypatch):

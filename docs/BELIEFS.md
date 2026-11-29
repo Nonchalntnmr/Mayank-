@@ -21,7 +21,7 @@ like every other policy state. Each belief holds:
   - `stated`: yours. Counts.
   - `observed`: a record ALTER holds: a `run_tests` task it executed. The result decides the direction
     (passed supports, failed contradicts), as when a test settles a claim in the ledger; or a goal that
-    has finished (`ref` is its id: `done` supports, any other end contradicts). Counts.
+    has finished (`ref` is its id: done with no correction supports, anything else contradicts). Counts.
   - `proposed`: a model's, with its name. `pending` until you accept it (it then counts, at the strength
     you choose) or reject it. The API refuses to accept `proposed` evidence from a client.
 - `rests_on`: the beliefs this one needs. A link that would close a loop is refused.
@@ -142,11 +142,14 @@ cancelling a bad run cannot hide a miss.
 **Resolved by the record.** When a goal ends (a background worker included) or is corrected, ALTER
 settles your prediction, if you made one, and stores `by: "ALTER's goal record"` in the resolution.
 If settling fails, the goal's outcome is kept as it is and the audit log notes `belief.goal_unsettled`.
-Resolving such a belief by hand is refused when it disagrees with the record, as for hypotheses and
-claims.
+Only the record resolves it: resolving a goal's prediction by hand is refused, whether the goal is
+still going or has ended, and whether or not your answer agrees with the record. Nothing can be stated
+about a goal once it has ended, neither a confidence nor evidence: hindsight is not a prediction, and
+it would flatter the calibration.
 
-Observed evidence from another belief can name a finished goal (`goal <id>: <status>`); a goal's own
-end is not evidence for its own prediction.
+Observed evidence for another belief can name a finished goal, read the same way as its prediction:
+done with no correction supports, anything else contradicts (`goal <id>: done, then corrected by you`
+when a correction is the reason). A goal's own end is not evidence for its own prediction.
 
 **Shown.** `alter goals show GOAL` has a line such as `prediction: you said 80% · it held`. Resolved
 goal predictions appear in the calibration view like any other belief; their label says what was

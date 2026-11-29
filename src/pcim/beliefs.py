@@ -405,6 +405,7 @@ def state_confidence(ci, uid: str, bid: str, p, *, ledger=None) -> dict:
     if not 0.0 <= p <= 1.0:
         raise ValueError("a confidence is a probability between 0 and 1")
     tgt, props = _prepare(ci, uid, bid, ledger)
+    _goal_still_going(ci, uid, bid, tgt)
 
     def change(doc, now):
         b = _get_or_create(doc, bid, tgt, props, now)
@@ -420,9 +421,9 @@ def state_confidence(ci, uid: str, bid: str, p, *, ledger=None) -> dict:
 def add_evidence(ci, uid: str, bid: str, *, direction=None, strength: str = "moderate", text: str = "",
                  provenance: str = "stated", ref: str | None = None, queue=None, ledger=None) -> dict:
     """The person's own evidence (stated), or a record ALTER holds (observed: a test run it executed,
-    whose result decides the direction: passed supports, failed contradicts; or a finished goal: done
-    supports, any other end contradicts). A model's output is never
-    posted here: it arrives as a proposal, from the model's own record."""
+    whose result decides the direction: passed supports, failed contradicts; or a finished goal, read as
+    its prediction is: done with no correction supports, anything else contradicts). A model's output is
+    never posted here: it arrives as a proposal, from the model's own record."""
     if strength not in BF:
         raise ValueError(f"strength is one of {tuple(BF)}")
     if provenance == "stated":
@@ -440,6 +441,7 @@ def add_evidence(ci, uid: str, bid: str, *, direction=None, strength: str = "mod
     else:
         raise ValueError("provenance is stated or observed")
     tgt, props = _prepare(ci, uid, bid, ledger)
+    _goal_still_going(ci, uid, bid, tgt)
 
     def change(doc, now):
         b = _get_or_create(doc, bid, tgt, props, now)
@@ -600,8 +602,10 @@ def resolve(ci, uid: str, bid: str, outcome: str, *, ledger=None, sync_record: b
     stored = _load(ci, uid)["beliefs"].get(bid) or {}
     was = (stored.get("resolution") or {}).get("outcome")
     record = _record_outcome(ci, uid, bid, tgt["kind"], ledger) if sync_record else None
-    if tgt["kind"] == "goal" and record and record != outcome:
-        raise Closed(f"ALTER's goal record says it {record}: the record settles a goal's prediction, not you")
+    if tgt["kind"] == "goal" and (by != BY_GOAL_RECORD or _goal_record(ci, uid, bid) != outcome):
+        rec = _goal_record(ci, uid, bid)  # only settle_goal resolves a goal's prediction, from the record
+        raise Closed(f"ALTER's goal record says it {rec}: the record settles a goal's prediction, not you" if rec
+                     else "the goal is still going: ALTER's goal record settles its prediction when it ends")
     if record and record != outcome and record != was:
         raise Closed(f"its record already says it {record}; settle that record the same way first")
 
@@ -870,7 +874,15 @@ def _observed_goal(ci, uid: str, ref: str, bid) -> tuple[str, str, str]:
     g = GoalStore(ci).get(uid, ref)  # KeyError: not this person's goal
     if g.status not in FINAL:
         raise ValueError("observed evidence comes from a finished goal (done, unverified, failed, stopped or cancelled)")
-    return ("supports" if g.status == "done" else "contradicts"), f"goal {ref}: {g.status}", "ALTER's goal record"
+    held = _goal_record(ci, uid, ref) == "held"  # the same reading as its prediction: a correction is a miss
+    text = f"goal {ref}: {g.status}" + (", then corrected by you" if g.status == "done" and not held else "")
+    return ("supports" if held else "contradicts"), text, BY_GOAL_RECORD
+
+
+def _goal_still_going(ci, uid: str, bid: str, tgt: dict) -> None:
+    """A prediction is made before the outcome is known: nothing is stated about a goal that has ended."""
+    if tgt["kind"] == "goal" and _goal_record(ci, uid, bid) is not None:
+        raise Closed("that goal has ended: a prediction is made before its outcome is known")
 
 
 def predictions_on(ci, uid: str) -> bool:
