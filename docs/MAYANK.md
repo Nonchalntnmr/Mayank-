@@ -293,7 +293,7 @@ its assumptions and what is not implemented are in [BELIEFS.md](BELIEFS.md); thi
   - what it rests on (add, remove) and what rests on it; a link that would loop is not offered;
   - a "Resolve by" date (set, clear; today to five years ahead) once you have said how sure you are, and
     a copper-ruled "Due" note on a belief whose date has come (see Resolve-by dates in
-    [BELIEFS.md](BELIEFS.md)); a due peak's label also says "due";
+    [BELIEFS.md](BELIEFS.md)); a due peak's label, when one is shown (selected, hovered or highlighted), also says "due";
   - it held, it failed (and, for a hypothesis, it was inconclusive), and delete.
 - **The HUD** shows "N beliefs due to resolve" under the counts when any are due, and nothing otherwise.
   A click selects the one with the oldest date; click again for the next. It does not move or pulse.
