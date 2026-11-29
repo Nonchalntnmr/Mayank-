@@ -1335,8 +1335,8 @@ function voicePrivacy() {
   const ua = navigator.userAgent, chrome = /Chrome\//.test(ua) && !/Edg\/|OPR\//.test(ua);
   const where = chrome ? "By default, Chrome sends your audio to Google's servers to recognise it."
                        : "Your browser decides where speech is recognised: it may send your audio to its speech service, or process it on this device.";
-  let reply = "";
-  try { const vs = speechSynthesis.getVoices(), v = vs.find(x => x.default) || vs[0]; if (v && !v.localService) reply = "The spoken reply uses a network voice, so the reply text goes to that voice's provider."; } catch (_) {}
+  let reply = NV.on ? "Replies are spoken by a voice that runs on this computer; their text stays here." : "";
+  try { const v = pickVoice(); if (!NV.on && v && !v.localService) reply = "The spoken reply uses a network voice, so the reply text goes to that voice's provider."; } catch (_) {}
   return [where + " MAYANK does not record audio: it reads only how loud the microphone is, in this tab, to show it is listening.",
           "Your words, and the records ALTER selects for them, go to the model you allow, through ALTER's routing." + (reply ? " " + reply : "")];
 }
@@ -1428,6 +1428,67 @@ function startListen() {
   rec.onend = () => { listening = null; q.placeholder = phBase(); syncMic(); };
   rec.start(); syncMic();
 }
+// ------------------------------------------------------------------ the natural voice (voice.py), on this computer
+// When ALTER has its natural voice installed, a reply is spoken by it: each sentence is made on this computer
+// (POST /v1/mayank/voice) and played through Web Audio while the next one is made. The body hears the real
+// audio: an AnalyserNode gives its loudness, and each rise sends a wave down from the head. A cancel stops
+// the sound at once and drops what was still being made. If the voice is missing or fails, the browser's voice speaks.
+const NV = { on: false, voice: null, ctx: null, an: null, buf: null, src: null, ctrl: null, level: 0, id: 0, tick: null };
+async function natCheck() {
+  if (STATIC) return;
+  try { const st = await api("/v1/mayank/voice"); NV.on = !!st.installed; NV.voice = st.default || null; } catch (_) { NV.on = false; }
+}
+function natStop() {
+  NV.id++;
+  try { if (NV.ctrl) NV.ctrl.abort(); } catch (_) {}
+  try { if (NV.src) NV.src.stop(); } catch (_) {}
+  if (NV.tick) { clearInterval(NV.tick); NV.tick = null; }
+  NV.src = null; NV.level = 0;
+}
+function sentences(text) {
+  return (String(text).match(/[^.!?]+[.!?]+["'\u201d)\]]*|[^.!?]+$/g) || []).map(x => x.trim()).filter(Boolean);
+}
+async function natFetch(text, signal) {
+  const r = await fetch("/v1/mayank/voice", { method: "POST", signal,
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ text, voice: NV.voice }) });
+  if (!r.ok) throw new Error(`voice ${r.status}`);
+  return NV.ctx.decodeAudioData(await r.arrayBuffer());
+}
+async function natSpeak(text, { onRise } = {}) {
+  const parts = sentences(text);
+  if (!parts.length) return;
+  const id = ++NV.id; NV.ctrl = new AbortController();
+  NV.ctx = NV.ctx || new (window.AudioContext || window.webkitAudioContext)();
+  if (NV.ctx.state === "suspended") await NV.ctx.resume();
+  if (!NV.an) { NV.an = NV.ctx.createAnalyser(); NV.an.fftSize = 1024; NV.an.connect(NV.ctx.destination); NV.buf = new Float32Array(NV.an.fftSize); }
+  let prev = 0;
+  NV.tick = setInterval(() => {                       // the loudness of what is actually playing
+    if (!NV.src) { NV.level = 0; return; }
+    NV.an.getFloatTimeDomainData(NV.buf);
+    let e = 0; for (let i = 0; i < NV.buf.length; i++) e += NV.buf[i] * NV.buf[i];
+    const db = 10 * Math.log10(e / NV.buf.length + 1e-10);
+    NV.level = Math.max(0, Math.min(1, (db + 50) / 35));
+    if (NV.level > 0.35 && prev <= 0.25) { R.pulseWave(0, 0.4 + 0.6 * NV.level); if (onRise) onRise(); }
+    prev = NV.level;
+  }, 50);
+  try {
+    let next = natFetch(parts[0], NV.ctrl.signal);
+    for (let k = 0; k < parts.length; k++) {
+      const audio = await next;
+      if (id !== NV.id) return;
+      if (k + 1 < parts.length) next = natFetch(parts[k + 1], NV.ctrl.signal);   // made while this one plays
+      next && next.catch(() => {});
+      await new Promise(res => {
+        const src = NV.ctx.createBufferSource(); src.buffer = audio; src.connect(NV.an);
+        src.onended = () => res(); NV.src = src; S.speaking = 1; src.start();
+      });
+      if (id !== NV.id) return;
+    }
+  } finally {
+    if (id === NV.id) { if (NV.tick) { clearInterval(NV.tick); NV.tick = null; } NV.src = null; NV.level = 0; S.speaking = 0; R.clearWaves(); }
+  }
+}
+
 // Speech the body can see: `speaking` is true only while an utterance is actually playing (onstart to
 // onend), each word boundary the engine reports sends a wave down from the head, and a cancel stops it at once.
 // What a voice should say: no stand-in tags, note markers, record ids, links or markdown.
@@ -1462,6 +1523,7 @@ function pickVoice() {
   return vs.filter(v => score(v) >= 0).sort((a, b) => score(b) - score(a))[0] || null;
 }
 function stopSpeech() {
+  natStop();
   S.speakId++; S.speaking = 0; R.clearWaves();
   if (window.speechSynthesis) speechSynthesis.cancel();
 }
@@ -1475,6 +1537,10 @@ function utter(text, max, { onEnd } = {}) {
   return u;
 }
 function speak(text) {
+  if (NV.on) { stopSpeech(); natSpeak(text).catch(err => { if (err.name !== "AbortError") browserSpeak(text); }); return; }
+  browserSpeak(text);
+}
+function browserSpeak(text) {
   if (!window.speechSynthesis) return;
   speechSynthesis.cancel(); S.speaking = 0;
   speechSynthesis.speak(utter(text, 900));
@@ -1644,6 +1710,22 @@ async function talkRespond(heard) {
 }
 const NO_MODEL_LINE = "There's no real model connected here, so I can't answer for real. The text on screen is a stand-in.";
 function speakLighting(text, sent) {   // as it speaks, the records it was given light up one by one
+  if (NV.on) {
+    return new Promise(res => {
+      setPhase("speaking"); talkCap(trunc(text, 150));
+      const ids = (sent || []).map(id => S.model.byId.get(id)).filter(i => i != null);
+      let k = 0, done = false;
+      const end = () => { if (!done) { done = true; res(); } };
+      TALK.speakDone = end;
+      stopSpeech();
+      natSpeak(text, { onRise: () => { if (ids.length) { const i = ids[k++ % ids.length]; S.act[i] = 1; S.search.set(i, 1); updateState(); } } })
+        .then(end, err => { if (err.name === "AbortError" || done) return end(); NV.on = false; browserLighting(text, sent).then(end); });
+      armBarge();
+    });
+  }
+  return browserLighting(text, sent);
+}
+function browserLighting(text, sent) {
   return new Promise(res => {
     if (!window.speechSynthesis) return res();
     setPhase("speaking"); talkCap(trunc(text, 150));
@@ -2479,6 +2561,7 @@ async function start() {
   if (STATIC) replayLoop(); else { setLive(true, "live"); liveLoop(); }
   fpsT = performance.now(); frames = 0;   // the first second is setup, not drawing
   window.__mayank.ready = true;
+  natCheck();
   if (!field.entities.length) toast("This store has no records yet. Seed demonstration data with scripts/mayank_demo.py, or start working with ALTER.", 9000);
 }
 
@@ -2510,7 +2593,8 @@ window.__mayank = {
   get talk() { return { on: TALK.on, phase: TALK.phase, armed: !!(TALK.cur && TALK.cur.barge && !TALK.cur.dead), adopted: !!(TALK.cur && TALK.cur.adopted) }; },
   get mic() { return { open: !!MIC.stream, level: S.micLevel, error: MIC.error, live: $("#micstate").classList.contains("show") }; },
   get cognitive() { return S.cog || null; },
-  get voice() { const v = pickVoice(); return v ? v.name : null; },   // which voice replies are spoken in
+  get voice() { if (NV.on) return `natural:${NV.voice}`; const v = pickVoice(); return v ? v.name : null; },   // which voice replies are spoken in
+  get voiceLevel() { return NV.level; },
   get embody() { const E = R.embody; return { b: E.b, u: E.u, T: E.T, f: E.f, rate: E.rate, cycles: E.cycles, body: R.humanW, awake: R.awake, amp: E.amp, sec: E.sec.slice() }; },
   holdBreath: u => { R.embody.hold = u; },                         // for screenshots: freeze the breath at a phase (null to release)
   simulate: o => { Object.assign(S, o); },                          // for tests: set the real-signal variables the body reads

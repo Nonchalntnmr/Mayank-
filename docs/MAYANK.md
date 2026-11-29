@@ -187,6 +187,30 @@ claim wins until you settle it.
 small microphone in the input, then say a search or a question. Questions are asked, and spoken
 answers are read aloud. `Esc` stops a spoken answer.
 
+**The natural voice** (`voice.py`, optional). With it installed, MAYANK speaks with Kokoro-82M, an open
+text-to-speech model (Apache-2.0), run through `kokoro-onnx` (MIT) on ONNX Runtime, on this computer.
+- **Install:** `alter voice install`. It installs the `[voice]` extra (`kokoro-onnx==0.4.7`) into ALTER's
+  Python if it is missing, and fetches the two model files once (about 120 MB) from the kokoro-onnx
+  release, each checked against a pinned SHA-256.
+- **Where it lives:** `ALTER_VOICE_DIR`, else `~/.alter/voice`. Check it with `alter voice status`;
+  hear it with `alter voice say "…"`.
+- **How a reply is spoken:**
+  - The page asks `GET /v1/mayank/voice` at start. When the voice is installed, each sentence of a reply
+    is made by `POST /v1/mayank/voice` (16-bit WAV) and played through Web Audio while the next is made.
+  - The body hears the real audio: an `AnalyserNode` gives the loudness, the speaking state lasts while
+    sound plays, and each rise in loudness sends a wave down from the head and lights the next record
+    the answer drew on.
+  - Barge-in stops the sound at once and drops sentences still being made.
+- **Fallback:** if the voice is missing or fails, the browser's voice speaks, chosen as before:
+  Premium, then Enhanced or natural, then the less robotic compact voices, never a novelty voice.
+- **What is spoken:** never a stand-in answer. The offline mock's reply is replaced by one honest line.
+  Markup, note markers, record ids and links are stripped, on the page and again on the server.
+- **espeak-ng:** text becomes sounds through espeak-ng (GPL-3.0), loaded at run time from
+  `espeakng-loader`. It keeps its data path in a buffer of about 160 bytes, so its data is copied once
+  into the voice folder when the installed path is longer.
+- **Measured** on an Apple M5: about 7.5 times faster than real time. A sentence comes back in about
+  0.6 s with the model loading, and the model loads in about 0.3 s.
+
 **Your history as a time-lapse (`Z`).** Press play and the field rebuilds itself record by record,
 from your oldest note to now:
 - each record appears at its own moment, and lights as it appears;
@@ -240,9 +264,11 @@ headphones that can still happen, and the help panel says so.
 - *Text.* The words recognised, and the records ALTER selects for them, go to the model through
   ALTER's routing, after the one-time-per-session confirmation. Consent, egress checks and the audit
   apply as for a typed question.
-- *Spoken replies.* The page uses the browser's default voice. If the browser reports that voice as
-  not local (`SpeechSynthesisVoice.localService` false), the notice adds that the reply text goes to
-  that voice's provider.
+- *Spoken replies.* With the natural voice installed, replies are spoken on this computer: the text
+  goes only from the page to ALTER's own server and back as audio, and the notice says so. Without it,
+  the page uses the browser's voice. If the browser reports that voice as not local
+  (`SpeechSynthesisVoice.localService` false), the notice adds that the reply text goes to that voice's
+  provider.
 - *Indicators.* While the microphone stream or a recognizer is live, "Microphone on" is shown above
   the orb, the orb is filled, and its caption says what it is doing. The spec asks browsers for their
   own indicator as well; the browser's tab indicator is separate from this one.

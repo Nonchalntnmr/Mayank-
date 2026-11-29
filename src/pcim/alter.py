@@ -43,6 +43,9 @@
                                            your open beliefs with how likely each is now and the date you
                                            mean to resolve it by; `due` lists those whose date has come
                                            (no model call)
+    alter voice [status | install | say "…" [--voice NAME]]
+                                           MAYANK's natural voice, running on this computer (Kokoro-82M);
+                                           install fetches the model once (about 120 MB, checked by SHA-256)
     alter report [--days N] [--json] [--project here|all]
                                            the pilot's metrics from ALTER's own records (no model call)
     alter report --log "task" --estimate-minutes N
@@ -1042,6 +1045,68 @@ def cmd_restore(argv: list[str]) -> int:
     return 0
 
 
+# --------------------------------------------------------------------------- voice
+VOICE_PACKAGE = "kokoro-onnx==0.4.7"  # the [voice] extra in pyproject.toml
+
+
+def cmd_voice(argv: list[str]) -> int:
+    """MAYANK's natural voice (voice.py). No model call; nothing leaves this computer once installed."""
+    import os
+    import subprocess
+    import tempfile
+
+    from . import voice
+    sub = argv[0] if argv else "status"
+    if sub == "status" and len(argv) <= 1:
+        st = voice.status()
+        print(f"natural voice: {'installed' if st['installed'] else 'not installed'} · folder {st['dir']}")
+        if st["why"]:
+            print(f"  {st['why']}")
+        else:
+            print(f"  voices: {', '.join(voice.voices())} (default {voice.DEFAULT_VOICE})")
+        return 0 if st["installed"] else 1
+    if sub == "install" and len(argv) == 1:
+        if not voice.package_available():
+            cmd = [sys.executable, "-m", "pip", "install", "-q", VOICE_PACKAGE]
+            print(f"Installing the voice package into ALTER's Python: {' '.join(cmd[1:])}")
+            if subprocess.run(cmd).returncode != 0 or not voice.package_available():
+                print("alter voice: the package did not install; nothing else was changed", file=sys.stderr)
+                return 1
+        print(f"Model files into {voice.voice_dir()} (once; each is checked by SHA-256):")
+        try:
+            voice.install()
+        except (voice.VoiceUnavailable, OSError) as e:
+            print(f"alter voice: {e}", file=sys.stderr)
+            return 1
+        print("Done. MAYANK speaks with it from now on; alter voice say \"hello\" to hear it.")
+        return 0
+    if sub == "say" and len(argv) >= 2:
+        name = voice.DEFAULT_VOICE
+        rest = argv[1:]
+        if "--voice" in rest:
+            i = rest.index("--voice")
+            name = rest[i + 1] if i + 1 < len(rest) else name
+            rest = rest[:i] + rest[i + 2:]
+        try:
+            samples, rate = voice.synthesize(" ".join(rest), name)
+        except voice.VoiceUnavailable as e:
+            print(f"alter voice: {e}", file=sys.stderr)
+            return 1
+        except ValueError as e:
+            print(f"alter voice: {e}", file=sys.stderr)
+            return 2
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
+            f.write(voice.wav(samples, rate))
+        try:
+            player = "afplay" if sys.platform == "darwin" else "aplay"
+            subprocess.run([player, f.name], check=False)
+        finally:
+            os.unlink(f.name)
+        return 0
+    print('usage: alter voice [status | install | say "…" [--voice NAME]]', file=sys.stderr)
+    return 2
+
+
 # --------------------------------------------------------------------------- weekly, doctor
 def _due_line(ci, uid) -> str | None:
     """The reminder line, or None. A store that cannot be read never stops the command it rides on."""
@@ -1843,7 +1908,7 @@ def main(argv: list[str] | None = None) -> int:
              "backup": cmd_backup, "restore": cmd_restore, "runs": cmd_runs,
              "approve": lambda a: cmd_resolve(a, True), "deny": lambda a: cmd_resolve(a, False), "pilot": cmd_pilot,
              "say": lambda a: cmd_event("steer", a), "pause": lambda a: cmd_event("pause", a),
-             "cancel": lambda a: cmd_event("cancel", a), "ci": T.main}
+             "cancel": lambda a: cmd_event("cancel", a), "voice": cmd_voice, "ci": T.main}
     try:
         if cmd in table:
             return table[cmd](rest)
