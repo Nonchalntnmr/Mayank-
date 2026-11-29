@@ -36,8 +36,10 @@ FREE = ("read", "note")  # risks that run without permission in every mode; ever
 
 
 # --------------------------------------------------------------------------- the pilot log
-def log_task(ci, uid: str, text: str, estimate_minutes: float, project_id: str | None = None) -> dict:
-    """The person's own task and how long they think it would take them alone, written before the run."""
+def log_task(ci, uid: str, text: str, estimate_minutes: float, project_id: str | None = None,
+             base: str | None = None) -> dict:
+    """The person's own task and how long they think it would take them alone, written before the run.
+    `base` is the commit the goal starts from (`alter pilot`); it stays local, `export` never carries it."""
     text = " ".join(str(text).split())
     if not text:
         raise ValueError("the task text is empty")
@@ -49,6 +51,8 @@ def log_task(ci, uid: str, text: str, estimate_minutes: float, project_id: str |
         raise ValueError(f"the estimate must be more than 0 and at most {MAX_ESTIMATE_MIN} minutes (a week)")
     rec = {"id": new_id("plog"), "at": utcnow().isoformat(), "project_id": project_id, "text": text[:LOG_TEXT_MAX],
            "estimate_minutes": round(est, 1)}
+    if base:
+        rec["base"] = base
 
     def append(cur: bytes | None) -> bytes:
         log = json.loads(cur) if cur else []

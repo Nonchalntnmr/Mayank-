@@ -76,6 +76,8 @@ alter vault search · eval · download   never reads a note marked `private: tru
 alter report [--days N] [--json] [--project here|all]
                               the V1 pilot's metrics from ALTER's own records (no model call)
 alter report --log "…" --estimate-minutes N    log a task and your own estimate before the run
+alter pilot "…" --estimate N [--background]    log a task, start its goal from a clean commit, scan its diff
+                              and fill the pilot sheet row (alter pilot finish | status; docs/release/PILOT.md §5)
 alter <any ci command>        `ci` itself is unchanged
 ```
 
