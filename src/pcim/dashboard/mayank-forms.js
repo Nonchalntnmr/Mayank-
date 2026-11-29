@@ -355,20 +355,169 @@ export function humanEntities(model) {
   return out;
 }
 
+// ------------------------------------------------------------------ shared structure
+// Relations fall into four families, each with its own colour and motion, so a network reads as a structure
+// and not a hairball. `flow` is the direction a packet travels along the relation (+1 from a to b, -1 from b to a, 0 none).
+export const EDGE_GROUPS = [
+  { key: "supports", name: "supports · evidence · tests", rels: ["supports", "evidence", "tests", "produced"], color: [0.98, 0.84, 0.66], flow: 1, w: 2.0 },
+  { key: "contradicts", name: "contradicts", rels: ["contradicts", "interrogates"], color: [0.96, 0.62, 0.20], flow: 0, w: 3.0 },
+  { key: "derived", name: "derived · depends on · supersedes", rels: ["derived_from", "supersedes", "revises", "rests_on", "depends_on", "serves", "follows"], color: [0.44, 0.76, 0.86], flow: -1, w: 1.5 },
+  { key: "structure", name: "part of · informed · linked", rels: ["part_of", "ran_for", "informed", "links_to", "used", "served_by", "debates"], color: [0.58, 0.52, 0.80], flow: 0, w: 0.55 },
+];
+const REL_GROUP = {};
+EDGE_GROUPS.forEach((g, i) => g.rels.forEach(r => { REL_GROUP[r] = i; }));
+export function relGroup(rel) { return REL_GROUP[rel] ?? 3; }
+
+const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const len3 = a => Math.hypot(a[0], a[1], a[2]);
+
+// k-means over the records' own semantic positions (the store's embedder, projected). Deterministic.
+// Each cluster carries its dominant kinds, the record nearest its centre, and how spread it is.
+export function semanticClusters(model, kWanted) {
+  const E = model.entities.length;
+  if (model._cl && model._cl.E === E) return model._cl;
+  const pts = model.entities.map(e => e.xyz || [0, 0, 0]);
+  const k = Math.max(1, Math.min(kWanted || Math.round(Math.sqrt(E / 5)), 10, E));
+  const id = new Int16Array(E);
+  let cen = [];
+  if (E) {
+    const r = rng(101);
+    cen.push(pts[Math.floor(r() * E)].slice());
+    while (cen.length < k) {
+      const d = pts.map(p => Math.min(...cen.map(c => (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2 + (p[2] - c[2]) ** 2)));
+      const sum = d.reduce((a, b) => a + b, 0) || 1;
+      let x = r() * sum, j = 0;
+      for (; j < E - 1; j++) { x -= d[j]; if (x <= 0) break; }
+      cen.push(pts[j].slice());
+    }
+    for (let it = 0; it < 16; it++) {
+      for (let i = 0; i < E; i++) {
+        let best = 0, bd = 1e9;
+        for (let c = 0; c < k; c++) { const d = (pts[i][0] - cen[c][0]) ** 2 + (pts[i][1] - cen[c][1]) ** 2 + (pts[i][2] - cen[c][2]) ** 2; if (d < bd) { bd = d; best = c; } }
+        id[i] = best;
+      }
+      const sum = cen.map(() => [0, 0, 0, 0]);
+      for (let i = 0; i < E; i++) { const s = sum[id[i]]; s[0] += pts[i][0]; s[1] += pts[i][1]; s[2] += pts[i][2]; s[3]++; }
+      cen = cen.map((c, j) => sum[j][3] ? [sum[j][0] / sum[j][3], sum[j][1] / sum[j][3], sum[j][2] / sum[j][3]] : c);
+    }
+  }
+  // order the clusters along the first axis, so ids are stable in meaning and a sweep reads left to right
+  const order = [...Array(cen.length).keys()].sort((a, b) => cen[a][0] - cen[b][0]);
+  const remap = new Int16Array(cen.length); order.forEach((o, n) => { remap[o] = n; });
+  for (let i = 0; i < E; i++) id[i] = remap[id[i]];
+  const centers = order.map(o => cen[o]);
+  const clusters = centers.map((c, n) => ({ n, center: c, members: [], kinds: {}, spread: 0, central: -1 }));
+  for (let i = 0; i < E; i++) { const c = clusters[id[i]]; c.members.push(i); c.kinds[model.entities[i].kind] = (c.kinds[model.entities[i].kind] || 0) + 1; }
+  for (const c of clusters) {
+    let best = 1e9, s = 0;
+    for (const i of c.members) {
+      const d = (pts[i][0] - c.center[0]) ** 2 + (pts[i][1] - c.center[1]) ** 2 + (pts[i][2] - c.center[2]) ** 2;
+      s += d; if (d < best) { best = d; c.central = i; }
+    }
+    c.spread = c.members.length ? Math.sqrt(s / c.members.length) : 0;
+    c.kindList = Object.entries(c.kinds).sort((a, b) => b[1] - a[1]);
+  }
+  return (model._cl = { E, id, clusters });
+}
+
+// ------------------------------------------------------------------ curves: bundled, flowing, arced
+// Every relation is drawn, and every particle strung along one, on the same cubic Bezier, so the filament
+// and the line agree. `style` says how it bends: "bundle" pulls the path toward the two clusters' centres
+// (edge bundling in the manner of Holten), "flow" leaves and enters horizontally (a channel), "arc" lifts.
+export function edgeControls(style, a, b, ca, cb, out) {
+  const d = sub3(b, a), L = len3(d);
+  if (style === "flow") {
+    const k = Math.min(0.45, Math.max(0.12, Math.abs(d[0]) * 0.4)), sg = d[0] >= 0 ? 1 : -1;   // leave and enter along the direction of travel: no loops
+    out[0] = [a[0] + sg * k, a[1], a[2]]; out[1] = [b[0] - sg * k, b[1], b[2]]; return out;
+  }
+  if (style === "bundle" && ca && cb) {
+    const beta = 0.5;                      // a gentle pull toward the clusters, not a loop
+    for (let j = 0; j < 2; j++) {
+      const t = (j + 1) / 3, c = j ? cb : ca;
+      out[j] = [0, 1, 2].map(i => beta * c[i] + (1 - beta) * (a[i] + d[i] * t));
+    }
+    return out;
+  }
+  const lift = 0.1 * L, mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + lift, (a[2] + b[2]) / 2];
+  out[0] = [a[0] + (mid[0] - a[0]) * 0.8, a[1] + (mid[1] - a[1]) * 0.9, a[2] + (mid[2] - a[2]) * 0.8];
+  out[1] = [b[0] + (mid[0] - b[0]) * 0.8, b[1] + (mid[1] - b[1]) * 0.9, b[2] + (mid[2] - b[2]) * 0.8];
+  return out;
+}
+export function bezierAt(a, c1, c2, b, t, out, o = 0) {
+  const u = 1 - t, w0 = u * u * u, w1 = 3 * u * u * t, w2 = 3 * u * t * t, w3 = t * t * t;
+  for (let i = 0; i < 3; i++) out[o + i] = w0 * a[i] + w1 * c1[i] + w2 * c2[i] + w3 * b[i];
+  return out;
+}
+
+// How much of a relation to draw given how far apart its ends are: nothing crosses the whole scene. Short ones are
+// full, and a relation fades out as it grows long (earlier in the network, later in execution, whose columns are far apart).
+export function linkFade(form, ent, l, lim = 0) {
+  const d = Math.hypot(ent[l.ai * 3] - ent[l.bi * 3], ent[l.ai * 3 + 1] - ent[l.bi * 3 + 1], ent[l.ai * 3 + 2] - ent[l.bi * 3 + 2]);
+  const L = lim || (form === "execution" ? 1.7 : form === "network" ? 1.2 : 1.3), t = Math.max(0, Math.min(1, (d - 0.5 * L) / (0.8 * L)));
+  return 1 - t * t * (3 - 2 * t);
+}
+// Which relations a form draws as its own structure. Contradictions are drawn in every form (the page adds those).
+export function formLinks(form, model, focus = model._focus) {
+  if (form === "network") return model.links;
+  if ((form === "execution" || form === "hypotheses") && focus) return model.links.filter(l => focus.has(l.ai) && focus.has(l.bi));
+  return [];
+}
+const FORM_CURVE = { network: "bundle", execution: "flow", hypotheses: "arc" };
+// A curve function for a form over a set of entity positions: (link, n, out) fills out with n + 1 points (x, y, z).
+export function makeCurves(form, model, ent) {
+  const style = FORM_CURVE[form] || "arc", cl = model._cl && model._cl.E === model.entities.length ? model._cl : (model.entities.length ? semanticClusters(model) : null);
+  let cent = null;
+  if (style === "bundle" && cl) {
+    cent = cl.clusters.map(() => [0, 0, 0, 0]);
+    for (let i = 0; i < model.entities.length; i++) { const c = cent[cl.id[i]]; c[0] += ent[i * 3]; c[1] += ent[i * 3 + 1]; c[2] += ent[i * 3 + 2]; c[3]++; }
+    cent = cent.map(c => c[3] ? [c[0] / c[3], c[1] / c[3], c[2] / c[3]] : null);
+  }
+  const A = [0, 0, 0], B = [0, 0, 0], C = [null, null];
+  return (l, n, out) => {
+    for (let i = 0; i < 3; i++) { A[i] = ent[l.ai * 3 + i]; B[i] = ent[l.bi * 3 + i]; }
+    edgeControls(style, A, B, cent && cent[cl.id[l.ai]], cent && cent[cl.id[l.bi]], C);
+    for (let k = 0; k <= n; k++) bezierAt(A, C[0], C[1], B, k / n, out, k * 3);
+    return out;
+  };
+}
+
+// ------------------------------------------------------------------ the layouts of each form
+// Position is meaning. The records' own semantic coordinates, centred on their median and scaled together
+// (one factor for all three axes, so what is near stays near) to fill the frame; far outliers are eased in.
+export function constellationFrame(model) {
+  const pts = model.entities.map(e => e.xyz || [0, 0, 0]), E = pts.length;
+  if (!E) return { c: [0, 0, 0], s: 1 };
+  const med = i => { const v = pts.map(p => p[i]).sort((a, b) => a - b); return v[Math.floor(E / 2)]; };
+  const c = [med(0), med(1), med(2)];
+  const rs = pts.map(p => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2])).sort((a, b) => a - b);
+  const r90 = rs[Math.min(E - 1, Math.floor(E * 0.9))] || 1;
+  return { c, s: 1.2 / Math.max(r90, 1e-3) };
+}
 export function constellationEntities(model) {
-  const E = model.entities.length, out = new Float32Array(E * 3);
+  const E = model.entities.length, out = new Float32Array(E * 3), { c, s } = constellationFrame(model), R = 1.55;
   model.entities.forEach((e, i) => {
-    const [x, y, z] = e.xyz || [0, 0, 0];
-    out[i * 3] = x * 1.25; out[i * 3 + 1] = 0.15 + y * 0.75; out[i * 3 + 2] = z * 1.25;
+    const p = e.xyz || [0, 0, 0];
+    let x = (p[0] - c[0]) * s, y = (p[1] - c[1]) * s, z = (p[2] - c[2]) * s;
+    const r = Math.hypot(x, y, z);
+    if (r > R) { const k = (R + (r - R) / (1 + (r - R) * 2)) / r; x *= k; y *= k; z *= k; }
+    out[i * 3] = x; out[i * 3 + 1] = 0.1 + y; out[i * 3 + 2] = z;
   });
+  model._lay = { clusters: true };
   return out;
 }
 
 export function networkEntities(model) {
-  // force layout seeded from the semantic positions: springs along links, repulsion on a grid
+  // force layout seeded from the semantic positions: springs along links, repulsion on a grid, and a pull
+  // toward each record's semantic cluster, so the structure of the relations sits on the structure of meaning
   const E = model.entities.length, p = constellationEntities(model), v = new Float32Array(E * 3);
-  const links = model.links, iters = E > 1500 ? 60 : 140, cell = 0.25;
+  const cl = semanticClusters(model), links = model.links, iters = E > 1500 ? 60 : 140, cell = 0.25, K = cl.clusters.length;
+  const cen = new Float32Array(K * 3);
   for (let it = 0; it < iters; it++) {
+    if (it % 8 === 0) {
+      cen.fill(0); const cnt = new Float32Array(K);
+      for (let i = 0; i < E; i++) { const c = cl.id[i]; cen[c * 3] += p[i * 3]; cen[c * 3 + 1] += p[i * 3 + 1]; cen[c * 3 + 2] += p[i * 3 + 2]; cnt[c]++; }
+      for (let c = 0; c < K; c++) if (cnt[c]) { cen[c * 3] /= cnt[c]; cen[c * 3 + 1] /= cnt[c]; cen[c * 3 + 2] /= cnt[c]; }
+    }
     const grid = new Map();
     for (let i = 0; i < E; i++) {
       const k = `${Math.floor(p[i * 3] / cell)},${Math.floor(p[i * 3 + 1] / cell)},${Math.floor(p[i * 3 + 2] / cell)}`;
@@ -392,56 +541,141 @@ export function networkEntities(model) {
       }
     }
     for (const l of links) {
-      const a = l.ai, b = l.bi;
+      const a = l.ai, b = l.bi, w = relGroup(l.rel) === 3 ? 0.6 : 1;
       const dx = p[b * 3] - p[a * 3], dy = p[b * 3 + 1] - p[a * 3 + 1], dz = p[b * 3 + 2] - p[a * 3 + 2];
-      const d = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-6, f = (d - 0.16) * 0.02 / d;
+      const d = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-6, f = (d - 0.16) * 0.02 * w / d;
       v[a * 3] += dx * f; v[a * 3 + 1] += dy * f; v[a * 3 + 2] += dz * f;
       v[b * 3] -= dx * f; v[b * 3 + 1] -= dy * f; v[b * 3 + 2] -= dz * f;
     }
-    for (let i = 0; i < E * 3; i++) {
-      const c = (i % 3 === 1 ? 0.15 : 0);
-      v[i] += (c - p[i]) * 0.002; // gentle pull to the centre
-      p[i] += Math.max(-0.05, Math.min(0.05, v[i]));
-      v[i] *= 0.82;
+    for (let i = 0; i < E; i++) {
+      const c = cl.id[i];
+      for (let k = 0; k < 3; k++) {
+        const ctr = k === 1 ? 0.1 : 0;
+        v[i * 3 + k] += (cen[c * 3 + k] - p[i * 3 + k]) * 0.008 + (ctr - p[i * 3 + k]) * 0.002;
+        p[i * 3 + k] += Math.max(-0.05, Math.min(0.05, v[i * 3 + k]));
+        v[i * 3 + k] *= 0.82;
+      }
     }
   }
+  // settle into the frame: recentre, and scale so the bulk of the records fill it
+  if (E) {
+    let cx = 0, cy = 0, cz = 0;
+    for (let i = 0; i < E; i++) { cx += p[i * 3]; cy += p[i * 3 + 1]; cz += p[i * 3 + 2]; }
+    cx /= E; cy /= E; cz /= E;
+    const rs = []; for (let i = 0; i < E; i++) rs.push(Math.hypot(p[i * 3] - cx, p[i * 3 + 1] - cy, p[i * 3 + 2] - cz));
+    rs.sort((a, b) => a - b);
+    const s = 1.25 / Math.max(0.2, rs[Math.min(E - 1, Math.floor(E * 0.92))]);
+    for (let i = 0; i < E; i++) { p[i * 3] = (p[i * 3] - cx) * s; p[i * 3 + 1] = 0.1 + (p[i * 3 + 1] - cy) * s; p[i * 3 + 2] = (p[i * 3 + 2] - cz) * s; }
+  }
+  model._lay = { clusters: true };
   return p;
 }
 
-export function timelineEntities(model) {
-  // a rising helix: time runs up and around; each kind keeps its own lane (radius)
-  const E = model.entities.length, out = new Float32Array(E * 3);
-  const ts = model.entities.map(e => (e.t ? Date.parse(e.t) : NaN));
-  const valid = ts.filter(t => !isNaN(t));
-  const t0 = valid.length ? Math.min(...valid) : 0, t1 = valid.length ? Math.max(...valid) : 1;
-  const order = [...Array(E).keys()].sort((a, b) => (ts[a] || 0) - (ts[b] || 0) || a - b);
-  const kinds = model.kindList;
-  order.forEach((i, rank) => {
-    const u = (t1 > t0 && !isNaN(ts[i])) ? (ts[i] - t0) / (t1 - t0) : rank / Math.max(1, E - 1);
-    const w = 0.7 * u + 0.3 * rank / Math.max(1, E - 1); // even out bursts recorded in one session
-    const ang = w * Math.PI * 2 * 2.25, lane = kinds.indexOf(model.entities[i].kind);
-    const rad = 0.55 + 0.035 * lane;
-    out[i * 3] = Math.cos(ang) * rad; out[i * 3 + 1] = -0.85 + w * 1.85; out[i * 3 + 2] = Math.sin(ang) * rad;
+// ---- time
+const DAY = 86400000;
+// Tick marks at real calendar boundaries: 4 to 9 of them across the span, at the coarsest unit that gives that many.
+export function timeTicks(t0, t1) {
+  const span = Math.max(1, t1 - t0), out = [];
+  const units = [["day", 1], ["day", 2], ["day", 7], ["month", 1], ["month", 2], ["month", 3], ["month", 6], ["year", 1], ["year", 2], ["year", 5]];
+  let pick = units[units.length - 1];
+  for (const u of units) {
+    const approx = (u[0] === "day" ? u[1] : u[0] === "month" ? u[1] * 30.4 : u[1] * 365.25) * DAY;
+    if (span / approx <= 9) { pick = u; break; }
+  }
+  const [unit, step] = pick, d0 = new Date(t0);
+  let y = d0.getUTCFullYear(), mo = d0.getUTCMonth(), dd = d0.getUTCDate();
+  const mk = () => unit === "day" ? Date.UTC(y, mo, dd) : unit === "month" ? Date.UTC(y, mo, 1) : Date.UTC(y, 0, 1);
+  if (unit === "month") mo = Math.floor(mo / step) * step;
+  if (unit === "year") y = Math.floor(y / step) * step;
+  const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  for (let guard = 0; guard < 400; guard++) {
+    const t = mk();
+    if (t > t1) break;
+    if (t >= t0) {
+      const d = new Date(t);
+      const label = unit === "year" ? String(d.getUTCFullYear()) : unit === "month" ? (d.getUTCMonth() === 0 || step >= 3 ? `${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}` : MON[d.getUTCMonth()]) : `${d.getUTCDate()} ${MON[d.getUTCMonth()]}`;
+      out.push({ t, label });
+    }
+    if (unit === "day") dd += step; else if (unit === "month") { mo += step; if (mo > 11) { y += Math.floor(mo / 12); mo %= 12; } } else y += step;
+  }
+  return out;
+}
+// The time axis: where each record's recorded time puts it, 0 (oldest) to 1 (now). Real time is blended with
+// order (62/38), so a burst of records written in one session is spread out and readable; the tick marks sit
+// at the true dates and follow the same easing, so a date label is always where that date really falls.
+export function timeAxis(model, nowMs = Date.now()) {
+  const E = model.entities.length, ts = model.entities.map(e => (e.t ? Date.parse(e.t) : NaN));
+  const dated = [...Array(E).keys()].filter(i => !isNaN(ts[i])).sort((a, b) => ts[a] - ts[b] || a - b);
+  const w = new Float32Array(E).fill(NaN);
+  if (!dated.length) return { w, t0: 0, t1: 1, ticks: [], undated: E, sorted: [] };
+  const t0 = ts[dated[0]], t1 = Math.max(ts[dated[dated.length - 1]], nowMs), n = dated.length;
+  const ease = (lin, q) => 0.5 * lin + 0.5 * q;
+  dated.forEach((i, rank) => { w[i] = ease((ts[i] - t0) / Math.max(1, t1 - t0), n > 1 ? rank / (n - 1) : 1); });
+  const sorted = dated.map(i => ts[i]);
+  const qAt = t => { let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (sorted[m] <= t) lo = m + 1; else hi = m; } return lo / n; };
+  const ticks = timeTicks(t0, t1).map(k => ({ ...k, w: ease((k.t - t0) / Math.max(1, t1 - t0), qAt(k.t)) }));
+  return { w, t0, t1, ticks, undated: E - n, sorted, nowIsNewest: nowMs <= ts[dated[n - 1]] };
+}
+// The timeline is a tube lying along the time axis: time runs along it, left (oldest) to right (now); each kind is a
+// strand that winds around it at its own angle. A gentle bend gives it a river's shape.
+export const TL = { x0: -1.6, x1: 1.6, R: 0.55, gutter: -1.98, top: 0.62, bottom: -0.62 };
+export const tlBend = x => 0.14 * Math.sin(x * 1.25 + 0.4);
+export function tlLane(k, n, x, rad = TL.R) { const a = 6.2832 * k / Math.max(1, n) + 0.5; return [tlBend(x) + rad * Math.sin(a), rad * Math.cos(a)]; }
+export function timelineEntities(model, nowMs = Date.now()) {
+  const E = model.entities.length, out = new Float32Array(E * 3), ax = timeAxis(model, nowMs), kinds = model.kindList, nk = Math.max(1, kinds.length);
+  model.entities.forEach((e, i) => {
+    const lane = kinds.indexOf(e.kind), dated = !isNaN(ax.w[i]);
+    const x = dated ? TL.x0 + ax.w[i] * (TL.x1 - TL.x0) : TL.gutter;
+    const [y, z] = tlLane(lane, nk, x, TL.R * (1 + (hash01(e.id + "j") - 0.5) * 0.16));
+    out[i * 3] = x + (hash01(e.id + "x") - 0.5) * 0.01; out[i * 3 + 1] = y; out[i * 3 + 2] = z;
   });
+  const byLane = kinds.map(() => []), byKind = kinds.map(() => []);
+  model.entities.forEach((e, i) => { const k = kinds.indexOf(e.kind); byKind[k].push(i); if (!isNaN(ax.w[i])) byLane[k].push(i); });
+  model._lay = { axis: ax, kinds, byLane, byKind, nk };
   return out;
 }
 
-export const GRID = { top: 0.86, height: 1.42, left: -1.1, width: 2.2 };
+// ---- the grid: an analytical cross-tabulation. Rows are kinds, columns are the statuses records hold; each cell
+// holds its own records, oldest first. Nothing is binned or averaged: a record is a point in its cell.
+export const GRID = { top: 0.86, height: 1.55, left: -1.3, width: 2.6 };
 export function gridEntities(model) {
-  // horizontal bands, one per kind, oldest first left to right: the archive laid flat
-  const E = model.entities.length, out = new Float32Array(E * 3), kinds = model.kindList, n = kinds.length;
-  const rows = {};
-  model.entities.forEach((e, i) => { (rows[e.kind] = rows[e.kind] || []).push(i); });
-  kinds.forEach((k, ri) => {
-    const idx = (rows[k] || []).sort((a, b) => String(model.entities[a].t).localeCompare(String(model.entities[b].t)) || a - b);
-    const y = GRID.top - (ri + 0.5) * GRID.height / n, perRow = Math.max(1, Math.min(idx.length, 64));
+  const E = model.entities.length, out = new Float32Array(E * 3), kinds = model.kindList;
+  const sc = {};
+  model.entities.forEach(e => { const s = e.status || "none"; sc[s] = (sc[s] || 0) + 1; });
+  let stats = Object.keys(sc).sort((a, b) => sc[b] - sc[a]);
+  const keep = stats.slice(0, 11), colOf = s => { const k = keep.indexOf(s || "none"); return k < 0 ? keep.length : k; };
+  const hasOther = stats.length > keep.length;
+  // order columns by the average row of their records, which gathers the table toward its diagonal
+  const rowOf = new Map(kinds.map((k, i) => [k, i]));
+  const avg = keep.map(s => { let t = 0, n = 0; model.entities.forEach(e => { if ((e.status || "none") === s) { t += rowOf.get(e.kind); n++; } }); return t / Math.max(1, n); });
+  const ord = keep.map((s, i) => i).sort((a, b) => avg[a] - avg[b]);
+  const cols = ord.map(i => keep[i]); if (hasOther) cols.push("other");
+  const colIndex = s => { const k = keep.indexOf(s || "none"); return k < 0 ? cols.length - 1 : ord.indexOf(k); };
+  const cells = new Map();
+  model.entities.forEach((e, i) => { const key = rowOf.get(e.kind) * 64 + colIndex(e.status); (cells.get(key) || cells.set(key, []).get(key)).push(i); });
+  const nr = Math.max(1, kinds.length), nc = Math.max(1, cols.length), colW = GRID.width / nc;
+  let pitch = 0.05, rowH = [];
+  for (let it = 0; it < 14; it++) {
+    const per = Math.max(1, Math.floor((colW - 0.02) / pitch));
+    rowH = kinds.map((k, r) => { let mx = 1; for (let c = 0; c < nc; c++) { const n = (cells.get(r * 64 + c) || []).length; mx = Math.max(mx, Math.ceil(n / per)); } return mx * pitch + 0.014; });
+    if (rowH.reduce((a, b) => a + b, 0) <= GRID.height) break;
+    pitch *= 0.88;
+  }
+  const per = Math.max(1, Math.floor((colW - 0.02) / pitch));
+  const rowTop = []; let y = GRID.top;
+  rowH.forEach(h => { rowTop.push(y); y -= h; });
+  for (const [key, idx] of cells) {
+    const r = Math.floor(key / 64), c = key % 64;
+    idx.sort((a, b) => String(model.entities[a].t).localeCompare(String(model.entities[b].t)) || a - b);
+    const used = Math.min(per, idx.length), x0 = GRID.left + c * colW + (colW - used * pitch) / 2;
     idx.forEach((ei, j) => {
-      const sub = Math.floor(j / perRow), col = j % perRow;
-      out[ei * 3] = GRID.left + GRID.width * (col + 0.5) / perRow;
-      out[ei * 3 + 1] = y + sub * 0.012;
-      out[ei * 3 + 2] = 0.03;
+      const col = j % per, row = Math.floor(j / per);
+      out[ei * 3] = x0 + (col + 0.5) * pitch; out[ei * 3 + 1] = rowTop[r] - 0.007 - (row + 0.5) * pitch; out[ei * 3 + 2] = 0.05;
     });
-  });
+  }
+  const tiles = []; let cum = 0;
+  for (const [key, members] of cells) { const row = Math.floor(key / 64), col = key % 64; cum += colW * rowH[row]; tiles.push({ row, col, n: members.length, members, cum }); }
+  model._lay = { kinds, cols, rowTop, rowH, colW, pitch, cells, colIndex, rowOf, nr, nc, bottom: y, tiles };
   return out;
 }
 
@@ -461,27 +695,33 @@ function layered(model, members, depOf) {
   return layer;
 }
 
+export const EXEC_KINDS = new Set(["project", "goal", "run", "agent", "task", "plan", "objective", "claim", "evidence"]);
 export function executionEntities(model) {
-  // goals, runs, plans -> agents, objectives -> tasks -> evidence and claims, left to right.
+  // goals, runs, plans -> agents, objectives -> tasks -> evidence and claims, left to right. Each column is a
+  // stage of work; the filaments between them are the recorded relations, and packets travel along them toward
+  // the claims they support.
   const E = model.entities.length, out = new Float32Array(E * 3);
-  const exec = new Set(["project", "goal", "run", "agent", "task", "plan", "objective", "claim", "evidence"]);
-  const members = new Set(model.entities.map((e, i) => exec.has(e.kind) ? i : -1).filter(i => i >= 0));
+  const members = new Set(model.entities.map((e, i) => EXEC_KINDS.has(e.kind) ? i : -1).filter(i => i >= 0));
   const parents = i => model.out[i].filter(l => ["part_of", "ran_for", "depends_on", "serves"].includes(l.rel)).map(l => l.bi)
     .concat(model.inn[i].filter(l => l.rel === "evidence").map(l => l.ai));
   const layer = layered(model, members, parents);
   const maxL = Math.max(1, ...layer.values());
   const cols = {};
   members.forEach(i => { const L = layer.get(i) || 0; (cols[L] = cols[L] || []).push(i); });
+  const X0 = -1.62, X1 = 1.62, columns = [];
   for (const [L, idx] of Object.entries(cols)) {
-    idx.sort((a, b) => model.semantic(a) - model.semantic(b));
+    idx.sort((a, b) => String(model.entities[a].project).localeCompare(String(model.entities[b].project)) || model.semantic(a) - model.semantic(b));
+    const n = idx.length, x = X0 + (X1 - X0) * (+L) / maxL, step = n > 1 ? Math.min(0.3, 1.45 / (n - 1)) : 0;
     idx.forEach((i, k) => {
-      const n = idx.length;
-      out[i * 3] = -1.2 + 2.4 * (+L) / maxL;
-      out[i * 3 + 1] = 0.12 + (n > 1 ? (k / (n - 1) - 0.5) * Math.min(1.5, 0.11 * n) : 0);
-      out[i * 3 + 2] = 0.12 * Math.sin(k * 1.7 + +L);
+      out[i * 3] = x;
+      out[i * 3 + 1] = 0.08 + (n > 1 ? (k - (n - 1) / 2) * step : 0);
+      out[i * 3 + 2] = 0.16 * Math.sin(k * 1.7 + +L);
     });
+    const kinds = {}; idx.forEach(i => { kinds[model.entities[i].kind] = (kinds[model.entities[i].kind] || 0) + 1; });
+    columns.push({ L: +L, x, n, members: idx, kinds: Object.entries(kinds).sort((a, b) => b[1] - a[1]), top: 0.08 + (n > 1 ? ((n - 1) / 2) * step : 0), bottom: 0.08 - (n > 1 ? ((n - 1) / 2) * step : 0) });
   }
-  background(model, out, members, 2.4);
+  background(model, out, members, 2.7);
+  model._lay = { columns: columns.sort((a, b) => a.L - b.L), X0, X1, layer };
   return out;
 }
 
@@ -497,83 +737,99 @@ export function isPeak(e) {
   return e.kind === "hypothesis" || e.kind === "debate" || (e.kind === "claim" && !!(e.meta && e.meta.belief && e.meta.belief.effective != null));
 }
 
+// The landscape: a floor with one Gaussian hill per peak. A record stands a little above its hill's summit, at
+// y = -0.55 + 1.1 p, and the hill's height above the floor is that minus the floor. Floor, hill width and
+// the gap are fixed, so the same probability is always the same height.
+export const TERRAIN = { y0: -0.8, s: 0.17, gap: 0.07, span: 3.4 };
+export const peakTop = p => -0.55 + 1.1 * (p == null ? 0.5 : p);
+export function terrainY(peaks, x, z) {
+  let y = TERRAIN.y0 + 0.012 * Math.sin(x * 9) * Math.cos(z * 7);
+  for (const p of peaks) { const d2 = (x - p.x) ** 2 + (z - p.z) ** 2; y += p.h * Math.exp(-d2 / (2 * p.s * p.s)); }
+  return y;
+}
 export function hypothesesEntities(model) {
   // each hypothesis is a peak (height = your effective probability, else the model's estimate); what
-  // supports it rings its base, what argues against it sits in the valleys beyond.
+  // supports it ring its base, what argues against it sits in the valleys beyond.
   const E = model.entities.length, out = new Float32Array(E * 3);
-  const hyps = model.entities.map((e, i) => isPeak(e) ? i : -1).filter(i => i >= 0);
-  const members = new Set();
-  const peaks = [];
+  const hyps = model.entities.map((e, i) => isPeak(e) ? i : -1).filter(i => i >= 0), peakSet = new Set(hyps);
+  const members = new Set(), peaks = [], pend = [];
   hyps.forEach((h, k) => {
-    const ang = k / Math.max(1, hyps.length) * Math.PI * 2 + 0.4, R = hyps.length > 1 ? 0.62 : 0;
+    const ang = k * 2.39996 + 0.3, R = hyps.length > 1 ? 0.31 * Math.sqrt(k + 0.6) : 0;
     const p = peakP(model.entities[h]);
-    const cx = Math.cos(ang) * R, cz = Math.sin(ang) * R, top = -0.55 + 1.1 * (p == null ? 0.5 : p);
+    const cx = Math.cos(ang) * R, cz = Math.sin(ang) * R, top = peakTop(p);
     out.set([cx, top, cz], h * 3); members.add(h);
-    peaks.push({ x: cx, z: cz, h: top + 0.62, s: 0.22, i: h });
+    peaks.push({ x: cx, z: cz, h: top - TERRAIN.gap - TERRAIN.y0, s: TERRAIN.s, i: h, ang });
     const around = model.inn[h];
-    let ka = 0, kc = 0, kx = 0;
-    const nA = around.filter(l => l.rel === "supports").length || 1;
-    const nC = around.filter(l => l.rel === "contradicts").length || 1;
+    let ka = 0, kc = 0;
+    const nA = around.filter(l => l.rel === "supports" && !peakSet.has(l.ai)).length || 1;
+    const nC = around.filter(l => l.rel === "contradicts" && !peakSet.has(l.ai)).length || 1;
     for (const l of around) {
-      const j = l.ai; members.add(j);
-      if (l.rel === "supports") {
-        const a = ka++ / nA * Math.PI * 2, rr = 0.11 + 0.08 * (1 - model.entities[j].weight);
-        out.set([cx + Math.cos(a) * rr, top - 0.16 - 0.1 * (1 - model.entities[j].weight), cz + Math.sin(a) * rr], j * 3);
-      } else if (l.rel === "contradicts") {
-        const a = ang + (kc++ / nC - 0.5) * 1.3, rr = 0.34;
-        out.set([cx + Math.cos(a) * rr, -0.6 + (model.entities[j].kind === "alternative" ? 0.25 : 0), cz + Math.sin(a) * rr], j * 3);
-      } else if (l.rel === "tests") {
-        out.set([cx * 0.4, top + 0.18, cz * 0.4], j * 3);
-      } else if (l.rel === "revises") {
-        kx++;
+      const j = l.ai; if (peakSet.has(j)) continue;
+      const w = model.entities[j].weight ?? 0.5;
+      if (l.rel === "supports") {                   // assumptions ring the base, nearer the summit the more they carry
+        members.add(j); const a = ka++ / nA * Math.PI * 2 + ang, rr = 0.18 + 0.13 * (1 - w);
+        pend.push([j, cx + Math.cos(a) * rr, cz + Math.sin(a) * rr, 0.05, 0]);
+      } else if (l.rel === "contradicts") {          // what argues against it sits in the valley, out beyond the ring
+        members.add(j); const a = ang + (kc++ / nC - 0.5) * 1.5, rr = 0.5;
+        pend.push([j, cx + Math.cos(a) * rr, cz + Math.sin(a) * rr, 0.05 + (model.entities[j].kind === "alternative" ? 0.1 : 0), 1]);
+      } else if (l.rel === "tests") {                // the experiment that could settle it, above the summit
+        members.add(j); out.set([cx, top + 0.2, cz], j * 3);
       }
     }
   });
-  background(model, out, members, 2.3);
+  for (const [j, x, z, up] of pend) out.set([x, terrainY(peaks, x, z) + up, z], j * 3);
+  background(model, out, members, 2.8);
   model._peaks = peaks;
+  const ext = Math.max(1.0, ...peaks.map(p => Math.hypot(p.x, p.z) + 0.62));
+  model._lay = { peaks, ring: 0.3, ext };
   return out;
 }
 
+export const MASTERY = { ground: -0.62, base: -0.45, rise: 1.15 };
 export function masteryEntities(model) {
-  // the skill tree by path ("mathematics / linear algebra / eigenvalues"): domains inside,
-  // skills outside; height is mastery (gaps sink).
+  // the skill tree by path ("mathematics / linear algebra / eigenvalues"): domains grow into areas and areas into
+  // skills. A skill stands as high as its Bayesian-knowledge-tracing mastery; a gap stays low.
   const E = model.entities.length, out = new Float32Array(E * 3);
   const skills = model.entities.map((e, i) => e.kind === "skill" ? i : -1).filter(i => i >= 0);
   const domains = [...new Set(skills.map(i => (model.entities[i].meta.path || [])[0] || "skills"))].sort();
-  const members = new Set(skills);
-  const tree = {};
+  const members = new Set(skills), tree = {};
   skills.forEach(i => {
     const path = model.entities[i].meta.path || [model.entities[i].label];
     const d = path[0] || "skills", mid = path.length > 2 ? path[1] : "";
     ((tree[d] = tree[d] || {})[mid] = tree[d][mid] || []).push(i);
   });
-  const nodes = [];
+  const nodes = [], leaves = [];
   domains.forEach((d, di) => {
     const a0 = di / domains.length * Math.PI * 2, span = Math.PI * 2 / domains.length;
     const mids = Object.keys(tree[d]).sort();
-    nodes.push({ label: d, x: Math.cos(a0 + span / 2) * 0.22, y: -0.5, z: Math.sin(a0 + span / 2) * 0.22, level: 0 });
+    const dn = { label: d, x: Math.cos(a0 + span / 2) * 0.3, y: -0.4, z: Math.sin(a0 + span / 2) * 0.3, level: 0 };
+    nodes.push(dn);
     mids.forEach((m, mi) => {
       const am = a0 + span * (mi + 0.5) / mids.length;
-      if (m) nodes.push({ label: m, x: Math.cos(am) * 0.55, y: -0.48, z: Math.sin(am) * 0.55, level: 1, parent: d });
-      const leaf = tree[d][m];
+      const leaf = tree[d][m].slice().sort((a, b) => String(model.entities[a].label).localeCompare(String(model.entities[b].label)));
+      const mean = leaf.reduce((s, i) => s + (model.entities[i].meta.p_mastery || 0), 0) / Math.max(1, leaf.length);
+      let mn = null;
+      if (m) { mn = { label: m, x: Math.cos(am) * 0.66, y: -0.34 + 0.3 * mean, z: Math.sin(am) * 0.66, level: 1, parent: d }; nodes.push(mn); }
       leaf.forEach((i, li) => {
         const al = a0 + span * (mi + (li + 0.5) / leaf.length) / mids.length;
-        const p = model.entities[i].meta.p_mastery || 0;
-        out.set([Math.cos(al) * 0.95, -0.45 + p * 1.05, Math.sin(al) * 0.95], i * 3);
+        const p = model.entities[i].meta.p_mastery || 0, rad = 1.0 + 0.1 * Math.sin(li * 2.3 + di);
+        const pos = [Math.cos(al) * rad, MASTERY.base + p * MASTERY.rise, Math.sin(al) * rad];
+        out.set(pos, i * 3); leaves.push({ i, pos, from: mn || dn, p });
       });
     });
   });
+  background(model, out, members, 2.8);
   model._treeNodes = nodes;
-  background(model, out, members, 2.3);
+  model._lay = { nodes, domains, leaves, root: [0, MASTERY.ground, 0] };
   return out;
 }
 
 function background(model, out, members, R) {
-  // entities a form is not about keep their particle: a quiet ring far behind, out of focus
-  const rest = model.entities.map((e, i) => members.has(i) ? -1 : i).filter(i => i >= 0);
+  // records a form is not about keep their particle: a quiet shell of distant points around the scene, out of focus
+  const rest = model.entities.map((e, i) => members.has(i) ? -1 : i).filter(i => i >= 0), n = Math.max(1, rest.length);
   rest.forEach((i, k) => {
-    const a = k / Math.max(1, rest.length) * Math.PI * 2;
-    out[i * 3] = Math.cos(a) * R; out[i * 3 + 1] = -0.9 + 0.05 * Math.sin(k); out[i * 3 + 2] = Math.sin(a) * R;
+    const y = 1 - 2 * (k + 0.5) / n, rr = Math.sqrt(1 - y * y), a = k * 2.39996, rad = R * (0.92 + 0.16 * hash01(model.entities[i].id + "s"));
+    out[i * 3] = Math.cos(a) * rr * rad; out[i * 3 + 1] = 0.1 + y * rad * 0.62; out[i * 3 + 2] = Math.sin(a) * rr * rad;
   });
   model._focus = members;
 }
@@ -585,106 +841,326 @@ export const ENTITY_FORMS = {
 };
 
 // ------------------------------------------------------------------ substrate per form
-// The dim particles: structure, not records. Each belongs to the entity nearest it in the body
-// (`parent`), so when an entity activates, its part of the body lights.
+// The dim particles: structure, not records. Each belongs to an owner record (`ref`), so when that record is
+// active, found by a search or part of an answer, its structure lights with it. Each one also has a role in
+// the form's scaffolding (a cluster's nebula, a filament along a relation, a lane, terrain...), which
+// `lookFor` turns into colour, size and motion. The same particle keeps its place in the body's layers
+// across forms: the nervous tree becomes the relations, the brain the clusters, the membrane the scaffold.
+export const ROLE = { plain: 0, halo: 1, nebula: 2, axis: 3, edge: 4, terrain: 5, ring: 6, branch: 7, tile: 8, now: 9, stem: 10 };
+const LAYER_MEMBRANE = 0, LAYER_NEURAL = 1, LAYER_FIELD = 2, LAYER_ATM = 3, LAYER_BRAIN = 4;
+
 export function substrateFor(form, model, ent, body, parent, seeds) {
-  const S = parent.length, out = new Float32Array(S * 3), r = rng(17 + FORMS.indexOf(form));
-  const E = model.entities.length;
-  if (form === "human") { out.set(body.pos); return out; }
-  if (form === "constellation") {
-    for (let s = 0; s < S; s++) {
-      const p = parent[s], u = seeds[s];
-      if (u < 0.7 && p >= 0) { // nebula around its entity
-        const spread = 0.035 + 0.06 * (model.entities[p].weight || 0.5);
-        out[s * 3] = ent[p * 3] + gauss(r) * spread; out[s * 3 + 1] = ent[p * 3 + 1] + gauss(r) * spread * 0.7;
-        out[s * 3 + 2] = ent[p * 3 + 2] + gauss(r) * spread;
-      } else { // the galactic disc: logarithmic spiral arms
-        const arm = Math.floor(r() * 3), t = Math.pow(r(), 0.6), ang = arm * 2.094 + t * 5.2 + gauss(r) * 0.25;
-        const rad = 0.1 + t * 1.35;
-        out[s * 3] = Math.cos(ang) * rad; out[s * 3 + 1] = -0.25 + gauss(r) * 0.03 * (1.2 - t); out[s * 3 + 2] = Math.sin(ang) * rad;
+  const S = parent.length, pos = new Float32Array(S * 3), role = new Uint8Array(S), p1 = new Float32Array(S), p2 = new Float32Array(S), ref = new Float32Array(S);
+  pos.role = role; pos.p1 = p1; pos.p2 = p2; pos.ref = ref;
+  if (form === "human") { pos.set(body.pos); ref.set(parent); return pos; }
+  const r = rng(17 + 7 * FORMS.indexOf(form)), E = model.entities.length, lay = model._lay || {}, layer = body.layer;
+  const focus = model._focus, members = focus ? [...focus] : null;
+  const owner = s => {                       // the record a particle belongs to; in a form about some records, one of those
+    const p = parent[s];
+    if (!focus) return p;
+    if (p >= 0 && focus.has(p)) return p;
+    return members.length ? members[(s * 7919) % members.length] : -1;
+  };
+  const halo = (s, spread, dust) => {
+    const o = owner(s), k = o >= 0 ? o : (E ? Math.floor(r() * E) : -1);
+    const w = k >= 0 ? (model.entities[k].weight || 0.5) : 0.5, sp = dust ? 0.1 + 0.08 * r() : spread * (0.6 + 0.8 * w);
+    if (k < 0) { pos[s * 3] = gauss(r) * 0.5; pos[s * 3 + 1] = gauss(r) * 0.5; pos[s * 3 + 2] = gauss(r) * 0.5; }
+    else { pos[s * 3] = ent[k * 3] + gauss(r) * sp; pos[s * 3 + 1] = ent[k * 3 + 1] + gauss(r) * sp; pos[s * 3 + 2] = ent[k * 3 + 2] + gauss(r) * sp; }
+    role[s] = ROLE.halo; p2[s] = dust ? 1 : 0; ref[s] = o;
+  };
+  const at = (s, x, y, z, ro, a = 0, b = 0, rf = -1) => { pos[s * 3] = x; pos[s * 3 + 1] = y; pos[s * 3 + 2] = z; role[s] = ro; p1[s] = a; p2[s] = b; ref[s] = rf; };
+
+  // links a form draws as filaments, grouped by the record each touches
+  const fl = formLinks(form, model).filter(l => linkFade(form, ent, l) > 0.2), adj = new Map();
+  fl.forEach((l, k) => { for (const e of [l.ai, l.bi]) (adj.get(e) || adj.set(e, []).get(e)).push(k); });
+  const wsum = []; { let t = 0; for (const l of fl) { t += EDGE_GROUPS[relGroup(l.rel)].w; wsum.push(t); } }
+  const cl = model._cl && model._cl.E === E ? model._cl : (E ? semanticClusters(model) : null);
+  const edge = (s, jit) => {
+    const o = owner(s), mine = o >= 0 && adj.get(o);
+    let k;
+    if (mine && mine.length) k = mine[(s * 31) % mine.length];
+    else { const x = r() * wsum[wsum.length - 1]; let lo = 0, hi = wsum.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (wsum[m] < x) lo = m + 1; else hi = m; } k = lo; }
+    const l = fl[k], g = relGroup(l.rel), t = Math.max(0, Math.min(1, r()));
+    const c = edgeCache(l, k, t);
+    const flowDir = form === "execution" ? (ent[l.bi * 3] >= ent[l.ai * 3] ? 1 : -1) : (EDGE_GROUPS[g].flow || 1);
+    at(s, c[0] + gauss(r) * jit, c[1] + gauss(r) * jit, c[2] + gauss(r) * jit, ROLE.edge, flowDir > 0 ? t : 1 - t, g, l.ai);
+  };
+  const ctlCache = new Map(), tmp = new Float32Array(3);
+  const edgeCache = (l, k, t) => {
+    let c = ctlCache.get(k);
+    if (!c) {
+      const A = [ent[l.ai * 3], ent[l.ai * 3 + 1], ent[l.ai * 3 + 2]], B = [ent[l.bi * 3], ent[l.bi * 3 + 1], ent[l.bi * 3 + 2]], C = [null, null];
+      let ca = null, cb = null;
+      if (form === "network" && cl) { ca = clCenter(cl.id[l.ai]); cb = clCenter(cl.id[l.bi]); }
+      edgeControls(FORM_CURVE[form] || "arc", A, B, ca, cb, C);
+      c = { A, B, C }; ctlCache.set(k, c);
+    }
+    return bezierAt(c.A, c.C[0], c.C[1], c.B, t, tmp);
+  };
+  const cc = cl ? cl.clusters.map(() => [0, 0, 0, 0]) : [];
+  if (cl) { for (let i = 0; i < E; i++) { const c = cc[cl.id[i]]; c[0] += ent[i * 3]; c[1] += ent[i * 3 + 1]; c[2] += ent[i * 3 + 2]; c[3]++; } }
+  const clCen = cc.map(c => c[3] ? [c[0] / c[3], c[1] / c[3], c[2] / c[3]] : [0, 0, 0]);
+  const clRms = cl ? cl.clusters.map((c, n) => { let t = 0; for (const i of c.members) t += (ent[i * 3] - clCen[n][0]) ** 2 + (ent[i * 3 + 1] - clCen[n][1]) ** 2 + (ent[i * 3 + 2] - clCen[n][2]) ** 2; return Math.sqrt(t / Math.max(1, c.members.length)); }) : [];
+  function clCenter(n) { return clCen[n]; }
+  const nebula = (s, k) => {
+    const c = k, rms = clRms[c] * 0.85 + 0.05, m = cl.clusters[c].members;
+    at(s, clCen[c][0] + gauss(r) * rms, clCen[c][1] + gauss(r) * rms * 0.85, clCen[c][2] + gauss(r) * rms, ROLE.nebula, 0, c, m.length ? m[(s * 13) % m.length] : -1);
+  };
+  const nebulaOf = s => { const o = owner(s); return o >= 0 && cl ? cl.id[o] : (cl ? Math.floor(r() * cl.clusters.length) : -1); };
+
+  for (let s = 0; s < S; s++) {
+    const u = seeds[s], ly = layer[s];
+    if (form === "constellation") {
+      if (ly === LAYER_ATM) halo(s, 0.05, true);
+      else if (ly === LAYER_BRAIN || ly === LAYER_FIELD) { const k = nebulaOf(s); if (k >= 0) nebula(s, k); else halo(s, 0.05); }
+      else if (ly === LAYER_NEURAL) halo(s, 0.05);
+      else if (u < 0.5) halo(s, 0.05);
+      else if (u < 0.93) { const k = nebulaOf(s); if (k >= 0) nebula(s, k); else halo(s, 0.05); }
+      else {            // the floor: concentric rings and spokes, and the vertical axis, to give the cloud depth
+        const q = r();
+        if (q < 0.55) { const ring = 0.6 * (1 + Math.floor(r() * 3)), a = r() * 6.2832; at(s, Math.cos(a) * ring, -1.0, Math.sin(a) * ring, ROLE.axis, ring / 1.8); }
+        else if (q < 0.8) { const a = Math.floor(r() * 6) * 1.0472, d = r() * 1.8; at(s, Math.cos(a) * d, -1.0, Math.sin(a) * d, ROLE.axis, d / 1.8); }
+        else at(s, gauss(r) * 0.004, -1.0 + r() * 2.2, gauss(r) * 0.004, ROLE.axis, 0.5);
       }
-    }
-    return out;
+    } else if (form === "network") {
+      if (ly === LAYER_ATM) halo(s, 0.04, true);
+      else if (ly === LAYER_BRAIN) { const k = nebulaOf(s); if (k >= 0 && r() < 0.8) nebula(s, k); else halo(s, 0.03); }
+      else if (!fl.length) halo(s, 0.04);
+      else if (ly === LAYER_NEURAL || (ly === LAYER_MEMBRANE && u < 0.84)) edge(s, 0.004);
+      else halo(s, 0.03);
+    } else if (form === "timeline") {
+      const ax = lay.axis, kinds = lay.kinds || [], xOf = w => TL.x0 + w * (TL.x1 - TL.x0);
+      // each strand is a continuous thread along the whole axis with a glow where its own records fall in time; strands
+      // with more records are a little heavier
+      if (!lay.laneCum) { let t = 0; lay.laneCum = kinds.map((k, ln) => lay.byKind[ln].length ? (t += 1 + Math.sqrt(lay.byKind[ln].length)) : t); }
+      const lane = s => {
+        const tot = lay.laneCum[lay.laneCum.length - 1]; if (!tot) { halo(s, 0.04); return; }
+        const q = r() * tot; let ln = 0; while (ln < lay.laneCum.length - 1 && lay.laneCum[ln] < q) ln++;
+        const mine = lay.byLane[ln], any = lay.byKind[ln]; let x, ref = -1;
+        if (mine.length && r() < 0.45) { ref = mine[Math.floor(r() * mine.length)]; x = ent[ref * 3] + gauss(r) * 0.05; }
+        else { x = TL.x0 + r() * (TL.x1 - TL.x0); ref = any.length ? any[Math.floor(r() * any.length)] : -1; }
+        x = Math.max(TL.x0 - 0.04, Math.min(TL.x1 + 0.03, x));
+        const [y, z] = tlLane(ln, lay.nk, x);
+        at(s, x, y + gauss(r) * 0.004, z + gauss(r) * 0.004, ROLE.axis, 0.2, 1, ref);
+      };
+      const ring = (x, rad, ro, b) => { const a = r() * 6.2832; at(s, x, tlBend(x) + Math.sin(a) * rad, Math.cos(a) * rad, ro, 0.5, b); };
+      if (ly === LAYER_ATM || ly === LAYER_FIELD) halo(s, 0.04, ly === LAYER_ATM);
+      else if (ly === LAYER_NEURAL || ly === LAYER_BRAIN) lane(s);
+      else if (u < 0.5) lane(s);
+      else if (u < 0.6 && ax && ax.ticks.length) { const k = ax.ticks[Math.floor(r() * ax.ticks.length)]; ring(xOf(k.w), TL.R * 1.12, ROLE.axis, 2); }
+      else if (u < 0.66) { const rad = TL.R * 1.12 * Math.sqrt(r()), a = r() * 6.2832, x = xOf(1) + 0.03; at(s, x, tlBend(x) + Math.sin(a) * rad, Math.cos(a) * rad, ROLE.now, r(), 0); }
+      else if (u < 0.72) { const x = TL.x0 + r() * (TL.x1 - TL.x0); at(s, x, tlBend(x) + gauss(r) * 0.004, gauss(r) * 0.004, ROLE.axis, 0.5, 2); }
+      else halo(s, 0.035);
+    } else if (form === "grid") {
+      const G = lay, left = GRID.left, bottom = G.bottom;
+      const cellAt = () => {
+        const o = owner(s); if (o < 0) return null;
+        const e = model.entities[o], row = G.rowOf.get(e.kind), col = G.colIndex(e.status);
+        return { row, col };
+      };
+      const tile = () => {         // a cell's tile is filled evenly; its brightness, not its crowding, says how many records it holds
+        if (!G.tiles.length) { halo(s, 0.03); return; }
+        let x = r() * G.tiles[G.tiles.length - 1].cum, lo = 0, hi = G.tiles.length - 1;
+        while (lo < hi) { const m = (lo + hi) >> 1; if (G.tiles[m].cum < x) lo = m + 1; else hi = m; }
+        const t = G.tiles[lo], px = left + t.col * G.colW + 0.008 + r() * (G.colW - 0.016), py = G.rowTop[t.row] - 0.005 - r() * (G.rowH[t.row] - 0.01);
+        at(s, px, py, 0, ROLE.tile, 0, t.n, t.members[(s * 7) % t.members.length]);
+      };
+      if (ly === LAYER_ATM) halo(s, 0.04, true);
+      else if (ly === LAYER_BRAIN || ly === LAYER_FIELD) tile();
+      else if (ly === LAYER_NEURAL) {
+        if (r() < 0.6) { const k = Math.floor(r() * (G.nr + 1)), y = k < G.nr ? G.rowTop[k] : bottom; at(s, left + r() * GRID.width, y, 0, ROLE.axis, 0); }
+        else { const k = Math.floor(r() * (G.nc + 1)); at(s, left + k * G.colW, bottom + r() * (GRID.top - bottom), 0, ROLE.axis, 0); }
+      } else if (u < 0.4) tile();
+      else if (u < 0.6) { const k = Math.floor(r() * (G.nr + 1)), y = k < G.nr ? G.rowTop[k] : bottom; at(s, left + r() * GRID.width, y, 0, ROLE.axis, 0.5); }
+      else if (u < 0.7) { const rr = Math.floor(r() * (G.nr + 1)), cc2 = Math.floor(r() * (G.nc + 1)); at(s, left + cc2 * G.colW + gauss(r) * 0.006, (rr < G.nr ? G.rowTop[rr] : bottom) + gauss(r) * 0.006, 0, ROLE.axis, 1); }
+      else halo(s, 0.03);
+    } else if (form === "execution") {
+      const cols = lay.columns || [];
+      if (ly === LAYER_ATM) halo(s, 0.04, true);
+      else if (ly === LAYER_BRAIN) halo(s, 0.03);
+      else if (fl.length && (ly === LAYER_NEURAL || (ly === LAYER_MEMBRANE && u < 0.58))) edge(s, 0.005);
+      else if (cols.length && (ly === LAYER_FIELD || (ly === LAYER_MEMBRANE && u < 0.7))) {
+        const c = cols[Math.floor(r() * cols.length)];
+        at(s, c.x + gauss(r) * 0.006, c.bottom - 0.25 + r() * (c.top - c.bottom + 0.5), (r() - 0.5) * 0.7, ROLE.axis, 0.5, 3);
+      } else halo(s, 0.035);
+    } else if (form === "hypotheses") {
+      const peaks = lay.peaks || [];
+      const ext = lay.ext;
+      if (ly === LAYER_ATM || ly === LAYER_BRAIN || ly === LAYER_FIELD) halo(s, 0.04, ly === LAYER_ATM);
+      else if (ly === LAYER_NEURAL || (ly === LAYER_MEMBRANE && u > 0.9)) {
+        const q = r();
+        if (q < 0.55 && peaks.length) {          // an assumption ring at each hill's foot
+          const pk = peaks[Math.floor(r() * peaks.length)], a = r() * 6.2832;
+          at(s, pk.x + Math.cos(a) * lay.ring, terrainY(peaks, pk.x + Math.cos(a) * lay.ring, pk.z + Math.sin(a) * lay.ring) + 0.012, pk.z + Math.sin(a) * lay.ring, ROLE.ring, 0, 0, pk.i);
+        } else if (q < 0.9) {                    // the scale: a ring at each quarter, at the exact height of a record at that probability
+          const lv = Math.floor(r() * 5) / 4, a = r() * 6.2832;
+          at(s, Math.cos(a) * (ext + 0.02), peakTop(lv), Math.sin(a) * (ext + 0.02), ROLE.axis, lv, 4);
+        } else at(s, -ext - 0.02, -0.55 + r() * 1.1, 0, ROLE.axis, 0.5, 5);
+      } else if (u > 0.82 && u < 0.9 && peaks.length) {      // a stem from each record down to the floor: the height is the probability
+        const pk = peaks[Math.floor(r() * peaks.length)], top = ent[pk.i * 3 + 1], k = r();
+        at(s, pk.x + gauss(r) * 0.003, TERRAIN.y0 + (top - TERRAIN.y0) * k, pk.z + gauss(r) * 0.003, ROLE.stem, k, (top + 0.55) / 1.1, pk.i);
+      } else if (u < 0.9) {                       // the terrain: a wire mesh over the floor, lifted by each hill, and a thin fill between
+        let x, z, fill = 0;
+        if (r() < 0.55 && peaks.length) {          // each hill is drawn as contour rings and spokes, so its height reads
+          if (!lay.hillCum) { let t = 0; lay.hillCum = peaks.map(p => (t += 0.15 + p.h)); }
+          const q = r() * lay.hillCum[lay.hillCum.length - 1]; let k = 0; while (k < peaks.length - 1 && lay.hillCum[k] < q) k++;
+          const pk = peaks[k], rings = [0.05, 0.1, 0.17, 0.26, 0.37, 0.5], ringed = r() < 0.62;
+          const rho = ringed ? rings[Math.floor(r() * rings.length)] : r() * 0.55, ang = ringed ? r() * 6.2832 : Math.floor(r() * 12) / 12 * 6.2832;
+          x = pk.x + Math.cos(ang) * rho; z = pk.z + Math.sin(ang) * rho;
+        } else if (r() < 0.8) {                    // the floor between them: a coarse grid
+          const g = 0.2, k = Math.round((r() * 2 - 1) * ext / g) * g, w = (r() * 2 - 1) * ext;
+          if (r() < 0.5) { x = k; z = w; } else { x = w; z = k; }
+          if (Math.hypot(x, z) > ext) { const f = ext / Math.hypot(x, z); x *= f; z *= f; }
+          fill = 1;
+        } else { const rr = ext * Math.sqrt(r()), a = r() * 6.2832; x = Math.cos(a) * rr; z = Math.sin(a) * rr; fill = 1; }
+        at(s, x, terrainY(peaks, x, z) - 0.02, z, ROLE.terrain, Math.hypot(x, z) / ext, fill, -1);
+      } else halo(s, 0.035);
+    } else if (form === "mastery") {
+      const leaves = lay.leaves || [], root = lay.root || [0, MASTERY.ground, 0];
+      const leafOf = () => { const o = owner(s); return leaves.find(l => l.i === o) || leaves[Math.floor(r() * leaves.length)]; };
+      const branch = () => {
+        const lf = leafOf(); if (!lf) { halo(s, 0.04); return; }
+        const dn = lay.nodes.find(n => n.level === 0 && (lf.from.level === 0 ? n === lf.from : n.label === lf.from.parent));
+        const stops = [root, dn ? [dn.x, dn.y, dn.z] : root]; if (lf.from.level === 1) stops.push([lf.from.x, lf.from.y, lf.from.z]); stops.push(lf.pos);
+        const segs = stops.length - 1, q = r(), seg = q < 0.12 ? 0 : (q < 0.36 && segs === 3 ? 1 : segs - 1), t = r();
+        const a = stops[seg], b = stops[seg + 1], sw = seg === 0 ? 0.012 : seg === 1 ? 0.008 : 0.0045, bulge = Math.sin(t * Math.PI) * 0.06 * (seg + 1) / segs;
+        at(s, a[0] + (b[0] - a[0]) * t + gauss(r) * sw, a[1] + (b[1] - a[1]) * t + bulge + gauss(r) * sw, a[2] + (b[2] - a[2]) * t + gauss(r) * sw, ROLE.branch, (seg + t) / segs, lf.p, lf.i);
+      };
+      const ground = () => {
+        const q = r(), g = MASTERY.ground;
+        if (q < 0.5) { const rr = [0.5, 0.8, 1.1, 1.4][Math.floor(r() * 4)], a = r() * 6.2832; at(s, Math.cos(a) * rr, g, Math.sin(a) * rr, ROLE.axis, rr / 1.4, 0); }
+        else if (q < 0.7 && lay.domains && lay.domains.length) { const n = lay.domains.length, a = Math.floor(r() * n) / n * 6.2832, d = r() * 1.45; at(s, Math.cos(a) * d, g, Math.sin(a) * d, ROLE.axis, d / 1.4, 0); }
+        else if (q < 0.8) { const lv = Math.floor(r() * 5) / 4; at(s, -1.55 + gauss(r) * 0.004, MASTERY.base + lv * MASTERY.rise, gauss(r) * 0.004, ROLE.axis, lv, 6); }
+        else { const rr = 1.45 * Math.sqrt(r()), a = r() * 6.2832; at(s, Math.cos(rr * 0 + a) * rr, g, Math.sin(a) * rr, ROLE.axis, rr / 1.45, 0); }
+      };
+      const stem = () => {
+        const lf = leafOf(); if (!lf) { halo(s, 0.04); return; }
+        const k = r(), y = MASTERY.ground + (lf.pos[1] - MASTERY.ground) * k;
+        at(s, lf.pos[0] + gauss(r) * 0.003, y, lf.pos[2] + gauss(r) * 0.003, ROLE.stem, k, lf.p, lf.i);
+      };
+      if (ly === LAYER_ATM) halo(s, 0.04, true);
+      else if (ly === LAYER_BRAIN) { const lf = leafOf(); if (lf) { const sp = 0.03 + 0.05 * lf.p; at(s, lf.pos[0] + gauss(r) * sp, lf.pos[1] + gauss(r) * sp, lf.pos[2] + gauss(r) * sp, ROLE.halo, 0, 0, lf.i); } else halo(s, 0.04); }
+      else if (ly === LAYER_NEURAL) branch();
+      else if (ly === LAYER_FIELD) ground();
+      else if (u < 0.3) branch();
+      else if (u < 0.5) stem();
+      else if (u < 0.82) ground();
+      else halo(s, 0.04);
+    } else halo(s, 0.04);
   }
-  if (form === "network" || form === "execution") {
-    const links = form === "execution" ? model.links.filter(l => model._focus.has(l.ai) && model._focus.has(l.bi)) : model.links;
-    for (let s = 0; s < S; s++) {
-      const u = seeds[s];
-      if (links.length && u < 0.8) { // filaments: particles strung along each relation
-        const l = links[s % links.length], t = r();
-        const a = l.ai * 3, b = l.bi * 3, bow = Math.sin(t * Math.PI) * 0.03;
-        out[s * 3] = ent[a] + (ent[b] - ent[a]) * t + gauss(r) * 0.006;
-        out[s * 3 + 1] = ent[a + 1] + (ent[b + 1] - ent[a + 1]) * t + bow + gauss(r) * 0.006;
-        out[s * 3 + 2] = ent[a + 2] + (ent[b + 2] - ent[a + 2]) * t + gauss(r) * 0.006;
-      } else { // a faint halo around each entity
-        const p = parent[s] >= 0 ? parent[s] : Math.floor(r() * E);
-        out[s * 3] = ent[p * 3] + gauss(r) * 0.025; out[s * 3 + 1] = ent[p * 3 + 1] + gauss(r) * 0.025;
-        out[s * 3 + 2] = ent[p * 3 + 2] + gauss(r) * 0.025;
+  return pos;
+}
+
+// How each role looks, per particle: a = (r, g, b, opacity), b = (size, flow speed, phase, mode). Mode 1 shades by
+// height, 2 breathes (a contradiction does not rest). Structure stays well under a record's brightness.
+const PLAT_ = [0.98, 0.90, 0.80];
+export function lookFor(form, model, sub, ctx) {
+  const S = sub.length / 3, a = new Float32Array(S * 4), b = new Float32Array(S * 4);
+  const { role, p1, p2 } = sub, sColor = ctx.sColor, cl = model._cl, exec = form === "execution";
+  const dom = cl ? cl.clusters.map(c => (c.kindList[0] ? ctx.colorOfKind(c.kindList[0][0]) : [0.8, 0.55, 0.38])) : [];
+  const setA = (s, c, al) => { a[s * 4] = c[0]; a[s * 4 + 1] = c[1]; a[s * 4 + 2] = c[2]; a[s * 4 + 3] = al; };
+  const setB = (s, size, flow = 0, phase = 0, mode = 0) => { b[s * 4] = size; b[s * 4 + 1] = flow; b[s * 4 + 2] = phase; b[s * 4 + 3] = mode; };
+  for (let s = 0; s < S; s++) {
+    const sc = [sColor[s * 3], sColor[s * 3 + 1], sColor[s * 3 + 2]], v = 0.8 + 0.4 * ((s * 0.6180339) % 1);
+    switch (role[s]) {
+      case ROLE.halo: if (p2[s] > 0.5) { setA(s, sc, 0.5); setB(s, 0.9); } else { setA(s, sc, 0.9); setB(s, 1.0); } break;
+      case ROLE.nebula: { const c = dom[p2[s]] || sc; setA(s, [c[0] * 0.75 * v + 0.06, c[1] * 0.75 * v + 0.04, c[2] * 0.75 * v + 0.04], 0.5); setB(s, 3.0); break; }
+      case ROLE.axis: setA(s, [0.95 * v, 0.88 * v, 0.80 * v], p2[s] === 1 ? 0.8 : 0.6); setB(s, p2[s] === 2 ? 1.9 : 1.8); break;
+      case ROLE.edge: {
+        const g = EDGE_GROUPS[p2[s]], flows = exec || g.flow !== 0;
+        const c = g.color; setA(s, [c[0] * 0.9 * v, c[1] * 0.9 * v, c[2] * 0.9 * v], p2[s] === 1 ? 0.85 : (p2[s] === 3 ? 0.4 : 0.72));
+        setB(s, p2[s] === 3 ? 1.1 : 1.6, flows ? 0.26 : 0, p1[s] * (exec ? 7 : 5) + (s % 7) * 0.13, p2[s] === 1 ? 2 : 0); break;
       }
+      case ROLE.terrain: setA(s, [0.95 * v, 0.62 * v, 0.40 * v], (p2[s] > 0.5 ? 0.42 : 0.9) * (1 - 0.85 * Math.max(0, p1[s] - 0.7) / 0.3)); setB(s, p2[s] > 0.5 ? 1.2 : 1.7, 0, 0, 1); break;
+      case ROLE.ring: setA(s, [PLAT_[0] * 0.95 * v, PLAT_[1] * 0.95 * v, PLAT_[2] * 0.95 * v], 0.9); setB(s, 1.8); break;
+      case ROLE.branch: { const m = p2[s], t = 0.18 + 0.82 * m; setA(s, [(0.62 + 0.36 * t) * v, (0.34 + 0.56 * t) * v, (0.22 + 0.58 * t) * v], 0.8 + 0.2 * m); setB(s, 1.6, 0.1, p1[s] * 5, 0); break; }
+      case ROLE.stem: { const m = p2[s], t = 0.18 + 0.82 * m; setA(s, [(0.62 + 0.36 * t) * v, (0.34 + 0.56 * t) * v, (0.22 + 0.58 * t) * v], (0.4 + 0.5 * m) * (0.5 + 0.5 * p1[s])); setB(s, 1.4, 0.08, p1[s] * 3, 0); break; }
+      case ROLE.tile: setA(s, [0.74 * v, 0.70 * v, 0.86 * v], 0.16 + 0.34 * Math.min(1, p2[s] / 6)); setB(s, 1.7); break;
+      case ROLE.now: setA(s, [PLAT_[0] * 0.9, PLAT_[1] * 0.9, PLAT_[2] * 0.9], 0.4); setB(s, 2.2); break;
+      default: setA(s, [sc[0] * 1.6, sc[1] * 1.6, sc[2] * 1.6], 1); setB(s, 1.1);   // the body's own look in transit
     }
-    return out;
   }
-  if (form === "timeline") { // the helix itself, in strands, and a ring for each tenth of the span
-    for (let s = 0; s < S; s++) {
-      const u = r(), strand = Math.floor(r() * 5);
-      if (seeds[s] < 0.85) {
-        const ang = u * Math.PI * 2 * 2.25, rad = 0.52 + strand * 0.03 + gauss(r) * 0.004;
-        out[s * 3] = Math.cos(ang) * rad; out[s * 3 + 1] = -0.85 + u * 1.85 + gauss(r) * 0.004; out[s * 3 + 2] = Math.sin(ang) * rad;
-      } else {
-        const ring = Math.floor(r() * 10) / 10, a = r() * Math.PI * 2;
-        out[s * 3] = Math.cos(a) * 0.95; out[s * 3 + 1] = -0.85 + ring * 1.85; out[s * 3 + 2] = Math.sin(a) * 0.95;
-      }
-    }
-    return out;
+  return { a, b };
+}
+
+// ------------------------------------------------------------------ labels
+// What each form names about its own structure, from the records themselves: cluster kinds and titles, real
+// dates, kinds and statuses, probabilities, skill paths. Positions are in world space; the page projects them.
+// Each item: { key, p: [x, y, z], text, sub?, prio (0..10), align?: "left" | "right" | "center" }.
+const pluralize = n => (/s$/.test(n) ? n : n.replace(/y$/, "ie") + "s");
+const clip = (s, n) => (s = String(s || "")).length > n ? s.slice(0, n - 1) + "…" : s;
+export function zoneLabelData(form, model, ent, lay, nameOf = k => k) {
+  const out = [], clean = s => String(s || "").replace(/\[demo\]\s*/g, "");
+  lay = lay || {};
+  if (form === "human") {
+    return [{ key: "h0", p: [0.5, 0.84, 0], text: "memory · skills · hypotheses", prio: 6, align: "left" }, { key: "h1", p: [0.5, 0.38, 0], text: "projects · goals · plans", prio: 6, align: "left" },
+            { key: "h2", p: [-0.55, 0.1, 0], text: "runs · agents · tasks", prio: 6, align: "right" }, { key: "h3", p: [0.5, -0.5, 0], text: "claims · evidence · requests", prio: 6, align: "left" }];
   }
-  if (form === "grid") { // each band filled by the structure of its kind: dense where a kind is large
-    const kinds = model.kindList, n = kinds.length, bandH = GRID.height / n;
-    for (let s = 0; s < S; s++) {
-      const p = parent[s], ri = p >= 0 ? kinds.indexOf(model.entities[p].kind) : Math.floor(r() * n);
-      out[s * 3] = GRID.left - 0.04 + (GRID.width + 0.08) * r();
-      out[s * 3 + 1] = GRID.top - (ri + 0.5) * bandH + (r() - 0.5) * bandH * 0.58;
-      out[s * 3 + 2] = (r() - 0.5) * 0.03;
+  if ((form === "constellation" || form === "network") && model._cl) {
+    for (const c of model._cl.clusters) {
+      if (!c.members.length) continue;
+      let cx = 0, cy = 0, cz = 0, ymax = -9;
+      for (const i of c.members) { cx += ent[i * 3]; cy += ent[i * 3 + 1]; cz += ent[i * 3 + 2]; ymax = Math.max(ymax, ent[i * 3 + 1]); }
+      const n = c.members.length; cx /= n; cy /= n; cz /= n;
+      const kinds = c.kindList.slice(0, 2).map(([k]) => nameOf(k)).join(" · ");
+      const t = c.central >= 0 ? clean(model.entities[c.central].label) : "";
+      out.push({ key: `cl${c.n}`, p: [cx, Math.max(cy + 0.14, ymax + 0.1), cz], text: kinds, sub: `${n} · ${clip(t, 34)}`, prio: 5 + 3 * n / model.entities.length });
     }
-    return out;
+  } else if (form === "timeline" && lay.axis) {
+    const ax = lay.axis, xOf = w => TL.x0 + w * (TL.x1 - TL.x0);
+    for (const t of ax.ticks) out.push({ key: `t${t.t}`, p: [xOf(t.w), tlBend(xOf(t.w)) - TL.R * 1.12 - 0.12, 0], text: t.label, prio: 9, align: "center" });
+    out.push({ key: "now", p: [xOf(1) + 0.03, tlBend(xOf(1)) + TL.R * 1.12 + 0.14, 0], text: "now", prio: 10, align: "center" });
+    if (ax.undated) out.push({ key: "undated", p: [TL.gutter, tlBend(TL.gutter) + TL.R * 1.12 + 0.14, 0], text: "undated", sub: `${ax.undated} records`, prio: 7, align: "center" });
+    const cnt = {}; model.entities.forEach(e => { cnt[e.kind] = (cnt[e.kind] || 0) + 1; });
+    lay.kinds.forEach((k, ln) => { const [y, z] = tlLane(ln, lay.nk, TL.x0 - 0.05); out.push({ key: `ln${k}`, p: [TL.x0 - 0.05, y, z], text: nameOf(k), prio: 2 + 3 * cnt[k] / Math.max(1, model.entities.length), align: "right" }); });
+  } else if (form === "grid" && lay.kinds) {
+    const cnt = {}; model.entities.forEach(e => { cnt[e.kind] = (cnt[e.kind] || 0) + 1; });
+    lay.kinds.forEach((k, r) => out.push({ key: `r${k}`, p: [GRID.left - 0.03, lay.rowTop[r] - lay.rowH[r] / 2, 0], text: nameOf(k), sub: String(cnt[k]), prio: 6, align: "right" }));
+    lay.cols.forEach((c, i) => out.push({ key: `c${c}`, p: [GRID.left + (i + 0.5) * lay.colW, GRID.top + 0.05 + (i % 2) * 0.075, 0], text: c.replace(/_/g, " "), prio: 8, align: "center" }));
+  } else if (form === "execution" && lay.columns) {
+    for (const c of lay.columns) out.push({ key: `x${c.L}`, p: [c.x, c.top + 0.26, 0], text: c.kinds.slice(0, 2).map(([k]) => nameOf(k)).join(" · "), sub: `${c.n} record${c.n === 1 ? "" : "s"}`, prio: 9, align: "center" });
+  } else if (form === "hypotheses" && lay.peaks) {
+    for (let q = 0; q <= 4; q++) out.push({ key: `p${q}`, p: [-(lay.ext + 0.07), peakTop(q / 4), 0], text: `${q * 25}%`, prio: 9, align: "right" });
+  } else if (form === "mastery" && lay.nodes) {
+    for (const nd of lay.nodes) out.push({ key: `m${nd.level}${nd.label}`, p: [nd.x, nd.y - 0.07, nd.z], text: clean(nd.label), prio: nd.level === 0 ? 8 : 6, align: "center" });
+    for (let q = 0; q <= 4; q++) out.push({ key: `s${q}`, p: [-1.6, MASTERY.base + (q / 4) * MASTERY.rise, 0], text: `${q * 25}%`, prio: 7, align: "right" });
   }
-  if (form === "hypotheses") { // the landscape: a height field with a peak per hypothesis
-    const peaks = model._peaks || [], side = Math.ceil(Math.sqrt(S));
-    for (let s = 0; s < S; s++) {
-      const gx = (s % side) / side, gz = Math.floor(s / side) / side;
-      const x = (gx - 0.5) * 2.6 + (r() - 0.5) * 0.01, z = (gz - 0.5) * 2.6 + (r() - 0.5) * 0.01;
-      let y = -0.78;
-      for (const p of peaks) { const d2 = (x - p.x) ** 2 + (z - p.z) ** 2; y += p.h * Math.exp(-d2 / (2 * p.s * p.s)); }
-      y += 0.015 * Math.sin(x * 9) * Math.cos(z * 7);
-      out[s * 3] = x; out[s * 3 + 1] = y - 0.05; out[s * 3 + 2] = z;
+  return out;
+}
+
+// Screen-space label placement with collision avoidance. Items are placed in order of importance: must-haves
+// first (the selected and hovered record), then by `prio`; a label that was showing a moment ago gets a small
+// bonus, so the set does not flicker. A record label tries eight slots around its point, a zone label stays on
+// its anchor (nudged up or down); anything that would overlap a placed label, leave the screen or cover one of
+// the `avoid` rectangles is not shown. Records are capped; zone labels have a cap of their own.
+// item: { key, x, y, w, h, prio, kind: "rec" | "zone", must?, align? } with x, y the anchor in pixels.
+export function layoutLabels(items, o) {
+  const { W, H, cap = 14, zoneCap = 40, avoid = [], prev = null, pad = 3, margin = 6 } = o;
+  const placed = [], out = new Map();
+  const hit = (b, list) => list.some(q => b.x < q.x + q.w + pad && b.x + b.w + pad > q.x && b.y < q.y + q.h + pad && b.y + b.h + pad > q.y);
+  const inside = b => b.x >= margin && b.y >= margin && b.x + b.w <= W - margin && b.y + b.h <= H - margin;
+  const score = it => (it.must ? 1000 : 0) + it.prio + (prev && prev.has(it.key) ? 0.75 : 0);
+  const order = items.slice().sort((a, b) => score(b) - score(a));
+  let nRec = 0, nZone = 0;
+  for (const it of order) {
+    const rec = it.kind === "rec";
+    if (!it.must && (rec ? nRec >= cap : nZone >= zoneCap)) continue;
+    const { x, y, w, h } = it, al = it.align || "center", slots = [];
+    if (rec) {
+      slots.push([x + 12, y - h / 2], [x - 12 - w, y - h / 2], [x - w / 2, y - 14 - h], [x - w / 2, y + 14], [x + 10, y - h - 6], [x + 10, y + 6], [x - 10 - w, y - h - 6], [x - 10 - w, y + 6]);
+    } else {
+      const bx = al === "right" ? x - w : al === "left" ? x : x - w / 2;
+      slots.push([bx, y - h / 2], [bx, y - h / 2 - h - 2], [bx, y - h / 2 + h + 2]);
     }
-    return out;
+    let chosen = null;
+    for (const [bx, by] of slots) {
+      const b = { x: bx, y: by, w, h };
+      if (inside(b) && !hit(b, placed) && !hit(b, avoid)) { chosen = b; break; }
+    }
+    if (!chosen && it.must) chosen = { x: Math.max(margin, Math.min(W - w - margin, slots[0][0])), y: Math.max(margin, Math.min(H - h - margin, slots[0][1])), w, h };
+    if (!chosen) continue;
+    placed.push(chosen); out.set(it.key, chosen); if (rec) nRec++; else nZone++;
   }
-  if (form === "mastery") { // branches from domain to area to skill, and a ground disc
-    const nodes = model._treeNodes || [], skills = model.entities.map((e, i) => e.kind === "skill" ? i : -1).filter(i => i >= 0);
-    const segs = [];
-    for (const n of nodes) {
-      if (n.level === 1) { const d = nodes.find(m => m.level === 0 && m.label === n.parent); if (d) segs.push([d.x, d.y, d.z, n.x, n.y, n.z]); }
-      else segs.push([0, -0.62, 0, n.x, n.y, n.z]);
-    }
-    skills.forEach(i => {
-      const path = model.entities[i].meta.path || [];
-      const n = nodes.find(m => m.level === 1 && m.label === path[1] && m.parent === path[0]) ||
-                nodes.find(m => m.level === 0 && m.label === path[0]);
-      if (n) segs.push([n.x, n.y, n.z, ent[i * 3], ent[i * 3 + 1], ent[i * 3 + 2]]);
-    });
-    for (let s = 0; s < S; s++) {
-      if (segs.length && seeds[s] < 0.7) {
-        const g = segs[s % segs.length], t = r();
-        out[s * 3] = g[0] + (g[3] - g[0]) * t + gauss(r) * 0.004; out[s * 3 + 1] = g[1] + (g[4] - g[1]) * t + gauss(r) * 0.004;
-        out[s * 3 + 2] = g[2] + (g[5] - g[2]) * t + gauss(r) * 0.004;
-      } else {
-        const a = r() * Math.PI * 2, rad = Math.sqrt(r()) * 1.15;
-        out[s * 3] = Math.cos(a) * rad; out[s * 3 + 1] = -0.64; out[s * 3 + 2] = Math.sin(a) * rad;
-      }
-    }
-    return out;
-  }
-  out.set(body.pos);
   return out;
 }
 

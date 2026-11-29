@@ -65,7 +65,10 @@ the API and the terminal use. Sealed content is opened only for its owner, and n
 
 ## Forms
 
-The same particles move between forms. Each record keeps its point, and only the arrangement changes.
+The same particles move between forms. Each record keeps its point and its index, and only the arrangement changes.
+Records are the bright, large points; everything dim around them is structure, and in every form it is drawn from
+the same particles, owned by a record, so a record that lights (an event, a search hit, a source of an answer) lights
+its own structure. Nothing is drawn that the data does not have.
 
 1. **Human.**
    - Head: memory, skills and hypotheses.
@@ -75,23 +78,57 @@ The same particles move between forms. Each record keeps its point, and only the
 
    Within each part, records with similar meaning sit together. Each structure point belongs to its
    nearest record, so when a record's event arrives, that part of the body lights up.
-2. **Constellation.** Position is meaning (embedder and PCA).
-3. **Network.** Every recorded relation is drawn as a filament.
-4. **Timeline.** A rising helix with the oldest records at the bottom. Each kind has its own lane.
-5. **Grid.** One band per kind, oldest first.
+2. **Constellation.** Position is meaning: the records' embeddings (the store's own embedder), projected to three
+   dimensions, centred on their median and scaled by one factor for all three axes. Each glow is a k-means group of
+   those positions, coloured by the kind it holds most, and labelled with its two commonest kinds, its size and the
+   record nearest its centre. A floor of rings gives depth.
+3. **Network.** Every recorded relation is a curve, coloured by family: supports, evidence and tests; contradicts
+   (amber, breathing); derived from, depends on and supersedes (cyan); part of, informed and linked (violet, thin).
+   Curves bend gently through their groups, relations fade as their ends grow far apart, and packets run along the
+   supporting and derived ones in the direction the support or derivation flows. Records are laid out by a force
+   layout on the relations, pulled toward their semantic group.
+4. **Timeline.** A tube along the time axis: oldest on the left, now on the right. Each kind is a strand winding
+   around it. Tick marks are real calendar dates. Position blends real time with order (half and half), so a burst of
+   records written in one sitting stays readable; the ticks follow the same easing. A strand glows where its own
+   records fall. The right-hand end is the later of the newest record and the present moment. Records with no
+   recorded time wait in a column to the left and are counted, not placed in time.
+5. **Grid.** A cross-tabulation: a row for each kind, a column for each status (the eleven commonest, then "other",
+   ordered to gather the table toward its diagonal). Each point is one record in the cell its kind and status put it
+   in, oldest first. A cell's tile deepens with how many records it holds.
 6. **Execution.** Read left to right:
    - a goal's sources and its project;
    - the goal or run;
    - its agents and tasks;
    - the claims those tasks support.
 
-   A task waiting for approval pulses cyan.
-7. **Hypotheses.** Each peak is a challenged claim. Its height is the model's estimate that the claim
-   holds, which is labelled as an estimate, not a measurement. Assumptions ring the base, weighted by
-   how load-bearing they are. Counterexamples and the strongest alternative sit in the valleys, and
-   the experiment that could settle the claim sits above it.
-8. **Mastery.** The skill tree, with height showing mastery from unassisted checks. The form names
-   the next challenge from growth's `next_challenge`.
+   Each column is named by the kinds it holds. Channels join the recorded relations, with packets running left to
+   right. A task waiting for approval pulses cyan.
+7. **Hypotheses.** A landscape of peaks. Each peak is a challenged claim (or a claim you said how sure you are of).
+   Its height is the effective probability where you hold a belief, otherwise the model's estimate, labelled as an
+   estimate, not a measurement; the record stands at -0.55 + 1.1 p and a stem runs down to the floor. Rings at 0, 25,
+   50, 75 and 100% are at the exact height of a record at that probability. Assumptions ring the foot of the hill,
+   nearer the summit the more load-bearing; counterexamples and the strongest alternative sit in the valleys, and the
+   experiment that could settle the claim sits above the summit. A change in a belief travels as a pulse to what
+   rests on it.
+8. **Mastery.** The skill tree grown from a root: domains, then areas, then skills. A skill stands as high as its
+   Bayesian knowledge tracing mastery, with a stem to the ground and branches that brighten with mastery; only
+   unassisted checks move it. A scale at the side marks 0 to 100%. The form names the next challenge from growth's
+   `next_challenge`.
+
+Records a form is not about (the other kinds, in execution, hypotheses and mastery) keep their particles, as a quiet
+shell of distant, dim points around the scene.
+
+**Moving between forms** takes about 1.8 seconds. Records travel on gentle arcs, and structure follows the record it
+belongs to in the new form, with curl-noise drift in transit. Leaving the body, it dissolves from the head down while
+the breath fades; returning, it assembles from the feet up; between any other two forms, records sweep through the
+semantic groups in order. Relations dim while records travel and the new ones rise as they land. With
+`prefers-reduced-motion` nothing travels: a quick crossfade (about 0.45 s).
+
+**Labels** never overlap and never sit under the HUD (including the bottom 120 px). Each frame the candidates are
+ranked and placed in screen space: the selected and hovered record always, then search hits and the path you are
+following, then the form's own subjects (peaks, goals and runs, skills), then the records with the most relations,
+weight and recency. Records are capped (a handful, fewer on a phone); hover or focus a point to name it. Zone labels
+(cluster names, dates, kinds, statuses, probabilities, skill paths) are taken from the records themselves.
 
 ## Interaction
 
