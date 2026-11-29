@@ -248,6 +248,7 @@ class GoalStore:
         for suffix in (".lock", ".log", CRASH):
             if self.dir is not None:
                 (self.dir / f"{gid}{suffix}").unlink(missing_ok=True)
+        forget_prediction(self.ci, uid, gid)
         self.ci.audit.append(uid, "goal.forget", goal=gid)
 
     # ---- events: how a person talks to a goal while it runs
@@ -452,6 +453,7 @@ class GoalRunner:
         g.payload["corrects"] = prev.id
         self.gs.save(g)
         self.ci.audit.append(self.uid, "goal.correct", goal=g.id, corrects=prev.id)
+        self._settle(prev.id)  # a correction turns "it held" into "it failed"
         return g
 
     def accept(self, gid: str) -> Goal:
@@ -782,8 +784,18 @@ class GoalRunner:
         self.gs.save(g)
         self.ci.audit.append(self.uid, "goal.finish", goal=g.id, status=status,
                              verdict=(g.payload["verification"] or {}).get("verdict"))
+        self._settle(g.id)
         self.out(f"ALTER: goal {g.id} is {status}: {reason}.")
         return g
+
+    def _settle(self, gid: str) -> None:
+        """Settle the person's prediction on this goal, if they made one, from this record (beliefs.py)."""
+        try:
+            from . import beliefs
+            beliefs.settle_goal(self.ci, self.uid, gid)
+        except Exception as e:  # noqa: BLE001 - a prediction must never lose the goal's outcome
+            with contextlib.suppress(Exception):
+                self.ci.audit.append(self.uid, "belief.goal_unsettled", goal=gid, error=type(e).__name__)
 
     # ---- control without a model call
     def apply_events(self, gid: str) -> Goal | None:
@@ -868,6 +880,13 @@ class GoalRunner:
         return self._finish(g, "stopped", f"{why}; the {len(pend)} action(s) it waited on were cancelled, not run")
 
 
+def forget_prediction(ci, uid: str, gid: str) -> None:
+    """The belief about a goal holds its objective in words: it goes with the goal."""
+    from . import beliefs
+    if beliefs.exists(ci, uid, gid):
+        beliefs.delete(ci, uid, gid)
+
+
 def pending_tasks(ci, uid: str, g: Goal) -> list[dict]:
     if not g.payload["sessions"]:
         return []
@@ -919,6 +938,14 @@ def render_turn(turn) -> str:
     return "\n".join(lines)
 
 
+def _prediction_line(ci, uid: str, g: Goal) -> str | None:
+    from . import beliefs
+    try:
+        return beliefs.goal_prediction_line(ci, uid, g.id)
+    except Exception:  # noqa: BLE001 - a report never fails over a prediction
+        return None
+
+
 def report(ci, uid: str, g: Goal, gs: GoalStore | None = None) -> str:
     """What the records show, for "what have you finished?". No model call."""
     from .textsafe import terminal_safe
@@ -929,6 +956,7 @@ def report(ci, uid: str, g: Goal, gs: GoalStore | None = None) -> str:
            f"  objective: {g.objective}",
            *([f"  corrects: {g.payload['corrects']} (a follow-up to your correction)"] if g.payload.get("corrects") else []),
            *(["  done on your word (alter goals accept)"] if g.payload.get("done_by") == "person" else []),
+           *([f"  prediction: {line}"] if (line := _prediction_line(ci, uid, g)) else []),
            f"  turns {g.payload['turns']}/{g.payload['max_turns']} · cost ${cost:.2f}"
            f"{'+' if g.payload['cost_unknown'] else ''} of ${g.payload['max_cost_usd']:.2f}"]
     if g.payload.get("context"):

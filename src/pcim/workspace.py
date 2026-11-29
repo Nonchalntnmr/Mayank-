@@ -219,6 +219,7 @@ class Workspace:
         counts = self.store.delete_project_rows(project_id, row["key_id"], interaction_ids=interaction_ids)
         counts["memory_items"] = len(doomed)
         import sqlite3
+        gids: list[str] = []
         try:  # ALTER's goals for this project (their payloads were sealed with the key just destroyed)
             gids = [r["id"] for r in self.store.query("SELECT id FROM goals WHERE project_id=? AND user_id=?",
                                                       (project_id, user_id))]
@@ -229,6 +230,11 @@ class Workspace:
         except sqlite3.OperationalError:  # ALTER never ran here: there is no goals table
             pass
         self.audit.append(user_id, "project.delete", project=project_id, **{k: int(v) for k, v in counts.items()})
+        # what you predicted of those goals holds their objectives in words, so it goes too; last, so that a
+        # failure here can only leave a prediction behind (and say so), never a goal
+        from .goals import forget_prediction
+        for gid in gids:
+            forget_prediction(self.ci, user_id, gid)
         return counts
 
     def project_key(self, user_id: str, project_id: str) -> str:

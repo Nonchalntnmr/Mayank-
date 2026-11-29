@@ -205,7 +205,7 @@ class BeliefEvidenceIn(BaseModel):
     direction: Literal["supports", "contradicts"] | None = None  # observed: decided by the record itself
     strength: Literal["slight", "moderate", "strong"] = "moderate"
     text: str = Field(default="", max_length=300)
-    ref: str | None = Field(default=None, max_length=64)  # observed: the run_tests task
+    ref: str | None = Field(default=None, max_length=64)  # observed: the run_tests task, or a finished goal
 
 
 class BeliefDecisionIn(BaseModel):

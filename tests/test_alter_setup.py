@@ -176,7 +176,8 @@ def test_config_lists_gets_and_sets_each_setting(env, capsys):
     capsys.readouterr()
     assert alter.main(["config", "list", "--json"]) == 0
     assert json.loads(capsys.readouterr().out) == {"vault": "off", "vault.path": "", "vault.exclude": "", "vault.providers": "",
-                                                   "github": "off", "memory": "on", "autonomy.mode": "collaborative"}
+                                                   "github": "off", "memory": "on", "autonomy.mode": "collaborative",
+                                                   "predictions": "on"}
     assert alter.main(["config"]) == 0 and "autonomy.mode" in capsys.readouterr().out
 
     vault = env / "vault"
@@ -194,7 +195,8 @@ def test_config_lists_gets_and_sets_each_setting(env, capsys):
     assert alter.main(["config", "list", "--json"]) == 0
     assert json.loads(capsys.readouterr().out) == {"vault": "on", "vault.path": str(vault.resolve()), "vault.exclude": "",
                                                    "vault.providers": "anthropic",  # held to the grants then (E2)
-                                                   "github": "on", "memory": "off", "autonomy.mode": "copilot"}
+                                                   "github": "on", "memory": "off", "autonomy.mode": "copilot",
+                                                   "predictions": "on"}
     for key, want in (("vault.path", str(vault.resolve())), ("memory", "off"), ("autonomy.mode", "copilot")):
         assert alter.main(["config", "get", key]) == 0 and capsys.readouterr().out.strip() == want
 
