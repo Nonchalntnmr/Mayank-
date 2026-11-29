@@ -166,7 +166,7 @@ questions against independently computed answers.
 A goal shows its verification line, a run shows its event history, and an agent shows its attempts
 and their problems.
 
-**Contradictions** are drawn in every form. A memory in conflict pulses rose and says that neither
+**Contradictions** are drawn in every form. A memory in conflict pulses amber and says that neither
 claim wins until you settle it.
 
 **Voice** uses the browser's Web Speech API, where available (Chrome, Safari). Press `V` or the
@@ -329,6 +329,86 @@ was not measured separately.
 Building the field from a real store with 172 records took 3.8 s with the MiniLM embedder (this
 includes loading the model), and 0.01 s once the embeddings were cached. With demonstration data and
 the hashing embedder it takes 49 ms.
+
+## The body: an organism, not a scan
+
+The human form is built from layers and moves through anatomical weights, not through a global scale.
+Everything below is a visual metaphor for a computational state. Nothing in it suggests feeling, and
+nothing in it is an event unless a real signal sets it.
+
+**Layers** (`sampleBody` in `mayank-forms.js`, 42,000 points; each keeps its region: head, torso, arms, legs):
+
+| Layer | Share | What it is | Colour |
+|---|---|---|---|
+| membrane | 62% | the surface, up to 11 mm under it; denser on silhouette contours (acceptance rises where the SDF normal turns away from the view direction), denser in the head, hands and feet; creases (inner thigh, armpit) are thinned | one continuous palette tint, rim-lit from the normal, platinum where the surface turns from the eye, dimmer on the far side |
+| neural | 13% | a spine, intercostal arcs, trunks into each limb, side branches, twigs, and fine fibres into every finger and toe; each point stores its distance along the tree from the sacrum | restrained cyan |
+| brain | 10% | three folded cortex shells with a longitudinal groove, thalamus, corpus callosum, a ridged cerebellum, brainstem; each point stores its depth, cortex to core | warm, brighter toward the core |
+| field | 7% | a sparse volume inside the body | faint tint |
+| atmosphere | 8% | points drawn out along the surface normal, thinning with distance | faint violet |
+
+The figure is gender-neutral, in a slight contrapposto (weight on one leg, that hip higher, the shoulders
+tilting the other way, soft elbows). It has a cranium with a brow ridge, nose ridge and cheekbones shown
+by density alone (no eyes, no skin, no armour), a neck with trapezius slope, clavicles, a rounded rib
+cage tapering to a waist, a distinct abdomen, deltoids, a pelvis, tapered thighs and calves, feet, and
+hands with a palm and five gently curled fingers each. The membrane takes one tint from the selected
+palette; only records carry a kind's own colour. Contradictions are amber.
+
+Per-point vertex attributes (beyond position, size, colour and record reference): the surface normal,
+a layer id, the fibre distance (or brain depth), the head and hand weights, and the chest, abdomen,
+shoulder and neck weights. Records carry no stored weights; the vertex shader derives the same weights
+from their position, so a record moves with the tissue around it.
+
+**Respiration** (`Embody` in `mayank-gl.js`; the oscillator runs on the CPU, the shader gets the curve,
+its velocity, an abdomen curve lagged by 6% of a cycle, and a slowly settling glow). The curve is
+asymmetric: inhale about 40% of the cycle (38 to 42%, drawn per cycle), exhale about 60% with a short
+rest. The period is drawn afresh each cycle between 4 and 7 s, with a few percent of jitter inside the
+cycle, and is scaled by the state's breath rate. On inhale the rib cage widens and deepens, chest-weighted,
+with a lift; the shoulders rise; the abdomen moves forward a beat later; the atmosphere draws inward;
+the chest and the brain core brighten and a soft pulse runs up the neural tree by fibre distance; on
+exhale all of it reverses and the light settles over about 1.3 s. Independently of the breath: head and
+neck micro-movements, a weight shift every 10 to 14 s, and a tiny finger curl, each on its own clock.
+Breathing fades out within about a fifth of a morph away from the human form and back in as the particles
+return, so it never pops; a rebuild that stays human keeps it at full weight.
+
+**Awakening.** On first load the structure and the records gather from the atmosphere around the body
+over about 2.6 s while the light rises from darkness, then the first breath begins. With
+`prefers-reduced-motion` it is a fade of about 0.7 s with no particle motion.
+
+**What drives each state** (`cognitiveState` in `mayank-gl.js`, fed by `cognitiveSignals` in
+`mayank-app.js`; a state with no real signal is not shown):
+
+| State | Real signal | Effect |
+|---|---|---|
+| speaking | a `SpeechSynthesisUtterance` is playing (`onstart` to `onend`/`onerror`); each `onboundary` the engine reports | a luminous wave runs down from the head and upper torso per word; cancel or interrupt clears it at once |
+| listening | the recognizer is running (the mic button, or talk mode's recognizer) | stiller, slower breath, attention up |
+| reasoning | a POST to the server is in flight: an ask, talk waiting for its answer, a debate turn or judge | faster breath, localized flicker in the brain |
+| executing | a live audit event arrived in the last few seconds (the snapshot's replay counts, and says it is a replay) | cyan intensifies along the records the event names, and a pulse runs out the tree from the spine |
+| disagreement | a debate is running (`startDebate`); each real turn lights the record under debate and what supports or contradicts it, the contradicting ones amber | calm; no theatre |
+| learning | a refresh brought records that were not there before | they enter from the atmosphere and settle into their region |
+| uncertainty | the selected record has a probability (`peakP`) | its structure loosens in proportion to closeness to 50% |
+| attention | a record is selected | the head and upper torso turn a little toward it |
+| idle | none of the above | slow, expansive breathing (a slightly longer period and a deeper breath) |
+
+Not shown because no real signal exists for it: any state of the model's "confidence" while it is
+answering, any sense of effort or load, and anything while the page is not in the human form (the
+body only changes through the signals above when it is visible; the records and the amber flags still do).
+
+For automated tests and screenshots, `window.__mayank` can set these signal variables, send a wave or
+hold the breath at a phase (`simulate`, `waves`, `holdBreath`). That changes only the page in the tab
+where it is called: no record, no other viewer and nothing on the server.
+
+**Reduced motion.** Breathing stays at about a third of its amplitude, secondary motion is cut to a
+third, pulses and waves do not travel (a static glow on the head and chest, or on the neural layer),
+there is no camera drift and no attention turn, and the awakening is a fade.
+
+**Light.** A deep obsidian background with a warm bloom, a faint violet haze and a floor glow;
+membrane in copper to platinum, cyan nerves and violet atmosphere as accents, records the brightest
+points, each with a soft halo (a cheap sprite halo; no blur pass).
+
+**Measured** on this machine (Chrome through ANGLE on Metal, Apple M5, the page's own fps readout,
+42,000 structure points and 220 records): 60 fps in the idle human form, 59 to 60 during a morph
+between human and constellation, and 60 fps averaged across the first 2.8 s of the awakening (the
+worst single frame was 17 ms in the final run). Loading builds the body in about 0.6 s.
 
 ## Not built yet
 
