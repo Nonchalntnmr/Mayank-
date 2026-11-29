@@ -49,8 +49,8 @@ scripts/install_alter.sh path/to/contextual_intelligence-0.3.0a1-py3-none-any.wh
 5. **Check:** runs `alter doctor`. On a new computer its only failure is `pcim_home` (no identity
    yet), until `alter setup`.
 
-It never changes your data in `PCIM_HOME` (default `~/.pcim`). Options: `--no-semantic`,
-`--no-web`, `--python PY`, `--constraints FILE`, `--no-doctor`, `--force`; `scripts/install_alter.sh --help`.
+It never changes your data in `PCIM_HOME` (default `~/.pcim`). Options: `--no-semantic`, `--voice`
+(MAYANK's natural voice, as `alter voice install`), `--no-web`, `--python PY`, `--constraints FILE`, `--no-doctor`, `--force`; `scripts/install_alter.sh --help`.
 
 **Without the semantic extra.** `--no-semantic` installs the core only, and a new store uses the
 offline lexical embedder. A store created with the semantic extra installed keeps needing it:

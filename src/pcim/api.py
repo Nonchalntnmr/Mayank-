@@ -224,6 +224,10 @@ class BeliefResolveByIn(BaseModel):
     date: str | None  # YYYY-MM-DD, or null to remove it
 
 
+class HandoffIn(BaseModel):
+    code: str = Field(min_length=1, max_length=200)
+
+
 class VoiceIn(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
     voice: str | None = Field(default=None, max_length=40)
@@ -804,6 +808,22 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
     @app.delete("/v1/mayank/beliefs/{bid:path}/rests_on/{on:path}")
     def belief_rests_on_remove(bid: str, on: str, uid: str = Depends(user)):
         return guard(beliefs.remove_rests_on, ci, uid, bid, on)
+
+    # `alter mayank`: a one-time code from this home becomes the token, once, so no URL carries it (handoff.py).
+    @app.post("/v1/mayank/handoff")
+    def mayank_handoff(body: HandoffIn):
+        from pathlib import Path as _P
+
+        from . import handoff
+        if ci.store.path == ":memory:":
+            raise HTTPException(404, "not found")
+        home = _P(ci.store.path).parent
+        if not handoff.redeem(home, body.code):
+            raise HTTPException(401, "that code is spent, expired or unknown: run alter mayank again")
+        tok = home / "token"
+        if not tok.is_file():
+            raise HTTPException(404, "this home has no token file")
+        return {"token": tok.read_text().strip()}
 
     # The natural voice (voice.py): runs on this computer; no reply text leaves it.
     @app.get("/v1/mayank/voice")

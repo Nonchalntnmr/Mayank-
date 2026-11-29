@@ -18,10 +18,11 @@ const pct = p => p == null ? "—" : `${+(p * 100).toFixed(1)}%`;
 const clean = s => String(s ?? "").replace(/\[demo\]\s*/g, "");
 
 // ------------------------------------------------------------------ token and API
-let token = "";
+let token = "", handoffCode = "";
 try {
-  const m = location.hash.match(/token=([^&]+)/);
+  const m = location.hash.match(/token=([^&]+)/), c = location.hash.match(/code=([^&]+)/);
   if (m) { sessionStorage.setItem("pcim_token", decodeURIComponent(m[1])); history.replaceState(null, "", location.pathname + location.search); }
+  if (c) { handoffCode = decodeURIComponent(c[1]); history.replaceState(null, "", location.pathname + location.search); }   // alter mayank
   token = sessionStorage.getItem("pcim_token") || "";
 } catch (_) {}
 
@@ -1554,7 +1555,25 @@ function startListen() {
 const NV = { on: false, voice: null, ctx: null, an: null, buf: null, src: null, ctrl: null, level: 0, id: 0, tick: null };
 async function natCheck() {
   if (STATIC) return;
-  try { const st = await api("/v1/mayank/voice"); NV.on = !!st.installed; NV.voice = st.default || null; } catch (_) { NV.on = false; }
+  try {
+    const st = await api("/v1/mayank/voice"); NV.on = !!st.installed; NV.voice = st.default || null;
+    let saved = null; try { saved = localStorage.getItem(VOICE_KEY); } catch (_) {}
+    if (NV.on && saved && (st.voices || []).includes(saved)) NV.voice = saved;
+    if (NV.on) voicePicker(st.voices || [], NV.voice);
+  } catch (_) { NV.on = false; }
+}
+// Kokoro's voice names: af_heart is American English, female, "Heart".
+const VOICE_KEY = "mayank.voice", ACCENT = { a: "US", b: "UK" }, GENDER = { f: "female", m: "male" };
+function voiceLabel(v) {
+  const m = /^([ab])([fm])_(.+)$/.exec(v);
+  return m ? `${m[3][0].toUpperCase()}${m[3].slice(1)} · ${ACCENT[m[1]]}, ${GENDER[m[2]]}` : v;
+}
+function voicePicker(voices, current) {
+  const sel = $("#voicesel"); if (!sel || !voices.length) return;
+  sel.innerHTML = voices.map(v => `<option value="${esc(v)}"${v === current ? " selected" : ""}>${esc(voiceLabel(v))}</option>`).join("");
+  $("#voicegrp").hidden = false;
+  sel.onchange = () => { NV.voice = sel.value; try { localStorage.setItem(VOICE_KEY, sel.value); } catch (_) {} };
+  $("#voicehear").onclick = () => speak("Hi. This is how I'll sound when I answer you.");
 }
 function natStop() {
   NV.id++;
@@ -2660,6 +2679,13 @@ function showGate(message = "") {
 }
 let started = false;
 async function start() {
+  if (handoffCode && !STATIC) {               // a one-time code from `alter mayank`: traded for the token, once
+    const code = handoffCode; handoffCode = "";
+    try {
+      const r = await fetch("/v1/mayank/handoff", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
+      if (r.ok) { token = (await r.json()).token || ""; try { sessionStorage.setItem("pcim_token", token); } catch (_) {} }
+    } catch (_) {}
+  }
   if (!token && !STATIC) { showGate(); return; }
   if (started) return;
   let field;

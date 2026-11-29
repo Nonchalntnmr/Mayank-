@@ -114,7 +114,13 @@ def test_another_user_cannot_read_or_act_on_anything(two_users):
 
 def test_every_route_needs_a_token(two_users):
     c, *_ = two_users
-    public = {"/v1/onboard", "/", "/openapi.json", "/docs", "/docs/oauth2-redirect", "/redoc"}
+    # /v1/mayank/handoff is how `alter mayank` signs the page in, so it cannot ask for the token it hands out.
+    # What guards it instead: a 32-byte one-time code that only someone who can write the owner-only
+    # PCIM_HOME can create, valid once for 60 s (tests/test_handoff.py). It gives nothing without one:
+    public = {"/v1/onboard", "/v1/mayank/handoff", "/", "/openapi.json", "/docs", "/docs/oauth2-redirect", "/redoc"}
+    for body in ({"code": "x"}, {"code": "a" * 43}, {"code": "forged"}):
+        r = c.post("/v1/mayank/handoff", json=body, headers={"Authorization": "Bearer forged"})
+        assert r.status_code == 401 and "token" not in r.json(), body
     checked = 0
     for route in c.app.routes:
         path = getattr(route, "path", "")
