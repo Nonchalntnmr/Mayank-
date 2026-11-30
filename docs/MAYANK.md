@@ -132,6 +132,15 @@ weight and recency. Records are capped (a handful, fewer on a phone); hover or f
 
 ## Interaction
 
+**Opening it.** `alter mayank` opens MAYANK in your browser, signed in, with no token to paste:
+- It writes a one-time code (32 random bytes, valid 60 s, once; on disk only its SHA-256, in an owner-only
+  `<PCIM_HOME>/handoff/`) and opens `/mayank#code=…`.
+- The page trades the code once for the token through `POST /v1/mayank/handoff`, keeps the token for that
+  tab, and wipes the code from the address bar.
+- The token itself never goes in a URL, so it is not in your history. A spent or expired code gets nothing.
+- The token screen is still there for anyone who would rather paste ALTER's token (`~/.pcim/token`;
+  not a model API key).
+
 - **Navigate:** drag to turn, right-drag to move, scroll to zoom.
 - **Inspect:** click a point to open the inspector, which shows:
   - kind and status;
@@ -231,6 +240,9 @@ text-to-speech model (Apache-2.0), run through `kokoro-onnx` (MIT) on ONNX Runti
   release, each checked against a pinned SHA-256.
 - **Where it lives:** `ALTER_VOICE_DIR`, else `~/.alter/voice`. Check it with `alter voice status`;
   hear it with `alter voice say "…"`.
+- **Choosing a voice:** "more" → Voice lists the 28 English voices ("Heart · US, female" and so on). The
+  choice is remembered in this browser, and "hear it" plays a short line. A fresh install can take
+  the voice in one step: `scripts/install_alter.sh --voice`.
 - **How a reply is spoken:**
   - The page asks `GET /v1/mayank/voice` at start. When the voice is installed, each sentence of a reply
     is made by `POST /v1/mayank/voice` (16-bit WAV) and played through Web Audio while the next is made.

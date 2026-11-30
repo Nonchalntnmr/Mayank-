@@ -8,6 +8,7 @@
 #
 # Options:
 #   --no-semantic        leave out the local embedding model (sentence-transformers and torch, about 1 GB)
+#   --voice              also install MAYANK's natural voice (alter voice install: kokoro-onnx, about 120 MB of model files)
 #   --no-web             leave out the web dashboard, `pcim serve` (fastapi and uvicorn, a few MB)
 #   --python PY          the interpreter for a new venv (default: the newest python3.1x >= 3.12 on PATH)
 #   --constraints FILE   pins for every dependency (default: requirements-lock.txt next to this script)
@@ -35,13 +36,14 @@ say() { printf 'install_alter: %s\n' "$*"; }
 die() { printf 'install_alter: %s\n' "$*" >&2; exit 1; }
 usage() { sed -n '2,23p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
-mode=install wheel="" semantic=1 web=1 doctor=1 force=0 python="" constraints=""
+mode=install wheel="" semantic=1 web=1 doctor=1 force=0 python="" constraints="" voice=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --uninstall) mode=uninstall ;;
         --rollback) [[ $# -ge 2 ]] || die "--rollback needs the wheel to go back to"
                     mode=rollback; wheel="$2"; shift ;;
         --no-semantic) semantic=0 ;;
+        --voice) voice=1 ;;
         --no-web) web=0 ;;
         --no-doctor) doctor=0 ;;
         --force) force=1 ;;
@@ -316,4 +318,8 @@ if [[ -z "$wheel" ]]; then
 fi
 install_wheel "$wheel"
 link_commands
+if (( voice )); then
+    say "voice: installing MAYANK's natural voice"
+    "$venv/bin/alter" voice install || die "the natural voice did not install (alter voice install tells why)"
+fi
 run_doctor

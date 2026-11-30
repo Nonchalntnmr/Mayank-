@@ -204,6 +204,7 @@ void main() {
   size *= 1.0 + 1.1 * bright;
   if (!ent) size = min(size, 7.0);                      // close up, structure stays fine grained
   if (ent) size = min(size, 1.9 * uScale);                  // a record stays a distinct point at close range, never a glob
+  if (ent) size *= 1.0 - 0.4 * headW * uBody;               // the head holds the most records in the least room: smaller there, in the body only
   if (ent) size = mix(min(size, 5.0), size, smoothstep(0.05, 0.4, vis));   // a distant record out of focus never swells as the camera nears it
   gl_PointSize = clamp(size, ent ? mix(3.0, 8.0, smoothstep(0.05, 0.4, vis)) : 1.0, 64.0);   // a record is never smaller than a readable dot (a distant one, out of focus, may be)
   float fx = uXfade > 0.5 ? clamp(abs(2.0 * uMix - 1.0) * 1.15, 0.0, 1.0) : 1.0;   // reduced motion: out, then in

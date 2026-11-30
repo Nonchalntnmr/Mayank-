@@ -43,6 +43,8 @@
                                            your open beliefs with how likely each is now and the date you
                                            mean to resolve it by; `due` lists those whose date has come
                                            (no model call)
+    alter mayank [--port N]               open MAYANK in your browser, signed in (a one-time code; the token
+                                           never goes in a URL)
     alter voice [status | install | say "…" [--voice NAME]]
                                            MAYANK's natural voice, running on this computer (Kokoro-82M);
                                            install fetches the model once (about 120 MB, checked by SHA-256)
@@ -1045,6 +1047,35 @@ def cmd_restore(argv: list[str]) -> int:
     return 0
 
 
+# --------------------------------------------------------------------------- mayank
+def cmd_mayank(argv: list[str]) -> int:
+    """Open MAYANK signed in: a one-time code in the URL, traded once for the token (handoff.py)."""
+    import urllib.request
+    import webbrowser
+
+    from . import handoff
+    from .cli import _home
+    ap = argparse.ArgumentParser(prog="alter mayank", description="Open MAYANK in your browser, signed in.")
+    ap.add_argument("--port", type=int, default=8765, help="the port pcim serve listens on (default 8765)")
+    ap.add_argument("--print", dest="show", action="store_true", help="print the link instead of opening it")
+    a = ap.parse_args(argv)
+    home = _home()
+    if not (home / "token").is_file():
+        print(f"alter: no token in {home}; run pcim init first", file=sys.stderr)
+        return 2
+    base = f"http://127.0.0.1:{a.port}"
+    try:
+        urllib.request.urlopen(base + "/mayank", timeout=3).close()
+    except OSError:
+        print(f"alter: nothing answers at {base}. Start it: pcim serve --host 127.0.0.1 --port {a.port}", file=sys.stderr)
+        return 2
+    url = f"{base}/mayank#code={handoff.issue(home)}"
+    if a.show or not webbrowser.open(url):
+        print(url)
+    print(f"MAYANK is open, signed in with a one-time code (valid {handoff.TTL_S} s, once). The token stays in {home}.")
+    return 0
+
+
 # --------------------------------------------------------------------------- voice
 VOICE_PACKAGE = "kokoro-onnx==0.4.7"  # the [voice] extra in pyproject.toml
 
@@ -1908,7 +1939,7 @@ def main(argv: list[str] | None = None) -> int:
              "backup": cmd_backup, "restore": cmd_restore, "runs": cmd_runs,
              "approve": lambda a: cmd_resolve(a, True), "deny": lambda a: cmd_resolve(a, False), "pilot": cmd_pilot,
              "say": lambda a: cmd_event("steer", a), "pause": lambda a: cmd_event("pause", a),
-             "cancel": lambda a: cmd_event("cancel", a), "voice": cmd_voice, "ci": T.main}
+             "cancel": lambda a: cmd_event("cancel", a), "voice": cmd_voice, "mayank": cmd_mayank, "ci": T.main}
     try:
         if cmd in table:
             return table[cmd](rest)

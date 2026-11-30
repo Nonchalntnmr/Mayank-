@@ -415,7 +415,7 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
   #cmd { width: calc(100vw - 24px); bottom: 64px; padding: 6px 8px 6px 6px; gap: 10px; } #cmd.typing { width: calc(100vw - 24px); }
   body.typing-first #cmd { width: calc(100vw - 24px); }
   #talkbtn { width: 48px; height: 48px; } #talkline { font-size: 14px; }
-  #typewrap { width: 138px; } #cmd input#q { font-size: 16px; padding-right: 12px; padding-left: 30px; } #cmd.typing input#q { padding-right: 44px; } #typewrap .slash { display: none; }
+  #typewrap { width: 138px; } #cmd input#q { font-size: 16px; padding-right: 12px; padding-left: 30px; } #cmd.typing input#q, body.typing-first #cmd input#q { padding-right: 44px; } #typewrap .slash { display: none; }
   #perf { right: 12px; bottom: 14px; } #tray button { padding: 4px 9px; font-size: 11px; }
   #livecol, #talknotice, #toast, #xrcap, #timebar { bottom: 140px; }
   #inspector { left: 12px; right: 12px; width: auto; top: auto; bottom: 126px; max-height: 46vh; padding: 18px; }
@@ -483,6 +483,8 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
     <div class="grp"><span class="caps">hands and headset</span><div class="row">
       <button id="cambtn" title="camera hands (C)" aria-keyshortcuts="C" data-k="C">camera hands</button><button id="handsbtn" title="simulated hands (G)" aria-keyshortcuts="G" data-k="G">hands</button>
       <button id="tourbtn" title="watch the gestures (H)" aria-keyshortcuts="H" data-k="H">gesture tour</button><button id="vrbtn" title="simulated headset view (X)" aria-keyshortcuts="X" data-k="X">headset preview</button></div></div>
+    <div class="grp" id="voicegrp" hidden><span class="caps">voice</span><div class="row">
+      <select id="voicesel" aria-label="MAYANK's voice"></select><button id="voicehear" title="hear this voice">hear it</button></div></div>
     <div class="mono" id="perfline"></div>
   </div>
 </div>
@@ -539,7 +541,8 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
 
 <div id="gate"><div class="card panel">
   <h1>MAYANK</h1>
-  <p>Paste the API token of the PCIM_HOME this server reads. It stays in this tab only.</p>
+  <p>The easy way: run <span class="mono">alter mayank</span> in a terminal. It opens this page signed in.</p>
+  <p>Or paste ALTER's access token (not a model API key): the token file of the PCIM_HOME this server reads. It stays in this tab only.</p>
   <input id="token" type="password" placeholder="contents of $PCIM_HOME/token" autocomplete="off">
   <button class="primary" id="enter">Enter</button>
   <p id="gateerr" style="color:var(--rose);min-height:1.2em;margin:14px 0 0"></p>
