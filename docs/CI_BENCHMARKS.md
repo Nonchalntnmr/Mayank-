@@ -79,7 +79,7 @@ startup (about 0.3 s per step).
 | arm | success | private data in prompt | stale facts in prompt | input tokens (median) | cost per success |
 |---|---|---|---|---|---|
 | A: no context | 18/48 | 0% | 0% | 656 | $0.00063 |
-| B: naive history | 44/48 | 100% | 100% | 1226 | $71.0089 |
+| B: naive history | 44/48 | 100% | 100% | 1226 | $0.00042 |
 | **C: CI** | **46/48** | **0%** | **0%** | **1921** | $0.00042 |
 
 | comparison | result |
