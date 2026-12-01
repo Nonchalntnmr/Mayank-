@@ -171,3 +171,11 @@ def test_contributing_and_the_templates_point_at_things_that_exist():
     cfg = (ROOT / ".github" / "ISSUE_TEMPLATE" / "config.yml").read_text(encoding="utf-8")
     assert f"{_cff()['repository-code']}/security/advisories/new" in cfg, "the security link must be this repository's"
     assert "`CONTRIBUTING.md`" in (ROOT / "README.md").read_text(encoding="utf-8")
+
+
+def test_the_installer_brings_pip_to_the_audited_pin():
+    """The supply-chain audit reads the lock, so the installer's own tool must be in it, and be applied."""
+    lock = (ROOT / "requirements-lock.txt").read_text(encoding="utf-8")
+    assert re.search(r"^pip==\d", lock, re.M), "pin pip in requirements-lock.txt"
+    script = (ROOT / "scripts" / "install_alter.sh").read_text(encoding="utf-8")
+    assert "\nensure_venv\npin_pip\n" in script, "install_alter.sh must run pin_pip right after ensure_venv"

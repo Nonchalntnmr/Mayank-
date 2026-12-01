@@ -131,6 +131,10 @@ def test_install_setup_doctor_upgrade_rollback_uninstall(tmp_path):
                  env)
     where, semantic, web = probe.stdout.split()
     assert Path(where).resolve().is_relative_to(alter_home.resolve()) and semantic == "False" and web == "False"
+    # the venv's own pip is the one the lock pins (and audits), not the one bundled with its Python
+    pinned_pip = next(ln.split("==")[1] for ln in (REPO / "requirements-lock.txt").read_text().splitlines()
+                      if ln.startswith("pip=="))
+    assert _run([venv_bin / "python", "-m", "pip", "--version"], env).stdout.split()[1] == pinned_pip
 
     # 2. the installed commands, through the links, as a new person: empty HOME, no claude CLI
     home = tmp_path / "home"
@@ -157,6 +161,7 @@ def test_install_setup_doctor_upgrade_rollback_uninstall(tmp_path):
     # 3. run again, now with the web dashboard (the default): nothing else to change, nothing backed up twice
     r = _run(["bash", SCRIPT, "--no-semantic", "--no-doctor", alter_home / "wheels" / kept[0]], env)
     assert f"reinstall: {__version__} -> {__version__}" in r.stdout and "linked" not in r.stdout
+    assert "pip:" not in r.stdout  # already at the pinned version: left alone
     assert "(without the semantic extra)" in r.stdout
     assert sorted(p.name for p in alter_bin.iterdir()) == ["alter", "ci", "pcim", "pcim.pre-alter"]
     doc = json.loads(_run([alter, "doctor", "--json"], cmd_env, cwd=work).stdout)

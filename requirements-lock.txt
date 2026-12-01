@@ -37,6 +37,7 @@ networkx==3.7
 numpy==2.5.4
 opentelemetry-api==1.45.2
 packaging==26.3
+pip==26.3
 pluggy==1.6.0
 pycparser==3.11
 pydantic==2.14.1
