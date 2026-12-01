@@ -4,7 +4,10 @@ what failed, never where on this machine.
 """
 import http.client
 import importlib.util
+import json
 import socket
+import sqlite3
+import subprocess
 import sys
 import threading
 import time
@@ -115,14 +118,33 @@ def test_query_keys_are_parsed_in_linear_time(audit_egress):
 
 # ---------------------------------------------------------------- MAYANK's source errors
 
-def test_a_source_error_says_what_failed_never_where():
+def test_a_source_error_reaches_the_page_as_a_fixed_phrase_and_the_log_without_paths(caplog):
     field = mayank._Field()
 
     def unreadable():
         raise FileNotFoundError(2, "No such file or directory", "/Users/someone/Documents/Some Person OS/notes/a.md")
 
     field.source("vault", unreadable)
-    assert field.sources[-1]["error"] == "FileNotFoundError: [Errno 2] No such file or directory: 'a.md'"
+    assert field.sources[-1]["error"] == "a file it reads is missing"  # nothing of the exception's text
+    assert "vault source failed: FileNotFoundError: [Errno 2] No such file or directory: 'a.md'" in caplog.text
+    assert "Some Person" not in caplog.text and "/Users/" not in caplog.text  # the log says what, never where
+
+
+@pytest.mark.parametrize("error,said", [
+    (FileNotFoundError(2, "gone"), "a file it reads is missing"),
+    (PermissionError(13, "no"), "permission denied"),
+    (TimeoutError(), "it timed out"),
+    (subprocess.TimeoutExpired(["git", "log"], 5), "a command it runs timed out"),
+    (subprocess.CalledProcessError(1, ["git", "log"]), "a command it runs failed"),
+    (sqlite3.DatabaseError("file is not a database"), "its database could not be read"),
+    (UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid start byte"), "a file it reads is not text"),
+    (json.JSONDecodeError("Expecting value", "x", 0), "a file it reads is damaged"),
+    (ValueError("bad"), "its data could not be read"),
+    (IsADirectoryError(21, "dir"), "it could not be read"),
+    (RuntimeError("anything"), "it failed unexpectedly"),
+])
+def test_each_error_type_gets_its_phrase_subclasses_first(error, said):
+    assert mayank._source_error(error) == said
 
 
 @pytest.mark.parametrize("text,shown", [

@@ -588,7 +588,7 @@ function counts() {
     + (f.omitted ? ` · ${f.omitted} older left out` : "")
     + ` · ${f.links.filter(l => l.rel === "contradicts").length} contradictions`;
   const bad = f.sources.filter(s => s.error);
-  if (bad.length) toast(`Could not read: ${bad.map(s => `${s.name} (${s.error})`).join("; ")}`, 9000);
+  if (bad.length) toast(`Could not read: ${bad.map(s => `${s.name} (${s.error})`).join("; ")}. The server log has the details.`, 9000);
   const demo = $("#demo");
   if (STATIC) { demo.style.display = "block"; demo.textContent = SMALL ? "Demo · made-up data · read-only" : "Demonstration snapshot · made-up data · read-only"; }
   else if (f.demo) { demo.style.display = "block"; demo.textContent = SMALL ? `Demonstration data · ${f.demo} of ${f.entities.length} are demo` : `Demonstration data · ${f.demo} of ${f.entities.length} records are demo (scripts/mayank_demo.py)`; }

@@ -27,6 +27,9 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import logging
+import sqlite3
+import subprocess
 import threading
 import time
 
@@ -35,6 +38,8 @@ import numpy as np
 import re
 
 from .memory import CONFLICT_FLAG
+
+log = logging.getLogger(__name__)
 
 LINK_STRIP = re.compile(r"!?\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]")
 
@@ -109,8 +114,10 @@ class _Field:
             fn()
             self.sources.append({"name": name, "entities": len(self.entities) - before, "error": None})
         except Exception as e:  # one unreadable source must not blank the field; it is reported instead
+            # The page gets a fixed phrase; the exception's own text, paths cut, goes to the server log.
+            log.warning("MAYANK: the %s source failed: %s: %s", name, type(e).__name__, _clip(_no_paths(e), 300))
             self.sources.append({"name": name, "entities": len(self.entities) - before,
-                                 "error": f"{type(e).__name__}: {_clip(_no_paths(e), 200)}"})
+                                 "error": _source_error(e)})
 
 
 def _base(v):
@@ -123,6 +130,30 @@ def _base(v):
 # (no spaces). A URL's "//" never starts a match: the lookbehind refuses ":" and "/".
 _QUOTED_PATH = re.compile(r"""(['"])(~?/[^'"\n]*?)\1""")
 _BARE_PATH = re.compile(r"(?<![\w.~:/-])~?/(?:[^\s/'\"]+/)+([^\s/'\"]*)")
+
+
+# What a failed source says on the page: a fixed phrase chosen by the error's type, so nothing of the
+# exception's own text (which can carry paths, ids or record content) reaches the response. Subclasses
+# come before their bases: FileNotFoundError is an OSError, a JSONDecodeError is a ValueError.
+_SOURCE_ERRORS = (
+    (FileNotFoundError, "a file it reads is missing"),
+    (PermissionError, "permission denied"),
+    (TimeoutError, "it timed out"),
+    (subprocess.TimeoutExpired, "a command it runs timed out"),
+    (subprocess.SubprocessError, "a command it runs failed"),
+    (sqlite3.DatabaseError, "its database could not be read"),
+    (UnicodeDecodeError, "a file it reads is not text"),
+    (json.JSONDecodeError, "a file it reads is damaged"),
+    (ValueError, "its data could not be read"),
+    (OSError, "it could not be read"),
+)
+
+
+def _source_error(e: BaseException) -> str:
+    for kind, said in _SOURCE_ERRORS:
+        if isinstance(e, kind):
+            return said
+    return "it failed unexpectedly"
 
 
 def _last(p: str) -> str:
