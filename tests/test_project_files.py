@@ -98,6 +98,27 @@ def test_alphas_betas_and_candidates_are_prereleases(release_check, version, pre
     assert release_check.is_prerelease(version) is pre
 
 
+def test_the_release_can_be_rehearsed_without_releasing():
+    """A manual run does every step of a release (checks, build, SBOM, signed provenance) except the
+    draft, so the pipeline is proven before the first real tag."""
+    lines = (WORKFLOWS / "release.yml").read_text(encoding="utf-8").splitlines()
+    assert "  workflow_dispatch:" in lines
+    steps, current = {}, None
+    for ln in lines:
+        m = re.match(r"      - (?:name: (.+)|uses: (\S+))", ln)
+        if m:
+            current = m.group(1) or m.group(2)
+            steps[current] = []
+        elif current:
+            steps[current].append(ln.strip())
+    (draft,) = [k for k in steps if k == "Draft the release"]
+    assert "if: github.event_name == 'push'" in steps[draft], "a rehearsal must never draft a release"
+    (keep,) = [k for k in steps if k == "Keep the rehearsal's files"]
+    assert "if: github.event_name == 'workflow_dispatch'" in steps[keep]
+    attest = [k for k in steps if k.startswith("actions/attest-build-provenance@")]
+    assert attest and not any(x.startswith("if:") for x in steps[attest[0]]), "a rehearsal signs its files too"
+
+
 def test_the_release_workflow_runs_the_check_and_only_drafts():
     wf = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
     assert "scripts/release_check.py" in wf
