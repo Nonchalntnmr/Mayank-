@@ -38,3 +38,8 @@ def test_every_pull_request_link_has_the_expected_form():
     ]
     assert not bad, bad
     assert re.search(r"/pull/\d+\)", TEXT)
+
+
+def test_no_backslash_escaped_quotes():
+    # inside a code span a backslash is shown literally, so `alter say \"x\"` would print the backslashes
+    assert '\\"' not in TEXT
