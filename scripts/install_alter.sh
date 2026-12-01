@@ -171,7 +171,8 @@ build_wheel() {  # $1: an empty directory to build in
     [[ -f "$repo/pyproject.toml" && -d "$repo/src" ]] || die "no wheel given, and $repo is not a checkout to build one from"
     local work="$1"
     # a copy, so the checkout gets no build/ or egg-info, and no stale build/lib reaches the wheel
-    cp "$repo/pyproject.toml" "$repo/README.md" "$work/"
+    # the license files too: pyproject's license-files names them, and a wheel must carry them
+    cp "$repo/pyproject.toml" "$repo/README.md" "$repo/LICENSE" "$repo/NOTICE" "$work/"
     cp -R "$repo/src" "$work/src"
     rm -rf "$work"/src/*.egg-info
     find "$work/src" -name __pycache__ -type d -prune -exec rm -rf {} +

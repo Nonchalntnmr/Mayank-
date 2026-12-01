@@ -18,6 +18,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import zipfile
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -89,7 +90,7 @@ def _serve_answers(pcim, env) -> tuple[int, int]:
 def _checkout_for_version(dest: Path, version: str) -> Path:
     """A copy of this checkout for the installer to build."""
     dest.mkdir()
-    for name in ("pyproject.toml", "README.md", "requirements-lock.txt"):
+    for name in ("pyproject.toml", "README.md", "requirements-lock.txt", "LICENSE", "NOTICE"):
         shutil.copy2(REPO / name, dest / name)
     shutil.copytree(REPO / "src", dest / "src", ignore=shutil.ignore_patterns("__pycache__", "*.egg-info"))
     (dest / "scripts").mkdir()
@@ -126,6 +127,9 @@ def test_install_setup_doctor_upgrade_rollback_uninstall(tmp_path):
     assert (alter_bin / "pcim.pre-alter").read_text() == "#!/bin/sh\necho mine\n"
     kept = sorted(p.name for p in (alter_home / "wheels").glob("*.whl"))
     assert kept == [f"contextual_intelligence-{__version__}-py3-none-any.whl"]
+    with zipfile.ZipFile(alter_home / "wheels" / kept[0]) as whl:  # the license travels with the wheel
+        licenses = {Path(n).name for n in whl.namelist() if ".dist-info/licenses/" in n}
+    assert licenses == {"LICENSE", "NOTICE"}, licenses
     probe = _run([venv_bin / "python", "-c", "import pcim, importlib.util as u; print(pcim.__file__); "
                   "print(u.find_spec('sentence_transformers') is not None); print(u.find_spec('uvicorn') is not None)"],
                  env)
