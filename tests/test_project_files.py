@@ -150,6 +150,15 @@ def test_the_lock_pins_every_package_exactly_once():
     assert not dupes, f"pinned more than once: {dupes}"
 
 
+def test_the_installer_builds_its_wheel_with_the_license_files():
+    """install_alter.sh builds from a copy of the checkout; every license file pyproject names must be in
+    that copy, or the wheel ships without its license (and setuptools will refuse the build from 2027)."""
+    script = (ROOT / "scripts" / "install_alter.sh").read_text(encoding="utf-8")
+    (copy,) = [ln for ln in script.splitlines() if ln.strip().startswith('cp "$repo/pyproject.toml"')]
+    for name in PROJECT["license-files"]:
+        assert f'"$repo/{name}"' in copy, f"build_wheel does not copy {name}"
+
+
 def test_the_installer_brings_pip_to_the_audited_pin():
     """The supply-chain audit reads the lock, so the installer's own tool must be in it, and be applied."""
     lock = (ROOT / "requirements-lock.txt").read_text(encoding="utf-8")
