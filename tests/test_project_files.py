@@ -171,3 +171,30 @@ def test_contributing_and_the_templates_point_at_things_that_exist():
     cfg = (ROOT / ".github" / "ISSUE_TEMPLATE" / "config.yml").read_text(encoding="utf-8")
     assert f"{_cff()['repository-code']}/security/advisories/new" in cfg, "the security link must be this repository's"
     assert "`CONTRIBUTING.md`" in (ROOT / "README.md").read_text(encoding="utf-8")
+
+
+def _norm(name: str) -> str:
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def test_dependabot_groups_follow_what_ci_installs():
+    """CI's tests exercise one group; the semantic stack CI never installs is grouped apart, and the
+    voice engine (kokoro-onnx) comes alone. A stale or misspelled name would silently regroup a package."""
+    dep = (ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
+    (excluded,) = re.findall(r"^\s+exclude-patterns:\s*\[([^\]]*)\]", dep, re.M)
+    stack = re.search(r"semantic-stack:\s*\n(?:\s+[^\n]*\n)*?\s+patterns:\s*\[([^\]]*)\]", dep)
+    assert stack, "dependabot.yml needs the semantic-stack group's patterns on one line"
+    excluded = {x.strip() for x in excluded.split(",")}
+    stack = {x.strip() for x in stack.group(1).split(",")}
+    locked = {_norm(ln.split("==")[0]) for ln in (ROOT / "requirements-lock.txt").read_text().splitlines() if "==" in ln}
+    assert stack <= locked, f"not in requirements-lock.txt (stale or misspelled): {sorted(stack - locked)}"
+    assert excluded == stack | {"kokoro-onnx"}, "the main group must exclude exactly the stack and the voice engine"
+
+
+def test_ci_resolves_every_optional_extra():
+    """A pin that cannot install on a supported Python must fail CI even when CI does not install it."""
+    tests_yml = (WORKFLOWS / "tests.yml").read_text(encoding="utf-8")
+    m = re.search(r"--dry-run[^\n]*\n\s*\"\.\[([^\]]+)\]\"", tests_yml)
+    assert m, "tests.yml must dry-run resolve the extras"
+    extras = set(PROJECT["optional-dependencies"]) - {"all"}  # "all" is only a union of the others
+    assert {x.strip() for x in m.group(1).split(",")} == extras

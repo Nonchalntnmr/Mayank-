@@ -12,8 +12,18 @@ updates:
       day: monday
     open-pull-requests-limit: 5
     groups:
+      # The 43 locked packages CI installs ([test,api,mcp,anthropic]): its tests exercise them.
       python-patch-and-minor:
         update-types: [patch, minor]
+        exclude-patterns: [cloudpickle, filelock, fsspec, hf-xet, huggingface-hub, jinja2, joblib, markdown-it-py, markupsafe, mdurl, mpmath, narwhals, networkx, pyyaml, regex, rich, safetensors, scikit-learn, scipy, sentence-transformers, setuptools, shellingham, sympy, threadpoolctl, tokenizers, torch, tqdm, transformers, typer, kokoro-onnx]
+      # The 29 locked packages CI never installs: the semantic extra (torch, transformers,
+      # sentence-transformers) and what they bring. CI only checks they resolve; before merging, embed
+      # a few sentences with the old and the new versions and compare (cosine ~1.0 keeps a store's vectors).
+      semantic-stack:
+        update-types: [patch, minor]
+        patterns: [cloudpickle, filelock, fsspec, hf-xet, huggingface-hub, jinja2, joblib, markdown-it-py, markupsafe, mdurl, mpmath, narwhals, networkx, pyyaml, regex, rich, safetensors, scikit-learn, scipy, sentence-transformers, setuptools, shellingham, sympy, threadpoolctl, tokenizers, torch, tqdm, transformers, typer]
+    # kokoro-onnx (the voice extra) is in neither group, so it arrives as its own pull request: CI checks it
+    # resolves on every Python, and the voice is checked by hand (alter voice install, then alter voice say).
     commit-message:
       prefix: "deps"
 
