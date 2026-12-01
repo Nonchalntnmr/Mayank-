@@ -1,0 +1,55 @@
+# A version tag becomes a DRAFT release: the wheel and the sdist, with signed build provenance.
+# Nothing is public until the owner opens the draft on GitHub and presses Publish.
+#
+#   git tag -a v0.3.0a2 -m "ALTER 0.3.0a2" <a commit on main>
+#   git push origin v0.3.0a2
+#
+# The job refuses:
+# - a tag that is not "v" + the version in pyproject.toml;
+# - a commit that is not on main (main's commits passed the required checks in a pull request);
+# - a version with no docs/release/RELEASE_NOTES_<version>.md.
+#
+# Verify a downloaded file:  gh attestation verify <file> -R Nonchalntnmr/Mayank-
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write      # create the draft release
+      id-token: write      # sign the provenance (Sigstore)
+      attestations: write  # store the attestation on GitHub
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0  # main's history, to check the tagged commit is on it
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: The tag, the version and the notes agree, and the commit is on main
+        run: python scripts/release_check.py "$GITHUB_REF_NAME" "$GITHUB_SHA" >> "$GITHUB_ENV"
+
+      - name: Build the wheel and the sdist
+        run: |
+          python -m pip install build==1.6.1
+          python -m build
+
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: "dist/*"
+
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag $PRERELEASE \
+            --title "ALTER $VERSION" --notes-file "$NOTES"
