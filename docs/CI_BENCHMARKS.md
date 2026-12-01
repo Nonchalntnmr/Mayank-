@@ -42,29 +42,36 @@ over 15–20 repetitions.
 | egress audit records a count and hash, not every permitted id | the audit payload grew with N (about 75 KB per request) | select 32.2 → 17.4 ms, and the audit log no longer grows with memory size |
 | greedy propensities computed directly | 32 identical deterministic selections per request | the constant ~10 ms per request removed (select 17.4 → 7.9 ms; N=100: 10.2 → 0.9 ms) |
 
+The first two rows run from the baseline record to `experiments/bench/after-cache-2026-10-26.json`,
+taken after those two changes; the last row ends at the after record. Two figures are from the
+intermediate run after the third change, whose record was not kept: select 17.4 ms at N=3000
+and 10.2 ms at N=100.
+
 **What did not change.**
 
 - The briefing got 0.1 ms slower: per-vendor lineage checks on notes. That's within noise, and expected.
 - Tool calls are unchanged.
 
 **What remains O(N).** The in-memory candidate scan and the per-item egress checks, about
-2.6 ms per 1,000 items. At 3,000 items a full CI turn costs about 10 ms. A model step costs
-2–30 seconds.
+2.6 ms per 1,000 items. At 3,000 items a full CI turn costs about 10 ms. A model step took
+8–38 seconds in the recorded live run (§2).
 
 ## 2. Live latency and cost
 
-`scripts/milestone1_live.py`, run 4, 2026-10-26, through the Claude Code login. Cost figures
-are the CLI's list prices: notional under a subscription.
+`scripts/milestone1_live.py`, run 3, 2026-10-24, through the Claude Code login. Raw record:
+`experiments/milestone1/live-run3-2026-10-24.json`. Cost figures are the CLI's list prices:
+notional under a subscription. A later run (run 4, 2026-10-26) is not used here, because its
+raw record was not committed.
 
 | step | model | wall time | cost |
 |---|---|---|---|
-| first request: read 2 files, record 2 claims, 3 notes, propose a write | Opus 5.5 | 28.7 s | $0.160 |
-| resume and answer from the briefing | Haiku 5.5 | 30.6 s | $0.012 |
-| one delegated verification | Sonnet 5.5 | 4.8 s | — |
-| write, approve, test, approve | Haiku 5.5 | 25.7 s | — |
-| the whole demonstration, including two server starts | | 90.9 s | |
+| first request: read `src/sharpe.py`, record the claim and the decision note | Opus 5.5 | 18.9 s | $0.106 |
+| resume from the briefing, without re-explaining | Haiku 5.5 | 38.0 s | $0.013 |
+| one delegated verification | Sonnet 5.5 | 8.1 s | $0.011 |
+| write, approve, test, approve | Haiku 5.5 | 19.3 s | — |
+| the whole demonstration, including two server starts | | 85.4 s | |
 
-**Where the time goes.** Model steps take 2–30 s; CI's own work per step is 3–12 ms. CI's
+**Where the time goes.** Model steps took 8–38 s; CI's own work per step is 3–12 ms. CI's
 overhead is under 1% of a turn. The remaining latency is the model, and the CLI's process
 startup (about 0.3 s per step).
 
@@ -94,7 +101,7 @@ startup (about 0.3 s per step).
 | temporal filtering | −5 | 0.06 |
 | egress | −4 | 0.29 |
 | scoping | −3 | 0.25 |
-| the budget | no change; it does not bind | — |
+| the budget | −1 (1–2 discordant); the prompts are the same size, so it does not bind | 1.00 |
 
 **Exploratory, Claude Sonnet 5.5, 1 repetition:**
 

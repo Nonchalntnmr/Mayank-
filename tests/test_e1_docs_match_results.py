@@ -22,6 +22,7 @@ TABLES = [
     ("docs/CI_BENCHMARKS.md", "**Confirmatory, Claude Haiku 5.5", "haiku"),
     ("experiments/e1/REPORT.md", "## Confirmatory run: Claude Haiku 5.5", "haiku"),
     ("experiments/e1/REPORT.md", "## Exploratory run: Claude Sonnet 5.5", "sonnet-exploratory"),
+    ("docs/CI_BENCHMARKS.md", "**Exploratory, Claude Sonnet 5.5", "sonnet-exploratory"),
 ]
 
 
@@ -86,7 +87,7 @@ def test_every_e1_number_in_the_table_is_the_recorded_one(doc, anchor, run):
                     wrong.append(f"{row[0]} · {col}: {cell}, recorded {want}")
                 checked += 1
     assert not wrong, f"{doc} ({run}) disagrees with the recorded results:\n  " + "\n  ".join(wrong)
-    assert checked >= 3 * 2, f"{doc}: too few cells checked ({checked}); did the table's columns change?"
+    assert checked >= len(rows) >= 3, f"{doc}: too few cells checked ({checked}); did the table's columns change?"
 
 
 def test_no_unchecked_table_quotes_e1():

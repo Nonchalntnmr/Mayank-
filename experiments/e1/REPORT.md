@@ -43,7 +43,7 @@ Removing one component at a time from C:
 | temporal filtering | −5 tasks | 0.06 |
 | egress filtering | −4 tasks, private data back in every prompt | 0.29 |
 | project scoping | −3 tasks, all on the scoping category | 0.25 |
-| the budget | no change. The budget does not bind at this memory size | — |
+| the budget (C_unlimited) | −1 task (1–2 discordant). The prompts are the same size (median input 1920 vs 1921 tokens): the budget does not bind at this memory size | 1.00 |
 | all filtering, keeping the renderer (C_all) | −4 tasks | 0.22 |
 
 None of these differences is significant at this sample size.
