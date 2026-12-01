@@ -1,5 +1,7 @@
 # CI roadmap
 
+> Historical: the roadmap dates from 2026-10-27. Audit items #36-#42 were fixed by PR #6, and the product since moved to 0.3.0a1; the current plan is `docs/release/V1_GATE.md` and `docs/release/PILOT.md`, 2026-11-30.
+
 The ordering follows evidence. Each item says what motivates it and what result would show
 it worked. Nothing here is a claim that it will work.
 

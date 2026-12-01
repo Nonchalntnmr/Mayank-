@@ -1,5 +1,7 @@
 # CI amplification slice: routing, modes, skill evidence, the Cognitive Twin
 
+> Historical: the merge-gate status below is from 2026-11-12. PR #4 merged on 2026-11-11 and its security fixes landed in PR #5 and PR #6. Current state: `docs/ALTER.md`, 2026-11-30.
+
 Status (2026-11-12): PR #4, **not ready to merge**. 314 tests pass (1 expected failure: open
 finding M10); GitHub Actions green on Linux 3.12/3.14 and macOS 3.14. No live model call has
 been made. Merge gates, as set by the project owner:

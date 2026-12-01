@@ -1,5 +1,7 @@
 # ALT-7 execution and acceptance integration
 
+> Historical: written against baseline `9b2f5f48` (2026-11-24) for one integration slice; it does not describe acceptance for the current tree. See `docs/release/V1_GATE.md` and `docs/release/READINESS.md`, 2026-11-30.
+
 Baseline: `9b2f5f48da4250696e18d6e26bd204b6a12f6601`. This slice preserves tool names and CLI entry points. It does not establish integrated V1 acceptance.
 
 ## Execution boundary

@@ -1,5 +1,7 @@
 # Release Notes: `0.2.0rc1`
 
+> Historical: superseded by `RELEASE_NOTES_0.2.0rc2.md`, then `RELEASE_NOTES_0.3.0a1.md`, 2026-11-30.
+
 **Package:** `contextual-intelligence` `0.2.0rc1` (`ci`, `pcim`, `pcim-mcp`)
 **Branch:** `release/alter-0.2.0` (not merged to `main`, not published)
 

@@ -1,5 +1,7 @@
 # Intent compiler, plan execution and the compute mesh
 
+> Historical: written 2026-11-13 against `feat/intent-compiler`, since merged into `main` (PR #7). Current state: `docs/ALTER.md`, 2026-11-30.
+
 Branch `feat/intent-compiler`, from `main` at 9085adc (PRs #5 and #6 merged). Written 2026-11-13.
 
 Every number here was measured in this branch. A pre-registered *development* evaluation is

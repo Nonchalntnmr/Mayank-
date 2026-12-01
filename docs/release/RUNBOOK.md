@@ -1,5 +1,7 @@
 # Operations & Security Runbook (`0.2.0rc2`)
 
+> Written for 0.2.0rc2 and updated since; the package is now 0.3.0a1. `ci halt` and `ci resume` behave as described (checked 2026-11-30).
+
 ## Stop-all (`ci halt` / `ci resume`)
 
 - **Emergency stop:** `ci halt` sets the halted flag, blocks all model calls, and cancels pending/running queued actions.

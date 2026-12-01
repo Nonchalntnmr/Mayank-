@@ -1,5 +1,7 @@
 # Shared terminal and web execution
 
+> Note (2026-11-30): `pcim.run_service` and `pcim.run_state` are now on `main`, so the "baseline does not contain them" caveat below describes the original slice branch, not today's tree.
+
 This adapter change consumes ALT-4's `pcim.run_service.RunService` and ALT-5's state backend. The baseline alone does not contain them. Install an integrated source/package before using shared execution. A missing service produces an actionable CLI error / HTTP 503. No adapter implements a coordinator, worker loop, or persistence layer.
 
 ## Local install
