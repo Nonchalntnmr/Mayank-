@@ -119,6 +119,15 @@ def test_every_action_is_pinned_to_a_full_commit_sha():
     assert not unpinned, "pin these to a full commit SHA, the release in a comment:\n  " + "\n  ".join(unpinned)
 
 
+def test_no_push_to_main_can_cancel_another():
+    """GitHub cancels a pending run when a newer one joins its concurrency group, even with
+    cancel-in-progress off. Keyed on the pull request, or else the commit, a push to main has a group of
+    its own; keyed on the ref, close merges dropped the runs of six main commits on 2026-12-01."""
+    for wf in sorted(WORKFLOWS.glob("*.yml")):
+        for group in re.findall(r"^[ \t]+group:[ \t]*(.+)$", wf.read_text(encoding="utf-8"), re.M):
+            assert "github.event.pull_request.number || github.sha" in group, f"{wf.name}: {group}"
+
+
 def test_every_checkout_drops_its_credentials():
     for wf in sorted(WORKFLOWS.glob("*.yml")):
         lines = wf.read_text(encoding="utf-8").splitlines()
