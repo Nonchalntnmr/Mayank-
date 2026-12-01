@@ -6,6 +6,7 @@ import subprocess
 import sys
 import threading
 import time
+import json
 from importlib import resources
 from pathlib import Path
 
@@ -116,13 +117,15 @@ def test_statuses_and_measurements_come_from_the_records(world):
     assert old["status"] == "superseded" and old["weight"] < 0.5
 
 
-def test_one_unreadable_source_is_reported_and_the_rest_still_draws(world, monkeypatch):
+def test_one_unreadable_source_is_reported_and_the_rest_still_draws(world, monkeypatch, caplog):
     def broken(*a, **k):
         raise RuntimeError("damaged")
     monkeypatch.setattr(mayank, "_skills", broken)
     f = build(world)
     bad = [s for s in f["sources"] if s["error"]]
-    assert [s["name"] for s in bad] == ["skills"] and "damaged" in bad[0]["error"]
+    assert [s["name"] for s in bad] == ["skills"] and bad[0]["error"] == "it failed unexpectedly"
+    assert "damaged" not in json.dumps(f)  # the exception's own text never reaches the page...
+    assert "skills source failed: RuntimeError: damaged" in caplog.text  # ...it goes to the server log
     assert f["kinds"].get("memory") and not f["kinds"].get("skill")
 
 

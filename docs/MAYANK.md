@@ -56,8 +56,9 @@ the API and the terminal use. Sealed content is opened only for its owner, and n
 | commit | each authorized project's git history: subject and date, never the author | `follows`, `part_of` |
 | debate, argument | debates between two models (below) | `supports` / `contradicts`, `informed` (the records each side was sent) |
 
-- If a source can't be read, the field lists it under `sources` with its error, and still draws
-  everything else.
+- If a source can't be read, the field lists it under `sources` with a fixed phrase for what went
+  wrong ("a file it reads is missing"), and still draws everything else. The exception's own text,
+  with every path cut to its last part, goes to the server log, never to the page.
 - The field keeps the newest 4,000 entities and reports how many it left out.
 - Constellation positions come from the store's own embedder (the one memory uses), projected to
   three dimensions with PCA.
