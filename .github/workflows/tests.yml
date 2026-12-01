@@ -90,6 +90,15 @@ jobs:
       - name: Install
         run: python -m pip install -c requirements-lock.txt -e ".[test,api,mcp,anthropic]"
 
+      # Every optional extra must be installable with the lock on this Python, including the ones
+      # this job does not install (semantic and neural: torch; voice: kokoro-onnx). A dry run
+      # resolves them and installs nothing. Without it, a pin that cannot install on a supported
+      # Python passes CI: kokoro-onnx 0.6.1 (in a Dependabot update) needs Python < 3.14.
+      - name: Every extra resolves on this Python
+        run: >-
+          python -m pip install --dry-run --quiet --ignore-installed -c requirements-lock.txt
+          ".[api,anthropic,mcp,neural,semantic,test,voice]"
+
       - name: Check the environment
         run: |
           python -m pip check
