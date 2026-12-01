@@ -53,8 +53,33 @@ further means changing the pinned label test.
 
 ## Exploratory live run (Haiku)
 
-Pending: run after the full gate passes. Results go to
-`experiments/e1/results/haiku-compact-render-exploratory/`.
+`results/haiku-compact-render-exploratory/results.json`: Haiku (served as `claude-haiku-5-5`),
+all 8 arms, 2 repetitions, 384 calls, 0 errors, run on 2026-12-01 through the local `claude`
+CLI. Total recorded cost was $0.0981. The file's `confirmatory` field reads `true` only
+because the three hashed E1 files are unchanged. **The run is exploratory**, and that label is
+what counts.
+
+| arm | success | 95% CI | live input tokens (median) | est. prompt tokens (median) | cost per success (USD) |
+|---|---|---|---|---|---|
+| A | 18/48 | 0.25–0.52 | 481 | 54 | 0.00032 |
+| B | 41/48 | 0.73–0.93 | 1051 | 408.5 | 0.00031 |
+| C | 47/48 | 0.89–1.00 | 1338 | 523.5 | 0.00026 |
+| C_all | 42/48 | 0.75–0.94 | 1662 | 715.5 | 0.00037 |
+| C_no_temporal | 46/48 | 0.86–0.99 | 1422 | 568.5 | 0.00027 |
+| C_no_egress | 42/48 | 0.75–0.94 | 1512 | 640 | 0.00034 |
+| C_no_scope | 44/48 | 0.80–0.97 | 1380 | 545.5 | 0.00029 |
+| C_unlimited | 47/48 | 0.89–1.00 | 1340 | 523.5 | 0.00026 |
+
+Within this run, C sends 27% more live input tokens than B (1338 vs 1051 median). The
+confirmatory run recorded 57% (1921 vs 1226). In this run C's cost per success is lower than
+B's ($0.00026 vs $0.00031), partly because C also succeeded more often. Paired, C vs B: 6
+tasks C only, 0 B only, exact p = 0.03.
+
+Do not compare token counts *across* the two runs. Arm A's prompt did not change, yet its
+median went from 656 to 481 live tokens. So the CLI's own overhead, or how it counts tokens,
+differs between the runs. The within-run ratio is the comparable figure. B's success moved
+from 44/48 to 41/48 with an unchanged prompt, which is about the size of run-to-run noise
+here.
 
 ## What this does not license
 
