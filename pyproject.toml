@@ -26,7 +26,7 @@ dependencies = [
 # HTTP API and dashboard.
 api = ["fastapi>=0.110", "uvicorn>=0.29"]
 # Anthropic adapter. anthropic 1.x brings its own HTTP stack (httpx2).
-anthropic = ["anthropic>=1,<2"]
+anthropic = ["anthropic>=1,<3"]
 # Experimental neural scorer (src/pcim/policy/neural.py). Not used by any gate.
 neural = ["torch>=2.2"]
 # Local semantic embeddings for context selection (src/pcim/embed.py). Runs on this machine;
