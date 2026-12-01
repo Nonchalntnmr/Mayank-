@@ -57,7 +57,7 @@ means "not shown", and it sets the size of a confirmatory study.
     asks a question that it answers.
   - That makes the need real for a human, as it was for the eval_v6 personas.
 - **The pool's origin.** It is written by someone other than the implementer, before any session.
-  Its SHA-256 is recorded in `experiments/human_eval/SEALED.txt`.
+  Its SHA-256 will be recorded in `experiments/human_eval/SEALED.txt` (planned: the file does not exist yet).
 - **Phrasing.** Participants phrase the request themselves.
 - **Checks.** Each task has a hidden check, as in eval_v6. The repositories are small (stdlib and
   pytest).
