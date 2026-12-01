@@ -103,3 +103,71 @@ def test_the_release_workflow_runs_the_check_and_only_drafts():
     assert "scripts/release_check.py" in wf
     (create,) = [ln for ln in wf.splitlines() if "gh release create" in ln]
     assert "--draft" in create, "the workflow must only draft; publishing is the owner's step"
+
+
+WORKFLOWS = ROOT / ".github" / "workflows"
+
+
+def test_every_action_is_pinned_to_a_full_commit_sha():
+    """A tag can be moved to other code; a commit SHA cannot. Dependabot proposes the updates."""
+    unpinned = []
+    for wf in sorted(WORKFLOWS.glob("*.yml")):
+        for n, line in enumerate(wf.read_text(encoding="utf-8").splitlines(), 1):
+            m = re.match(r"\s*(?:-\s+)?uses:\s*([^\s#]+)", line)
+            if m and not m.group(1).startswith("./") and not re.search(r"@[0-9a-f]{40}$", m.group(1)):
+                unpinned.append(f"{wf.name}:{n}: {m.group(1)}")
+    assert not unpinned, "pin these to a full commit SHA, the release in a comment:\n  " + "\n  ".join(unpinned)
+
+
+def test_every_checkout_drops_its_credentials():
+    for wf in sorted(WORKFLOWS.glob("*.yml")):
+        lines = wf.read_text(encoding="utf-8").splitlines()
+        for i, line in enumerate(lines):
+            if re.match(r"\s*(?:-\s+)?uses:\s*actions/checkout@", line):
+                block = "\n".join(lines[i + 1 : i + 5])
+                assert "persist-credentials: false" in block, f"{wf.name}:{i + 1}: checkout leaves the token in .git/config"
+
+
+def test_the_lock_pins_every_package_exactly_once():
+    names = []
+    for n, line in enumerate((ROOT / "requirements-lock.txt").read_text(encoding="utf-8").splitlines(), 1):
+        line = line.split("#", 1)[0].strip()
+        if not line:
+            continue
+        m = re.fullmatch(r"([A-Za-z0-9][A-Za-z0-9._-]*)==([^\s=;]+)", line)
+        assert m, f"requirements-lock.txt:{n}: {line!r} is not name==version"
+        names.append(re.sub(r"[-_.]+", "-", m.group(1)).lower())
+    dupes = sorted({x for x in names if names.count(x) > 1})
+    assert not dupes, f"pinned more than once: {dupes}"
+
+
+def test_the_lock_is_audited_on_every_change_weekly_and_at_release():
+    wf = (WORKFLOWS / "supply-chain.yml").read_text(encoding="utf-8")
+    assert "pip-audit -r requirements-lock.txt --no-deps --disable-pip" in wf
+    assert re.search(r"pip-audit==\d", wf), "pin pip-audit's version"
+    assert "pull_request:" in wf and "schedule:" in wf, "advisories appear without commits: audit on a schedule too"
+    release = (WORKFLOWS / "release.yml").read_text(encoding="utf-8")
+    assert "pip-audit -r requirements-lock.txt" in release and "-f cyclonedx-json" in release, (
+        "every release carries an SBOM, and none ships a known vulnerability"
+    )
+
+
+def test_dependabot_and_codeql_cover_python_and_the_workflows():
+    dep = (ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
+    assert set(re.findall(r"package-ecosystem:\s*(\S+)", dep)) == {"pip", "github-actions"}
+    codeql = (WORKFLOWS / "codeql.yml").read_text(encoding="utf-8")
+    (langs,) = re.findall(r"language:\s*\[([^\]]+)\]", codeql)
+    assert {x.strip() for x in langs.split(",")} == {"python", "actions"}
+
+
+def test_contributing_and_the_templates_point_at_things_that_exist():
+    text = (ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
+    cited = re.findall(r"`((?:docs|scripts|tests|experiments)/[^`\s]+)`", text)
+    assert cited
+    for path in cited:
+        assert (ROOT / path).is_file(), f"CONTRIBUTING.md points at {path}, which does not exist"
+    for needed in ("`SECURITY.md`", "`LICENSE`", "scripts/check.sh", "scripts/scan_identity.py"):
+        assert needed in text, needed
+    cfg = (ROOT / ".github" / "ISSUE_TEMPLATE" / "config.yml").read_text(encoding="utf-8")
+    assert f"{_cff()['repository-code']}/security/advisories/new" in cfg, "the security link must be this repository's"
+    assert "`CONTRIBUTING.md`" in (ROOT / "README.md").read_text(encoding="utf-8")

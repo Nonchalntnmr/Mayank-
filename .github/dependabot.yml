@@ -1,0 +1,30 @@
+# Dependabot opens pull requests that keep pinned versions current. Each one runs the full CI,
+# and nothing merges without the owner. Security updates (repository settings) come as soon as
+# an advisory is published; the version updates below come weekly, grouped, so they arrive as a
+# few pull requests rather than one per package.
+version: 2
+updates:
+  # requirements-lock.txt and pyproject.toml
+  - package-ecosystem: pip
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      python-patch-and-minor:
+        update-types: [patch, minor]
+    commit-message:
+      prefix: "deps"
+
+  # the actions the workflows use (checkout, setup-python, codeql-action, ...)
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci"

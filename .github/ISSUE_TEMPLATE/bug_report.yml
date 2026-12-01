@@ -1,0 +1,46 @@
+name: Bug report
+description: Something ALTER does is wrong. For a security issue, use private reporting instead (SECURITY.md).
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Not for security issues.** If this could expose someone's data, or get past consent, the governor or the sign-in, report it privately: Security tab → Report a vulnerability.
+
+        Please leave out anything personal: your memory's contents, file paths with your name, tokens.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `alter --version`, or the commit you ran.
+      placeholder: alter 0.3.0a1 (alpha)
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      description: The operating system and Python version.
+      placeholder: macOS 26, Python 3.14
+    validations:
+      required: true
+  - type: textarea
+    id: ran
+    attributes:
+      label: What you ran
+      description: The command, or the steps, from the start.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: The output or the error, as text. `alter doctor` output helps.
+    validations:
+      required: true
