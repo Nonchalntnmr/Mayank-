@@ -9,6 +9,7 @@ rules below are the ones the repository already enforces, written down.
 
 ```sh
 python3 -m venv .venv
+.venv/bin/python -m pip install -c requirements-lock.txt pip   # the pinned, audited pip
 .venv/bin/python -m pip install -c requirements-lock.txt -e ".[test,api,mcp,anthropic]"
 ```
 

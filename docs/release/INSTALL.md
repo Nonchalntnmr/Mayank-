@@ -39,6 +39,8 @@ scripts/install_alter.sh path/to/contextual_intelligence-0.3.0a1-py3-none-any.wh
    is >= 3.12. An existing venv on an older Python is recreated.
 2. **Venv:** creates `${ALTER_HOME:-~/.alter}/venv`, or keeps the one there. A venv whose Python was
    removed (a Homebrew upgrade) is recreated; so is one whose Python differs from `--python`.
+   Its pip is brought to the version `requirements-lock.txt` pins: the pip a new venv gets is the
+   one bundled with its Python, which can lag behind security fixes.
 3. **Package:** installs the wheel with every dependency pinned by `requirements-lock.txt`, with
    the `semantic` extra unless `--no-semantic`, and with the `api` extra (the web dashboard,
    `pcim serve`) unless `--no-web`. It keeps a copy of the wheel in `~/.alter/wheels/`, for

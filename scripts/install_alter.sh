@@ -120,6 +120,21 @@ ensure_venv() {
     say "venv: $venv (Python $(py_ver "$venv/bin/python"), from $py)"
 }
 
+# The venv's own installer. A new venv gets the pip bundled with its Python, which can lag behind
+# security fixes; this brings it to the version the constraints file pins, so the supply-chain audit
+# of requirements-lock.txt covers the tool that installs everything else. A constraints file that
+# does not pin pip leaves it as it is.
+pin_pip() {
+    local want have
+    want="$(sed -n 's/^pip==\([^[:space:]#]*\).*/\1/p' "$constraints" | head -1)"
+    [[ -n "$want" ]] || return 0
+    have="$("$venv/bin/python" -m pip --version 2>/dev/null | cut -d' ' -f2)"
+    [[ "$have" == "$want" ]] && return 0
+    "$venv/bin/python" -m pip install --quiet --disable-pip-version-check "pip==$want" \
+        || die "could not bring the venv's pip from ${have:-unknown} to $want"
+    say "pip: ${have:-unknown} -> $want (pinned in $(basename "$constraints"))"
+}
+
 installed_version() {
     [[ -x "$venv/bin/python" ]] || return 0
     "$venv/bin/python" - <<'EOF' 2>/dev/null || true
@@ -311,6 +326,7 @@ constraints="${constraints:-$repo/requirements-lock.txt}"
 [[ -f "$constraints" ]] || die "no constraints file at $constraints (pass --constraints FILE)"
 refuse_if_running
 ensure_venv
+pin_pip
 if [[ -z "$wheel" ]]; then
     build_dir="$(mktemp -d "${TMPDIR:-/tmp}/alter-build.XXXXXX")"
     trap 'rm -rf "$build_dir"' EXIT

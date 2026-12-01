@@ -141,6 +141,14 @@ def test_the_lock_pins_every_package_exactly_once():
     assert not dupes, f"pinned more than once: {dupes}"
 
 
+def test_the_installer_brings_pip_to_the_audited_pin():
+    """The supply-chain audit reads the lock, so the installer's own tool must be in it, and be applied."""
+    lock = (ROOT / "requirements-lock.txt").read_text(encoding="utf-8")
+    assert re.search(r"^pip==\d", lock, re.M), "pin pip in requirements-lock.txt"
+    script = (ROOT / "scripts" / "install_alter.sh").read_text(encoding="utf-8")
+    assert "\nensure_venv\npin_pip\n" in script, "install_alter.sh must run pin_pip right after ensure_venv"
+
+
 def test_the_lock_is_audited_on_every_change_weekly_and_at_release():
     wf = (WORKFLOWS / "supply-chain.yml").read_text(encoding="utf-8")
     assert "pip-audit -r requirements-lock.txt --no-deps --disable-pip" in wf
