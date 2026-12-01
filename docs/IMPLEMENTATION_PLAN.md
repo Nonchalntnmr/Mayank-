@@ -1,5 +1,7 @@
 # Implementation plan
 
+> Historical: the Milestone 1 plan from 2026-10-24, delivered; results are in `MILESTONE1_RESULTS.md`. Superseded by `docs/ALTER.md`, 2026-11-30.
+
 ## Milestone 1: the sixteen-step demonstration (2026-10-24)
 
 **Goal:** begin a project with one model, close the application, reopen it, and continue

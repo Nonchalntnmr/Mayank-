@@ -1,5 +1,7 @@
 # CI engineering audit
 
+> Historical: audit of `feat/workspace-autonomy` at `7b04eb7`, 2026-10-27. Later security work is in `docs/release/SAFETY_AUDIT_0.3.0a1.md`, 2026-11-30.
+
 **Scope.**
 
 - **Repository:** `feat/workspace-autonomy` at `7b04eb7`, plus the documentation commit that follows it.

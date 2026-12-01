@@ -1,5 +1,7 @@
 # Intent preservation, execution and integration: report on `feat/intent-compiler`
 
+> Historical: written 2026-11-13 about the local branch `feat/intent-compiler`, which has since been merged (PR #7, restricted preview 0.2.0rc2). The current state is in `docs/ALTER.md` and `docs/release/READINESS.md`, 2026-11-30.
+
 Written 2026-11-13. The branch is local and has not been pushed or merged, and `main` is unchanged.
 Everything below was measured on this branch. Where something was judged by a model, it says so.
 

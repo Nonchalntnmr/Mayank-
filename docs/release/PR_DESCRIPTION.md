@@ -1,5 +1,7 @@
 # Alter 0.2.0rc2: restricted developer preview
 
+> Historical: the 0.2.0rc2 pull request text (PR #7, merged). Superseded by `PR_DESCRIPTION_0.3.0a1.md`, 2026-11-30.
+
 **Head:** `release/alter-0.2.0rc2` **Base:** `main` (`1f9bd08`)
 **Status:** for review. Pushed and opened by the owner's instruction. **Merging into `main` is the
 owner's decision:** see "Before merging".

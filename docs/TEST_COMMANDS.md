@@ -1,5 +1,7 @@
 # Reproducible test commands, `integration/intent-compiler`
 
+> Historical: commands and counts for the `integration/intent-compiler` branch as of 2026-11-16 (499 passed there; `main` now runs about 1197 tests via `scripts/check.sh`). Superseded by `scripts/check.sh` and `docs/release/SMOKE.md`, 2026-11-30.
+
 This branch is `origin/main` (1f9bd08) plus three merged branches:
 - `feat/intent-compiler`: V2.1, the held-out and paired evidence, and the docs;
 - `feat/intent-v3.1`: V3, the review fixes, V3.1, and `sec/cli-identity`.

@@ -1,0 +1,75 @@
+# ALTER documentation
+
+ALTER (package `contextual-intelligence` 0.3.0a1) is an alpha research prototype. Its release gate is
+CONDITIONAL until the human pilot runs. Every file under `docs/` is listed below exactly once
+(`tests/test_docs_index.py` enforces this). Documents under History carry a banner saying what
+superseded them. Dates are the last commit date.
+
+## Start here
+
+- `docs/ALTER.md`: the product as built, one loop, what is and is not claimed (2026-11-28).
+- `docs/MAYANK.md`: the spatial view of ALTER's state served at `/mayank` (2026-11-29).
+- `docs/BELIEFS.md`: how beliefs and their calibration work (2026-11-28).
+- `docs/release/INSTALL.md`: install, upgrade, rollback and uninstall for 0.3.0a1 (2026-11-29).
+- `docs/release/CONFIG.md`: environment variables and configuration reference (2026-11-29).
+
+## Architecture and design
+
+- `docs/CI_ARCHITECTURE.md`: components, dependencies and measured status as of 2026-10-26 (older than the code; check against `docs/ALTER.md`).
+- `docs/specialist-engine.md`: the builder, interface, verifier plan service (ALT-4).
+- `docs/CLI_WEB_EXECUTION.md`: shared terminal and web execution adapter (ALT-4/ALT-5).
+- `docs/engineering/PIPELINE_MAP.md`: stage-by-stage map from intent to execution, against 0.2.0rc2.
+- `docs/engineering/TWIN_DO_OUTCOMES.md`: design and first slice of the cognitive twin and `ci do` outcomes.
+- `docs/COGNITIVE_SYSTEM_AUDIT.md`: where MAYANK stands against the cognitive-system brief (2026-11-28).
+- `docs/engineering/PROGRESS.json`: machine-readable progress record from 2026-11-17.
+
+## Security
+
+- `docs/CI_SECURITY_MODEL.md`: the security model: scope, assets, guarantees (2026-10-26).
+- `docs/SECURITY_WHAT_LEAVES.md`: what leaves the machine, measured on CLI 2.1.316.
+- `docs/SECURITY_CLI_IDENTITY.md`: the CLI adapter identity-exposure issue and its mitigation.
+- `docs/SECURITY_CLI_IDENTITY_REVIEW.md`: independent review of that mitigation.
+- `docs/release/SAFETY_AUDIT_0.3.0a1.md`: safety audit of 0.3.0a1 (2026-11-21).
+- `docs/release/RUNBOOK.md`: operations and security runbook (stop-all, recovery).
+
+## Evidence and evaluation
+
+- `docs/CI_BENCHMARKS.md`: every measured number, each tied to a recorded run.
+- `docs/TEST_STRATEGY.md`: what counts as working, live and tested.
+- `docs/RESEARCH.md`: research plan, experiments and evidence bar (2026-10-17).
+- `docs/REFERENCES.md`: verified bibliography.
+- `docs/STRATEGY.md`: business, competition and positioning notes (2026-10-17).
+- `docs/engineering/INTERMITTENT_FAILURE.md`: one unidentified intermittent test failure (2026-11-17).
+- `docs/release/V1_GATE.md`: the V1 gate and its criteria, written before pilot data.
+- `docs/release/HUMAN_EVAL.md`: human evaluation protocol (designed, not run).
+- `docs/release/PILOT.md`: pilot protocol with the owner's decisions (designed, not run).
+- `docs/release/pilot/CONSENT.md`: pilot consent note.
+- `docs/release/pilot/PILOT_SHEET.csv`: pilot data sheet (blank template).
+- `docs/release/pilot/SOLO_CHECKS.csv`: solo-check sheet (blank template).
+- `docs/review_2026_10_26_pending_tests.py`: draft regression tests from the 2026-10-26 review; not collected by pytest, only partly adopted in `tests/test_review_2026_10_26.py`.
+
+## Release and operations
+
+- `docs/release/READINESS.md`: release readiness and the CONDITIONAL gate decision (2026-11-28).
+- `docs/release/RELEASE_NOTES_0.3.0a1.md`: current release notes.
+- `docs/release/PR_DESCRIPTION_0.3.0a1.md`: the 0.3.0a1 pull request text.
+- `docs/release/ROLLBACK.md`: rollback procedure for 0.3.0a1.
+- `docs/release/SMOKE.md`: smoke procedure.
+- `docs/release/HISTORY_REWRITE.md`: record of the 2026-11-17 history rewrite.
+- `docs/release/HISTORY_REWRITE_MAP.txt`: old-to-new commit id map for that rewrite.
+- `docs/SECURITY_V1_INTEGRATION.md`: execution and acceptance integration slice for ALT-7 (banner inside).
+
+## History (superseded)
+
+- `docs/TEST_COMMANDS.md`: test commands for `integration/intent-compiler`; superseded by `scripts/check.sh` (2026-11-16).
+- `docs/INTENT_V2_REPORT.md`: intent compiler V2 report; branch merged (PR #7); superseded by `docs/ALTER.md` (2026-11-17).
+- `docs/CI_INTENT_MESH.md`: intent compiler and compute mesh notes; superseded by `docs/ALTER.md` (2026-11-16).
+- `docs/CI_AMPLIFY.md`: amplification slice status; PR #4 merged, superseded by `docs/ALTER.md` (2026-11-28).
+- `docs/CI_ROADMAP.md`: roadmap of 2026-10-27; superseded by `docs/release/V1_GATE.md` and `docs/release/PILOT.md`.
+- `docs/CI_ENGINEERING_AUDIT.md`: audit of 2026-10-27; superseded by `docs/release/SAFETY_AUDIT_0.3.0a1.md`.
+- `docs/EXISTING_SYSTEM_AUDIT.md`: earlier audits; superseded by `docs/CI_ENGINEERING_AUDIT.md` (2026-10-26).
+- `docs/IMPLEMENTATION_PLAN.md`: Milestone 1 plan; delivered, see `docs/MILESTONE1_RESULTS.md` (2026-10-26).
+- `docs/MILESTONE1_RESULTS.md`: Milestone 1 sixteen-step results (2026-10-24).
+- `docs/release/RELEASE_NOTES_0.2.0rc1.md`: superseded by the rc2 notes (2026-11-16).
+- `docs/release/RELEASE_NOTES_0.2.0rc2.md`: superseded by the 0.3.0a1 notes (2026-11-17).
+- `docs/release/PR_DESCRIPTION.md`: 0.2.0rc2 pull request text; superseded by `docs/release/PR_DESCRIPTION_0.3.0a1.md` (2026-11-18).
