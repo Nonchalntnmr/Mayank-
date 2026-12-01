@@ -177,15 +177,24 @@ def _norm(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
+def _flow_list(lines: list[str], group: str, key: str) -> set[str]:
+    """The one-line YAML flow list `key: [a, b]` that follows `group:` in dependabot.yml. Read line by
+    line: one regex over the whole file can backtrack exponentially (CodeQL py/redos)."""
+    start = next((i for i, ln in enumerate(lines) if ln.strip() == group), None)
+    assert start is not None, f"dependabot.yml has no {group}"
+    for ln in lines[start + 1:]:
+        m = re.fullmatch(r"[ \t]*" + re.escape(key) + r":[ \t]*\[([^\]]*)\][ \t]*", ln)
+        if m:
+            return {x.strip() for x in m.group(1).split(",")}
+    raise AssertionError(f"dependabot.yml: no one-line {key}: [...] after {group}")
+
+
 def test_dependabot_groups_follow_what_ci_installs():
     """CI's tests exercise one group; the semantic stack CI never installs is grouped apart, and the
     voice engine (kokoro-onnx) comes alone. A stale or misspelled name would silently regroup a package."""
-    dep = (ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
-    (excluded,) = re.findall(r"^\s+exclude-patterns:\s*\[([^\]]*)\]", dep, re.M)
-    stack = re.search(r"semantic-stack:\s*\n(?:\s+[^\n]*\n)*?\s+patterns:\s*\[([^\]]*)\]", dep)
-    assert stack, "dependabot.yml needs the semantic-stack group's patterns on one line"
-    excluded = {x.strip() for x in excluded.split(",")}
-    stack = {x.strip() for x in stack.group(1).split(",")}
+    lines = (ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8").splitlines()
+    excluded = _flow_list(lines, "python-patch-and-minor:", "exclude-patterns")
+    stack = _flow_list(lines, "semantic-stack:", "patterns")
     locked = {_norm(ln.split("==")[0]) for ln in (ROOT / "requirements-lock.txt").read_text().splitlines() if "==" in ln}
     assert stack <= locked, f"not in requirements-lock.txt (stale or misspelled): {sorted(stack - locked)}"
     assert excluded == stack | {"kokoro-onnx"}, "the main group must exclude exactly the stack and the voice engine"
@@ -194,7 +203,7 @@ def test_dependabot_groups_follow_what_ci_installs():
 def test_ci_resolves_every_optional_extra():
     """A pin that cannot install on a supported Python must fail CI even when CI does not install it."""
     tests_yml = (WORKFLOWS / "tests.yml").read_text(encoding="utf-8")
-    m = re.search(r"--dry-run[^\n]*\n\s*\"\.\[([^\]]+)\]\"", tests_yml)
+    m = re.search(r"--dry-run[^\n]*\n[ \t]*\"\.\[([^\]]+)\]\"", tests_yml)
     assert m, "tests.yml must dry-run resolve the extras"
     extras = set(PROJECT["optional-dependencies"]) - {"all"}  # "all" is only a union of the others
     assert {x.strip() for x in m.group(1).split(",")} == extras
