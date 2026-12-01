@@ -143,6 +143,7 @@ ci audit                                                # verify the audit chain
 - **Citing:** `CITATION.cff`. GitHub's "Cite this repository" button reads it.
 - **Security issues:** report them privately, as `SECURITY.md` describes, not in a public issue.
 - **Contributing:** `CONTRIBUTING.md` (setup, the checks, and what a pull request needs).
+- **Changes:** `CHANGELOG.md`.
 
 ## Personal data
 
