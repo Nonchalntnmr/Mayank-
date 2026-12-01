@@ -9,6 +9,7 @@ MockTransport and fake subprocess runners only.
 
 import json
 import pickle
+import re
 import subprocess
 
 import httpx
@@ -200,7 +201,8 @@ def test_a_local_request_never_goes_through_a_proxy_from_the_environment(monkeyp
 def test_the_local_provider_check_names_the_host_but_not_credentials_in_the_url():
     with pytest.raises(ProviderError, match="on this machine") as info:
         OpenAICompatAdapter("m", provider="local", base_url="http://user:hunter2pass@evil.example.com/v1?key=abc123")
-    assert info.value.kind == "config" and "evil.example.com" in str(info.value)
+    # the message names the host (a word match, not a URL check: CodeQL's substring rule misreads `in`)
+    assert info.value.kind == "config" and re.search(r"\bevil\.example\.com\b", str(info.value))
     assert "hunter2pass" not in str(info.value) and "abc123" not in str(info.value)
 
 

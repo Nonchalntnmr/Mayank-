@@ -110,13 +110,35 @@ class _Field:
             self.sources.append({"name": name, "entities": len(self.entities) - before, "error": None})
         except Exception as e:  # one unreadable source must not blank the field; it is reported instead
             self.sources.append({"name": name, "entities": len(self.entities) - before,
-                                 "error": f"{type(e).__name__}: {_clip(e, 200)}"})
+                                 "error": f"{type(e).__name__}: {_clip(_no_paths(e), 200)}"})
 
 
 def _base(v):
     """An absolute path keeps only its last part: traces show what ran, never where on this machine."""
     v = str(v)
     return v.rsplit("/", 1)[-1] if v.startswith("/") else v
+
+
+# A quoted path, which may hold spaces ('/a/b c/d.md', as OSError and repr() print one), and a bare one
+# (no spaces). A URL's "//" never starts a match: the lookbehind refuses ":" and "/".
+_QUOTED_PATH = re.compile(r"""(['"])(~?/[^'"\n]*?)\1""")
+_BARE_PATH = re.compile(r"(?<![\w.~:/-])~?/(?:[^\s/'\"]+/)+([^\s/'\"]*)")
+
+
+def _last(p: str) -> str:
+    return p.rstrip("/").rsplit("/", 1)[-1] or "/"
+
+
+def _no_paths(e) -> str:
+    """An error's text with every path cut to its last part, as _base does for traces: a source's error
+    says what failed, never where on this machine. A folder name can be a person's name, and the page
+    can be screenshotted or shared."""
+    s = str(e)
+    for f in (getattr(e, "filename", None), getattr(e, "filename2", None)):  # OSError's own paths, exactly
+        if isinstance(f, str) and "/" in f:
+            s = s.replace(f, _last(f))
+    s = _QUOTED_PATH.sub(lambda m: m.group(1) + _last(m.group(2)) + m.group(1), s)
+    return _BARE_PATH.sub(lambda m: m.group(1) or "/", s)
 
 
 def _trace(t) -> dict:
