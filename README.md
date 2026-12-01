@@ -137,6 +137,12 @@ ci audit                                                # verify the audit chain
 - `experiments/g0/` and `experiments/g0b/` hold the pre-registrations, deviation logs,
   configs, reports and diagnostics.
 
+## License, citing and security reports
+
+- **License:** Apache-2.0 (`LICENSE`, `NOTICE`).
+- **Citing:** `CITATION.cff`. GitHub's "Cite this repository" button reads it.
+- **Security issues:** report them privately, as `SECURITY.md` describes, not in a public issue.
+
 ## Personal data
 
 Your store, its key and its token live in `$PCIM_HOME`, outside the repo. `.gitignore`
