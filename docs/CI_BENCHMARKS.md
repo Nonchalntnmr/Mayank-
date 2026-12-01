@@ -124,7 +124,8 @@ It does not license "CI makes assistants better" in general.
 
 **The measured weakness.** At this memory size, selection is not relevance-selective
 (precision 3.3%). CI sends 57% more input tokens than naive history. That makes it equal on
-cost per success, not cheaper.
+cost per success, not cheaper. A later, shorter renderer preamble and its deterministic
+before/after are in [`experiments/e1/COMPACT_RENDER.md`](../experiments/e1/COMPACT_RENDER.md).
 
 ## Reproduction
 
