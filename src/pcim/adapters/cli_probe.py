@@ -59,6 +59,12 @@ class Relay(http.server.ThreadingHTTPServer):
         return f"http://127.0.0.1:{self.server_address[1]}"
 
 
+def _header_line(s) -> str:
+    """A relayed header name or value on one line. A folded upstream value is unfolded, and no CR or LF
+    can reach the response, where it would end the header block early (response splitting)."""
+    return str(s).replace("\r", "").replace("\n", "")
+
+
 class _Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -80,7 +86,7 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         self.send_response(r.status)
         for k, v in r.getheaders():
             if k.lower() not in _HOP:
-                self.send_header(k, v)
+                self.send_header(_header_line(k), _header_line(v))
         self.send_header("Connection", "close")
         self.end_headers()
         while chunk := r.read1(65536):

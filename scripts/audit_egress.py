@@ -3,7 +3,8 @@
     HF_HUB_OFFLINE=1 PYTHONPATH=src python scripts/audit_egress.py [--out FILE] [--fingerprints]
 
 The report says whether the ids sent equal this machine's own: device id, account id and
-session id. Short hashes of them appear in the report only with --fingerprints.
+session id. Opaque per-run labels for them (equal ids, equal labels; nothing of the value) appear
+in the report only with --fingerprints.
 
 It runs CI's own adapter (ClaudeCLIAdapter, identity isolation on) in a few scenarios. Each is
 one real Haiku call costing well under a cent. Three observers watch each call:
@@ -44,6 +45,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.parse
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -73,9 +75,31 @@ def shape(v: str) -> str:
     return s
 
 
+_LABELS: dict[str, str] = {}
+_LABELS_LOCK = threading.Lock()
+
+
 def _fp(v) -> str:
-    import hashlib
-    return hashlib.sha256(str(v).encode()).hexdigest()[:10]
+    """An opaque label for an id, for this run only: equal ids get equal labels, so the report can
+    compare the ids sent with this machine's own, but a label carries nothing of the value. (A hash
+    would let anyone who knows an account id confirm it against a shared report.)"""
+    s = str(v)
+    with _LABELS_LOCK:
+        if s not in _LABELS:
+            _LABELS[s] = f"id{len(_LABELS) + 1}"
+        return _LABELS[s]
+
+
+def _query_keys(path: str) -> list[str]:
+    """The query's parameter names, never their values. Parsed, not matched with a regex: linear in
+    the length of the path, whatever it contains."""
+    return sorted(k for k, _ in urllib.parse.parse_qsl(urllib.parse.urlsplit(path).query, keep_blank_values=True))
+
+
+def _header_line(s) -> str:
+    """A relayed header name or value on one line. A folded upstream value is unfolded, and no CR or LF
+    can reach the response, where it would end the header block early (response splitting)."""
+    return str(s).replace("\r", "").replace("\n", "")
 
 
 def fingerprints(meta: dict) -> dict:
@@ -126,7 +150,7 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         n = int(self.headers.get("content-length") or 0)
         body = self.rfile.read(n) if n else None
         rec = {"method": method, "path": self.path.split("?")[0],
-               "query_keys": sorted(re.findall(r"[?&]([^=&]+)=", self.path)), "headers": {}}
+               "query_keys": _query_keys(self.path), "headers": {}}
         for k, v in self.headers.items():
             kl = k.lower()
             if kl in SHOW or kl.startswith("x-stainless-"):
@@ -167,7 +191,7 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         self.send_response(r.status)
         for k, v in r.getheaders():
             if k.lower() not in _HOP:
-                self.send_header(k, v)
+                self.send_header(_header_line(k), _header_line(v))
         self.send_header("Connection", "close")
         self.end_headers()
         try:
