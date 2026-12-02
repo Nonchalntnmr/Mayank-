@@ -35,8 +35,10 @@ field and those audit events as JSON next to the page. The page then runs read-o
 Only a static build also has:
 - **a row of links** under the wordmark: the guided demo, why, install and source;
 - **a guided demo** (`▶ demo`, or a link ending `/#demo`): about a minute through seven of the
-  forms, each caption saying only what that form shows, then the links out. Choosing a form, a
-  number key or Escape ends it;
+  forms, each caption saying only what that form shows, then the links out. It is narrated in
+  ALTER's own voice (Kokoro-82M, recorded from the captions by `scripts/mayank_site/narrate.py`),
+  with a sound switch; the builder leaves the voice out if any caption has changed since. Choosing
+  a form, a number key or Escape ends it. A first visit makes `▶ demo` glow a few times;
 - **`why.html`:** why ALTER exists, what MAYANK shows, and what is real here and what is not;
 - **link previews:** a large image (`static/og.jpg`) and a description that says the data is made up.
 

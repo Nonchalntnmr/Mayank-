@@ -2714,37 +2714,64 @@ async function start() {
 // Each caption says only what that form shows (FORM_NOTE has the detail) and what ALTER does. Only a
 // static build shows any of it: scripts/mayank_static.py passes the links, and the local app has none.
 const STORY = [
-  { form: "human", text: "This is an AI's memory of one person, drawn as a body. Each bright point is a record ALTER holds: memory and skills in the head, goals and decisions in the torso, the work in the arms, evidence in the legs." },
-  { form: "constellation", text: "Here position is meaning. Each record's text is embedded and placed in three dimensions, so records that say similar things sit together." },
-  { form: "network", text: "Every filament is a relation ALTER recorded: this supports that, this contradicts that, this was derived from that. What it knows comes with where it came from." },
-  { form: "execution", text: "What a goal was given, the agents and every tool call made for it, then the claims those calls support. A goal counts as done only when the project's tests pass after its last change." },
-  { form: "timeline", text: "Time runs left to right. Every action also goes into a hash-chained audit log, so ALTER can show what it sent to which model, and what it deleted." },
-  { form: "hypotheses", text: "Each peak is a claim, as high as how likely it now is: the person's confidence, moved by the evidence they accepted. Assumptions ring its base; counterexamples sit in the valleys." },
-  { form: "mastery", text: "Skills grow from the root: domains, then areas, then skills. A skill rises only with unassisted checks; an assisted success never counts." },
-  { form: "human", text: "All of it lives on the person's own computer, and they choose which models may see what. Everything on this page is made-up demonstration data." },
+  { form: "human", text: "This is one person's AI memory, drawn as a body. Every bright point is a record ALTER holds for them." },
+  { form: "human", text: "It is replaying actions ALTER really took when this snapshot was made. Each time one runs, the record it touched lights up, and a pulse runs through the body." },
+  { form: "constellation", text: "Here position is meaning: records that say similar things sit together." },
+  { form: "network", text: "Every filament is a relation ALTER recorded: what supports what, what contradicts what, and what came from where." },
+  { form: "execution", text: "Every tool call ALTER made for a goal is recorded, and a goal counts as done only when the project's tests pass after its last change." },
+  { form: "timeline", text: "Time runs left to right. Every action also goes into a hash-chained audit log: what was sent to which model, and what was deleted." },
+  { form: "hypotheses", text: "Each peak is a claim, as high as how likely it now is, moved by the evidence the person accepted." },
+  { form: "mastery", text: "Skills grow from the root, and rise only with checks done without help." },
+  { form: "human", text: "All of it lives on the person's own computer, and they choose which models may see what. Everything here is made-up demonstration data." },
 ];
-let story = null;
+const STORY_END = "ALTER keeps what your AI models should know about you on your own computer. It is an alpha. See why it exists, or run it on your own records.";
+let story = null, storyAudio = null;
 const storyMs = text => Math.max(7000, Math.min(12500, 3200 + 46 * text.length));   // about the time it takes to read
 const outward = href => /^https?:/.test(href) ? ' target="_blank" rel="noopener"' : "";
 function staticChrome() {
   document.body.classList.add("static");
   const L = STATIC.links;
   if (!L) return;
-  $("#brandlinks").innerHTML = `<button type="button" id="storybtn" title="a one-minute guided demo">▶ demo</button>`
+  $("#brandlinks").innerHTML = `<button type="button" id="storybtn" title="a guided demo, about a minute">▶ demo</button>`
     + [["why", "why"], ["install", "install"], ["source", "source"]].filter(([k]) => L[k])
         .map(([k, label]) => `<a href="${esc(L[k])}"${outward(L[k])}>${label}</a>`).join("");
   $("#storybtn").onclick = () => startStory();
+  if (localGet("mayank.demoSeen", "") !== "yes" && location.hash !== "#demo") $("#storybtn").classList.add("invite");   // once: the glow says where to start
   $("#story").onclick = e => {
     const b = e.target.closest("button[data-s]");
     if (!b || !story) return;
-    ({ next: () => storyGo(story.i + 1), back: () => storyGo(story.i - 1), again: () => storyGo(0), close: stopStory })[b.dataset.s]?.();
+    ({ next: () => storyGo(story.i + 1), back: () => storyGo(story.i - 1), again: () => storyGo(0), close: stopStory,
+       sound: () => {   // blocked: this click is the gesture that lets it play; otherwise a plain on/off
+         if (story.blocked) { story.blocked = false; localSet("mayank.storySound", "on"); } else localSet("mayank.storySound", soundOn() ? "off" : "on");
+         storyGo(story.i);
+       } })[b.dataset.s]?.();
   };
   if (location.hash === "#demo") setTimeout(startStory, 2600);   // a link that opens straight into the demo
 }
+// The narration: each step said in ALTER's own voice (Kokoro-82M), recorded from the caption by
+// scripts/mayank_site/narrate.py. The builder includes it only while every caption is the one it says.
+const soundOn = () => localGet("mayank.storySound", "on") === "on";
+function stopStoryAudio() { if (storyAudio) { storyAudio.onended = storyAudio.onerror = null; storyAudio.pause(); storyAudio = null; } }
+function sayStory(src, ended, failed = () => {}) {
+  stopStoryAudio();
+  if (!src || !soundOn() || story.blocked) return false;
+  const a = new Audio(src); storyAudio = a;
+  a.onended = () => { if (storyAudio === a) ended(); };
+  a.onerror = () => { if (storyAudio === a) { storyAudio = null; failed(); } };                 // no file: reading time
+  a.play().catch(() => { if (storyAudio === a) { storyAudio = null; story.blocked = true; renderSound(); failed(); } });   // no click yet: captions only
+  return true;
+}
+function soundButton() {
+  if (!STATIC.voice) return "";
+  const label = story.blocked ? "▶ sound" : soundOn() ? "sound: on" : "sound: off";
+  return `<button type="button" data-s="sound" title="narrated by ALTER's own voice, Kokoro-82M">${label}</button>`;
+}
+function renderSound() { const b = $('#story button[data-s="sound"]'); if (b) b.outerHTML = soundButton(); }
 function startStory() {
   if (!STATIC || !S.model || XR.tour) return;
   select(-1); clearSearch();
-  story = { i: 0, timer: 0 };
+  localSet("mayank.demoSeen", "yes"); $("#storybtn").classList.remove("invite");
+  story = { i: 0, timer: 0, blocked: false };
   document.body.classList.add("story");
   storyGo(0);
 }
@@ -2757,10 +2784,14 @@ function storyGo(i) {
   if (st.form !== S.form) setForm(st.form);
   const el = $("#story");
   el.innerHTML = `<div class="caps">Demo · ${story.i + 1} of ${STORY.length} · ${esc(st.form)}</div><p>${esc(st.text)}</p>`
-    + `<div class="ctl"><button type="button" data-s="back"${story.i ? "" : " disabled"}>back</button>`
+    + `<div class="ctl">${soundButton()}<button type="button" data-s="back"${story.i ? "" : " disabled"}>back</button>`
     + `<button type="button" data-s="next">next</button><button type="button" data-s="close" aria-label="Close the demo">close</button></div>`;
   el.classList.add("show");
-  story.timer = setTimeout(() => storyGo(story.i + 1), storyMs(st.text));
+  const at = story.i, next = () => { if (story && story.i === at) storyGo(at + 1); };
+  // narrated: the next step comes a beat after the voice ends (and never later than a safety margin); else reading time
+  const after = ms => () => { clearTimeout(story.timer); story.timer = setTimeout(next, ms); };
+  const voiced = sayStory(STATIC.voice?.steps?.[at], after(900), after(storyMs(st.text)));
+  story.timer = setTimeout(next, voiced ? storyMs(st.text) + 9000 : storyMs(st.text));
 }
 function storyEnd() {
   clearTimeout(story.timer);
@@ -2768,13 +2799,14 @@ function storyEnd() {
   const L = STATIC.links || {};
   const a = (k, label) => L[k] ? `<a href="${esc(L[k])}"${outward(L[k])}>${label}</a>` : "";
   $("#story").innerHTML = `<div class="caps">That was MAYANK, the view of ALTER</div>`
-    + `<p>ALTER is a context layer between a person and the AI models they use, kept on their own computer. It is an alpha. See why it exists, or run it on your own records.</p>`
-    + `<div class="ctl">${a("why", "why it exists")}${a("install", "install it")}${a("source", "source")}`
+    + `<p>${esc(STORY_END)}</p>`
+    + `<div class="ctl">${soundButton()}${a("why", "why it exists")}${a("install", "install it")}${a("source", "source")}`
     + `<button type="button" data-s="again">again</button><button type="button" data-s="close" aria-label="Close the demo">close</button></div>`;
+  sayStory(STATIC.voice?.end, () => {});
 }
 function stopStory() {
   if (!story) return;
-  clearTimeout(story.timer); story = null;
+  clearTimeout(story.timer); stopStoryAudio(); story = null;
   document.body.classList.remove("story");
   $("#story").classList.remove("show");
 }

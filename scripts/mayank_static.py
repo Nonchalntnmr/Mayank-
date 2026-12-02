@@ -35,6 +35,7 @@ sys.path.insert(0, str(REPO / "src"))
 sys.path.insert(0, str(REPO / "scripts"))
 
 from mayank_demo import Busy, open_home, seed  # noqa: E402
+from mayank_site.narrate import current as narration  # noqa: E402  (scripts/mayank_site/narrate.py)
 from pcim import mayank  # noqa: E402
 from pcim.exchange import ClaimLedger  # noqa: E402
 from pcim.governor import Governor  # noqa: E402
@@ -133,6 +134,15 @@ def build(out: Path, field: dict, replay: dict, site: str = SITE_URL) -> None:
     tag = '<script type="module" src="/static/mayank-app.js"></script>'
     assert tag in page
     config = {"field": "/data/field.json", "replay": "/data/replay.json", "recorded": replay["recorded_at"], "links": LINKS}
+    voiced = narration(SITE_DIR / "voice", (DASH / "mayank-app.js").read_text())   # only while every caption matches
+    if voiced:
+        (out / "static" / "voice").mkdir(exist_ok=True)
+        for f in voiced["files"]:
+            shutil.copyfile(SITE_DIR / "voice" / f["file"], out / "static" / "voice" / f["file"])
+        config["voice"] = {"steps": [f"/static/voice/{f['file']}" for f in voiced["files"][:-1]], "end": "/static/voice/end.m4a"}
+    else:
+        print("mayank_static: warning: the demo's narration is missing or says other words than the captions now do: "
+              "the demo runs without a voice (scripts/mayank_site/narrate.py makes it again)", file=sys.stderr)
     page = page.replace("<title>MAYANK</title>", "<title>MAYANK</title>\n" + meta_tags(site))
     page = page.replace(tag, f"<script>window.MAYANK_STATIC = {json.dumps(config)};</script>\n{tag}")
     (out / "index.html").write_text(page)
