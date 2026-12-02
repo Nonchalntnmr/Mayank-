@@ -1,6 +1,6 @@
 # ALTER documentation
 
-ALTER (package `contextual-intelligence` 0.3.0a1) is an alpha research prototype. Its release gate is
+ALTER (package `contextual-intelligence` 0.3.0a2) is an alpha research prototype. Its release gate is
 CONDITIONAL until the human pilot runs. Every file under `docs/` is listed below exactly once
 (`tests/test_docs_index.py` enforces this). Documents under History carry a banner saying what
 superseded them. Dates are the last commit date.
@@ -10,8 +10,8 @@ superseded them. Dates are the last commit date.
 - `docs/ALTER.md`: the product as built, one loop, what is and is not claimed (2026-11-28).
 - `docs/MAYANK.md`: the spatial view of ALTER's state served at `/mayank` (2026-11-29).
 - `docs/BELIEFS.md`: how beliefs and their calibration work (2026-11-28).
-- `docs/release/INSTALL.md`: install, upgrade, rollback and uninstall for 0.3.0a1 (2026-11-29).
-- `docs/release/CONFIG.md`: environment variables and configuration reference (2026-11-29).
+- `docs/release/INSTALL.md`: install, upgrade, rollback and uninstall for 0.3.0a2 (2026-12-01).
+- `docs/release/CONFIG.md`: environment variables and configuration reference (2026-12-01).
 
 ## Architecture and design
 
@@ -50,10 +50,10 @@ superseded them. Dates are the last commit date.
 
 ## Release and operations
 
-- `docs/release/READINESS.md`: release readiness and the CONDITIONAL gate decision (2026-11-28).
-- `docs/release/RELEASE_NOTES_0.3.0a1.md`: current release notes.
+- `docs/release/READINESS.md`: release readiness and the CONDITIONAL gate decision (2026-12-01).
+- `docs/release/RELEASE_NOTES_0.3.0a2.md`: current release notes (2026-12-01).
 - `docs/release/PR_DESCRIPTION_0.3.0a1.md`: the 0.3.0a1 pull request text.
-- `docs/release/ROLLBACK.md`: rollback procedure for 0.3.0a1.
+- `docs/release/ROLLBACK.md`: rollback procedure for 0.3.0a2 (2026-12-01).
 - `docs/release/SMOKE.md`: smoke procedure.
 - `docs/release/HISTORY_REWRITE.md`: record of the 2026-11-17 history rewrite.
 - `docs/release/HISTORY_REWRITE_MAP.txt`: old-to-new commit id map for that rewrite.
@@ -70,6 +70,7 @@ superseded them. Dates are the last commit date.
 - `docs/EXISTING_SYSTEM_AUDIT.md`: earlier audits; superseded by `docs/CI_ENGINEERING_AUDIT.md` (2026-10-26).
 - `docs/IMPLEMENTATION_PLAN.md`: Milestone 1 plan; delivered, see `docs/MILESTONE1_RESULTS.md` (2026-10-26).
 - `docs/MILESTONE1_RESULTS.md`: Milestone 1 sixteen-step results (2026-10-24).
+- `docs/release/RELEASE_NOTES_0.3.0a1.md`: superseded by the 0.3.0a2 notes (2026-11-21).
 - `docs/release/RELEASE_NOTES_0.2.0rc1.md`: superseded by the rc2 notes (2026-11-16).
 - `docs/release/RELEASE_NOTES_0.2.0rc2.md`: superseded by the 0.3.0a1 notes (2026-11-17).
 - `docs/release/PR_DESCRIPTION.md`: 0.2.0rc2 pull request text; superseded by `docs/release/PR_DESCRIPTION_0.3.0a1.md` (2026-11-18).

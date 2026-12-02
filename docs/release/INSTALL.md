@@ -1,4 +1,4 @@
-# Install Guide (`0.3.0a1`)
+# Install Guide (`0.3.0a2`)
 
 `scripts/install_alter.sh` installs ALTER for one person, and upgrades, rolls back and uninstalls
 it. `alter setup` does the first-run onboarding. Both are safe to run again.
@@ -31,7 +31,7 @@ Given a wheel instead of a checkout, the script needs the checkout's `requiremen
 `--constraints FILE`):
 
 ```sh
-scripts/install_alter.sh path/to/contextual_intelligence-0.3.0a1-py3-none-any.whl
+scripts/install_alter.sh path/to/contextual_intelligence-0.3.0a2-py3-none-any.whl
 ```
 
 **What the script does.**
@@ -186,7 +186,7 @@ What the script does, for a machine where you would rather type it:
 ```sh
 python3.13 -m pip wheel --no-deps -w dist .
 python3.13 -m venv ~/.alter/venv
-~/.alter/venv/bin/pip install -c requirements-lock.txt "dist/contextual_intelligence-0.3.0a1-py3-none-any.whl[semantic,api]"
+~/.alter/venv/bin/pip install -c requirements-lock.txt "dist/contextual_intelligence-0.3.0a2-py3-none-any.whl[semantic,api]"
 mkdir -p ~/.local/bin
 for c in alter ci pcim; do ln -s ~/.alter/venv/bin/$c ~/.local/bin/$c; done   # fails if one is there: move it first
 alter setup

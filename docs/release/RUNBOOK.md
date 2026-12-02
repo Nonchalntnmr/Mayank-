@@ -1,6 +1,6 @@
 # Operations & Security Runbook (`0.2.0rc2`)
 
-> Written for 0.2.0rc2 and updated since; the package is now 0.3.0a1. `ci halt` and `ci resume` behave as described (checked 2026-11-30).
+> Written for 0.2.0rc2 and updated since; the package is now 0.3.0a2. `ci halt` and `ci resume` behave as described (checked 2026-11-30, on 0.3.0a1).
 
 ## Stop-all (`ci halt` / `ci resume`)
 

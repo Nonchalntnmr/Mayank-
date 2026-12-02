@@ -1,5 +1,7 @@
 # ALTER 0.3.0a1 (alpha)
 
+> Historical: superseded by `RELEASE_NOTES_0.3.0a2.md`, 2026-12-01.
+
 **What it is.**
 - The first integrated version: one command, `alter`, that understands, remembers, acts, verifies
   and learns on a real project folder. `docs/ALTER.md` maps the vision to what is built and what

@@ -1,6 +1,6 @@
 # Smoke Procedure (`0.2.0rc2`)
 
-> Written for 0.2.0rc2; `python -m pcim.terminal --version` now prints `ci 0.3.0a1`, so expect that version string (checked 2026-11-30).
+> Written for 0.2.0rc2; `python -m pcim.terminal --version` now prints `ci 0.3.0a2`, so expect that version string (checked 2026-12-01).
 
 ## 1. Version and read-only diagnostics
 

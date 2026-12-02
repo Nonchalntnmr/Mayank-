@@ -13,7 +13,7 @@ body:
     attributes:
       label: Version
       description: The output of `alter --version`, or the commit you ran.
-      placeholder: alter 0.3.0a1 (alpha)
+      placeholder: alter 0.3.0a2 (alpha)
     validations:
       required: true
   - type: input
