@@ -32,6 +32,19 @@ field and those audit events as JSON next to the page. The page then runs read-o
 - the recorded events replay on a loop, labelled as a replay;
 - every action button is replaced by a note saying this is a snapshot.
 
+Only a static build also has:
+- **a row of links** under the wordmark: the guided demo, why, install and source;
+- **a guided demo** (`▶ demo`, or a link ending `/#demo`): about a minute through seven of the
+  forms, each caption saying only what that form shows, then the links out. Choosing a form, a
+  number key or Escape ends it;
+- **`why.html`:** why ALTER exists, what MAYANK shows, and what is real here and what is not;
+- **link previews:** a large image (`static/og.jpg`) and a description that says the data is made up.
+
+The image and the why page's clip (`static/demo.mp4`) live in `scripts/mayank_site/`. They are made
+from a build by `scripts/mayank_site/capture.mjs`, which needs Google Chrome and `playwright-core`;
+neither is a dependency of ALTER. `tests/test_mayank_site.py` checks the build, the media and the
+demo's steps.
+
 The builder refuses to write any file that contains an absolute path, the throwaway home's path or
 the machine's user name.
 

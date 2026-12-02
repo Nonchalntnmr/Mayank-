@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why ALTER · MAYANK</title>
+<meta name="description" content="ALTER keeps what your AI models should know about you on your own computer, tells each model only what it needs, and records everything it sends. MAYANK draws it as one field you can explore.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="@@SITE@@/why.html">
+<meta property="og:title" content="Why ALTER: an AI's memory that you own">
+<meta property="og:description" content="One memory, on your computer, for every model you use. Each model told only what it needs, and a record you can check.">
+<meta property="og:image" content="@@SITE@@/static/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A field of glowing points shaped like a person: an AI's memory, drawn by MAYANK">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Why ALTER: an AI's memory that you own">
+<meta name="twitter:description" content="One memory, on your computer, for every model you use. Each model told only what it needs, and a record you can check.">
+<meta name="twitter:image" content="@@SITE@@/static/og.jpg">
+<link rel="canonical" href="@@SITE@@/why.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%225%22 fill=%22%23cf8a5a%22/%3E%3C/svg%3E">
+<style>
+/* the same tokens as MAYANK itself (src/pcim/dashboard/mayank.html) */
+:root {
+  --bg: #050403; --ink: #efe8db; --ink2: rgba(239, 232, 219, 0.80); --ink3: rgba(239, 232, 219, 0.62);
+  --line: rgba(239, 232, 219, 0.12); --line2: rgba(239, 232, 219, 0.26);
+  --copper: #d6935f; --panel: rgba(15, 13, 12, 0.80); --edge: 32px;
+  --sans: -apple-system, "SF Pro Text", "Helvetica Neue", Inter, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line2); }
+a:hover { border-bottom-color: var(--copper); }
+a:focus-visible { outline: 2px solid var(--copper); outline-offset: 3px; }
+code, pre { font-family: var(--mono); font-size: 13px; }
+code { color: var(--ink2); background: rgba(239, 232, 219, 0.06); padding: 1px 5px; border-radius: 4px; }
+
+.top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 18px var(--edge); background: linear-gradient(var(--bg) 60%, rgba(5, 4, 3, 0)); }
+.mark { border: 0; font-weight: 300; font-size: 18px; letter-spacing: 0.56em; }
+.top nav { display: flex; gap: 20px; font-size: 13px; letter-spacing: .06em; }
+.top nav a { color: var(--ink2); }
+.top nav a.demo { color: var(--copper); }
+
+main { max-width: 760px; margin: 0 auto; padding: 8px var(--edge) 64px; }
+.hero video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #000;
+  border: 1px solid var(--line); border-radius: 16px; }
+h1, h2 { text-wrap: balance; }
+h1 { margin: 40px 0 16px; font-weight: 300; font-size: clamp(30px, 5.2vw, 46px); line-height: 1.12; letter-spacing: -0.01em; }
+h2 { margin: 64px 0 12px; font-weight: 400; font-size: 24px; letter-spacing: 0; }
+h3 { margin: 0 0 6px; font-weight: 500; font-size: 16px; }
+p { margin: 0 0 14px; color: var(--ink2); }
+.lede { font-size: 19px; color: var(--ink); }
+.cta { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 24px; }
+.cta a { display: inline-block; padding: 10px 18px; border: 1px solid var(--line2); border-radius: 999px; }
+.cta a.primary { background: var(--copper); border-color: var(--copper); color: #1a120c; font-weight: 500; }
+.cta a.primary:hover { background: #e3a171; }
+
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 24px; }
+.cards div { padding: 18px 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+.cards p { margin: 0; font-size: 15px; }
+ul { margin: 0 0 14px; padding-left: 20px; color: var(--ink2); }
+li { margin-bottom: 8px; }
+.forms { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 28px; font-size: 15px; }
+.forms li { display: grid; grid-template-columns: 112px 1fr; gap: 12px; margin: 0; }
+.forms b { color: var(--copper); font-weight: 500; }
+.real { margin-top: 64px; padding: 4px 24px 12px; border: 1px solid var(--line2); border-radius: 16px; }
+.real h2 { margin-top: 20px; }
+.real b { color: var(--ink); font-weight: 500; }
+pre { overflow-x: auto; padding: 16px 18px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; line-height: 1.6; }
+pre code { background: none; padding: 0; color: inherit; }
+pre .c { color: var(--ink3); }
+
+footer { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; padding: 32px var(--edge) 48px;
+  border-top: 1px solid var(--line); color: var(--ink3); font-size: 13px; }
+footer a { color: var(--ink2); }
+
+@media (max-width: 640px) {
+  :root { --edge: 18px; }
+  .top nav { gap: 14px; }
+  .cards, .forms { grid-template-columns: 1fr; }
+  .lede { font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) { .hero video { display: none; } .hero { padding-top: 8px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="/">MAYANK</a>
+  <nav aria-label="MAYANK"><a class="demo" href="/#demo">▶ demo</a><a href="@@INSTALL@@">install</a><a href="@@SOURCE@@">source</a></nav>
+</header>
+<main>
+  <section class="hero">
+    <video src="/static/demo.@@CLIP@@" poster="/static/og.jpg" autoplay muted loop playsinline aria-label="The MAYANK field turning and changing form: an AI's memory as points of light"></video>
+    <h1>Your AI should remember you.<br>You should own what it remembers.</h1>
+    <p class="lede">ALTER is a context layer between you and the AI models you use. It keeps what they should know about you on your own computer, tells each model only what it needs, and records everything it sends. MAYANK draws all of it as one field you can explore.</p>
+    <p class="cta"><a class="primary" href="/#demo">▶ Watch the one-minute demo</a><a href="/">Explore the field</a></p>
+  </section>
+
+  <h2>Why it exists</h2>
+  <p>Each AI assistant learns about you on its own, in its own account. What one knows, the next does not, and it is hard to see what was told to which model, or to take any of it with you.</p>
+  <p>ALTER turns that around: one memory, on your computer, that every model you use can draw on, and only as much of it as each request needs.</p>
+
+  <div class="cards">
+    <div><h3>One memory, yours</h3><p>What ALTER learns stays on your computer, in one store, for every model you use. There is no service of ours to upload it to: none exists.</p></div>
+    <div><h3>Each model told only what it needs</h3><p>For every request, ALTER chooses what the model should know and leaves out what it should not see. <code>alter context</code> shows what it can see, and where each piece came from.</p></div>
+    <div><h3>A record you can check</h3><p>Every action goes into a hash-chained audit log: what was sent to which model, what was deleted, what was done for you.</p></div>
+    <div><h3>Work that proves itself</h3><p>Give ALTER a goal in a project and it works through it, asking before it writes or runs tests. A goal counts as done only when the project's tests pass after its last change.</p></div>
+  </div>
+
+  <h2>What MAYANK shows</h2>
+  <p>MAYANK is the view of ALTER: every record it holds, as a point in one field you can turn, search and question. The same records, in eight forms:</p>
+  <ul class="forms">
+    <li><b>human</b>which part of a person each kind of record belongs to</li>
+    <li><b>constellation</b>meaning: similar records sit together</li>
+    <li><b>network</b>every relation ALTER recorded</li>
+    <li><b>timeline</b>when each record was written</li>
+    <li><b>grid</b>every record, by kind and status</li>
+    <li><b>execution</b>what each goal was given, did and found</li>
+    <li><b>hypotheses</b>claims, as high as how likely they are</li>
+    <li><b>mastery</b>skills, grown only by unassisted checks</li>
+  </ul>
+  <p>On your own computer it shows your records, live, and you can ask it questions, talk to it and start goals from it (<code>alter mayank</code>). This site shows a read-only snapshot of made-up records.</p>
+
+  <section class="real">
+    <h2>What is real here, and what is not</h2>
+    <ul>
+      <li><b>This site uses made-up data.</b> No one's real records are on it. It has no account, no analytics and no cookies.</li>
+      <li><b>ALTER is an alpha</b> (@@VERSION@@). It works end to end on its maintainer's computer, and it is not yet validated by other people: the human pilot has not run.</li>
+      <li><b>No claim that it beats using a model directly.</b> The evaluations so far have not shown that, and the release gate stays CONDITIONAL until the pilot.</li>
+      <li><b>Open source</b> under Apache-2.0, with its security model and its evaluation records in the repository.</li>
+    </ul>
+  </section>
+
+  <h2>Try it on your own records</h2>
+  <p>macOS or Linux, with Python 3.12 or newer. Goals use the <code>claude</code> command-line tool with your own account: that is the path that has been tested.</p>
+<pre><code>git clone @@SOURCE@@.git && cd Mayank-
+scripts/install_alter.sh
+alter setup
+cd your-project && alter init --tests "your test command" && alter
+alter mayank        <span class="c"># this view, on your own records</span></code></pre>
+  <p><a href="@@INSTALL@@">The install guide</a> covers upgrading, rolling back and uninstalling.</p>
+</main>
+<footer>
+  <span>ALTER and MAYANK · Apache-2.0</span>
+  <a href="@@SOURCE@@">source</a><a href="@@CHANGES@@">changes</a><a href="@@SECURITY@@">security model</a>
+</footer>
+</body>
+</html>

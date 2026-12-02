@@ -598,7 +598,7 @@ function buildChrome() {
   setLegend(localGet("mayank.legend", "closed") === "open", false);
   $("#legendtoggle").onclick = () => setLegend(!$("#legendwrap").classList.contains("open"));
   $("#forms").innerHTML = FORMS.map((f, i) => `<button data-form="${f}">${f}<span class="k">${i + 1}</span></button>`).join("");
-  $("#forms").querySelectorAll("button").forEach(b => b.onclick = () => setForm(b.dataset.form));
+  $("#forms").querySelectorAll("button").forEach(b => b.onclick = () => { stopStory(); setForm(b.dataset.form); });
   $("#palettes").innerHTML = Object.keys(PALETTES).map(p => `<button data-p="${p}" class="${p === S.palette ? "on" : ""}">${p}</button>`).join("");
   $("#palettes").querySelectorAll("button").forEach(b => b.onclick = () => {
     S.palette = b.dataset.p; localSet("mayank.palette", S.palette);
@@ -1330,9 +1330,9 @@ document.addEventListener("keydown", e => {
     return;
   }
   const n = +e.key;
-  if (n >= 1 && n <= FORMS.length) setForm(FORMS[n - 1]);
+  if (n >= 1 && n <= FORMS.length) { stopStory(); setForm(FORMS[n - 1]); }
   else if (e.key === "/" || e.key === ":") { e.preventDefault(); q.focus(); if (e.key === ":") { q.value = ":"; showCommands(":"); } }   // typing is one key away from anywhere
-  else if (e.key === "Escape") { if (R.immersive) setImmersive(false); setMore(false); hideNotice(); stopSpeech(); S.isolate = false; select(-1); clearSearch(); }
+  else if (e.key === "Escape") { stopStory(); if (R.immersive) setImmersive(false); setMore(false); hideNotice(); stopSpeech(); S.isolate = false; select(-1); clearSearch(); }
   else if (e.key === "i" || e.key === "I") toggleIsolate();
   else if (e.key === "e" || e.key === "E") expand();
   else if (e.key === "p" || e.key === "P") putBack();
@@ -2702,17 +2702,87 @@ async function start() {
   initParticles(null);
   setForm(S.form, { frame: false });
   const f = frameFor("human"); R.camera.theta = 0.9; R.camera.radius = 5.2; R.camera.phi = 1.3; R.camera.frame(f[0], f[1], f[2], f[3], 3800);
-  if (STATIC) replayLoop(); else { setLive(true, "live"); liveLoop(); }
+  if (STATIC) { replayLoop(); staticChrome(); } else { setLive(true, "live"); liveLoop(); }
   fpsT = performance.now(); frames = 0;   // the first second is setup, not drawing
   window.__mayank.ready = true;
   natCheck();
   if (!field.entities.length) toast("This store has no records yet. Seed demonstration data with scripts/mayank_demo.py, or start working with ALTER.", 9000);
 }
 
+// ---------------------------------------------------------------- the public demonstration (static builds only)
+// A guided walk through the forms, then the way out: why ALTER exists, how to install it, its source.
+// Each caption says only what that form shows (FORM_NOTE has the detail) and what ALTER does. Only a
+// static build shows any of it: scripts/mayank_static.py passes the links, and the local app has none.
+const STORY = [
+  { form: "human", text: "This is an AI's memory of one person, drawn as a body. Each bright point is a record ALTER holds: memory and skills in the head, goals and decisions in the torso, the work in the arms, evidence in the legs." },
+  { form: "constellation", text: "Here position is meaning. Each record's text is embedded and placed in three dimensions, so records that say similar things sit together." },
+  { form: "network", text: "Every filament is a relation ALTER recorded: this supports that, this contradicts that, this was derived from that. What it knows comes with where it came from." },
+  { form: "execution", text: "What a goal was given, the agents and every tool call made for it, then the claims those calls support. A goal counts as done only when the project's tests pass after its last change." },
+  { form: "timeline", text: "Time runs left to right. Every action also goes into a hash-chained audit log, so ALTER can show what it sent to which model, and what it deleted." },
+  { form: "hypotheses", text: "Each peak is a claim, as high as how likely it now is: the person's confidence, moved by the evidence they accepted. Assumptions ring its base; counterexamples sit in the valleys." },
+  { form: "mastery", text: "Skills grow from the root: domains, then areas, then skills. A skill rises only with unassisted checks; an assisted success never counts." },
+  { form: "human", text: "All of it lives on the person's own computer, and they choose which models may see what. Everything on this page is made-up demonstration data." },
+];
+let story = null;
+const storyMs = text => Math.max(7000, Math.min(12500, 3200 + 46 * text.length));   // about the time it takes to read
+const outward = href => /^https?:/.test(href) ? ' target="_blank" rel="noopener"' : "";
+function staticChrome() {
+  document.body.classList.add("static");
+  const L = STATIC.links;
+  if (!L) return;
+  $("#brandlinks").innerHTML = `<button type="button" id="storybtn" title="a one-minute guided demo">▶ demo</button>`
+    + [["why", "why"], ["install", "install"], ["source", "source"]].filter(([k]) => L[k])
+        .map(([k, label]) => `<a href="${esc(L[k])}"${outward(L[k])}>${label}</a>`).join("");
+  $("#storybtn").onclick = () => startStory();
+  $("#story").onclick = e => {
+    const b = e.target.closest("button[data-s]");
+    if (!b || !story) return;
+    ({ next: () => storyGo(story.i + 1), back: () => storyGo(story.i - 1), again: () => storyGo(0), close: stopStory })[b.dataset.s]?.();
+  };
+  if (location.hash === "#demo") setTimeout(startStory, 2600);   // a link that opens straight into the demo
+}
+function startStory() {
+  if (!STATIC || !S.model || XR.tour) return;
+  select(-1); clearSearch();
+  story = { i: 0, timer: 0 };
+  document.body.classList.add("story");
+  storyGo(0);
+}
+function storyGo(i) {
+  if (!story) return;
+  clearTimeout(story.timer);
+  if (i >= STORY.length) return storyEnd();
+  story.i = Math.max(0, i);
+  const st = STORY[story.i];
+  if (st.form !== S.form) setForm(st.form);
+  const el = $("#story");
+  el.innerHTML = `<div class="caps">Demo · ${story.i + 1} of ${STORY.length} · ${esc(st.form)}</div><p>${esc(st.text)}</p>`
+    + `<div class="ctl"><button type="button" data-s="back"${story.i ? "" : " disabled"}>back</button>`
+    + `<button type="button" data-s="next">next</button><button type="button" data-s="close" aria-label="Close the demo">close</button></div>`;
+  el.classList.add("show");
+  story.timer = setTimeout(() => storyGo(story.i + 1), storyMs(st.text));
+}
+function storyEnd() {
+  clearTimeout(story.timer);
+  story.i = STORY.length;
+  const L = STATIC.links || {};
+  const a = (k, label) => L[k] ? `<a href="${esc(L[k])}"${outward(L[k])}>${label}</a>` : "";
+  $("#story").innerHTML = `<div class="caps">That was MAYANK, the view of ALTER</div>`
+    + `<p>ALTER is a context layer between a person and the AI models they use, kept on their own computer. It is an alpha. See why it exists, or run it on your own records.</p>`
+    + `<div class="ctl">${a("why", "why it exists")}${a("install", "install it")}${a("source", "source")}`
+    + `<button type="button" data-s="again">again</button><button type="button" data-s="close" aria-label="Close the demo">close</button></div>`;
+}
+function stopStory() {
+  if (!story) return;
+  clearTimeout(story.timer); story = null;
+  document.body.classList.remove("story");
+  $("#story").classList.remove("show");
+}
+
 // for automated checks (and the curious): read-only views plus the same actions as the keys
 window.__mayank = {
   ready: false,
-  get fps() { return S.fps; }, get form() { return S.form; }, get selected() { return S.selected >= 0 ? S.model.entities[S.selected].id : null; },
+  get fps() { return S.fps; }, get form() { return S.form; }, get story() { return story ? story.i : null; }, startStory, stopStory, get selected() { return S.selected >= 0 ? S.model.entities[S.selected].id : null; },
   get counts() { return { entities: S.model?.entities.length || 0, links: S.model?.links.length || 0, substrate: N_SUB }; },
   get events() { return S.lastEvents.slice(); }, get morphing() { return R.morphing; }, get drawMs() { return R.drawMs; },
   setForm, select: id => select(S.model.byId.get(id) ?? -1, { fly: true }),

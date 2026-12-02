@@ -8,7 +8,7 @@ superseded them. Dates are the last commit date.
 ## Start here
 
 - `docs/ALTER.md`: the product as built, one loop, what is and is not claimed (2026-11-28).
-- `docs/MAYANK.md`: the spatial view of ALTER's state served at `/mayank` (2026-11-29).
+- `docs/MAYANK.md`: the spatial view of ALTER's state served at `/mayank`, and its public demonstration (2026-12-02).
 - `docs/BELIEFS.md`: how beliefs and their calibration work (2026-11-28).
 - `docs/release/INSTALL.md`: install, upgrade, rollback and uninstall for 0.3.0a2 (2026-12-01).
 - `docs/release/CONFIG.md`: environment variables and configuration reference (2026-12-01).
