@@ -52,6 +52,7 @@ Everything merged to `main` after the 0.3.0a1 version bump (2026-11-21), up to t
 - The C10 identity scan now reads new files (found by a dry run of `PILOT.md`'s commands on `main`). ([#35](https://github.com/Nonchalntnmr/Mayank-/pull/35))
 - The installer brings the venv's pip to a pinned, audited version. ([#68](https://github.com/Nonchalntnmr/Mayank-/pull/68))
 - The installer builds its wheel with the license files. ([#72](https://github.com/Nonchalntnmr/Mayank-/pull/72))
+- `/accept` and `alter goals accept` no longer refuse a goal that has just started waiting for the person: they wait for its worker to let go of the goal, as an approval does, instead of saying the goal is running. ([#78](https://github.com/Nonchalntnmr/Mayank-/pull/78))
 
 ### Security
 
