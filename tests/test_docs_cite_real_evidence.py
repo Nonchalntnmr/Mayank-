@@ -40,7 +40,8 @@ ALLOWLIST: dict[tuple[str, str], str] = {
 }
 
 SPAN = re.compile(r"`([^`\n]+)`")
-TEST_CITE = re.compile(r"^(?:(?P<file>[\w./-]+\.py)::)?(?P<name>test_[a-z0-9_]+)(?:\[.*\])?(?:\(\))?$")
+# \w, not [a-z0-9_]: a test may be named with capitals (test_demo_A_…), and its citation is checked too
+TEST_CITE = re.compile(r"^(?:(?P<file>[\w./-]+\.py)::)?(?P<name>test_\w+)(?:\[.*\])?(?:\(\))?$")
 
 
 def _doc_files() -> list[Path]:

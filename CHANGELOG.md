@@ -6,7 +6,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
-Everything merged to `main` after the 0.3.0a1 version bump (2026-11-21), up to this file's own pull request. `main` still reports version 0.3.0a1.
+Everything merged to `main` after the 0.3.0a1 version bump (2026-11-21). `main` still reports version 0.3.0a1.
 
 ### Added
 
@@ -25,6 +25,9 @@ Everything merged to `main` after the 0.3.0a1 version bump (2026-11-21), up to t
 - Apache-2.0 `LICENSE` and `NOTICE`, `SECURITY.md`, `CITATION.cff`, `.github/CODEOWNERS`, and a release workflow that only creates a draft prerelease from a `v<version>` tag. ([#56](https://github.com/Nonchalntnmr/Mayank-/pull/56))
 - Supply-chain checks in CI: `pip-audit` on the lock, CodeQL, Dependabot and SHA-pinned actions, plus contributor files. ([#64](https://github.com/Nonchalntnmr/Mayank-/pull/64))
 - A docs front door: `docs/README.md` indexes every document, and superseded documents carry history banners. ([#57](https://github.com/Nonchalntnmr/Mayank-/pull/57))
+- The security model (`docs/CI_SECURITY_MODEL.md`) covers the supply chain and CI: 11 threats, each with the tests that exercise it, saying plainly where a check only reports or has not been exercised. ([#75](https://github.com/Nonchalntnmr/Mayank-/pull/75))
+- This changelog, with a test of its format. ([#76](https://github.com/Nonchalntnmr/Mayank-/pull/76))
+- A release rehearsal: running `release.yml` by hand on a `main` commit does every release step except drafting the release (the version and notes check, the build, the SBOM and its audit, and the signed build provenance), and keeps the files for 7 days as the run's artifact. ([#77](https://github.com/Nonchalntnmr/Mayank-/pull/77))
 - Evaluation records for the V1 gate: eval_v7 (ALTER goals against direct execution) failed item 3a, and eval_v8, a second attempt on a fresh pool, passed all six items. The pull request claims no superiority over direct execution, and the gate stays CONDITIONAL. ([#21](https://github.com/Nonchalntnmr/Mayank-/pull/21), [#23](https://github.com/Nonchalntnmr/Mayank-/pull/23))
 - Release-candidate integration for the V1 alpha: `alter report` pilot metrics, the V1 gate and pilot protocol, `alter setup` and `alter config`, a safety audit of 0.3.0a1, and goals that check the files they wrote for the person's identifiers. ([#14](https://github.com/Nonchalntnmr/Mayank-/pull/14), [#17](https://github.com/Nonchalntnmr/Mayank-/pull/17), [#18](https://github.com/Nonchalntnmr/Mayank-/pull/18))
 
@@ -66,7 +69,7 @@ Everything merged to `main` after the 0.3.0a1 version bump (2026-11-21), up to t
 
 - Dependency updates ([#65](https://github.com/Nonchalntnmr/Mayank-/pull/65), [#67](https://github.com/Nonchalntnmr/Mayank-/pull/67), [#71](https://github.com/Nonchalntnmr/Mayank-/pull/71))
 
-Plus 8 documentation-only and test-only pull requests: [#16](https://github.com/Nonchalntnmr/Mayank-/pull/16), [#36](https://github.com/Nonchalntnmr/Mayank-/pull/36), [#44](https://github.com/Nonchalntnmr/Mayank-/pull/44), [#52](https://github.com/Nonchalntnmr/Mayank-/pull/52), [#53](https://github.com/Nonchalntnmr/Mayank-/pull/53), [#54](https://github.com/Nonchalntnmr/Mayank-/pull/54), [#55](https://github.com/Nonchalntnmr/Mayank-/pull/55), [#58](https://github.com/Nonchalntnmr/Mayank-/pull/58) (the #52 table edit was restored by #53, and #54 and #55 add tests that check the docs against their recorded results).
+Plus 9 documentation-only and test-only pull requests: [#16](https://github.com/Nonchalntnmr/Mayank-/pull/16), [#36](https://github.com/Nonchalntnmr/Mayank-/pull/36), [#44](https://github.com/Nonchalntnmr/Mayank-/pull/44), [#52](https://github.com/Nonchalntnmr/Mayank-/pull/52), [#53](https://github.com/Nonchalntnmr/Mayank-/pull/53), [#54](https://github.com/Nonchalntnmr/Mayank-/pull/54), [#55](https://github.com/Nonchalntnmr/Mayank-/pull/55), [#58](https://github.com/Nonchalntnmr/Mayank-/pull/58), [#79](https://github.com/Nonchalntnmr/Mayank-/pull/79) (the #52 table edit was restored by #53, #54 and #55 add tests that check the docs against their recorded results, and #79 records the first release rehearsal in the security model).
 
 ## [0.3.0a1] - 2026-11-21
 
