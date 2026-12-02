@@ -24,6 +24,7 @@ application boundary.
 - the master key;
 - the integrity of the audit trail;
 - the person's money: model spend.
+- the code that ships: the repository, its pinned dependencies, the CI that builds it, and the release files.
 
 ## Trust boundaries
 
@@ -34,6 +35,7 @@ application boundary.
 5. **Tests → machine.** `run_tests` executes repository code, so it is code execution.
 6. **Model → model.** A verifier sees only what the gateway resolves for it. Its reply is untrusted.
 7. **CI → `claude` CLI subprocess.** It runs with the person's Claude login. Its tools, MCP servers, settings and hooks are off, and it is never rerouted off Anthropic.
+8. **Dependencies and CI actions → the build.** Third-party packages and GitHub Actions run in CI and ship in the wheel. They are untrusted until pinned and audited.
 
 ## Threats and controls
 
@@ -53,6 +55,8 @@ application boundary.
 | Secrets in the workspace reach the provider | Secret-looking names are never read, listed or searched | controlled by name only (`test_read_list_search_and_secrets_never_listed`). **Not controlled:** a secret pasted into an ordinary file |
 | The token is stored or logged in clear | Stored as a hash; audit payloads limited to ids, counts and hashes | controlled (`test_the_token_is_never_stored_or_logged_in_clear`) |
 | Data at rest is read from disk | Per-record AES-GCM, crypto-shredding, `secure_delete`, WAL truncation, database file 0600 | controlled (`test_plaintext_never_reaches_the_database_file`, `test_delete_destroys_the_key_and_the_ciphertext_cannot_be_opened`). **Not controlled:** the master key is on the same disk (0600) |
+| A failing MAYANK source puts record content, ids or paths on the page | The field reports a fixed phrase chosen by the error's type; the exception's text, every path cut to its last part, goes to the server log only | controlled (`test_a_source_error_reaches_the_page_as_a_fixed_phrase_and_the_log_without_paths`, `test_one_unreadable_source_is_reported_and_the_rest_still_draws`) |
+| The egress audit's shareable report lets someone confirm a known account id | Ids appear only as opaque per-run labels (equal ids, equal labels), never as hashes of the value | controlled (`test_an_id_label_compares_ids_but_carries_nothing_of_them`) |
 
 ### Integrity of actions and records
 
@@ -70,6 +74,7 @@ application boundary.
 | Concurrent turns corrupt a transcript | Reload under the session lock | controlled (`test_concurrent_turns_on_one_session_lose_nothing`) |
 | A forged tool result enters the transcript | Only CI writes `tool_result` blocks, from task records; CLI turns are nonce-delimited | controlled by construction; the CLI nonce lowers the rate of text-level forgery but does not bound it |
 | Audit tampering | Hash chain, verified on read | evidence, not prevention (`test_audit_chain_detects_tampering`) |
+| An upstream header value splits a local relay's response (the CLI identity probe, the egress audit) | Relayed header names and values are put on one line (CR and LF removed: a folded value is unfolded) | controlled (`test_the_probe_relay_cannot_be_made_to_split_its_response`, `test_both_relays_put_a_header_on_one_line`) |
 
 ### Availability and cost
 
@@ -80,6 +85,22 @@ application boundary.
 | Runaway tests | Timeout; cancel kills the process group; halt | controlled (`test_timeout_and_cancel_kill_the_process`, `test_halt_cancels_and_blocks_until_resume`) |
 | Halt does not stop spending | Sends refused while halted; a running turn stops before its next model call | controlled (`test_a_halt_during_a_turn_stops_before_the_next_model_call`) |
 | Oversized input | Size limits on every HTTP body and MCP text argument | controlled (`test_mcp_refuses_oversized_input`; pydantic limits) |
+
+### Supply chain and CI
+
+| threat | control | status |
+|---|---|---|
+| A pinned dependency has a published vulnerability | `pip-audit` reads every pin in `requirements-lock.txt` on every pull request, every push to main and weekly; the release refuses a lock with a known vulnerability | at release: controlled (`test_the_lock_is_audited_on_every_change_weekly_and_at_release`). **On pull requests it reports but is not a required check**, so it does not block a merge |
+| The lock is ambiguous or inconsistent | Every line is `name==version`, each package once; every optional extra must resolve against the lock on every Python CI runs (a dry run, in each required pytest job) | controlled (`test_the_lock_pins_every_package_exactly_once`, `test_ci_resolves_every_optional_extra`) |
+| The installer's own pip is vulnerable | pip is pinned in the lock (so it is audited), and the installer brings the venv's pip to that pin | controlled (`test_the_installer_brings_pip_to_the_audited_pin`; the slow end-to-end `test_install_setup_doctor_upgrade_rollback_uninstall`) |
+| A moved tag makes CI run other code | Every action is pinned to a full commit SHA, the release named in a comment | controlled (`test_every_action_is_pinned_to_a_full_commit_sha`) |
+| A workflow's token is left where a later step can read it | Every checkout sets `persist-credentials: false`; workflows default to a read-only token | controlled (`test_every_checkout_drops_its_credentials`) |
+| A commit on main is never tested | Concurrency keyed on the pull request, or else the commit: a later push cannot cancel or drop a main commit's run | controlled (`test_no_push_to_main_can_cancel_another`) |
+| An update arrives that CI cannot judge | Dependabot groups the packages CI installs apart from the semantic stack it never installs; the voice engine comes alone | partly controlled (`test_dependabot_groups_follow_what_ci_installs`). **Not controlled:** CI only resolves the semantic stack and the voice engine; their runtime is checked by hand (compare embeddings; synthesize speech) |
+| A security bug in the code or the workflows goes unseen | CodeQL on the Python source and on `.github/workflows`, on every pull request, every push to main and weekly | runs (`test_dependabot_and_codeql_cover_python_and_the_workflows`). **Not a required check:** a finding does not block a merge |
+| A release is cut from unreviewed or mislabeled code | The tag must equal pyproject's version, the commit must be on main, and release notes must exist; the workflow only drafts | controlled (`test_a_release_needs_the_matching_tag_a_commit_on_main_and_notes`, `test_the_release_workflow_runs_the_check_and_only_drafts`) |
+| Release files are swapped after the build | Signed build provenance (Sigstore) for the wheel, the sdist and a CycloneDX SBOM | **configured, not yet exercised:** `release.yml` has not run. The first tagged release is its first run |
+| The license does not travel with the package | Pyproject declares Apache-2.0 and both license files; the installer's build copies them | controlled (`test_the_license_is_the_unmodified_apache_2_text`, `test_the_installer_builds_its_wheel_with_the_license_files`) |
 
 ## Consent enforcement, in one place
 
@@ -122,3 +143,4 @@ grant still lets content out.
 - **New projects start with the onboarding providers.** This is an explicit, visible, revocable default; `providers: []` creates a project with none.
 - **One process per store.** Session locks are in-process.
 - **Fencing and nonces lower the rate of injection, but do not bound it.** No answer is trusted for an action without the governor.
+- **One maintainer.** Branch protection requires the tests and ruff to pass, but no review, and the supply-chain audit and CodeQL are not required checks. A second reviewer, and required reviews, would close this.
