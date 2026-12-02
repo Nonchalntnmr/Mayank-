@@ -6,7 +6,11 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
-Everything merged to `main` after the 0.3.0a1 version bump (2026-11-21). `main` still reports version 0.3.0a1.
+Nothing yet.
+
+## [0.3.0a2] - 2026-12-01
+
+The second alpha: everything merged to `main` after the 0.3.0a1 version bump (2026-11-21), through #79. Per its release notes it is still an alpha that is not validated by people, the gate stays CONDITIONAL, and no performance claim over direct model execution is made. It is the first version whose release files come with signed build provenance. See [`docs/release/RELEASE_NOTES_0.3.0a2.md`](docs/release/RELEASE_NOTES_0.3.0a2.md) ([#80](https://github.com/Nonchalntnmr/Mayank-/pull/80)).
 
 ### Added
 

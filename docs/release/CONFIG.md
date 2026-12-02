@@ -1,4 +1,4 @@
-# Configuration Reference (`0.3.0a1`)
+# Configuration Reference (`0.3.0a2`)
 
 ## Environment variables
 
@@ -38,6 +38,7 @@ They are stored with your identity in `PCIM_HOME`, and apply to every project.
 | `github` | `on`, `off` | `off` | Read the project's pull requests with `gh` (read-only). They go to the model with each goal. | `alter permissions github on\|off` |
 | `memory` | `on`, `off` | `on` after `alter setup` or `alter init`, unless `--no-memory` | Store each goal's outcome in your memory, as an episode (`alter memory`; `alter memory forget <id>`). | `alter permissions memory on\|off` |
 | `autonomy.mode` | `copilot`, `collaborative`, `autonomous` | `collaborative` | Reads and notes never ask. A write or test run asks, unless the mode is `autonomous` and an autonomy grant for that project covers it. | `alter permissions autonomy grant\|revoke` (sets it too) |
+| `predictions` | `on`, `off` | `on` | A new goal asks once, in a terminal only, how sure you are (1 to 99 %) that it ends done with no correction from you. Enter skips it. ALTER's own goal record settles it later. | `alter goals show <goal>` prints what you said and how it went |
 
 `on`/`off` also accept `true`/`false`, `yes`/`no` and `1`/`0`. A refused value changes nothing and
 exits 2.

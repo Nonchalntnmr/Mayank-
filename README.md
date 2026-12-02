@@ -3,7 +3,7 @@ A research prototype of a user-owned context layer that sits in front of any fou
 model. It decides what each model should know about you for each request, learns from
 outcomes which context actually helps, and can prove what it sent and what it deleted.
 
-**ALTER 0.3.0a1 (alpha).**
+**ALTER 0.3.0a2 (alpha).**
 - **One command:** `alter`, which understands, remembers, acts, verifies and learns on a project
   folder.
 - **Start with:** `scripts/install_alter.sh`, `alter setup`, `alter init` in a project, then `alter`

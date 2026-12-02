@@ -19,7 +19,7 @@ out, the advisory credits you, unless you'd rather it didn't.
 
 | version | supported |
 |---|---|
-| `main` (0.3.0a1, alpha) | yes |
+| `main` (0.3.0a2, alpha) | yes |
 | 0.2.0rc1, 0.2.0rc2 (candidates, never published) | no |
 
 ## What counts

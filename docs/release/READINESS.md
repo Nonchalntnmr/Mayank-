@@ -1,5 +1,19 @@
 # Release readiness
 
+## ALTER 0.3.0a2 (alpha), 2026-12-01
+
+**Gate decision: CONDITIONAL**, unchanged.
+- The human pilot (`PILOT.md`) has not run, and nothing below substitutes for it.
+- `PILOT.md` §5 still says to install the 0.3.0a1 wheel. Whether the pilot runs on 0.3.0a2 is the
+  owner's decision: the protocol was recorded before any data.
+
+| Check | Result |
+|---|---|
+| Local gate (`scripts/check.sh`) | Ruff and pytest pass: **1249 passed, 13 skipped**. |
+| Release pipeline | **Rehearsed** on `main` at 9303b36 (run 46780823276): built, SBOM audited, signed. `gh attestation verify` passed for each file and failed for a changed one (`docs/CI_SECURITY_MODEL.md`). A tagged release has not run yet. |
+| Upgrade and rollback | **Passed**: 0.3.0a2 to 0.3.0a1 and back, in throwaway homes, with the data and the audit chain intact (`ROLLBACK.md`). |
+| Database | 0.3.0a2 adds four tables and changes none of 0.3.0a1's 18. |
+
 ## ALTER V1 release candidate, 2026-11-22 (branch `release/v1-gate`)
 
 **Gate decision: CONDITIONAL.**
