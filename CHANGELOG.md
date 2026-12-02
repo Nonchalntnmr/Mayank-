@@ -68,7 +68,7 @@ Everything merged to `main` after the 0.3.0a1 version bump (2026-11-21). `main` 
 
 - Dependency updates ([#65](https://github.com/Nonchalntnmr/Mayank-/pull/65), [#67](https://github.com/Nonchalntnmr/Mayank-/pull/67), [#71](https://github.com/Nonchalntnmr/Mayank-/pull/71))
 
-Plus 8 documentation-only and test-only pull requests: [#16](https://github.com/Nonchalntnmr/Mayank-/pull/16), [#36](https://github.com/Nonchalntnmr/Mayank-/pull/36), [#44](https://github.com/Nonchalntnmr/Mayank-/pull/44), [#52](https://github.com/Nonchalntnmr/Mayank-/pull/52), [#53](https://github.com/Nonchalntnmr/Mayank-/pull/53), [#54](https://github.com/Nonchalntnmr/Mayank-/pull/54), [#55](https://github.com/Nonchalntnmr/Mayank-/pull/55), [#58](https://github.com/Nonchalntnmr/Mayank-/pull/58) (the #52 table edit was restored by #53, and #54 and #55 add tests that check the docs against their recorded results).
+Plus 9 documentation-only and test-only pull requests: [#16](https://github.com/Nonchalntnmr/Mayank-/pull/16), [#36](https://github.com/Nonchalntnmr/Mayank-/pull/36), [#44](https://github.com/Nonchalntnmr/Mayank-/pull/44), [#52](https://github.com/Nonchalntnmr/Mayank-/pull/52), [#53](https://github.com/Nonchalntnmr/Mayank-/pull/53), [#54](https://github.com/Nonchalntnmr/Mayank-/pull/54), [#55](https://github.com/Nonchalntnmr/Mayank-/pull/55), [#58](https://github.com/Nonchalntnmr/Mayank-/pull/58), [#79](https://github.com/Nonchalntnmr/Mayank-/pull/79) (the #52 table edit was restored by #53, #54 and #55 add tests that check the docs against their recorded results, and #79 records the first release rehearsal in the security model).
 
 ## [0.3.0a1] - 2026-11-21
 
