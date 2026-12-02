@@ -259,7 +259,7 @@ def test_the_static_build_holds_only_demonstration_data_and_no_local_paths(tmp_p
     page = (out / "index.html").read_text()
     assert "window.MAYANK_STATIC" in page and "/static/mayank-app.js" in page
     assert {p.name for p in (out / "static").iterdir()} == {"mayank-app.js", "mayank-gl.js", "mayank-forms.js", "mayank-learn.js",
-                                                          "mayank-xr.js", "mayank-hands.js", "og.jpg", "demo.mp4"}
+                                                          "mayank-xr.js", "mayank-hands.js", "og.jpg", "demo.mp4", "voice"}
     for f in out.rglob("*.json"):
         text = f.read_text()
         assert "/Users/" not in text and "/private/" not in text and str(tmp_path) not in text

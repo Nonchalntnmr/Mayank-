@@ -70,6 +70,9 @@ body.static #brandlinks { display: flex; gap: 14px; margin-top: 14px; pointer-ev
 #brandlinks a:focus-visible, #brandlinks button:focus-visible, #story .ctl a:focus-visible, #story .ctl button:focus-visible {
   color: var(--ink); border-bottom-color: var(--copper); outline: none; }
 #brandlinks #storybtn { color: var(--copper); }
+@keyframes invite { 0%, 100% { text-shadow: none; } 50% { text-shadow: 0 0 14px rgba(214, 147, 95, .95); } }
+#brandlinks #storybtn.invite { animation: invite 1.8s ease-in-out 4; border-bottom-color: var(--copper); }   /* a first visit: where to start */
+@media (prefers-reduced-motion: reduce) { #brandlinks #storybtn.invite { animation: none; } }
 body.static #status { top: 140px; } body.static #ticker { top: 204px; }
 #story { position: fixed; left: 50%; bottom: 112px; transform: translateX(-50%); width: min(600px, calc(100vw - 2 * var(--edge)));
   display: none; padding: 14px 18px 12px; z-index: 6; }

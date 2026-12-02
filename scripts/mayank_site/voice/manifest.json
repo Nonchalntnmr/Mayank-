@@ -1,0 +1,57 @@
+{
+ "voice": "af_heart",
+ "speed": 1.1,
+ "engine": "Kokoro-82M through pcim.voice",
+ "files": [
+  {
+   "file": "1.m4a",
+   "text_sha256": "f52a2805102f4d63",
+   "seconds": 6.59
+  },
+  {
+   "file": "2.m4a",
+   "text_sha256": "5d2ebbadbff9cbf2",
+   "seconds": 9.02
+  },
+  {
+   "file": "3.m4a",
+   "text_sha256": "a747c748a3222ac3",
+   "seconds": 3.82
+  },
+  {
+   "file": "4.m4a",
+   "text_sha256": "9beee8dfeb3bbeba",
+   "seconds": 6.25
+  },
+  {
+   "file": "5.m4a",
+   "text_sha256": "1cac3c1e1573b69e",
+   "seconds": 7.87
+  },
+  {
+   "file": "6.m4a",
+   "text_sha256": "c076a578278f6791",
+   "seconds": 7.64
+  },
+  {
+   "file": "7.m4a",
+   "text_sha256": "14508cab377779b2",
+   "seconds": 5.76
+  },
+  {
+   "file": "8.m4a",
+   "text_sha256": "e9166320d41cc034",
+   "seconds": 3.73
+  },
+  {
+   "file": "9.m4a",
+   "text_sha256": "e42bd9a6355a9101",
+   "seconds": 7.55
+  },
+  {
+   "file": "end.m4a",
+   "text_sha256": "0599cc8ff76c3881",
+   "seconds": 7.85
+  }
+ ]
+}
