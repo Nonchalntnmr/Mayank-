@@ -7,6 +7,7 @@ that waits for the person as done, on their word, and it is reported as theirs.
 No model is called: a scripted mock agent, and a stand-in `claude` binary for the command line."""
 
 import re
+import threading
 import time
 
 import pytest
@@ -59,6 +60,56 @@ def test_only_a_finished_goal_is_corrected_and_only_a_waiting_goal_is_accepted(e
         r.correct(g, "   ")
     with pytest.raises(G.GoalError, match="only a goal that waits for your answer"):
         r.accept(g.id)
+
+
+def _a_follow_up_that_waits(env):
+    """A follow-up to a correction that changed nothing, so it waits for the person (as in the first test)."""
+    ci, ws, p, repo, here = env
+    r, _ = runner(ci, here, [W(), RUN(), {"text": "Changed calc.py; 1 passed.\n\nOutcome: reached"},
+                             {"text": LOOKED_AGAIN}])
+    first = r.run(start(r, "fix add() so it returns the sum").id)
+    g = r.run(r.correct(first, "it must also accept strings of digits").id)
+    assert g.status == "waiting_answer"
+    return r, g
+
+
+def _held_as_a_worker_holds_it(r, gid):
+    """The goal's lock, held from another thread as a worker holds it while it finishes after parking the
+    goal. Returns the event that lets go of it, and the thread."""
+    held, release = threading.Event(), threading.Event()
+
+    def hold():
+        with r.gs.worker_lock(gid):
+            held.set()
+            release.wait(10)
+    th = threading.Thread(target=hold, daemon=True)
+    th.start()
+    assert held.wait(5)
+    return release, th
+
+
+def test_accept_waits_for_the_worker_to_let_go_of_the_goal_it_parked(env):
+    """Seen on main's CI: a worker parks a goal as waiting_answer a moment before it lets go of the goal's
+    lock, and an /accept typed in that moment was told the goal is running. It waits, as an approval does."""
+    r, g = _a_follow_up_that_waits(env)
+    release, th = _held_as_a_worker_holds_it(r, g.id)
+    threading.Timer(0.5, release.set).start()
+    g = r.accept(g.id)
+    assert release.is_set()  # closed only once the worker had let go
+    assert g.status == "done" and g.payload["done_by"] == "person" and g.payload["reason"] == "you accepted it"
+    th.join(5)
+
+
+def test_accept_never_closes_a_goal_that_a_worker_still_holds(env):
+    r, g = _a_follow_up_that_waits(env)
+    release, th = _held_as_a_worker_holds_it(r, g.id)
+    try:
+        with pytest.raises(G.GoalError, match="is running"):
+            r.accept(g.id)
+    finally:
+        release.set()
+        th.join(5)
+    assert r.gs.get(r.uid, g.id).status == "waiting_answer"
 
 
 # The stand-in model answers a correction by changing nothing and claiming the request is reached.

@@ -458,14 +458,24 @@ class GoalRunner:
 
     def accept(self, gid: str) -> Goal:
         """The person closes a goal that waits for their answer as done, on their own word. Recorded as
-        theirs (`done_by: person`), so a report never counts it as ALTER's "done". No model call."""
-        g = self.gs.get(self.uid, gid)
-        if g.status != "waiting_answer":
-            raise GoalError(f"goal {gid} is {g.status}: only a goal that waits for your answer can be accepted")
-        if self.gs.is_live(gid):
-            raise GoalError(f"goal {gid} is running")
-        g.payload["done_by"] = "person"
-        return self._finish(g, "done", "you accepted it")
+        theirs (`done_by: person`), so a report never counts it as ALTER's "done". No model call.
+
+        Under the goal's lock, as an approval is (resolve_pending): a worker parks a goal as waiting a
+        moment before it lets go of it, so an /accept typed at once waits out that moment instead of
+        being told the goal is running, and no worker can start on the goal while it is being closed."""
+        def waiting() -> Goal:
+            g = self.gs.get(self.uid, gid)
+            if g.status != "waiting_answer":
+                raise GoalError(f"goal {gid} is {g.status}: only a goal that waits for your answer can be accepted")
+            return g
+        waiting()  # a goal that does not wait is refused at once, without waiting on its lock
+        try:
+            with self.gs.worker_lock(gid, wait_s=2.0):
+                g = waiting()  # read again under the lock: what the worker left
+                g.payload["done_by"] = "person"
+                return self._finish(g, "done", "you accepted it")
+        except GoalBusy:
+            raise GoalError(f"goal {gid} is running") from None
 
     def _project_blocker(self, g: Goal | None) -> str | None:
         """One goal at a time per project folder: the agent keeps one open session per project, and a new
