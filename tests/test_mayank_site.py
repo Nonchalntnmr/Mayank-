@@ -111,3 +111,34 @@ def test_the_demo_and_the_links_exist_only_in_a_static_build():
     assert "if (STATIC) { replayLoop(); staticChrome(); }" in APP
     assert re.search(r"function startStory\(\) \{\n  if \(!STATIC", APP)
     assert "#brandlinks { display: none; }" in PAGE and "body.static #brandlinks { display: flex;" in PAGE
+
+
+sys.path.insert(0, str(SITE))
+import narrate  # noqa: E402  (scripts/mayank_site/narrate.py: the captions, and whether the voice still says them)
+
+
+def test_the_narration_says_the_captions_the_page_shows():
+    man = narrate.current()
+    assert man is not None, "the captions changed since the narration: run scripts/mayank_site/narrate.py"
+    texts = narrate.captions(APP)
+    assert len(man["files"]) == len(texts) and man["voice"] == "af_heart"
+    for f in man["files"]:
+        b = (SITE / "voice" / f["file"]).read_bytes()
+        assert b[4:8] == b"ftyp" and b[8:12] == b"M4A ", f["file"]   # AAC in an MPEG-4 audio file
+        assert len(b) < 150_000
+    assert 40 <= sum(f["seconds"] for f in man["files"]) <= 90       # the demo is about a minute
+
+
+def test_a_changed_caption_drops_the_voice():
+    """The voice never says words the page no longer shows: one changed caption, and the narration is out."""
+    first = narrate.captions(APP)[0]
+    assert narrate.current(SITE / "voice", APP) is not None
+    assert narrate.current(SITE / "voice", APP.replace(first, first + " And more.", 1)) is None
+
+
+def test_the_build_carries_the_voice(site):
+    config = json.loads(re.search(r"window\.MAYANK_STATIC = (\{.*?\});</script>", (site / "index.html").read_text()).group(1))
+    steps = len(narrate.captions(APP)) - 1
+    assert config["voice"]["steps"] == [f"/static/voice/{i + 1}.m4a" for i in range(steps)]
+    assert config["voice"]["end"] == "/static/voice/end.m4a"
+    assert sorted(p.name for p in (site / "static" / "voice").iterdir()) == sorted(narrate.files(steps + 1))
