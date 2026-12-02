@@ -61,6 +61,24 @@ body:has(#calib.show, #help.show, #assess.show, #camconsent.show)::before { cont
 #status .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink3); }
 #status .dot.on { background: var(--copper); box-shadow: 0 0 10px rgba(214, 147, 95, .7); animation: pulse 2.4s infinite; }
 #counts { color: var(--ink3); }
+/* a static build (scripts/mayank_static.py) adds a row of links under the wordmark: the guided demo, why, install, source */
+#brandlinks { display: none; }
+body.static #brandlinks { display: flex; gap: 14px; margin-top: 14px; pointer-events: auto; }
+#brandlinks a, #brandlinks button, #story .ctl a, #story .ctl button { font: 500 var(--t-small)/1.4 var(--sans); letter-spacing: .06em; color: var(--ink2);
+  background: none; border: 0; border-bottom: 1px solid var(--line2); border-radius: 0; padding: 0 0 1px; cursor: pointer; text-decoration: none; }
+#brandlinks a:hover, #brandlinks button:hover, #story .ctl a:hover, #story .ctl button:hover,
+#brandlinks a:focus-visible, #brandlinks button:focus-visible, #story .ctl a:focus-visible, #story .ctl button:focus-visible {
+  color: var(--ink); border-bottom-color: var(--copper); outline: none; }
+#brandlinks #storybtn { color: var(--copper); }
+body.static #status { top: 140px; } body.static #ticker { top: 204px; }
+#story { position: fixed; left: 50%; bottom: 112px; transform: translateX(-50%); width: min(600px, calc(100vw - 2 * var(--edge)));
+  display: none; padding: 14px 18px 12px; z-index: 6; }
+#story.show { display: block; }
+#story .caps { color: var(--copper); }
+#story p { margin: 6px 0 12px; color: var(--ink); font-size: var(--t-body); line-height: 1.55; }
+#story .ctl { display: flex; gap: 16px; justify-content: flex-end; flex-wrap: wrap; }
+#story .ctl button:disabled { opacity: .35; cursor: default; border-bottom-color: transparent; }
+body.story #formnote, body.story #xrcap { visibility: hidden !important; }   /* select() sets #formnote's visibility inline */
 #ticker { position: fixed; left: var(--edge); top: 176px; width: 304px; display: grid; gap: 2px; pointer-events: none; }
 #ticker div { color: var(--ink3); font: var(--t-data)/1.5 var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   transition: color 1.5s; }
@@ -403,7 +421,7 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
   #ticker, #formnote, #legendwrap { display: none; }
   #cmd { width: calc(100vw - 64px); min-width: 0; bottom: 76px; } #cmd.typing { width: calc(100vw - 64px); }
   body.typing-first #cmd { width: calc(100vw - 64px); }
-  #perf { bottom: 20px; } #livecol, #talknotice, #toast, #xrcap, #timebar { bottom: 160px; }
+  #perf { bottom: 20px; } #livecol, #talknotice, #toast, #xrcap, #timebar, #story { bottom: 160px; }
   #inspector { bottom: 130px; }
 }
 @media (max-width: 800px) {
@@ -417,7 +435,8 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
   #talkbtn { width: 48px; height: 48px; } #talkline { font-size: 14px; }
   #typewrap { width: 138px; } #cmd input#q { font-size: 16px; padding-right: 12px; padding-left: 30px; } #cmd.typing input#q, body.typing-first #cmd input#q { padding-right: 44px; } #typewrap .slash { display: none; }
   #perf { right: 12px; bottom: 14px; } #tray button { padding: 4px 9px; font-size: 11px; }
-  #livecol, #talknotice, #toast, #xrcap, #timebar { bottom: 140px; }
+  #livecol, #talknotice, #toast, #xrcap, #timebar, #story { bottom: 140px; }
+  body.static #brandlinks { margin-top: 8px; gap: 12px; } body.static #status { top: 68px; } body.static #demo { top: 96px; }
   #inspector { left: 12px; right: 12px; width: auto; top: auto; bottom: 126px; max-height: 46vh; padding: 18px; }
   #answer { left: 12px; right: 12px; width: auto; top: auto; bottom: 126px; max-height: 46vh; }
   #debate { left: 12px; right: 12px; width: auto; top: 100px; max-height: 50vh; }
@@ -431,7 +450,7 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
 <svg id="leaders"></svg>
 <div id="labels"></div>
 
-<div id="brand"><h1>MAYANK</h1><div class="sub">Every bright point is a record ALTER holds. The dim points around it are structure.</div></div>
+<div id="brand"><h1>MAYANK</h1><div class="sub">Every bright point is a record ALTER holds. The dim points around it are structure.</div><nav id="brandlinks" aria-label="About this demonstration"></nav></div>
 <div id="status">
   <div class="live"><span class="dot" id="livedot"></span><span id="livetext">connecting</span></div>
   <div class="mono" id="counts"></div>
@@ -516,6 +535,7 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
 <button id="putback" class="panel">put back</button>
 <div class="panel" id="toast" role="status" aria-live="polite"></div>
 <div class="panel" id="xrcap" aria-live="polite"></div>
+<div class="panel" id="story" role="region" aria-label="Guided demo" aria-live="polite"></div>
 <div class="panel" id="timebar">
   <button id="tl-play">pause</button>
   <input id="tl-slider" type="range" min="0" max="1000" value="0" aria-label="time">
