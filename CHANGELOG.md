@@ -10,6 +10,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 - The public MAYANK demonstration site gains a guided demo of about a minute, narrated in ALTER's own voice, a page on why ALTER exists and what is real there, link previews with an image, and links to install it and to the source. Only a static build has them; the local app is unchanged. ([#81](https://github.com/Nonchalntnmr/Mayank-/pull/81), [#82](https://github.com/Nonchalntnmr/Mayank-/pull/82))
 - A check on every merged pull request: it fails, naming the commits, when a merge left out commits its branch had, as #81's merge left out the narrated demo that then followed in #82. ([#83](https://github.com/Nonchalntnmr/Mayank-/pull/83))
+- MAYANK: two new forms. Intention (key 9) shows each goal, objective or project with what serves it flowing in along chains of recorded relations; you (key 0) shows the person at the centre, with every record on one of six spokes (knowledge, ambitions, preferences, skills, decisions, experiences) by what it says about them. The public demo shows both. ([#84](https://github.com/Nonchalntnmr/Mayank-/pull/84))
 
 ## [0.3.0a2] - 2026-12-01
 
