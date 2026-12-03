@@ -95,7 +95,7 @@ body.story #formnote, body.story #xrcap { visibility: hidden !important; }   /* 
 #forms button .k { font-family: var(--mono); font-weight: 400; letter-spacing: 0; margin-left: 12px; opacity: .75; display: inline-block; min-width: 8px; }
 #forms button:hover { color: var(--ink); background: none; }
 #forms button.on { color: var(--ink); } #forms button.on::before { content: ""; display: inline-block; width: 14px; height: 1px; background: var(--copper); vertical-align: middle; margin-right: 10px; }
-#formnote { position: fixed; right: var(--edge); top: 232px; width: 264px; text-align: right; color: var(--ink3);
+#formnote { position: fixed; right: var(--edge); top: 284px; width: 264px; text-align: right; color: var(--ink3);
   font-size: var(--t-small); line-height: 1.55; pointer-events: none; transition: opacity .3s; }
 body:has(#inspector.show) #formnote { opacity: 0; }
 
@@ -444,7 +444,7 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
   #answer { left: 12px; right: 12px; width: auto; top: auto; bottom: 126px; max-height: 46vh; }
   #debate { left: 12px; right: 12px; width: auto; top: 100px; max-height: 50vh; }
   #calib .grid2 { grid-template-columns: 1fr; } #calib { top: calc(50% - 40px); max-height: calc(100vh - 220px); } #help .cols { grid-template-columns: 1fr; }
-  .zone { display: none; }
+  .zone { display: none; } .zone.keep { display: block; }   /* a diagram's own names (the six facets, you) stay */
 }
 </style>
 </head>

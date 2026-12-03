@@ -339,7 +339,7 @@ const REGION_AXIS = { // how each region is ordered, so semantic neighbours sit 
 
 // ------------------------------------------------------------------ forms
 // Each returns Float32Array(3*E) of entity positions.
-export const FORMS = ["human", "constellation", "network", "timeline", "grid", "execution", "hypotheses", "mastery"];
+export const FORMS = ["human", "constellation", "network", "timeline", "grid", "execution", "hypotheses", "mastery", "intention", "you"];
 
 export function humanEntities(model) {
   const E = model.entities.length, out = new Float32Array(E * 3), r = rng(5);
@@ -453,16 +453,18 @@ export function bezierAt(a, c1, c2, b, t, out, o = 0) {
 // full, and a relation fades out as it grows long (earlier in the network, later in execution, whose columns are far apart).
 export function linkFade(form, ent, l, lim = 0) {
   const d = Math.hypot(ent[l.ai * 3] - ent[l.bi * 3], ent[l.ai * 3 + 1] - ent[l.bi * 3 + 1], ent[l.ai * 3 + 2] - ent[l.bi * 3 + 2]);
-  const L = lim || (form === "execution" ? 1.7 : form === "network" ? 1.2 : 1.3), t = Math.max(0, Math.min(1, (d - 0.5 * L) / (0.8 * L)));
+  const L = lim || (form === "execution" || form === "intention" ? 1.7 : form === "network" ? 1.2 : 1.3), t = Math.max(0, Math.min(1, (d - 0.5 * L) / (0.8 * L)));
   return 1 - t * t * (3 - 2 * t);
 }
 // Which relations a form draws as its own structure. Contradictions are drawn in every form (the page adds those).
-export function formLinks(form, model, focus = model._focus) {
+export function formLinks(form, model, focus = model._focus, lay = model._lay) {
   if (form === "network") return model.links;
   if ((form === "execution" || form === "hypotheses") && focus) return model.links.filter(l => focus.has(l.ai) && focus.has(l.bi));
+  if (form === "intention") return (lay && lay.tree) || [];     // the chains each trail is made of: that form's own layout, passed in
   return [];
 }
-const FORM_CURVE = { network: "bundle", execution: "flow", hypotheses: "arc" };
+const FORM_CURVE = { network: "bundle", execution: "flow", hypotheses: "arc", intention: "flow" };
+const FLOWS_RIGHT = new Set(["execution", "intention"]);       // forms whose relations run toward the right: work toward what it is for
 // A curve function for a form over a set of entity positions: (link, n, out) fills out with n + 1 points (x, y, z).
 export function makeCurves(form, model, ent) {
   const style = FORM_CURVE[form] || "arc", cl = model._cl && model._cl.E === model.entities.length ? model._cl : (model.entities.length ? semanticClusters(model) : null);
@@ -824,6 +826,100 @@ export function masteryEntities(model) {
   return out;
 }
 
+// Where the work goes. Each outcome a person is after (a goal, an objective or a project) is a bright point on the
+// right. What serves it comes in from the left along the relations ALTER recorded, contradictions aside: a record one
+// relation away sits nearest, then two, then three, each joined to the record it was reached through, so every trail
+// into an outcome is a chain of real relations. A record that serves several outcomes joins the one it is fewest
+// relations from (one search from all of them at once); a record that serves none stays out of the picture.
+export const INTENT = { fx: 0.9, step: 0.62, depth: 3, top: 0.72 };
+export const INTENT_KINDS = new Set(["goal", "objective", "project"]);
+const INTENT_ORDER = { project: 0, goal: 1, objective: 2 };
+export function intentionEntities(model) {
+  const E = model.entities.length, out = new Float32Array(E * 3), ents = model.entities;
+  const foci = ents.map((e, i) => INTENT_KINDS.has(e.kind) ? i : -1).filter(i => i >= 0)
+    .sort((a, b) => INTENT_ORDER[ents[a].kind] - INTENT_ORDER[ents[b].kind] || String(ents[a].project).localeCompare(String(ents[b].project))
+      || (ents[b].weight ?? 0.5) - (ents[a].weight ?? 0.5) || String(ents[a].id).localeCompare(String(ents[b].id)));
+  const owner = new Map(foci.map(f => [f, f])), via = new Map();   // record -> { f, d, l: the relation it came by, from }
+  let frontier = foci.slice();
+  for (let d = 1; d <= INTENT.depth && frontier.length; d++) {
+    const next = [];
+    for (const i of frontier) for (const l of model.inn[i].concat(model.out[i])) {
+      if (relGroup(l.rel) === 1) continue;                          // a contradiction argues with an outcome; it does not serve it
+      const j = l.ai === i ? l.bi : l.ai;
+      if (owner.has(j) || INTENT_KINDS.has(ents[j].kind)) continue;
+      owner.set(j, owner.get(i)); via.set(j, { f: owner.get(i), d, l, from: i }); next.push(j);
+    }
+    frontier = next;
+  }
+  const lay = { foci: [], tree: [], x0: INTENT.fx - INTENT.step * INTENT.depth, via };
+  const byFocus = new Map(foci.map(f => [f, []]));
+  via.forEach((v, j) => byFocus.get(v.f).push(j));
+  // each outcome a band of the height, in proportion to what serves it: a busy funnel opens out, a lone outcome packs close
+  const wt = foci.map(f => 1 + Math.sqrt(byFocus.get(f).length)), W = wt.reduce((a, b) => a + b, 0) || 1;
+  let acc = 0;
+  foci.forEach((f, k) => {
+    const band = 2 * INTENT.top * wt[k] / W, y = INTENT.top - acc - band / 2;
+    acc += band;
+    out.set([INTENT.fx, y, 0], f * 3);
+    const mine = byFocus.get(f);
+    for (let d = 1; d <= INTENT.depth; d++) {          // a column per distance; the further from the outcome, the wider it fans
+      const col = mine.filter(j => via.get(j).d === d).sort((a, b) => model.semantic(a) - model.semantic(b));
+      const n = col.length, h = Math.max(0.03, band / 2 * Math.min(1, 0.45 + 0.18 * d));
+      col.forEach((j, q) => {
+        const t = n > 1 ? q / (n - 1) - 0.5 : 0;
+        out.set([INTENT.fx - INTENT.step * d + 0.05 * Math.sin(q * 2.1 + d), y + 2 * t * h, 0.11 * d * Math.sin(q * 1.7 + k)], j * 3);
+      });
+    }
+    lay.foci.push({ i: f, k, x: INTENT.fx, y, z: 0, n: mine.length });
+  });
+  via.forEach(v => lay.tree.push(v.l));
+  background(model, out, new Set([...foci, ...via.keys()]), 2.9);
+  model._lay = lay;
+  return out;
+}
+
+// The person at the centre, and every record ALTER holds placed by what it says about them, in six facets. A record
+// sits on its facet's spoke, nearer the centre the more it weighs. A memory goes where its own kind says (a fact to
+// knowledge, a preference or a constraint to preferences, a goal to ambitions, a skill to skills, an episode to
+// experiences). ALTER's own agents and models are not about the person, and stay out of the picture.
+export const FACETS = [
+  { key: "ambitions", a: 90 }, { key: "preferences", a: 30 }, { key: "decisions", a: -30 },
+  { key: "experiences", a: -90 }, { key: "skills", a: -150 }, { key: "knowledge", a: 150 },
+];
+const FACET_OF_KIND = {
+  objective: "ambitions", goal: "ambitions", project: "ambitions", plan: "ambitions",
+  skill: "skills",
+  decision: "decisions", alternative: "decisions", debate: "decisions", argument: "decisions",
+  hypothesis: "decisions", assumption: "decisions", counter: "decisions",
+  run: "experiences", task: "experiences", commit: "experiences", exchange: "experiences", experiment: "experiences",
+  knowledge: "knowledge", note: "knowledge", claim: "knowledge", evidence: "knowledge",
+};
+const FACET_OF_MEMORY = { fact: "knowledge", preference: "preferences", constraint: "preferences", goal: "ambitions", skill: "skills", episode: "experiences" };
+export function facetOf(e) {
+  if (e.kind === "memory") return FACET_OF_MEMORY[e.meta && e.meta.memory_kind] || "knowledge";
+  return FACET_OF_KIND[e.kind] || null;
+}
+export const YOU = { r0: 0.3, r1: 0.98, sx: 1.18, sy: 0.74, y: 0.02, spread: 0.72 };
+export function youEntities(model) {
+  const E = model.entities.length, out = new Float32Array(E * 3), members = new Set();
+  const facets = FACETS.map(f => ({ ...f, rad: f.a * Math.PI / 180, members: [] })), byKey = new Map(facets.map(f => [f.key, f]));
+  model.entities.forEach((e, i) => { const k = facetOf(e); if (k) { byKey.get(k).members.push(i); members.add(i); } });
+  for (const f of facets) {
+    const ents = model.entities;
+    f.members.sort((a, b) => (ents[b].weight ?? 0.5) - (ents[a].weight ?? 0.5) || String(ents[a].id).localeCompare(String(ents[b].id)));
+    const n = f.members.length;
+    f.members.forEach((i, q) => {
+      const r = YOU.r0 + (YOU.r1 - YOU.r0) * (n > 1 ? Math.pow(q / (n - 1), 0.8) : 0.3), a = f.rad + ((q * 0.6180339) % 1 - 0.5) * YOU.spread;
+      out.set([Math.cos(a) * r * YOU.sx, YOU.y + Math.sin(a) * r * YOU.sy, 0.14 * Math.sin(q * 2.3 + f.rad)], i * 3);
+    });
+    f.n = n;
+    f.anchor = [Math.cos(f.rad) * (YOU.r1 + 0.16) * YOU.sx, YOU.y + Math.sin(f.rad) * (YOU.r1 + 0.16) * YOU.sy, 0];
+  }
+  background(model, out, members, 2.9);
+  model._lay = { facets, center: [0, YOU.y, 0] };
+  return out;
+}
+
 function background(model, out, members, R) {
   // records a form is not about keep their particle: a quiet shell of distant points around the scene, out of focus
   const rest = model.entities.map((e, i) => members.has(i) ? -1 : i).filter(i => i >= 0), n = Math.max(1, rest.length);
@@ -837,7 +933,7 @@ function background(model, out, members, R) {
 export const ENTITY_FORMS = {
   human: humanEntities, constellation: constellationEntities, network: networkEntities,
   timeline: timelineEntities, grid: gridEntities, execution: executionEntities,
-  hypotheses: hypothesesEntities, mastery: masteryEntities,
+  hypotheses: hypothesesEntities, mastery: masteryEntities, intention: intentionEntities, you: youEntities,
 };
 
 // ------------------------------------------------------------------ substrate per form
@@ -882,7 +978,7 @@ export function substrateFor(form, model, ent, body, parent, seeds) {
     else { const x = r() * wsum[wsum.length - 1]; let lo = 0, hi = wsum.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (wsum[m] < x) lo = m + 1; else hi = m; } k = lo; }
     const l = fl[k], g = relGroup(l.rel), t = Math.max(0, Math.min(1, r()));
     const c = edgeCache(l, k, t);
-    const flowDir = form === "execution" ? (ent[l.bi * 3] >= ent[l.ai * 3] ? 1 : -1) : (EDGE_GROUPS[g].flow || 1);
+    const flowDir = FLOWS_RIGHT.has(form) ? (ent[l.bi * 3] >= ent[l.ai * 3] ? 1 : -1) : (EDGE_GROUPS[g].flow || 1);
     at(s, c[0] + gauss(r) * jit, c[1] + gauss(r) * jit, c[2] + gauss(r) * jit, ROLE.edge, flowDir > 0 ? t : 1 - t, g, l.ai);
   };
   const ctlCache = new Map(), tmp = new Float32Array(3);
@@ -1046,6 +1142,37 @@ export function substrateFor(form, model, ent, body, parent, seeds) {
       else if (u < 0.5) stem();
       else if (u < 0.82) ground();
       else halo(s, 0.04);
+    } else if (form === "intention") {
+      const foci = lay.foci || [];
+      if (ly === LAYER_ATM) halo(s, 0.04, true);
+      else if (!foci.length) halo(s, 0.04);
+      else if (ly === LAYER_BRAIN) {               // each outcome glows where its work arrives: wider the more serves it, a small glow if none does
+        if (!lay.glowCum) { let t = 0; lay.glowCum = foci.map(f => (t += 1 + f.n)); }
+        const q = r() * lay.glowCum[lay.glowCum.length - 1]; let k = 0; while (k < foci.length - 1 && lay.glowCum[k] < q) k++;
+        const fc = foci[k], sp = 0.02 + 0.05 * Math.min(1, fc.n / 12);
+        at(s, fc.x + gauss(r) * sp, fc.y + gauss(r) * sp, fc.z + gauss(r) * sp, ROLE.halo, 0, 0, fc.i);
+      } else if (fl.length && (ly === LAYER_NEURAL || (ly === LAYER_MEMBRANE && u < 0.6))) edge(s, 0.004);   // the chains, flowing in
+      else halo(s, 0.035);       // nothing else: only what the records and their relations give
+    } else if (form === "you") {
+      const facets = lay.facets || [], c = lay.center || [0, 0, 0];
+      const memberOf = f => f.members.length ? f.members[(s * 13) % f.members.length] : -1;
+      if (ly === LAYER_ATM) halo(s, 0.04, true);
+      else if (ly === LAYER_BRAIN) {               // the person: a dense core
+        const rr = 0.075 * Math.cbrt(r()), th = r() * 6.2832, ph = Math.acos(2 * r() - 1);
+        at(s, c[0] + rr * Math.sin(ph) * Math.cos(th), c[1] + rr * Math.cos(ph), c[2] + rr * Math.sin(ph) * Math.sin(th), ROLE.now, r(), 0);
+      } else if (ly === LAYER_NEURAL) {            // orbits around it, each on its own tilt
+        const k = Math.floor(r() * 9), rad = 0.16 + 0.018 * k, a = r() * 6.2832, tx = k * 0.7, tz = k * 1.3;
+        let x = Math.cos(a) * rad, y = Math.sin(a) * rad, z = 0;
+        [y, z] = [y * Math.cos(tx), y * Math.sin(tx)];
+        [x, y] = [x * Math.cos(tz) - y * Math.sin(tz), x * Math.sin(tz) + y * Math.cos(tz)];
+        at(s, c[0] + x, c[1] + y, c[2] + z, ROLE.ring, 0, 0, -1);
+      } else if (facets.length && (ly === LAYER_FIELD || (ly === LAYER_MEMBRANE && u < 0.3))) {   // a spoke to each facet, a little curved
+        const f = facets[Math.floor(r() * facets.length)], t = 0.22 + 0.78 * r(), bend = 0.12 * Math.sin(t * Math.PI);
+        at(s, f.anchor[0] * t - Math.sin(f.rad) * bend, c[1] + (f.anchor[1] - c[1]) * t + Math.cos(f.rad) * bend, 0, ROLE.axis, t, 0, memberOf(f));
+      } else if (facets.length && ly === LAYER_MEMBRANE && u < 0.45) {        // each facet's own node
+        const f = facets[Math.floor(r() * facets.length)];
+        at(s, f.anchor[0] + gauss(r) * 0.025, f.anchor[1] + gauss(r) * 0.025, gauss(r) * 0.025, ROLE.axis, 0.5, 2, memberOf(f));
+      } else halo(s, 0.035);
     } else halo(s, 0.04);
   }
   return pos;
@@ -1056,7 +1183,7 @@ export function substrateFor(form, model, ent, body, parent, seeds) {
 const PLAT_ = [0.98, 0.90, 0.80];
 export function lookFor(form, model, sub, ctx) {
   const S = sub.length / 3, a = new Float32Array(S * 4), b = new Float32Array(S * 4);
-  const { role, p1, p2 } = sub, sColor = ctx.sColor, cl = model._cl, exec = form === "execution";
+  const { role, p1, p2 } = sub, sColor = ctx.sColor, cl = model._cl, exec = FLOWS_RIGHT.has(form);
   const dom = cl ? cl.clusters.map(c => (c.kindList[0] ? ctx.colorOfKind(c.kindList[0][0]) : [0.8, 0.55, 0.38])) : [];
   const setA = (s, c, al) => { a[s * 4] = c[0]; a[s * 4 + 1] = c[1]; a[s * 4 + 2] = c[2]; a[s * 4 + 3] = al; };
   const setB = (s, size, flow = 0, phase = 0, mode = 0) => { b[s * 4] = size; b[s * 4 + 1] = flow; b[s * 4 + 2] = phase; b[s * 4 + 3] = mode; };
@@ -1124,6 +1251,20 @@ export function zoneLabelData(form, model, ent, lay, nameOf = k => k) {
   } else if (form === "mastery" && lay.nodes) {
     for (const nd of lay.nodes) out.push({ key: `m${nd.level}${nd.label}`, p: [nd.x, nd.y - 0.07, nd.z], text: clean(nd.label), prio: nd.level === 0 ? 8 : 6, align: "center" });
     for (let q = 0; q <= 4; q++) out.push({ key: `s${q}`, p: [-1.6, MASTERY.base + (q / 4) * MASTERY.rise, 0], text: `${q * 25}%`, prio: 7, align: "right" });
+  } else if (form === "intention" && lay.foci) {
+    if (!lay.foci.length) out.push({ key: "i0", p: [0, 0.1, 0], text: "no goals, objectives or projects yet", prio: 9, align: "center" });
+    if (lay.foci.length) {     // the outcomes themselves are named by their record labels, which the page ranks first
+      out.push({ key: "iw", p: [lay.x0, INTENT.top + 0.2, 0], text: "the work", prio: 9, align: "center", keep: true });
+      out.push({ key: "io", p: [INTENT.fx, INTENT.top + 0.2, 0], text: "what it is for", prio: 9, align: "center", keep: true });
+    }
+  } else if (form === "you" && lay.facets) {
+    out.push({ key: "you", p: [0, (lay.center || [0, 0, 0])[1] - 0.2, 0], text: "you", prio: 10, align: "center", keep: true });   // keep: named on a phone too
+    for (const f of lay.facets) {
+      // a side facet is named on its inner side, toward you, where the page's panels never are; top and bottom, beyond the node
+      const side = Math.cos(f.rad), mid = Math.abs(side) < 0.2;
+      out.push({ key: `y${f.key}`, p: [f.anchor[0] - 0.07 * Math.sign(side), f.anchor[1] + (mid ? 0.09 * Math.sign(Math.sin(f.rad)) : -0.06), 0],
+                 text: f.key, sub: f.n ? `${f.n} record${f.n === 1 ? "" : "s"}` : "none recorded yet", prio: 9, align: mid ? "center" : side > 0 ? "right" : "left", keep: true });
+    }
   }
   return out;
 }

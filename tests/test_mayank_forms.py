@@ -113,3 +113,97 @@ def test_forms_pure_functions(tmp_path):
     r = subprocess.run(["node", str(tmp_path / "t.mjs")], capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stdout + r.stderr
     assert "forms ok" in r.stdout
+
+
+INTENTION_AND_YOU = r"""
+import assert from "node:assert/strict";
+import * as F from "./forms.mjs";
+
+// two outcomes, the work that serves them, a claim that only contradicts, ALTER's own agent, memories of each kind
+const E = [["g1", "goal"], ["p1", "project"], ["pl", "plan"], ["t1", "task"], ["t2", "task"], ["ev", "evidence"],
+  ["c1", "claim"], ["x1", "hypothesis"], ["ag", "agent"], ["m_f", "memory", "fact"], ["m_p", "memory", "preference"],
+  ["m_c", "memory", "constraint"], ["m_g", "memory", "goal"], ["m_e", "memory", "episode"], ["far", "note"],
+  ["sk", "skill"], ["dc", "decision"], ["cm", "commit"]];
+const world = (rows, rels) => {
+  const ents = rows.map(([id, kind, mk], i) => ({ id, kind, label: id, status: "open", weight: 0.3 + 0.04 * i, meta: mk ? { memory_kind: mk } : {}, xyz: [Math.sin(i), Math.cos(i), 0] }));
+  const links = rels.map(([rel, a, b]) => ({ rel, ai: a, bi: b })), out = ents.map(() => []), inn = ents.map(() => []);
+  links.forEach(l => { out[l.ai].push(l); inn[l.bi].push(l); });
+  return { entities: ents, links, out, inn, semantic: i => i };
+};
+// plan -> goal (1), task -> plan (2), evidence -> task (3), claim -> evidence (4: too far), note -> claim (5);
+// a task ran for the project; the agent informed it; a hypothesis only contradicts the goal
+const model = world(E, [["part_of", 2, 0], ["part_of", 3, 2], ["ran_for", 4, 1], ["evidence", 5, 3], ["supports", 6, 5],
+  ["contradicts", 7, 0], ["links_to", 14, 6], ["informed", 8, 4]]);
+
+const ip = F.ENTITY_FORMS.intention(model), lay = model._lay;
+assert.ok(Math.abs(ip[0] - F.INTENT.fx) < 1e-6 && Math.abs(ip[3] - F.INTENT.fx) < 1e-6);   // the outcomes stand at the right (float32)
+for (const [j, v] of lay.via) {
+  assert.ok(Math.abs(ip[j * 3] - (F.INTENT.fx - F.INTENT.step * v.d)) < 0.06, "a column for each relation away");
+  assert.ok((v.l.ai === j && v.l.bi === v.from) || (v.l.bi === j && v.l.ai === v.from), "every trail is a recorded relation");
+  assert.notEqual(F.relGroup(v.l.rel), 1, "a contradiction does not serve");
+  if (v.from !== v.f) assert.equal(lay.via.get(v.from).f, v.f, "a chain stays with one outcome");
+}
+assert.deepEqual([2, 3, 5].map(j => lay.via.get(j).d), [1, 2, 3]);
+assert.ok(!lay.via.has(6) && !lay.via.has(14), "more than three relations away is out of the picture");
+assert.ok(!lay.via.has(7), "what only contradicts an outcome does not serve it");
+assert.equal(lay.via.get(4).f, 1); assert.equal(lay.via.get(8).d, 2);           // the run's task serves the project; the agent, through it
+assert.deepEqual(new Set(F.formLinks("intention", model, model._focus, lay)), new Set(lay.tree));
+assert.ok(model._focus.has(0) && model._focus.has(5) && !model._focus.has(7));
+const body = F.sampleBody(3000, 11), human = F.ENTITY_FORMS.human(model), parent = F.assignParents(body.pos, human, E.length);
+const seeds = new Float32Array(3000).map((_, i) => F.hash01("s" + i));
+model._focus = null; model._lay = null;
+const ip2 = F.ENTITY_FORMS.intention(model), sub = F.substrateFor("intention", model, ip2, body, parent, seeds);
+assert.ok([...sub.role].some(r => r === F.ROLE.edge), "the chains are drawn, flowing");
+for (const v of sub) assert.ok(Number.isFinite(v));
+const none = world([["t1", "task"], ["m_f", "memory", "fact"]], [["informed", 1, 0]]);
+const ipn = F.ENTITY_FORMS.intention(none);
+assert.ok(F.zoneLabelData("intention", none, ipn, none._lay).some(l => l.text === "no goals, objectives or projects yet"));
+
+model._focus = null; model._lay = null;
+const yp = F.ENTITY_FORMS.you(model), ylay = model._lay, facetIdx = new Map();
+ylay.facets.forEach(f => f.members.forEach(i => facetIdx.set(i, f)));
+const expect = { g1: "ambitions", p1: "ambitions", pl: "ambitions", t1: "experiences", t2: "experiences", ev: "knowledge", c1: "knowledge",
+  x1: "decisions", m_f: "knowledge", m_p: "preferences", m_c: "preferences", m_g: "ambitions", m_e: "experiences", far: "knowledge",
+  sk: "skills", dc: "decisions", cm: "experiences" };
+model.entities.forEach((e, i) => {
+  if (e.kind === "agent") { assert.ok(!facetIdx.has(i), "ALTER's own agent is not about the person"); return; }
+  const f = facetIdx.get(i); assert.equal(f.key, expect[e.id], e.id);
+  const a = Math.atan2((yp[i * 3 + 1] - F.YOU.y) / F.YOU.sy, yp[i * 3] / F.YOU.sx);
+  let da = Math.abs(a - f.rad); da = Math.min(da, 2 * Math.PI - da);
+  assert.ok(da <= F.YOU.spread / 2 + 1e-6, `${e.id} sits on the ${f.key} spoke`);
+});
+for (const f of ylay.facets) {
+  const r = f.members.map(i => Math.hypot(yp[i * 3] / F.YOU.sx, (yp[i * 3 + 1] - F.YOU.y) / F.YOU.sy));
+  for (let k = 1; k < r.length; k++) {
+    assert.ok(r[k] >= r[k - 1] - 1e-9, `${f.key}: the weightier nearer the centre`);
+    assert.ok(model.entities[f.members[k]].weight <= model.entities[f.members[k - 1]].weight);
+  }
+}
+assert.equal(F.zoneLabelData("you", model, yp, ylay).length, 7);              // you, and six facets
+const thin = world([["t1", "task"]], []), tp = F.ENTITY_FORMS.you(thin);
+const empty = F.zoneLabelData("you", thin, tp, thin._lay).filter(l => l.sub === "none recorded yet").map(l => l.text);
+assert.deepEqual(empty.sort(), ["ambitions", "decisions", "knowledge", "preferences", "skills"], "an empty facet says so");
+console.log("intention and you ok");
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_intention_and_you_place_records_by_what_the_records_say(tmp_path):
+    shutil.copy(DASH / "mayank-forms.js", tmp_path / "forms.mjs")
+    (tmp_path / "t.mjs").write_text(INTENTION_AND_YOU)
+    r = subprocess.run(["node", str(tmp_path / "t.mjs")], capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "intention and you ok" in r.stdout
+
+
+def test_every_form_has_its_framing_and_its_note():
+    """A form without a camera framing breaks the page when it is chosen; one without a note leaves it unexplained."""
+    import re
+    forms = re.findall(r'"([a-z]+)"', re.search(r"export const FORMS = \[([^\]]+)\]", (DASH / "mayank-forms.js").read_text()).group(1))
+    app = (DASH / "mayank-app.js").read_text()
+    framing = re.search(r"const FRAMING = \{(.*?)\n\};", app, re.S).group(1)
+    note = re.search(r"const FORM_NOTE = \{(.*?)\n\};", app, re.S).group(1)
+    for f in forms:
+        assert re.search(rf"\b{f}: \[", framing), f"{f} has no FRAMING"
+        assert re.search(rf"^  {f}: \(\) =>", note, re.M), f"{f} has no FORM_NOTE"
+    assert len(forms) == 10 and forms[-2:] == ["intention", "you"]

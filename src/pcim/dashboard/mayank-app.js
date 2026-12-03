@@ -291,11 +291,13 @@ const FRAMING = {
   human: [0.0, 1.5, 3.85, [0, -0.04, 0]], constellation: [0.5, 1.2, 3.9, [0, 0.05, 0]], network: [0.35, 1.28, 3.8, [0, 0.08, 0]],
   timeline: [0.5, 1.3, 4.5, [-0.15, 0.0, 0]], grid: [0, 1.52, 4.0, [0, 0.15, 0]], execution: [0.06, 1.5, 3.7, [0, 0.1, 0]],
   hypotheses: [0.5, 1.05, 4.3, [0, -0.12, 0]], mastery: [0.3, 1.1, 4.3, [0, -0.12, 0]],
+  intention: [0.12, 1.45, 4.1, [-0.05, 0.0, 0]], you: [0, 1.52, 4.2, [0, 0.0, 0]],
 };
 // each form fills the frame at any shape: a portrait screen stands further back, in proportion to how narrow it is
+const PORTRAIT_PULL = { intention: 1.15, you: 1.15 };   // the wide diagrams stand back enough to keep their width on a phone
 function frameFor(form) {
   const f = FRAMING[form], asp = Math.max(0.35, innerWidth / Math.max(1, innerHeight));
-  return [f[0], f[1], form === "human" || asp >= 1 ? f[2] : f[2] * Math.pow(1 / asp, 0.62), f[3]];
+  return [f[0], f[1], form === "human" || asp >= 1 ? f[2] : f[2] * Math.pow(1 / asp, PORTRAIT_PULL[form] ?? 0.62), f[3]];
 }
 const FORM_NOTE = {
   human: () => "Head: memory, skills and hypotheses. Torso: projects, goals, plans and decisions. Arms: runs, agents and tasks. Legs: claims, evidence and requests. Within each part, records that mean similar things sit together.",
@@ -312,6 +314,9 @@ const FORM_NOTE = {
       + (due.length ? ` Due for review now (FSRS): ${due.slice(0, 5).map(e => e.meta.path[e.meta.path.length - 1]).join(", ")}${due.length > 5 ? ` and ${due.length - 5} more` : ""}.` : "")
       + (S.model.entities.some(e => e.kind === "skill") ? " Select a skill and press T to be tested." : " No skills recorded yet: `alter practice` or `ci practice` records unassisted checks, and each skill appears here as it is checked.");
   },
+  intention: () => (S.model.entities.some(e => ["goal", "objective", "project"].includes(e.kind)) ? "" : "No goals, objectives or projects recorded yet. ")
+    + "Each bright point at the right is an outcome being worked toward: a goal, an objective or a project. What serves it comes in from the left along the relations ALTER recorded, contradictions aside: one relation away nearest, then two, then three, each record joined to the one it was reached through, so every trail is a chain of real relations. A record that serves several outcomes joins the one it is fewest relations from; one that serves none stays out of the picture.",
+  you: () => "You at the centre, and every record ALTER holds by what it says about you, on six spokes: knowledge (notes, claims, evidence and the facts in memory), ambitions (goals, objectives, projects and plans), preferences (the preferences and constraints in memory), skills, decisions (with the reasoning around them: hypotheses, assumptions, alternatives, counterexamples, arguments and debates) and experiences (runs, tasks, commits, requests and experiments). A memory goes where its own kind says. The nearer the centre, the more a record weighs. Records that are not about you, like ALTER's own agents and models, stay out of the picture.",
 };
 
 function setForm(form, { frame = true } = {}) {
@@ -352,7 +357,7 @@ function buildLines() {
   const trailLinks = m.links.filter(l => S.trail.has(l.ai) && S.trail.has(l.bi));
   const inForm = new Map();
   for (const f of new Set([S.form, prev])) {
-    const set = new Set(formLinks(f, m, formPositions(f).focus));
+    const fp = formPositions(f), set = new Set(formLinks(f, m, fp.focus, fp.layout));   // each form's own cached layout
     inForm.set(f, set);
   }
   const hot = new Set([...extra, ...trailLinks]);
@@ -503,6 +508,11 @@ function labelCandidates() {
   if (S.form !== "human") for (const [i, p] of labelRank()) add(i, p);
   if (S.form === "hypotheses") m.entities.forEach((e, i) => { if (isPeak(e)) add(i, 5.5 + (e.weight ?? 0.5)); });
   if (S.form === "execution") m.entities.forEach((e, i) => { if (["goal", "run", "project", "plan"].includes(e.kind)) add(i, 6.5); else if (["task", "agent", "claim"].includes(e.kind)) add(i, 4.5); });
+  if (S.form === "intention") {      // the outcomes first, then what serves them directly
+    const via = formPositions("intention").layout?.via;
+    m.entities.forEach((e, i) => { if (["goal", "objective", "project"].includes(e.kind)) add(i, 6.5); else if (via?.get(i)?.d === 1) add(i, 4.5); });
+  }
+  if (S.form === "you") for (const f of formPositions("you").layout?.facets || []) if (f.members.length) add(f.members[0], 5);   // each facet's weightiest record
   if (S.form === "mastery") {
     const now = Date.now();
     m.entities.forEach((e, i) => { if (e.kind === "skill") add(i, 3 + 2 * (1 - (e.meta.p_mastery || 0)) + (e.meta.review && Date.parse(e.meta.review.due) <= now ? 1.5 : 0)); });
@@ -542,7 +552,7 @@ function renderLabels() {
       const [x, y, w] = R.toScreen(z.p); if (w <= 0) continue;
       const tight = S.form !== "human", w1 = Math.max(textW(z.text.toUpperCase(), tight ? 9 : 9.5, tight ? 0.14 : 0.32), z.sub ? textW(z.sub, 8.5, 0.04) : 0) * 1.06 + 16;
       items.push({ key: "z" + z.key, x, y, w: w1, h: z.sub ? 27 : 17, prio: z.prio, kind: "zone", align: z.align });
-      meta.set("z" + z.key, `<div class="zone at${tight ? " tight" : ""}" style="left:%Xpx;top:%Ypx">${esc(z.text)}${z.sub ? `<small>${esc(z.sub)}</small>` : ""}</div>`);
+      meta.set("z" + z.key, `<div class="zone at${tight ? " tight" : ""}${z.keep ? " keep" : ""}" style="left:%Xpx;top:%Ypx">${esc(z.text)}${z.sub ? `<small>${esc(z.sub)}</small>` : ""}</div>`);
     }
   }
   const avoid = labelAvoid(now).concat([{ x: 0, y: H - 120, w: W, h: 120 }]);   // the control tray and dock live down there
@@ -597,7 +607,7 @@ function counts() {
 function buildChrome() {
   setLegend(localGet("mayank.legend", "closed") === "open", false);
   $("#legendtoggle").onclick = () => setLegend(!$("#legendwrap").classList.contains("open"));
-  $("#forms").innerHTML = FORMS.map((f, i) => `<button data-form="${f}">${f}<span class="k">${i + 1}</span></button>`).join("");
+  $("#forms").innerHTML = FORMS.map((f, i) => `<button data-form="${f}">${f}<span class="k">${(i + 1) % 10}</span></button>`).join("");   // the tenth is 0
   $("#forms").querySelectorAll("button").forEach(b => b.onclick = () => { stopStory(); setForm(b.dataset.form); });
   $("#palettes").innerHTML = Object.keys(PALETTES).map(p => `<button data-p="${p}" class="${p === S.palette ? "on" : ""}">${p}</button>`).join("");
   $("#palettes").querySelectorAll("button").forEach(b => b.onclick = () => {
@@ -1329,7 +1339,7 @@ document.addEventListener("keydown", e => {
     }
     return;
   }
-  const n = +e.key;
+  const n = e.key === "0" ? 10 : +e.key;
   if (n >= 1 && n <= FORMS.length) { stopStory(); setForm(FORMS[n - 1]); }
   else if (e.key === "/" || e.key === ":") { e.preventDefault(); q.focus(); if (e.key === ":") { q.value = ":"; showCommands(":"); } }   // typing is one key away from anywhere
   else if (e.key === "Escape") { stopStory(); if (R.immersive) setImmersive(false); setMore(false); hideNotice(); stopSpeech(); S.isolate = false; select(-1); clearSearch(); }
@@ -2719,10 +2729,11 @@ const STORY = [
   { form: "constellation", text: "Here position is meaning: records that say similar things sit together." },
   { form: "network", text: "Every filament is a relation ALTER recorded: what supports what, what contradicts what, and what came from where." },
   { form: "execution", text: "Every tool call ALTER made for a goal is recorded, and a goal counts as done only when the project's tests pass after its last change." },
+  { form: "intention", text: "Here the work meets what it is for. Each bright point is an outcome the person is after, and what serves it flows in along the relations ALTER recorded." },
   { form: "timeline", text: "Time runs left to right. Every action also goes into a hash-chained audit log: what was sent to which model, and what was deleted." },
   { form: "hypotheses", text: "Each peak is a claim, as high as how likely it now is, moved by the evidence the person accepted." },
   { form: "mastery", text: "Skills grow from the root, and rise only with checks done without help." },
-  { form: "human", text: "All of it lives on the person's own computer, and they choose which models may see what. Everything here is made-up demonstration data." },
+  { form: "you", text: "All of it lives on the person's own computer, and they choose which models may see what. Everything here is made-up demonstration data." },
 ];
 const STORY_END = "ALTER keeps what your AI models should know about you on your own computer. It is an alpha. See why it exists, or run it on your own records.";
 let story = null, storyAudio = null;
@@ -2732,7 +2743,7 @@ function staticChrome() {
   document.body.classList.add("static");
   const L = STATIC.links;
   if (!L) return;
-  $("#brandlinks").innerHTML = `<button type="button" id="storybtn" title="a guided demo, about a minute">▶ demo</button>`
+  $("#brandlinks").innerHTML = `<button type="button" id="storybtn" title="a guided demo, about a minute and a half">▶ demo</button>`
     + [["why", "why"], ["install", "install"], ["source", "source"]].filter(([k]) => L[k])
         .map(([k, label]) => `<a href="${esc(L[k])}"${outward(L[k])}>${label}</a>`).join("");
   $("#storybtn").onclick = () => startStory();

@@ -34,7 +34,7 @@ field and those audit events as JSON next to the page. The page then runs read-o
 
 Only a static build also has:
 - **a row of links** under the wordmark: the guided demo, why, install and source;
-- **a guided demo** (`▶ demo`, or a link ending `/#demo`): about a minute through seven of the
+- **a guided demo** (`▶ demo`, or a link ending `/#demo`): about a minute and a half through nine of the
   forms, each caption saying only what that form shows, then the links out. It is narrated in
   ALTER's own voice (Kokoro-82M, recorded from the captions by `scripts/mayank_site/narrate.py`),
   with a sound switch; the builder leaves the voice out if any caption has changed since. Choosing
@@ -130,8 +130,21 @@ its own structure. Nothing is drawn that the data does not have.
    Bayesian knowledge tracing mastery, with a stem to the ground and branches that brighten with mastery; only
    unassisted checks move it. A scale at the side marks 0 to 100%. The form names the next challenge from growth's
    `next_challenge`.
+9. **Intention.** Where the work goes. Each outcome a person is after (a goal, an objective or a project) is a
+   bright point on the right, glowing more the more serves it. What serves it comes in from the left along the
+   recorded relations, contradictions aside: one relation away nearest, then two, then three, each record joined
+   to the one it was reached through, so every trail is a chain of real relations, and packets run toward the
+   outcome. One search from all the outcomes at once gives each record to the outcome it is fewest relations from;
+   a record serving none stays out. With no outcome recorded, the form says so.
+10. **You.** The person at the centre, a core ringed by orbits, and six spokes: knowledge (notes, claims, evidence
+    and the facts in memory), ambitions (goals, objectives, projects, plans), preferences (the preferences and
+    constraints in memory), skills, decisions (with the hypotheses, assumptions, alternatives, counterexamples,
+    arguments and debates around them) and experiences (runs, tasks, commits, requests, experiments). A memory goes
+    where its own kind says. Each record sits on its facet's spoke, nearer the centre the more it weighs; a facet
+    with no record says "none recorded yet". Records not about the person, like ALTER's own agents and models, stay
+    out. Key `0` chooses it.
 
-Records a form is not about (the other kinds, in execution, hypotheses and mastery) keep their particles, as a quiet
+Records a form is not about (the other kinds, in execution, hypotheses, mastery, intention and you) keep their particles, as a quiet
 shell of distant, dim points around the scene.
 
 **Moving between forms** takes about 1.8 seconds. Records travel on gentle arcs, and structure follows the record it
