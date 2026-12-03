@@ -1,0 +1,30 @@
+# When a pull request is merged: did the merge take every commit its branch had? (scripts/merge_check.py)
+# GitHub merges the head it last saw, and a commit pushed moments before can be missing from that view;
+# nothing refuses such a merge (#81 left out 05f38a1, which followed in #82). A failed run here names the
+# commits that were left out, and GitHub tells the owner about the failed run.
+name: merge check
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+
+jobs:
+  every-commit:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      # the branch name is the pull request author's text: it reaches the script as an argument, never the shell
+      - name: The merge took every commit of the branch
+        env:
+          MERGED_HEAD: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: python3 scripts/merge_check.py --merged-head="$MERGED_HEAD" --branch="$HEAD_REF"   # "=": a value never reads as an option
