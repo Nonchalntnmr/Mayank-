@@ -315,8 +315,8 @@ const FORM_NOTE = {
       + (S.model.entities.some(e => e.kind === "skill") ? " Select a skill and press T to be tested." : " No skills recorded yet: `alter practice` or `ci practice` records unassisted checks, and each skill appears here as it is checked.");
   },
   intention: () => (S.model.entities.some(e => ["goal", "objective", "project"].includes(e.kind)) ? "" : "No goals, objectives or projects recorded yet. ")
-    + "Each bright point at the right is an outcome being worked toward: a goal, an objective or a project. What serves it comes in from the left along the relations ALTER recorded, contradictions aside: one relation away nearest, then two, then three, each record joined to the one it was reached through, so every trail is a chain of real relations. A record that serves several outcomes joins the one it is fewest relations from; one that serves none stays out of the picture.",
-  you: () => "You at the centre, and every record ALTER holds by what it says about you, on six spokes: knowledge (notes, claims, evidence and the facts in memory), ambitions (goals, objectives, projects and plans), preferences (the preferences and constraints in memory), skills, decisions (with the reasoning around them: hypotheses, assumptions, alternatives, counterexamples, arguments and debates) and experiences (runs, tasks, commits, requests and experiments). A memory goes where its own kind says. The nearer the centre, the more a record weighs. Records that are not about you, like ALTER's own agents and models, stay out of the picture.",
+    + "Each bright point at the right is an outcome being worked toward: a goal, an objective or a project. What serves it comes in from the left, along relations that say so: part of it, run for it, serving it, supporting it, evidence for it, testing it, what it depends on, or what its work produced. One relation away nearest, then two, then three, each record joined to the one it was reached through, so every trail is a chain of recorded relations. Other relations (informed, linked, follows, derived from) do not count, contradictions argue rather than serve, and nothing is reached through ALTER's own agents and models. A record that serves several outcomes joins the one it is fewest relations from; one that serves none stays out of the picture.",
+  you: () => "You at the centre, and every record ALTER holds by what it says about you, on six spokes: knowledge (notes, claims, evidence and the facts in memory), ambitions (goals, objectives, projects and plans), preferences (the preferences and constraints in memory), skills, decisions (with the reasoning around them: hypotheses, assumptions, alternatives, counterexamples, arguments and debates) and experiences (runs, tasks, commits, requests and experiments). A memory goes where its own kind says. Along each spoke records are ranked by weight, the weightiest nearest the centre. Records that are not about you, like ALTER's own agents and models, stay out of the picture.",
 };
 
 function setForm(form, { frame = true } = {}) {
@@ -1319,7 +1319,7 @@ function help() {
       <h3>Talk</h3><dl>${k("K", "start or end a spoken conversation")}${k("V", "speak one search or question")}${k("/ :", "type instead: search, end with ? to ask, : for commands")}${k("Esc", "stop talking, close this")}</dl>
       <h3>Move</h3><dl>${k("drag", "turn")}${k("right-drag", "move")}${k("wheel", "zoom")}${k("R", "reset view")}${k("[ ]", "point size")}${k("L", "light")}</dl>
     </div><div>
-      <h3>Forms</h3><dl>${k("1 – 8", "switch form")}${k("Z", "time-lapse")}${k("B", "calibration")}</dl>
+      <h3>Forms</h3><dl>${k("1 – 9, 0", "switch form")}${k("Z", "time-lapse")}${k("B", "calibration")}</dl>
       <h3>Records</h3><dl>${k("click", "inspect")}${k("⌘ click", "path to a second record")}${k("I E P", "isolate, expand, put back")}${k("T", "test a skill (select it first)")}</dl>
       <h3>More</h3><dl>${k("G H", "hands, gesture tour")}${k("C", "camera hands")}${k("X", "headset preview")}</dl>
     </div></div>
@@ -1339,6 +1339,7 @@ document.addEventListener("keydown", e => {
     }
     return;
   }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;   // ⌘0, ⌘1… belong to the browser (zoom, tabs), not to the forms
   const n = e.key === "0" ? 10 : +e.key;
   if (n >= 1 && n <= FORMS.length) { stopStory(); setForm(FORMS[n - 1]); }
   else if (e.key === "/" || e.key === ":") { e.preventDefault(); q.focus(); if (e.key === ":") { q.value = ":"; showCommands(":"); } }   // typing is one key away from anywhere
@@ -2729,7 +2730,7 @@ const STORY = [
   { form: "constellation", text: "Here position is meaning: records that say similar things sit together." },
   { form: "network", text: "Every filament is a relation ALTER recorded: what supports what, what contradicts what, and what came from where." },
   { form: "execution", text: "Every tool call ALTER made for a goal is recorded, and a goal counts as done only when the project's tests pass after its last change." },
-  { form: "intention", text: "Here the work meets what it is for. Each bright point is an outcome the person is after, and what serves it flows in along the relations ALTER recorded." },
+  { form: "intention", text: "Here the work meets what it is for. Each bright point is an outcome the person is after, and the work that serves it flows in along recorded relations: part of it, run for it, evidence for it." },
   { form: "timeline", text: "Time runs left to right. Every action also goes into a hash-chained audit log: what was sent to which model, and what was deleted." },
   { form: "hypotheses", text: "Each peak is a claim, as high as how likely it now is, moved by the evidence the person accepted." },
   { form: "mastery", text: "Skills grow from the root, and rise only with checks done without help." },

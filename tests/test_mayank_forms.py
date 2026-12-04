@@ -131,9 +131,11 @@ const world = (rows, rels) => {
   return { entities: ents, links, out, inn, semantic: i => i };
 };
 // plan -> goal (1), task -> plan (2), evidence -> task (3), claim -> evidence (4: too far), note -> claim (5);
-// a task ran for the project; the agent informed it; a hypothesis only contradicts the goal
+// a task ran for the project; the agent ran for the goal and informed the task; a decision is part of the agent;
+// the goal depends on a commit; a skill depends on the plan; a hypothesis only contradicts the goal
 const model = world(E, [["part_of", 2, 0], ["part_of", 3, 2], ["ran_for", 4, 1], ["evidence", 5, 3], ["supports", 6, 5],
-  ["contradicts", 7, 0], ["links_to", 14, 6], ["informed", 8, 4]]);
+  ["contradicts", 7, 0], ["links_to", 14, 6], ["informed", 8, 4], ["ran_for", 8, 0], ["part_of", 16, 8],
+  ["depends_on", 0, 17], ["depends_on", 15, 2]]);
 
 const ip = F.ENTITY_FORMS.intention(model), lay = model._lay;
 assert.ok(Math.abs(ip[0] - F.INTENT.fx) < 1e-6 && Math.abs(ip[3] - F.INTENT.fx) < 1e-6);   // the outcomes stand at the right (float32)
@@ -141,12 +143,17 @@ for (const [j, v] of lay.via) {
   assert.ok(Math.abs(ip[j * 3] - (F.INTENT.fx - F.INTENT.step * v.d)) < 0.06, "a column for each relation away");
   assert.ok((v.l.ai === j && v.l.bi === v.from) || (v.l.bi === j && v.l.ai === v.from), "every trail is a recorded relation");
   assert.notEqual(F.relGroup(v.l.rel), 1, "a contradiction does not serve");
+  assert.equal(F.serverOf(v.l, v.from), j, "the relation says this record serves the one nearer the outcome");
   if (v.from !== v.f) assert.equal(lay.via.get(v.from).f, v.f, "a chain stays with one outcome");
 }
 assert.deepEqual([2, 3, 5].map(j => lay.via.get(j).d), [1, 2, 3]);
 assert.ok(!lay.via.has(6) && !lay.via.has(14), "more than three relations away is out of the picture");
 assert.ok(!lay.via.has(7), "what only contradicts an outcome does not serve it");
-assert.equal(lay.via.get(4).f, 1); assert.equal(lay.via.get(8).d, 2);           // the run's task serves the project; the agent, through it
+assert.equal(lay.via.get(4).f, 1);                                             // the task ran for the project
+assert.equal(lay.via.get(8).d, 1); assert.equal(lay.via.get(8).l.rel, "ran_for"); // the agent ran for the goal; "informed" is not service
+assert.ok(!lay.via.has(16), "nothing is reached through ALTER's own agents");
+assert.equal(lay.via.get(17).d, 1, "what an outcome depends on serves it");
+assert.ok(!lay.via.has(15), "what depends on the work does not serve it: direction matters");
 assert.deepEqual(new Set(F.formLinks("intention", model, model._focus, lay)), new Set(lay.tree));
 assert.ok(model._focus.has(0) && model._focus.has(5) && !model._focus.has(7));
 const body = F.sampleBody(3000, 11), human = F.ENTITY_FORMS.human(model), parent = F.assignParents(body.pos, human, E.length);
@@ -207,3 +214,15 @@ def test_every_form_has_its_framing_and_its_note():
         assert re.search(rf"\b{f}: \[", framing), f"{f} has no FRAMING"
         assert re.search(rf"^  {f}: \(\) =>", note, re.M), f"{f} has no FORM_NOTE"
     assert len(forms) == 10 and forms[-2:] == ["intention", "you"]
+
+
+def test_the_page_has_one_main_landmark_and_no_aria_label_on_a_plain_div():
+    """axe-core on the live page: the activity ticker had aria-label with no role (ignored by assistive tech),
+    and the field's panels sat outside any landmark."""
+    import re
+    page = (DASH / "mayank.html").read_text()
+    body = page[page.index("<body>"):page.index("</body>")]
+    assert body.count("<main") == 1 and body.count("</main>") == 1
+    assert body.index("<main") < body.index('<canvas id="gl"') and body.index('<div id="fatal">') < body.index("</main>")
+    plain = [m.group(0)[:60] for m in re.finditer(r"<div\b[^>]*\baria-label=[^>]*>", body) if "role=" not in m.group(0)]
+    assert not plain, plain
