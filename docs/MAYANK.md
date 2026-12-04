@@ -3,7 +3,7 @@
 MAYANK is a spatial view of ALTER's own state, at `/mayank` on `pcim serve`. It draws a person-shaped
 cloud of points. Each bright point is a record ALTER holds: a memory, a goal, a task, an agent, a
 claim, a hypothesis, a skill or a plan. The dim points around them are structure. The same points
-re-form into seven other views (forms) of the same records. The page follows the audit chain live.
+re-form into nine other views (forms) of the same records. The page follows the audit chain live.
 Every action it takes goes through ALTER's existing routes, so it has no authority of its own.
 
 ```sh
@@ -131,16 +131,20 @@ its own structure. Nothing is drawn that the data does not have.
    unassisted checks move it. A scale at the side marks 0 to 100%. The form names the next challenge from growth's
    `next_challenge`.
 9. **Intention.** Where the work goes. Each outcome a person is after (a goal, an objective or a project) is a
-   bright point on the right, glowing more the more serves it. What serves it comes in from the left along the
-   recorded relations, contradictions aside: one relation away nearest, then two, then three, each record joined
-   to the one it was reached through, so every trail is a chain of real relations, and packets run toward the
-   outcome. One search from all the outcomes at once gives each record to the outcome it is fewest relations from;
+   bright point on the right, glowing more the more serves it. What serves it comes in from the left along
+   relations that say so, read in the right direction: part of, ran for, serves, supports and evidence and tests
+   (the record they start from serves), depends on, served by and produced (the record they point to serves).
+   One relation away nearest, then two, then three, each record joined to the one it was reached through, so every
+   trail is a chain of recorded relations, and packets run toward the outcome. Informed, linked, follows, derived
+   from and supersedes join records without one serving the other, contradictions argue, and nothing is reached
+   through ALTER's own agents and models. One search from all the outcomes at once gives each record to the outcome it is fewest relations from;
    a record serving none stays out. With no outcome recorded, the form says so.
 10. **You.** The person at the centre, a core ringed by orbits, and six spokes: knowledge (notes, claims, evidence
     and the facts in memory), ambitions (goals, objectives, projects, plans), preferences (the preferences and
     constraints in memory), skills, decisions (with the hypotheses, assumptions, alternatives, counterexamples,
     arguments and debates around them) and experiences (runs, tasks, commits, requests, experiments). A memory goes
-    where its own kind says. Each record sits on its facet's spoke, nearer the centre the more it weighs; a facet
+    where its own kind says (any other kind to knowledge). Each record sits on its facet's spoke, ranked by weight
+    with the weightiest nearest the centre; a facet
     with no record says "none recorded yet". Records not about the person, like ALTER's own agents and models, stay
     out. Key `0` chooses it.
 

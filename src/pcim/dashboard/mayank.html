@@ -449,6 +449,7 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
 </style>
 </head>
 <body>
+<main id="mayank">   <!-- one landmark for the field and its panels -->
 <canvas id="gl" aria-label="MAYANK: ALTER's state as a field of points"></canvas>
 <svg id="leaders"></svg>
 <div id="labels"></div>
@@ -459,7 +460,7 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
   <div class="mono" id="counts"></div>
   <button id="duebtn" hidden aria-label="Open the beliefs whose resolve-by date has come">0 due</button>
 </div>
-<div id="ticker" aria-live="off" aria-label="Recent activity"></div>
+<div id="ticker" role="log" aria-live="off" aria-label="Recent activity"></div>
 
 <div id="livecol">
   <div class="panel" id="talkcap" aria-live="polite"></div>
@@ -572,6 +573,7 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
   <p class="mono" style="color:var(--ink3);margin-top:10px">pbcopy &lt; ~/.pcim/token &nbsp;(or the demo home's token file)</p>
 </div></div>
 <div id="fatal"></div>
+</main>
 
 <script type="module" src="/static/mayank-app.js"></script>
 </body>

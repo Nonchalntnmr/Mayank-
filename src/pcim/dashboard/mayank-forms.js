@@ -827,13 +827,25 @@ export function masteryEntities(model) {
 }
 
 // Where the work goes. Each outcome a person is after (a goal, an objective or a project) is a bright point on the
-// right. What serves it comes in from the left along the relations ALTER recorded, contradictions aside: a record one
+// right. What serves it comes in from the left, along relations that say one record serves another: a record one
 // relation away sits nearest, then two, then three, each joined to the record it was reached through, so every trail
-// into an outcome is a chain of real relations. A record that serves several outcomes joins the one it is fewest
+// into an outcome is a chain of recorded relations. A record that serves several outcomes joins the one it is fewest
 // relations from (one search from all of them at once); a record that serves none stays out of the picture.
 export const INTENT = { fx: 0.9, step: 0.62, depth: 3, top: 0.72 };
 export const INTENT_KINDS = new Set(["goal", "objective", "project"]);
 const INTENT_ORDER = { project: 0, goal: 1, objective: 2 };
+// Which relations say that one record serves another, and which end serves. The record a relation starts from serves
+// when it is part of, runs for, serves, supports, is evidence for or tests the other; the record it points to serves
+// when the other depends on it, is served by it, or produced it as its work. Other relations join records without one
+// serving the other (informed, linked, follows, derived from, supersedes, debates), and a contradiction argues.
+const SERVED_BY_SOURCE = new Set(["part_of", "ran_for", "serves", "supports", "evidence", "tests"]);
+const SERVED_BY_TARGET = new Set(["depends_on", "served_by", "produced"]);
+const HUB_KINDS = new Set(["agent", "model"]);   // ALTER's own machinery may serve an outcome; nothing is reached through it
+export function serverOf(l, i) {                 // the record that serves i through relation l, or -1
+  if (SERVED_BY_SOURCE.has(l.rel) && l.bi === i) return l.ai;
+  if (SERVED_BY_TARGET.has(l.rel) && l.ai === i) return l.bi;
+  return -1;
+}
 export function intentionEntities(model) {
   const E = model.entities.length, out = new Float32Array(E * 3), ents = model.entities;
   const foci = ents.map((e, i) => INTENT_KINDS.has(e.kind) ? i : -1).filter(i => i >= 0)
@@ -844,10 +856,10 @@ export function intentionEntities(model) {
   for (let d = 1; d <= INTENT.depth && frontier.length; d++) {
     const next = [];
     for (const i of frontier) for (const l of model.inn[i].concat(model.out[i])) {
-      if (relGroup(l.rel) === 1) continue;                          // a contradiction argues with an outcome; it does not serve it
-      const j = l.ai === i ? l.bi : l.ai;
-      if (owner.has(j) || INTENT_KINDS.has(ents[j].kind)) continue;
-      owner.set(j, owner.get(i)); via.set(j, { f: owner.get(i), d, l, from: i }); next.push(j);
+      const j = serverOf(l, i);
+      if (j < 0 || owner.has(j) || INTENT_KINDS.has(ents[j].kind)) continue;
+      owner.set(j, owner.get(i)); via.set(j, { f: owner.get(i), d, l, from: i });
+      if (!HUB_KINDS.has(ents[j].kind)) next.push(j);
     }
     frontier = next;
   }
@@ -879,9 +891,10 @@ export function intentionEntities(model) {
 }
 
 // The person at the centre, and every record ALTER holds placed by what it says about them, in six facets. A record
-// sits on its facet's spoke, nearer the centre the more it weighs. A memory goes where its own kind says (a fact to
-// knowledge, a preference or a constraint to preferences, a goal to ambitions, a skill to skills, an episode to
-// experiences). ALTER's own agents and models are not about the person, and stay out of the picture.
+// sits on its facet's spoke, ranked by weight: the weightiest nearest the centre. A memory goes where its own kind
+// says (a fact to knowledge, a preference or a constraint to preferences, a goal to ambitions, a skill to skills, an
+// episode to experiences, any other kind to knowledge). ALTER's own agents and models are not about the person, and
+// stay out of the picture.
 export const FACETS = [
   { key: "ambitions", a: 90 }, { key: "preferences", a: 30 }, { key: "decisions", a: -30 },
   { key: "experiences", a: -90 }, { key: "skills", a: -150 }, { key: "knowledge", a: 150 },
@@ -1148,8 +1161,9 @@ export function substrateFor(form, model, ent, body, parent, seeds) {
       else if (!foci.length) halo(s, 0.04);
       else if (ly === LAYER_BRAIN) {               // each outcome glows where its work arrives: wider the more serves it, a small glow if none does
         if (!lay.glowCum) { let t = 0; lay.glowCum = foci.map(f => (t += 1 + f.n)); }
-        const q = r() * lay.glowCum[lay.glowCum.length - 1]; let k = 0; while (k < foci.length - 1 && lay.glowCum[k] < q) k++;
-        const fc = foci[k], sp = 0.02 + 0.05 * Math.min(1, fc.n / 12);
+        const q = r() * lay.glowCum[lay.glowCum.length - 1]; let lo = 0, hi = foci.length - 1;
+        while (lo < hi) { const m = (lo + hi) >> 1; if (lay.glowCum[m] < q) lo = m + 1; else hi = m; }
+        const fc = foci[lo], sp = 0.02 + 0.05 * Math.min(1, fc.n / 12);
         at(s, fc.x + gauss(r) * sp, fc.y + gauss(r) * sp, fc.z + gauss(r) * sp, ROLE.halo, 0, 0, fc.i);
       } else if (fl.length && (ly === LAYER_NEURAL || (ly === LAYER_MEMBRANE && u < 0.6))) edge(s, 0.004);   // the chains, flowing in
       else halo(s, 0.035);       // nothing else: only what the records and their relations give
@@ -1252,7 +1266,7 @@ export function zoneLabelData(form, model, ent, lay, nameOf = k => k) {
     for (const nd of lay.nodes) out.push({ key: `m${nd.level}${nd.label}`, p: [nd.x, nd.y - 0.07, nd.z], text: clean(nd.label), prio: nd.level === 0 ? 8 : 6, align: "center" });
     for (let q = 0; q <= 4; q++) out.push({ key: `s${q}`, p: [-1.6, MASTERY.base + (q / 4) * MASTERY.rise, 0], text: `${q * 25}%`, prio: 7, align: "right" });
   } else if (form === "intention" && lay.foci) {
-    if (!lay.foci.length) out.push({ key: "i0", p: [0, 0.1, 0], text: "no goals, objectives or projects yet", prio: 9, align: "center" });
+    if (!lay.foci.length) out.push({ key: "i0", p: [0, 0.1, 0], text: "no goals, objectives or projects yet", prio: 9, align: "center", keep: true });
     if (lay.foci.length) {     // the outcomes themselves are named by their record labels, which the page ranks first
       out.push({ key: "iw", p: [lay.x0, INTENT.top + 0.2, 0], text: "the work", prio: 9, align: "center", keep: true });
       out.push({ key: "io", p: [INTENT.fx, INTENT.top + 0.2, 0], text: "what it is for", prio: 9, align: "center", keep: true });
