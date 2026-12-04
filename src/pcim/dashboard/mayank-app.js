@@ -1,7 +1,7 @@
 // MAYANK: the page. Reads the field from /v1/mayank/field, draws it, follows the audit chain live,
 // and acts only through ALTER's own routes (approve, deny, pause, steer, halt, probe, challenge).
 import { Renderer, cognitiveState } from "/static/mayank-gl.js";
-import { FORMS, ENTITY_FORMS, linkFade, sampleBody, assignParents, substrateFor, lookFor, zoneLabelData, layoutLabels, semanticClusters, makeCurves, formLinks, relGroup, EDGE_GROUPS, MASTERY, rng, hash01, isPeak, peakP } from "/static/mayank-forms.js";
+import { FORMS, ENTITY_FORMS, linkFade, sampleBody, assignParents, substrateFor, lookFor, zoneLabelData, layoutLabels, semanticClusters, makeCurves, formLinks, relGroup, EDGE_GROUPS, MASTERY, rng, hash01, isPeak, peakP, whatIf, loadBearing } from "/static/mayank-forms.js";
 import { generatorFor, difficultyFor, check as checkAnswer, ANSWER_HINT } from "/static/mayank-learn.js";
 import { POSES, blendPose, handJoints, BONES, toWorld, roomLines, TOUR } from "/static/mayank-xr.js";
 import { CameraHands } from "/static/mayank-hands.js";
@@ -481,7 +481,7 @@ function textW(text, px, spacing = 0) {
 function labelAvoid(now) {
   if (now - LAB.avoidAt < 400) return LAB.avoid;
   LAB.avoidAt = now; LAB.avoid = [];
-  for (const el of document.querySelectorAll("#brand, #status, #forms, #formnote, #legend, #perf, #cmd, #ticker, #demo, #tl, .panel.show")) {
+  for (const el of document.querySelectorAll("#brand, #status, #forms, #formnote, #legend, #perf, #cmd, #ticker, #demo, #tl, .panel.show, #storyquote.show")) {
     const cs = getComputedStyle(el); if (cs.display === "none" || cs.visibility === "hidden" || +cs.opacity < 0.05) continue;
     const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue;
     LAB.avoid.push({ x: r.left - 4, y: r.top - 4, w: r.width + 8, h: r.height + 8 });
@@ -517,7 +517,8 @@ function labelCandidates() {
     const now = Date.now();
     m.entities.forEach((e, i) => { if (e.kind === "skill") add(i, 3 + 2 * (1 - (e.meta.p_mastery || 0)) + (e.meta.review && Date.parse(e.meta.review.due) <= now ? 1.5 : 0)); });
   }
-  for (const [i, n] of S.beliefNotes) { if (n.until > performance.now()) add(i, 20, true, true); else S.beliefNotes.delete(i); }
+  const roomy = !SMALL && !document.body.classList.contains("story");   // a phone, or the talk's chain of four: compact labels, or they cover each other
+  for (const [i, n] of S.beliefNotes) { if (n.until > performance.now()) add(i, 20, true, roomy); else S.beliefNotes.delete(i); }
   for (const i of S.pulled.keys()) add(i, 20, true, true);
   for (const [i] of [...S.search.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)) add(i, 9);
   S.path.forEach(i => add(i, 8));
@@ -2059,7 +2060,7 @@ async function autopilot(rid, pid) {
 // Your confidence in a hypothesis, assumption, claim or debate (beliefs.py). The numbers come from the
 // server; the page only draws them. A model's words reach a belief only as a proposal you accept or reject.
 const bpath = (id, tail = "") => `/v1/mayank/beliefs/${id.split("/").map(encodeURIComponent).join("/")}${tail}`;
-const fmtOdds = o => o >= 100 ? o.toFixed(0) : o >= 10 ? o.toFixed(1) : o.toFixed(2);
+const fmtOdds = o => o >= 100 ? o.toFixed(0) : o >= 10 ? o.toFixed(1) : o >= 1 ? o.toFixed(2) : String(+o.toPrecision(3));   // 2.25 ÷ 10 reads 0.225, not 0.22
 const IDS = /\b(?:ch|clm|deb)_[0-9a-f]{20}(?:\/a\d+)?/g;
 function nameOf(id, n = 34) {
   const j = S.model.byId.get(id);
@@ -2107,6 +2108,7 @@ function beliefPanel(e, box) {
     if (!STATIC) h += `<div class="row"><button data-out="${other}" aria-label="Correct the outcome: it ${other}">correct it: it ${other}</button></div>`;
   } else if (b && b.stated) {
     h += `<div class="bnum"><b>${pct(b.effective)}</b><span>effective</span><span>own ${pct(b.own)}</span><span>you said ${pct(b.stated.p)}</span></div>`;
+    if (b.whatif) h += `<div class="note whatif">A what-if from the demo, computed in your browser by ALTER's own rule. Nothing is saved.</div>`;
     h += resolveByHtml(b);
   } else {
     const n = modelArgumentsHere(S.selected);
@@ -2195,7 +2197,7 @@ function beliefPanel(e, box) {
 }
 
 function arithmeticHtml(a, closed) {
-  const why = s => `${s.strength} ${s.direction === "supports" ? "support" : "contradiction"} · ${s.provenance === "proposed" ? `accepted from ${trunc(s.by || "a model", 24)}` : s.provenance === "observed" ? "observed" : "yours"}`;
+  const why = s => `${s.strength} ${s.direction === "supports" ? "support" : "contradiction"} · ${s.provenance === "what-if" ? "the demo's what-if, not saved" : s.provenance === "proposed" ? `accepted from ${trunc(s.by || "a model", 24)}` : s.provenance === "observed" ? "observed" : "yours"}`;
   let odds = a.prior_odds;
   const rows = [`<tr><td>prior</td><td class="n">${pct(a.prior_used)}</td><td class="o">odds ${fmtOdds(odds)}</td><td>${a.prior !== a.prior_used ? `you said ${pct(a.prior)}, read as ${pct(a.prior_used)}` : "you said"}</td></tr>`];
   for (const s of a.steps) {
@@ -2721,45 +2723,110 @@ async function start() {
 }
 
 // ---------------------------------------------------------------- the public demonstration (static builds only)
-// A guided walk through the forms, then the way out: why ALTER exists, how to install it, its source.
-// Each caption says only what that form shows (FORM_NOTE has the detail) and what ALTER does. Only a
-// static build shows any of it: scripts/mayank_static.py passes the links, and the local app has none.
-// Each step: the form, the caption (narrated), the mathematics that form is drawn with (the code's own, shown, not
-// said), and an action once the form has landed: fly to the record that shows the form best, or replay history.
+// A short talk in five parts, told over the forms: a mind as a web of beliefs; how one person's beliefs are
+// weighed (Bayes' rule); one fact, carried through everything that rests on it; what compounds; whose it is.
+// Each step: the form, the caption (narrated), the mathematics it is drawn with (the code's own constants and the
+// data's own numbers, shown, not said), and what it does once the form has landed (`act`) or at a point in the
+// narration (`then`, at the fraction `at`). `keep`: the step goes on from what the one before it showed.
+// The what-if is computed in the browser by ALTER's own rule (whatIf in mayank-forms.js, beliefs.py's arithmetic),
+// shown through the same path as a real change, labelled as a what-if, and put back: nothing is sent or saved.
+// Only a static build shows any of it: scripts/mayank_static.py passes the links, and the local app has none.
 const N_REC = () => S.model.entities.length.toLocaleString(), N_REL = () => S.model.links.length.toLocaleString();
 const STORY = [
-  { form: "human", text: "This is one person's AI memory, drawn as a body. Every bright point is a record ALTER holds for them.",
-    math: () => `${N_REC()} records · ${N_REL()} relations · ${N_SUB.toLocaleString()} points of structure<small>every bright point is one record; each dim point belongs to the record nearest it</small>` },
-  { form: "human", text: "It is replaying actions ALTER really took. Each is written to a hash-chained audit log, and the record it touched lights up as a pulse runs through the body.",
-    math: `h<sub>i</sub> = SHA-256( h<sub>i−1</sub> ‖ user ‖ time ‖ event ‖ payload )<small>change any past entry, and every hash after it breaks</small>` },
-  { form: "constellation", text: "Here position is meaning: records that say similar things sit together.",
-    math: `<b>x</b><sub>r</sub> = PCA<sub>3</sub>( embed(text<sub>r</sub>) ) − median<small>the first three principal components of each record's embedding</small>` },
-  { form: "network", text: "Every filament is a relation ALTER recorded: what supports what, what contradicts what, and what came from where.",
+  { form: "human", text: "A mind is not a list of facts. It is a web of beliefs, each one resting on others. This is one person's web, drawn as a body: every bright point is something ALTER keeps for them, on their own computer.",
+    math: () => `${N_REC()} records · ${N_REL()} relations · ${N_SUB.toLocaleString()} points of structure<small>every bright point is one record; each dim point belongs to the record nearest it</small>`,
+    chapter: "A web, not a list", quote: "A mind is not a list of facts." },
+  { form: "network", text: "Every filament is a relation ALTER recorded. This supports that. This contradicts that. This came from there. Those threads matter, because along them, one change can travel.",
     math: () => `G = (V, E),  |V| = ${N_REC()},  |E| = ${N_REL()}<small>an edge for every recorded relation, coloured by its kind</small>` },
-  { form: "grid", text: "The same records as a table: one row for each kind, one column for each status.",
+  { form: "constellation", text: "Arranged by meaning, records that say similar things gather together, and the themes a person keeps returning to become visible.",
+    math: `<b>x</b><sub>r</sub> = PCA<sub>3</sub>( embed(text<sub>r</sub>) ) − median<small>the first three principal components of each record's embedding</small>` },
+  { form: "grid", text: "And as a plain table, nothing hides: every record is counted exactly once, by what kind of thing it is and where it stands.",
     math: `cell(kind, status),  shade ∝ n(kind, status)<small>every record in exactly one cell</small>` },
-  { form: "execution", text: "Every tool call ALTER made for a goal is recorded, and a goal counts as done only when the project's tests pass after its last change.",
+  { form: "hypotheses", text: "Now, how this person thinks. Each peak is a claim they hold, and its height is how likely it is. Not a hunch: the confidence they stated, then moved by every piece of evidence they accepted, by Bayes' rule.",
+    math: `logit P = logit p<sub>0</sub> + Σ<sub>i</sub> ± ln BF<sub>i</sub><span class="l2">height = −0.55 + 1.1 P</span><small>p<sub>0</sub>: the confidence they stated · BF: how strong each piece of evidence is</small>`,
+    chapter: "How one person thinks" },
+  { form: "hypotheses", text: "Bayes' rule, in plain words. Write a belief as odds. Strong evidence multiplies the odds by ten; moderate, by three; slight, by one and a half. Evidence against divides them. Nothing is overwritten, and every step can be shown.",
+    math: `odds = P ⁄ (1 − P),   odds′ = odds × BF,   BF ∈ {1.5, 3, 10}<span class="l2">75% = 3 : 1   →   strong evidence against   →   0.3 : 1 = 23%</span><small>evidence against divides by the same factors</small>` },
+  { form: "hypotheses", text: "Here is how they think about street trees. Three of their beliefs rest on a single assumption: that it is the trees that cool a street, and not the wealth of the neighbourhoods that have them. With the evidence so far, it stands at 69 percent.",
+    math: () => chainMath(false), act: "web" },
+  { form: "hypotheses", text: "Now suppose one finding arrives. Streets are matched on income, and the cooling gap disappears. That is strong evidence against, so the odds fall tenfold. Watch what happens to everything resting on it.",
+    math: () => bayesMath(), act: "web", then: "whatif", at: 0.68, pause: 2200, keep: true, chapter: "One fact", quote: "One fact." },
+  { form: "hypotheses", text: "The assumption falls from 69 to 18 percent. The claim that trees cool a street, from 18 to 5. The plan to plant 200 trees to cut heat-related ambulance calls, from 11 to 3. One fact moved a whole plan.",
+    math: () => chainMath(true), act: "whatif", keep: true, quote: "One fact moved a whole plan." },
+  { form: "hypotheses", text: "That is what the mathematics is for: it makes plain which question is worth testing first, the one the most rests on. And when claims resolve, ALTER keeps score, comparing first guesses with updated ones, so a person learns whether weighing the evidence made them less wrong.",
+    math: () => calibMath(), keep: true },
+  { form: "mastery", text: "The same reasoning tracks learning. A skill rises only with checks done without help, and even then by Bayes' rule, since a right answer might be a lucky guess. What is not reviewed fades on a curve, so ALTER knows what is due.",
+    math: `P(L | ✓) = P(L)(1 − s) ⁄ [ P(L)(1 − s) + (1 − P(L)) g ]<span class="l2">P(L)′ = post + (1 − post) · ℓ,   s = 0.10, g = 0.20, ℓ = 0.15</span><small>Bayesian knowledge tracing; recall falls as R(t, S) = (1 + 19⁄81 · t ⁄ S)<sup>−½</sup></small>`,
+    act: "mastery", chapter: "What compounds" },
+  { form: "execution", text: "When ALTER works toward a goal, every tool call is recorded, and the goal counts as done only when the project's tests pass after its last change. Not when a model says it is finished.",
     math: `done ⇒ tests pass after the last change ∧ not reported unfinished<small>otherwise the goal waits for the person</small>`, act: "execution" },
-  { form: "intention", text: "Here the work meets what it is for. Each bright point is an outcome the person is after, and the work that serves it flows in along recorded relations: part of it, run for it, evidence for it.",
+  { form: "intention", text: "And all of it points somewhere. Each bright point is an outcome the person is after, and the work that serves it flows in along recorded relations.",
     math: `d(r, o) = fewest “serves” relations from r to o,  d ≤ 3<small>each record joins the outcome it is nearest</small>`, act: "intention" },
-  { form: "timeline", text: "Time runs left to right. Watch the history replay, each record arriving when it was written.",
+  { form: "timeline", text: "Now watch it grow. Each record arrives when it was written: beliefs revised, skills checked, goals finished. This is what we mean by intelligence that compounds.",
     math: `x = ½ · (t − t<sub>0</sub>) ⁄ (t<sub>1</sub> − t<sub>0</sub>) + ½ · rank ⁄ (n − 1)<small>half real time, half order, so a burst of records stays readable</small>`, act: "timelapse" },
-  { form: "hypotheses", text: "Each peak is a claim, as high as how likely it now is: the person's confidence, moved by the evidence they accepted, by Bayes' rule.",
-    math: `logit p = logit p<sub>0</sub> + Σ<sub>i</sub> ± ln BF<sub>i</sub>,  BF ∈ {1.5, 3, 10}<span class="l2">P = p · Π<sub>j</sub> P(assumption<sub>j</sub>),  height = −0.55 + 1.1 P</span><small>calibration, once claims resolve: Brier = (P − outcome)²</small>`, act: "hypotheses" },
-  { form: "mastery", text: "Skills grow from the root, and rise only with checks done without help.",
-    math: `P(L | ✓) = P(L)(1 − s) ⁄ [ P(L)(1 − s) + (1 − P(L)) g ]<span class="l2">P(L)′ = post + (1 − post) · ℓ,   s = 0.10, g = 0.20, ℓ = 0.15</span><small>Bayesian knowledge tracing; recall falls as R(t, S) = (1 + 19⁄81 · t ⁄ S)<sup>−½</sup></small>`, act: "mastery" },
-  { form: "you", text: "All of it lives on the person's own computer, and they choose which models may see what. Everything here is made-up demonstration data.",
-    math: `facet(r) = what r says about the person,  radius = rank by weight<small>knowledge · ambitions · preferences · skills · decisions · experiences</small>` },
+  { form: "you", text: "And it belongs to the person. It lives on their own computer, what ALTER does is written to a hash-chained log they can check, and they decide which models see what. Everything here is made-up demonstration data.",
+    math: `h<sub>i</sub> = SHA-256( h<sub>i−1</sub> ‖ user ‖ time ‖ event ‖ payload )<small>change any past entry, and every hash after it breaks · six facets: knowledge, ambitions, preferences, skills, decisions, experiences</small>`,
+    chapter: "Yours" },
 ];
-const STORY_END = "ALTER keeps what your AI models should know about you on your own computer. It is an alpha. See why it exists, or run it on your own records.";
+const STORY_END = "Intelligence should compound. Each belief you revise, each skill you prove, each goal you finish should make the next one easier. ALTER is an early alpha, and whether it truly helps people is still being tested. See why it exists, or run it on your own records.";
+const STORY_END_QUOTE = "Intelligence should compound.";
 let story = null, storyAudio = null;
-const storyMs = text => Math.max(7000, Math.min(12500, 3200 + 46 * text.length));   // about the time it takes to read
+const storyMs = text => Math.max(7000, Math.min(16000, 3200 + 46 * text.length));   // about the time it takes to read
 const outward = href => /^https?:/.test(href) ? ' target="_blank" rel="noopener"' : "";
+const chapterOf = i => { for (let k = i; k >= 0; k--) if (STORY[k].chapter) return STORY[k].chapter; return ""; };
+
+// The chain the talk turns on, found in the data, not named in the code: the open belief the most others rest on,
+// what rests on it, and the what-if (one strong contradiction), computed once from the values as they are.
+function storyPlan() {
+  const m = S.model, beliefs = new Map();
+  for (const e of m.entities) if (e.meta.belief) beliefs.set(e.id, e.meta.belief);
+  const root = loadBearing(beliefs); if (!root) return null;
+  const r = whatIf(beliefs, root, "contradicts", "strong"); if (!r) return null;
+  const ids = [root, ...r.propagated.map(s => s.id)];
+  return { root, r, ids, orig: new Map(ids.map(id => [id, beliefs.get(id)])), idx: ids.map(id => m.byId.get(id)).filter(i => i != null) };
+}
+const shortName = id => {                 // the first words of its label, about twenty letters
+  const i = S.model.byId.get(id); if (i == null) return id;
+  const words = clean(S.model.entities[i].label).split(/\s+/); let s = "";
+  for (const w of words) { if (s.length >= 20) return s.replace(/[,;:.]+$/, "") + "…"; s += (s ? " " : "") + w; }
+  return s;
+};
+// the chain's arithmetic, from the data: what each belief is made of, then (after) what the one fact did to it
+function chainMath(after) {
+  const P = story && story.plan; if (!P) return "";
+  const b = id => P.orig.get(id), root = b(P.root), next = new Map([[P.root, P.r.belief.effective], ...P.r.propagated.map(s => [s.id, s.after])]);
+  const eff = id => (P.orig.get(id) || S.model.entities[S.model.byId.get(id)]?.meta.belief || {}).effective;
+  const lines = P.ids.map((id, k) => {
+    const x = b(id), name = `P(${esc(shortName(id))})`;
+    if (after) return `<span class="l2">${name}   ${pct(x.effective)}  →  <b>${pct(next.get(id))}</b></span>`;
+    if (!k) return `<span class="l2">${name} = <u>${pct(x.effective)}</u></span>`;
+    const parts = [pct(x.own), ...x.rests_on.map(r => (r === P.root ? `<u>${pct(eff(r))}</u>` : pct(eff(r))))];
+    return `<span class="l2">${name} = ${parts.join(" × ")} = ${pct(x.effective)}</span>`;
+  }).join("");
+  return `<span class="chain">${lines}</span><small>${after
+    ? `one strong contradiction of ${esc(shortName(P.root))}, carried to all ${P.ids.length - 1} beliefs resting on it · a what-if: nothing is saved`
+    : `a belief is no surer than what it rests on: its own probability × each assumption's · underlined: the one assumption, ${pct(root.effective)}`}</small>`;
+}
+// Bayes' rule on the one assumption, in odds, with its own numbers
+function bayesMath() {
+  const P = story && story.plan; if (!P) return "";
+  const o0 = P.orig.get(P.root).own, o1 = P.r.belief.own, odds = p => p / (1 - p);
+  return `odds = ${pct(o0)} ⁄ ${pct(1 - o0)} = ${fmtOdds(odds(o0))} : 1<span class="l2">${fmtOdds(odds(o0))} ÷ 10 = ${fmtOdds(odds(o0) / 10)} : 1   →   P = ${pct(o1)}</span>`
+    + `<small>a what-if, computed in your browser by ALTER's own rule · nothing is sent or saved</small>`;
+}
+// keeping score: the Brier rule, and this snapshot's own scores (made-up data, like everything here)
+function calibMath() {
+  const c = S.field.calibration;
+  const scores = c && c.n && c.brier_first != null && c.brier_final != null
+    ? `<span class="l2">first guesses ${num(c.brier_first, 2)}   →   after weighing the evidence ${num(c.brier_final, 2)},   over ${c.n} resolved</span>` : "";
+  return `Brier = (P − outcome)²:   80% and it held, 0.04;   80% and it failed, 0.64${scores}<small>lower is better · these scores come from the demonstration data</small>`;
+}
+
 function staticChrome() {
   document.body.classList.add("static");
   const L = STATIC.links;
   if (!L) return;
-  $("#brandlinks").innerHTML = `<button type="button" id="storybtn" title="a guided demo, about a minute and a half">▶ demo</button>`
+  $("#brandlinks").innerHTML = `<button type="button" id="storybtn" title="a narrated talk through the field, a little over three minutes">▶ demo</button>`
     + [["why", "why"], ["install", "install"], ["source", "source"]].filter(([k]) => L[k])
         .map(([k, label]) => `<a href="${esc(L[k])}"${outward(L[k])}>${label}</a>`).join("");
   $("#storybtn").onclick = () => startStory();
@@ -2794,63 +2861,151 @@ function soundButton() {
   return `<button type="button" data-s="sound" title="narrated by ALTER's own voice, Kokoro-82M">${label}</button>`;
 }
 function renderSound() { const b = $('#story button[data-s="sound"]'); if (b) b.outerHTML = soundButton(); }
+// a line of the talk, large, over the field (the caption says it too, so it is hidden from screen readers)
+function storyQuote(text, stay = false) {
+  const q = $("#storyquote");
+  if (!text) { q.classList.remove("show", "stay"); return; }
+  q.textContent = text; q.classList.remove("show", "stay"); void q.offsetWidth; q.classList.add("show"); q.classList.toggle("stay", stay);
+}
 function startStory() {
   if (!STATIC || !S.model || XR.tour) return;
   select(-1); clearSearch();
   localSet("mayank.demoSeen", "yes"); $("#storybtn").classList.remove("invite");
   story = { i: 0, timer: 0, blocked: false };
+  story.plan = storyPlan();
   document.body.classList.add("story");
   storyGo(0);
 }
 function storyGo(i) {
   if (!story) return;
-  clearTimeout(story.timer);
+  clearTimeout(story.timer); clearTimeout(story.actTimer); clearInterval(story.thenTimer);
   if (i >= STORY.length) return storyEnd();
   story.i = Math.max(0, i);
   const st = STORY[story.i];
-  storyUndo();
+  storyUndo(st);
   if (st.form !== S.form) setForm(st.form);
   const el = $("#story"), math = typeof st.math === "function" ? st.math() : st.math;
-  el.innerHTML = `<div class="in"><div class="caps">Demo · ${story.i + 1} of ${STORY.length} · ${esc(st.form)}</div><p>${esc(st.text)}</p>`
-    + (math ? `<div class="math">${math}</div>` : "")     // the code's own constants, never data: safe as markup
+  el.innerHTML = `<div class="in"><div class="caps">${esc(chapterOf(story.i))} · ${story.i + 1} of ${STORY.length}</div><p>${esc(st.text)}</p>`
+    + (math ? `<div class="math">${math}</div>` : "")     // the code's own markup; anything from the data is escaped
     + `<div class="ctl">${soundButton()}<button type="button" data-s="back"${story.i ? "" : " disabled"}>back</button>`
     + `<button type="button" data-s="next">next</button><button type="button" data-s="close" aria-label="Close the demo">close</button></div></div>`;
   el.classList.add("show");
-  storyAct(st, story.i);
+  storyQuote(st.quote);
   const at = story.i, next = () => { if (story && story.i === at) storyGo(at + 1); };
   // narrated: the next step comes a beat after the voice ends (and never later than a safety margin); else reading time
+  const beat = 900 + (st.pause || 0);
   const after = ms => () => { clearTimeout(story.timer); story.timer = setTimeout(next, ms); };
-  const voiced = sayStory(STATIC.voice?.steps?.[at], after(900), after(storyMs(st.text)));
-  story.timer = setTimeout(next, voiced ? storyMs(st.text) + 9000 : storyMs(st.text));
+  const voiced = sayStory(STATIC.voice?.steps?.[at], after(beat), after(storyMs(st.text) + (st.pause || 0)));
+  story.timer = setTimeout(next, voiced ? storyMs(st.text) + 9000 + (st.pause || 0) : storyMs(st.text) + (st.pause || 0));
+  storyAct(st, at);
 }
-// What the form shows best: the busiest goal, the outcome most work serves, the most argued claim, the most mastered skill.
+// What the form shows best: the busiest goal, the outcome most work serves, the most mastered skill.
 function storyPick(what) {
   const m = S.model, deg = i => m.out[i].length + m.inn[i].length;
   const best = (ok, score) => { let b = -1, bs = -Infinity; m.entities.forEach((e, i) => { if (ok(e)) { const v = score(i, e); if (v > bs) { bs = v; b = i; } } }); return b; };
   if (what === "intention") { const f = (formPositions("intention").layout?.foci || []).reduce((a, b) => !a || b.n > a.n ? b : a, null); return f ? f.i : -1; }
   if (what === "execution") return best(e => ["goal", "run", "project", "plan"].includes(e.kind), deg);
-  if (what === "hypotheses") return best(isPeak, deg);
   if (what === "mastery") return best(e => e.kind === "skill", (i, e) => (e.meta.p_mastery || 0) + 0.001 * deg(i));
   return -1;
 }
-function storyAct(st, at) {
-  if (!st.act) return;
-  setTimeout(() => {                  // once the form has landed: a change of form takes about 1.8 s
-    if (!story || story.i !== at) return;
-    if (st.act === "timelapse") { if (!TL.on) { toggleTimelapse(); story.tl = true; document.body.classList.add("tl"); } return; }
-    const i = storyPick(st.act); if (i < 0) return;
-    if (SMALL) { S.act[i] = 1; R.camera.frame(null, null, Math.min(R.camera.radius, 2.2), R.entityPos(i), 1300); }   // a phone: no panel over the caption
-    else select(i, { fly: true });
-    story.sel = true;
-  }, REDUCED.matches ? 600 : 1950);
+function storyFly(i) {
+  if (i < 0) return;
+  if (SMALL) { S.act[i] = 1; R.camera.frame(null, null, Math.min(R.camera.radius, 2.2), R.entityPos(i), 1300); }   // a phone: no panel over the caption
+  else select(i, { fly: true });
+  story.sel = true;
 }
-function storyUndo() {                // what a step did, undone before the next: the selection, the time-lapse
+// What a step does. Each can run again without harm; storyUndo takes it all back.
+const STORY_ACTS = {
+  execution: () => storyFly(storyPick("execution")),
+  intention: () => storyFly(storyPick("intention")),
+  mastery: () => storyFly(storyPick("mastery")),
+  timelapse: () => { if (!TL.on) { toggleTimelapse(); story.tl = true; document.body.classList.add("tl"); } },
+  // the chain, lit: the assumption, what rests on it, the relations between them, and each one's probability
+  web: () => {
+    const P = story.plan; if (!P || !P.idx.length) return;
+    const [ri] = P.idx;
+    if (!SMALL && S.selected !== ri) select(ri);            // its panel: the arithmetic, and what rests on it
+    S.trail = new Set(P.idx); buildLines();
+    if (!story.whatIf) {
+      P.idx.forEach((i, k) => S.beliefNotes.set(i, { text: k ? `yours ${pct(S.model.entities[i].meta.belief.effective)}`
+        : `${pct(S.model.entities[i].meta.belief.effective)} · ${P.idx.length - 1} rest on it`, until: Infinity }));
+    }
+    R.camera.still = true;                                  // no idle turn: the chain stays where it was framed
+    frameChain(P.idx);
+    story.web = true; story.sel = story.sel || !SMALL;
+  },
+  // one fact, carried through: the server's own path for a change (applyBeliefResult), fed by the browser
+  whatif: () => {
+    const P = story.plan; if (!P || story.whatIf) return;
+    STORY_ACTS.web();
+    story.whatIf = { r: P.r, views: new Map([P.r.belief, ...P.r.dependents].map(b => [b.id, b])) };
+    applyBeliefResult(P.r);
+    const end = (Math.max(0, ...P.r.propagated.map(s => s.depth)) * PROP_STEP + PROP_MOVE + 120) * (REDUCED.matches ? 0 : 1);
+    story.noteTimer = setTimeout(() => {                    // the change stays written beside each record while the talk is on it
+      if (!story || !story.whatIf) return;
+      const after = new Map([[P.root, P.r.belief.effective], ...P.r.propagated.map(s => [s.id, s.after])]);
+      for (const id of P.ids) { const i = S.model.byId.get(id); if (i != null) S.beliefNotes.set(i, { text: `${pct(P.orig.get(id).effective)} → ${pct(after.get(id))}`, until: Infinity }); }
+    }, end);
+  },
+};
+// The chain, framed inside what the page leaves open: below the top controls, above the caption, left of the
+// record's panel, with room at the right for the labels. Camera offsets from the vertical field of view (0.62 rad).
+function frameChain(idx) {
+  const ps = idx.map(i => R.entityPos(i)), c = [0, 1, 2].map(d => ps.reduce((s, p) => s + p[d], 0) / ps.length);
+  const reach = Math.max(0.15, ...ps.map(p => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2])));
+  const W = innerWidth, H = innerHeight, insp = $("#inspector"), open = !SMALL && getComputedStyle(insp).display !== "none";
+  const x0 = SMALL ? 12 : 360, x1 = open ? insp.getBoundingClientRect().left - 24 : W - (SMALL ? 12 : 200);
+  const y0 = SMALL ? 150 : 96, y1 = $("#story").getBoundingClientRect().top - 20;
+  const t = Math.tan(0.31), fit = (SMALL ? 0.36 : 0.46) * Math.max(120, Math.min(x1 - x0, y1 - y0));
+  const r = Math.max(0.8, Math.min(SMALL ? 9 : 6, reach * H / (2 * t * fit))), wpp = 2 * r * t / H;
+  const dx = x0 + 0.42 * (x1 - x0) - W / 2, dy = (y0 + y1) / 2 - H / 2;     // a little left of the middle: the labels run right
+  const th = R.camera.theta, ph = SMALL ? 1.0 : R.camera.phi, right = [Math.cos(th), 0, -Math.sin(th)];   // a phone looks down more: the chain spreads up the screen
+  const d = [Math.sin(ph) * Math.sin(th), Math.cos(ph), Math.sin(ph) * Math.cos(th)];
+  const up = [d[1] * right[2], d[2] * right[0] - d[0] * right[2], -d[1] * right[0]];
+  R.camera.frame(null, ph, r, [0, 1, 2].map(k => c[k] - right[k] * dx * wpp + up[k] * dy * wpp), 1500);
+}
+function storyAct(st, at) {
+  const land = REDUCED.matches ? 600 : 1950;            // a change of form takes about 1.8 s
+  if (st.act) story.actTimer = setTimeout(() => { if (story && story.i === at) STORY_ACTS[st.act](); }, land);
+  if (st.then) {                                         // at a point in the narration: a fraction of the voice, or of the reading time
+    const t0 = performance.now();
+    story.thenTimer = setInterval(() => {
+      if (!story || story.i !== at) return;
+      const a = storyAudio, waited = performance.now() - t0;
+      if (a && !(a.duration > 0)) return;                // the voice is still loading
+      const done = a ? a.currentTime / a.duration : waited / storyMs(st.text);
+      if (done < st.at || waited < land + 400) return;
+      clearInterval(story.thenTimer); STORY_ACTS[st.then]();
+    }, 100);
+  }
+}
+// The what-if, put back: every record that still holds the what-if gets its own values again, and (on the
+// hypotheses form) the peaks rise back along the same relations.
+function storyRestore(animate = true) {
+  const w = story.whatIf, P = story.plan; if (!w) return;
+  story.whatIf = null; clearTimeout(story.noteTimer);
+  const m = S.model, back = [];
+  for (const id of P.ids) {
+    const i = m.byId.get(id); if (i == null || m.entities[i].meta.belief !== w.views.get(id)) continue;
+    m.entities[i].meta.belief = P.orig.get(id);
+    back.push(id);
+  }
+  for (const i of P.idx) S.beliefNotes.delete(i);
+  if (animate && S.form === "hypotheses") propagate(P.root, P.r.propagated.filter(s => back.includes(s.id)).map(s => ({ ...s, before: s.after, after: s.before })),
+                                         { before: P.r.belief.effective, after: P.orig.get(P.root).effective });
+  else { finishPropagation(); S.formCache.delete("hypotheses"); }
+  if (S.selected >= 0) inspector();
+}
+function storyUndo(next) {             // what the steps did, taken back before the next one (unless it goes on from them)
   if (!story) return;
-  if (story.sel) { select(-1); story.sel = false; }
   if (story.tl) { if (TL.on) endTimelapse(); story.tl = false; document.body.classList.remove("tl"); }
+  if (next && next.keep) return;
+  if (story.whatIf) storyRestore(!next || next.form === S.form);    // the peaks rise back only where they are seen
+  if (story.web) { story.web = false; R.camera.still = REDUCED.matches; const P = story.plan; for (const i of P.idx) S.beliefNotes.delete(i); S.trail = new Set(); buildLines(); }
+  if (story.sel) { select(-1); story.sel = false; }
 }
 function storyEnd() {
-  clearTimeout(story.timer);
+  clearTimeout(story.timer); clearTimeout(story.actTimer); clearInterval(story.thenTimer);
   storyUndo();
   story.i = STORY.length;
   const L = STATIC.links || {};
@@ -2859,11 +3014,13 @@ function storyEnd() {
     + `<p>${esc(STORY_END)}</p>`
     + `<div class="ctl">${soundButton()}${a("why", "why it exists")}${a("install", "install it")}${a("source", "source")}`
     + `<button type="button" data-s="again">again</button><button type="button" data-s="close" aria-label="Close the demo">close</button></div></div>`;
+  storyQuote(STORY_END_QUOTE, true);
   sayStory(STATIC.voice?.end, () => {});
 }
 function stopStory() {
   if (!story) return;
-  clearTimeout(story.timer); stopStoryAudio(); storyUndo(); story = null;
+  clearTimeout(story.timer); clearTimeout(story.actTimer); clearInterval(story.thenTimer); stopStoryAudio(); storyUndo(); story = null;
+  storyQuote(null);
   document.body.classList.remove("story");
   $("#story").classList.remove("show");
 }
@@ -2871,7 +3028,7 @@ function stopStory() {
 // for automated checks (and the curious): read-only views plus the same actions as the keys
 window.__mayank = {
   ready: false,
-  get fps() { return S.fps; }, get form() { return S.form; }, get story() { return story ? story.i : null; }, startStory, stopStory, get selected() { return S.selected >= 0 ? S.model.entities[S.selected].id : null; },
+  get fps() { return S.fps; }, get form() { return S.form; }, get story() { return story ? story.i : null; }, get storyWhatIf() { return !!(story && story.whatIf); }, startStory, stopStory, get selected() { return S.selected >= 0 ? S.model.entities[S.selected].id : null; },
   get counts() { return { entities: S.model?.entities.length || 0, links: S.model?.links.length || 0, substrate: N_SUB }; },
   get events() { return S.lastEvents.slice(); }, get morphing() { return R.morphing; }, get drawMs() { return R.drawMs; },
   setForm, select: id => select(S.model.byId.get(id) ?? -1, { fly: true }),

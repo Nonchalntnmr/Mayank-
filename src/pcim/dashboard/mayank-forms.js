@@ -739,6 +739,61 @@ export function isPeak(e) {
   return e.kind === "hypothesis" || e.kind === "debate" || (e.kind === "claim" && !!(e.meta && e.meta.belief && e.meta.belief.effective != null));
 }
 
+// A what-if, by ALTER's own rule (src/pcim/beliefs.py: own, effective, _propagate), for the demo: one more piece of
+// evidence on one belief, and what it does to everything resting on it. The same arithmetic in the same order:
+// own = clamp(σ(logit p₀ + Σ ± ln BF)), effective = own · Π the effective probability of each belief it rests on,
+// and the same depths. Pure: `beliefs` (id → the page's belief view) is read and never changed; the answer has the
+// server's shape ({belief, dependents, propagated}), every view in it marked `whatif`.
+export const BAYES = { BF: { slight: 1.5, moderate: 3, strong: 10 }, POST_MIN: 0.001, POST_MAX: 0.999 };
+const logit = p => Math.log(p / (1 - p)), sigmoid = x => (x < -700 ? 0 : 1 / (1 + Math.exp(-x)));
+// what rests on `id`, directly or through others; a resolved belief is closed, so a change stops there
+export function restingOn(beliefs, id) {
+  const out = new Set(), stack = [id];
+  while (stack.length) for (const d of beliefs.get(stack.pop())?.dependents || []) {
+    const b = beliefs.get(d);
+    if (d === id || out.has(d) || !b || b.resolution) continue;
+    out.add(d); stack.push(d);
+  }
+  return out;
+}
+// the open belief the most others rest on: where one piece of evidence reaches furthest
+export function loadBearing(beliefs) {
+  let best = null, most = 0;
+  for (const [id, b] of beliefs) {
+    if (b.resolution || !b.arithmetic) continue;
+    const n = restingOn(beliefs, id).size;
+    if (n > most) { best = id; most = n; }
+  }
+  return best;
+}
+export function whatIf(beliefs, rootId, direction, strength) {
+  const root = beliefs.get(rootId), bf = BAYES.BF[strength];
+  if (!root || root.resolution || !root.arithmetic || !bf || !["supports", "contradicts"].includes(direction)) return null;
+  const a = root.arithmetic, sign = direction === "supports" ? 1 : -1;
+  const step = { id: "what-if", direction, strength, provenance: "what-if", by: "the demo", bf, factor: sign > 0 ? bf : 1 / bf, log_bf: sign * Math.log(bf) };
+  let sum = 0;
+  for (const s of [...a.steps, step]) sum += s.log_bf;
+  const x = logit(a.prior_used) + sum, raw = sigmoid(x), own = Math.min(BAYES.POST_MAX, Math.max(BAYES.POST_MIN, raw));
+  const eff = new Map(), depth = new Map([[rootId, 0]]), views = new Map(), propagated = [];
+  const p = id => (eff.has(id) ? eff.get(id) : beliefs.get(id)?.effective ?? null);
+  const effective = (o, ids) => { let out = o; for (const id of ids) { const q = p(id); if (q == null) return null; out *= q; } return out; };
+  eff.set(rootId, effective(own, root.rests_on));
+  views.set(rootId, { ...root, own, effective: eff.get(rootId), whatif: true,
+    arithmetic: { ...a, steps: [...a.steps, step], log_odds: x, posterior: raw, own, own_clamped: own !== raw, effective: eff.get(rootId) } });
+  const todo = [...restingOn(beliefs, rootId)], affected = new Set(todo);
+  while (todo.length) {               // each after everything it rests on, as beliefs.py's _order has them
+    const k = todo.findIndex(id => beliefs.get(id).rests_on.every(r => !affected.has(r) || eff.has(r)));
+    if (k < 0) break;                 // a cycle: beliefs.py never writes one
+    const id = todo.splice(k, 1)[0], b = beliefs.get(id), via = b.rests_on.filter(r => depth.has(r));
+    depth.set(id, 1 + Math.max(0, ...via.map(r => depth.get(r))));
+    eff.set(id, b.own == null ? null : effective(b.own, b.rests_on));
+    views.set(id, { ...b, effective: eff.get(id), whatif: true, arithmetic: b.arithmetic && { ...b.arithmetic, effective: eff.get(id),
+      assumptions: b.arithmetic.assumptions.map(s => (eff.has(s.id) ? { ...s, p: eff.get(s.id) } : s)) } });
+    propagated.push({ id, via, depth: depth.get(id), before: b.effective, after: eff.get(id) });
+  }
+  return { belief: views.get(rootId), dependents: propagated.map(s => views.get(s.id)), propagated, whatif: { direction, strength, before: root.effective } };
+}
+
 // The landscape: a floor with one Gaussian hill per peak. A record stands a little above its hill's summit, at
 // y = -0.55 + 1.1 p, and the hill's height above the floor is that minus the floor. Floor, hill width and
 // the gap are fixed, so the same probability is always the same height.

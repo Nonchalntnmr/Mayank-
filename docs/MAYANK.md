@@ -34,15 +34,23 @@ field and those audit events as JSON next to the page. The page then runs read-o
 
 Only a static build also has:
 - **a row of links** under the wordmark: the guided demo, why, install and source;
-- **a guided demo** (`▶ demo`, or a link ending `/#demo`): about a minute and a half through all ten
-  forms, each caption saying only what that form shows, each with the mathematics the form is drawn with
-  (the audit chain's hash, PCA, Bayes' rule in log-odds, knowledge tracing, the timeline's blend), then the
-  links out. It flies to the record that shows a form best (the busiest goal, the outcome most work serves,
-  the most argued claim, the most mastered skill: on a phone without opening its panel) and replays the
-  history in the timeline. Each step undoes the last. It is narrated in
-  ALTER's own voice (Kokoro-82M, recorded from the captions by `scripts/mayank_site/narrate.py`),
-  with a sound switch; the builder leaves the voice out if any caption has changed since. Choosing
-  a form, a number key or Escape ends it. A first visit makes `▶ demo` glow a few times;
+- **a guided demo** (`▶ demo`, or a link ending `/#demo`): a narrated talk of a little over three minutes,
+  in five parts, through all ten forms: a mind as a web of beliefs; how one person's beliefs are weighed
+  (Bayes' rule, in odds, with each form's mathematics shown: the audit chain's hash, PCA, Bayes' rule in
+  log-odds, the noisy-AND, knowledge tracing, the timeline's blend); one fact; what compounds; whose it is.
+  Its centre is a **what-if**: the open belief the most others rest on (found in the data, not named in the
+  code) takes one strong contradiction, computed in the browser by ALTER's own rule (`whatIf` in
+  `mayank-forms.js`, the arithmetic of `beliefs.py`), and the change travels through everything resting on it
+  by the same path a real change takes, while the record's panel shows the arithmetic with the what-if's
+  row. It is labelled as a what-if, nothing is sent or saved, and it is put back afterwards.
+  `tests/test_mayank_site.py` puts the same contradiction through `beliefs.add_evidence` on a freshly seeded
+  demo store and checks that the numbers, depths and paths match, and that every number the narration says
+  is the data's. The demo also flies to the record that shows a form best (the busiest goal, the outcome most
+  work serves, the most mastered skill: on a phone without opening its panel) and replays the history in the
+  timeline. A few lines appear large over the field (not on a phone). Each step undoes the last unless it
+  goes on from it. It is narrated in ALTER's own voice (Kokoro-82M, recorded from the captions by
+  `scripts/mayank_site/narrate.py`), with a sound switch; the builder leaves the voice out if any caption has
+  changed since. Choosing a form, a number key or Escape ends it. A first visit makes `▶ demo` glow a few times;
 - **`why.html`:** why ALTER exists, what MAYANK shows, and what is real here and what is not;
 - **link previews:** a large image (`static/og.jpg`) and a description that says the data is made up.
 
