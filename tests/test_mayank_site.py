@@ -3,6 +3,7 @@ guided demo and its media. Offline: the build uses demonstration data and the ha
 
 import json
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -126,7 +127,7 @@ def test_the_narration_says_the_captions_the_page_shows():
         b = (SITE / "voice" / f["file"]).read_bytes()
         assert b[4:8] == b"ftyp" and b[8:12] == b"M4A ", f["file"]   # AAC in an MPEG-4 audio file
         assert len(b) < 150_000
-    assert 40 <= sum(f["seconds"] for f in man["files"]) <= 90       # the demo is about a minute
+    assert 150 <= sum(f["seconds"] for f in man["files"]) <= 240     # the talk is a little over three minutes
 
 
 def test_a_changed_caption_drops_the_voice():
@@ -150,5 +151,62 @@ def test_the_demo_visits_every_form_and_shows_each_ones_mathematics():
     steps = re.findall(r'\{ form: "([a-z]+)", text: "[^"]+",\s*math: ', story)
     assert len(steps) == len(re.findall(r'\{ form: "', story)), "every step shows its mathematics"
     assert set(steps) == forms, f"the demo leaves out {sorted(forms - set(steps))}"
-    for act in re.findall(r'act: "([a-z]+)"', story):          # every action is one the demo knows how to do and undo
-        assert act == "timelapse" or f'if (what === "{act}")' in APP, act
+    acts = re.search(r"const STORY_ACTS = \{(.*?)\n\};", APP, re.S).group(1)
+    for act in re.findall(r'(?:act|then): "([a-z]+)"', story):   # every action is one the demo knows how to do (and undo)
+        assert re.search(rf"^  {act}: \(\) =>", acts, re.M), act
+    assert "api(" not in acts and "fetch(" not in acts           # the what-if is computed here and sent nowhere
+
+
+WHATIF = r"""
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import * as F from "./forms.mjs";
+const views = JSON.parse(readFileSync(process.argv[2], "utf8")), beliefs = new Map(Object.entries(views));
+const before = JSON.stringify(views);
+const root = F.loadBearing(beliefs), r = F.whatIf(beliefs, root, "contradicts", "strong");
+assert.equal(JSON.stringify(views), before, "whatIf changes nothing it is given");
+assert.equal(F.whatIf(beliefs, root, "contradicts", "overwhelming"), null);
+console.log(JSON.stringify({ root, r }));
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_the_demos_what_if_is_what_alter_itself_would_do(tmp_path, monkeypatch):
+    """The talk's one fact is computed in the browser (whatIf in mayank-forms.js). The same strong contradiction,
+    through ALTER's own beliefs.add_evidence on a freshly seeded demo store, gives the same numbers, depths and
+    paths; and every number the narration says is the data's, rounded."""
+    monkeypatch.setenv("PCIM_EMBEDDER", "hashing-512")
+    sys.path.insert(0, str(REPO / "scripts"))
+    from mayank_demo import open_home, seed
+    from pcim import beliefs
+    home, ci = open_home(tmp_path / "home", fresh=True)
+    uid = seed(home, ci)["uid"]
+    doc = beliefs._load(ci, uid)
+    vals, rev = beliefs._values(doc), beliefs._rev(doc["beliefs"])
+    (tmp_path / "views.json").write_text(json.dumps({k: beliefs._public(doc, k, vals, rev) for k in doc["beliefs"]}))
+    shutil.copy(DASH / "mayank-forms.js", tmp_path / "forms.mjs")
+    (tmp_path / "t.mjs").write_text(WHATIF)
+    r = subprocess.run(["node", str(tmp_path / "t.mjs"), str(tmp_path / "views.json")], capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stdout + r.stderr
+    js = json.loads(r.stdout)
+    root, label = js["root"], {k: b["label"].replace("[demo] ", "") for k, b in doc["beliefs"].items()}
+    assert label[root].startswith("Canopy is the cause")                 # the one assumption the most rests on
+
+    out = beliefs.add_evidence(ci, uid, root, direction="contradicts", strength="strong", text="the demo's what-if")
+    assert js["r"]["belief"]["own"] == pytest.approx(out["belief"]["own"], abs=1e-12)
+    assert js["r"]["belief"]["effective"] == pytest.approx(out["belief"]["effective"], abs=1e-12)
+    py, br = {p["id"]: p for p in out["propagated"]}, {p["id"]: p for p in js["r"]["propagated"]}
+    assert set(py) == set(br) and len(py) == 3
+    for k, p in py.items():
+        assert br[k]["depth"] == p["depth"] and sorted(br[k]["via"]) == sorted(p["via"]), label[k]
+        assert br[k]["before"] == pytest.approx(p["before"], abs=1e-12) and br[k]["after"] == pytest.approx(p["after"], abs=1e-12)
+
+    said = " ".join(narrate.captions(APP))
+    pc = lambda x: round(100 * x)
+    find = lambda start: next(k for k in py if label[k].startswith(start))
+    trees, plan = find("More tree canopy reliably"), find("Planting 200 street trees")
+    assert f"it stands at {pc(js['r']['whatif']['before'])} percent" in said
+    assert f"The assumption falls from {pc(js['r']['whatif']['before'])} to {pc(out['belief']['effective'])} percent" in said
+    assert f"from {pc(py[trees]['before'])} to {pc(py[trees]['after'])}." in said
+    assert f"from {pc(py[plan]['before'])} to {pc(py[plan]['after'])}." in said
+    assert "Three of their beliefs rest on a single assumption" in said and len(py) == 3
