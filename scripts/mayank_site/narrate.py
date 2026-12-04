@@ -5,7 +5,8 @@
 
 It reads the captions from src/pcim/dashboard/mayank-app.js (STORY and STORY_END), says each with
 pcim.voice, compresses it to AAC with macOS afconvert, and writes scripts/mayank_site/voice/: one file
-per step, end.m4a, and manifest.json with a hash of each caption and how long it is said. The site
+per step, end.m4a, and manifest.json with a hash of each caption and how long it is said. A caption
+already said in the same voice keeps its recording, so only changed captions are said again. The site
 builder includes the voice only while every caption is still the one its file says (`current`).
 """
 from __future__ import annotations
@@ -67,16 +68,35 @@ def main() -> int:
     texts = captions(APP.read_text())
     OUT.mkdir(exist_ok=True)
     manifest = {"voice": voice.DEFAULT_VOICE, "speed": SPEED, "engine": "Kokoro-82M through pcim.voice", "files": []}
+    old = OUT / "manifest.json"
+    old = json.loads(old.read_text()) if old.is_file() else {}
+    same_voice = (old.get("voice"), old.get("speed")) == (manifest["voice"], SPEED)
+    kept = {f["text_sha256"]: f for f in old.get("files", []) if same_voice and (OUT / f["file"]).is_file()}
+    said = 0
     with tempfile.TemporaryDirectory() as tmp:
         wav = Path(tmp) / "step.wav"
         for name, text in zip(files(len(texts)), texts):
+            k = kept.get(digest(text))
+            if k is not None:      # this caption is already said, in this voice: keep the recording (moved if its step moved)
+                if k["file"] != name:
+                    (Path(tmp) / name).write_bytes((OUT / k["file"]).read_bytes())
+                manifest["files"].append({"file": name, "text_sha256": k["text_sha256"], "seconds": k["seconds"]})
+                continue
             samples, rate = voice.synthesize(spoken(text), speed=SPEED)
             wav.write_bytes(voice.wav(samples, rate))
-            subprocess.run(["afconvert", "-f", "m4af", "-d", "aac", "-b", "48000", str(wav), str(OUT / name)], check=True)
+            subprocess.run(["afconvert", "-f", "m4af", "-d", "aac", "-b", "48000", str(wav), str(Path(tmp) / name)], check=True)
             manifest["files"].append({"file": name, "text_sha256": digest(text), "seconds": round(len(samples) / rate, 2)})
+            said += 1
+        for f in manifest["files"]:
+            if (Path(tmp) / f["file"]).is_file():
+                (OUT / f["file"]).write_bytes((Path(tmp) / f["file"]).read_bytes())
+    old_names = {f["file"] for f in old.get("files", [])} - {f["file"] for f in manifest["files"]}
+    for name in old_names:  # a step that no longer exists
+        (OUT / name).unlink(missing_ok=True)
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n")
     total = sum(f["seconds"] for f in manifest["files"])
-    print(f"narrated {len(texts)} captions with {manifest['voice']}: {total:.1f} s in all, into {OUT.relative_to(REPO)}")
+    print(f"narrated {said} changed caption{'s' if said != 1 else ''} of {len(texts)} with {manifest['voice']}: "
+          f"{total:.1f} s in all, into {OUT.relative_to(REPO)}")
     return 0
 
 
