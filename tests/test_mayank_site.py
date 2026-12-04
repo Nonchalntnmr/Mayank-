@@ -102,7 +102,7 @@ def test_the_clip_is_one_indexed_mp4_that_says_how_long_it_is():
 def test_every_demo_step_is_a_real_form_and_the_last_says_the_data_is_made_up():
     forms = re.findall(r'"([a-z]+)"', re.search(r"export const FORMS = \[([^\]]+)\]", (DASH / "mayank-forms.js").read_text()).group(1))
     story = re.search(r"const STORY = \[(.*?)\n\];", APP, re.S).group(1)
-    steps = re.findall(r'\{ form: "([a-z]+)", text: "([^"]+)" \}', story)
+    steps = re.findall(r'\{ form: "([a-z]+)", text: "([^"]+)"', story)
     assert len(steps) >= 6 and {f for f, _ in steps} <= set(forms), steps
     assert "made-up" in steps[-1][1]
 
@@ -142,3 +142,13 @@ def test_the_build_carries_the_voice(site):
     assert config["voice"]["steps"] == [f"/static/voice/{i + 1}.m4a" for i in range(steps)]
     assert config["voice"]["end"] == "/static/voice/end.m4a"
     assert sorted(p.name for p in (site / "static" / "voice").iterdir()) == sorted(narrate.files(steps + 1))
+
+
+def test_the_demo_visits_every_form_and_shows_each_ones_mathematics():
+    forms = set(re.findall(r'"([a-z]+)"', re.search(r"export const FORMS = \[([^\]]+)\]", (DASH / "mayank-forms.js").read_text()).group(1)))
+    story = re.search(r"const STORY = \[(.*?)\n\];", APP, re.S).group(1)
+    steps = re.findall(r'\{ form: "([a-z]+)", text: "[^"]+",\s*math: ', story)
+    assert len(steps) == len(re.findall(r'\{ form: "', story)), "every step shows its mathematics"
+    assert set(steps) == forms, f"the demo leaves out {sorted(forms - set(steps))}"
+    for act in re.findall(r'act: "([a-z]+)"', story):          # every action is one the demo knows how to do and undo
+        assert act == "timelapse" or f'if (what === "{act}")' in APP, act

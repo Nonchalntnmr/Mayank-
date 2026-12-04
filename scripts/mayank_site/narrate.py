@@ -26,7 +26,7 @@ OUT = Path(__file__).resolve().parent / "voice"
 def captions(app_js: str) -> list[str]:
     """The demo's captions in order, then the end card's."""
     story = re.search(r"const STORY = \[(.*?)\n\];", app_js, re.S).group(1)
-    steps = [text for _, text in re.findall(r'\{ form: "([a-z]+)", text: "([^"]+)" \}', story)]
+    steps = [text for _, text in re.findall(r'\{ form: "([a-z]+)", text: "([^"]+)"', story)]
     return steps + [re.search(r'const STORY_END = "([^"]+)";', app_js).group(1)]
 
 

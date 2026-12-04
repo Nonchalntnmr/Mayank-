@@ -10,8 +10,8 @@
   },
   {
    "file": "2.m4a",
-   "text_sha256": "5d2ebbadbff9cbf2",
-   "seconds": 9.02
+   "text_sha256": "e94102944bf57f7c",
+   "seconds": 9.07
   },
   {
    "file": "3.m4a",
@@ -25,31 +25,36 @@
   },
   {
    "file": "5.m4a",
+   "text_sha256": "095df88460d6953f",
+   "seconds": 4.93
+  },
+  {
+   "file": "6.m4a",
    "text_sha256": "1cac3c1e1573b69e",
    "seconds": 7.87
   },
   {
-   "file": "6.m4a",
+   "file": "7.m4a",
    "text_sha256": "267ea3aeaa246ff6",
    "seconds": 11.24
   },
   {
-   "file": "7.m4a",
-   "text_sha256": "c076a578278f6791",
-   "seconds": 7.64
-  },
-  {
    "file": "8.m4a",
-   "text_sha256": "14508cab377779b2",
-   "seconds": 5.76
+   "text_sha256": "ad869d719ae77a5d",
+   "seconds": 5.03
   },
   {
    "file": "9.m4a",
+   "text_sha256": "c19d0ce0e331baec",
+   "seconds": 7.87
+  },
+  {
+   "file": "10.m4a",
    "text_sha256": "e9166320d41cc034",
    "seconds": 3.73
   },
   {
-   "file": "10.m4a",
+   "file": "11.m4a",
    "text_sha256": "e42bd9a6355a9101",
    "seconds": 7.55
   },

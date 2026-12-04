@@ -80,6 +80,17 @@ body.static #status { top: 140px; } body.static #ticker { top: 204px; }
 #story .caps { color: var(--copper); }
 #story p { margin: 6px 0 12px; color: var(--ink); font-size: var(--t-body); line-height: 1.55; }
 #story .ctl { display: flex; gap: 16px; justify-content: flex-end; flex-wrap: wrap; }
+#story .in { animation: storyin .55s var(--ease) both; }
+@keyframes storyin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+#story .math { margin: -2px 0 12px; padding: 9px 13px; border-left: 2px solid var(--copper); background: rgba(214, 147, 95, 0.07);
+  border-radius: 0 8px 8px 0; color: var(--ink); font: italic 15.5px/1.55 "STIX Two Math", "Cambria Math", "Latin Modern Math", "Times New Roman", Georgia, serif;
+  overflow-x: auto; white-space: nowrap; }
+#story .math sub, #story .math sup { font-size: .68em; }
+#story .math .l2 { display: block; }
+#story .math small { display: block; margin-top: 5px; white-space: normal; font: 500 var(--t-label)/1.5 var(--sans); font-style: normal;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--ink3); }
+body.story.tl #story { bottom: 176px; }        /* the time-lapse's date bar takes the panel's place: stand above it */
+@media (prefers-reduced-motion: reduce) { #story .in { animation: none; } }
 #story .ctl button:disabled { opacity: .35; cursor: default; border-bottom-color: transparent; }
 body.story #formnote, body.story #xrcap { visibility: hidden !important; }   /* select() sets #formnote's visibility inline */
 #ticker { position: fixed; left: var(--edge); top: 176px; width: 304px; display: grid; gap: 2px; pointer-events: none; }
@@ -440,6 +451,8 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
   #perf { right: 12px; bottom: 14px; } #tray button { padding: 4px 9px; font-size: 11px; }
   #livecol, #talknotice, #toast, #xrcap, #timebar, #story { bottom: 140px; }
   body.static #brandlinks { margin-top: 8px; gap: 12px; } body.static #status { top: 68px; } body.static #demo { top: 96px; }
+  #story .math { font-size: 13.5px; } body.story.tl #story { bottom: 204px; }
+  #timebar .speed { display: none; } #timebar .tl-info { min-width: 0; font-size: 10px; }   /* a phone: the date fits, the speeds go */
   #inspector { left: 12px; right: 12px; width: auto; top: auto; bottom: 126px; max-height: 46vh; padding: 18px; }
   #answer { left: 12px; right: 12px; width: auto; top: auto; bottom: 126px; max-height: 46vh; }
   #debate { left: 12px; right: 12px; width: auto; top: 100px; max-height: 50vh; }

@@ -2724,17 +2724,32 @@ async function start() {
 // A guided walk through the forms, then the way out: why ALTER exists, how to install it, its source.
 // Each caption says only what that form shows (FORM_NOTE has the detail) and what ALTER does. Only a
 // static build shows any of it: scripts/mayank_static.py passes the links, and the local app has none.
+// Each step: the form, the caption (narrated), the mathematics that form is drawn with (the code's own, shown, not
+// said), and an action once the form has landed: fly to the record that shows the form best, or replay history.
+const N_REC = () => S.model.entities.length.toLocaleString(), N_REL = () => S.model.links.length.toLocaleString();
 const STORY = [
-  { form: "human", text: "This is one person's AI memory, drawn as a body. Every bright point is a record ALTER holds for them." },
-  { form: "human", text: "It is replaying actions ALTER really took when this snapshot was made. Each time one runs, the record it touched lights up, and a pulse runs through the body." },
-  { form: "constellation", text: "Here position is meaning: records that say similar things sit together." },
-  { form: "network", text: "Every filament is a relation ALTER recorded: what supports what, what contradicts what, and what came from where." },
-  { form: "execution", text: "Every tool call ALTER made for a goal is recorded, and a goal counts as done only when the project's tests pass after its last change." },
-  { form: "intention", text: "Here the work meets what it is for. Each bright point is an outcome the person is after, and the work that serves it flows in along recorded relations: part of it, run for it, evidence for it." },
-  { form: "timeline", text: "Time runs left to right. Every action also goes into a hash-chained audit log: what was sent to which model, and what was deleted." },
-  { form: "hypotheses", text: "Each peak is a claim, as high as how likely it now is, moved by the evidence the person accepted." },
-  { form: "mastery", text: "Skills grow from the root, and rise only with checks done without help." },
-  { form: "you", text: "All of it lives on the person's own computer, and they choose which models may see what. Everything here is made-up demonstration data." },
+  { form: "human", text: "This is one person's AI memory, drawn as a body. Every bright point is a record ALTER holds for them.",
+    math: () => `${N_REC()} records · ${N_REL()} relations · ${N_SUB.toLocaleString()} points of structure<small>every bright point is one record; each dim point belongs to the record nearest it</small>` },
+  { form: "human", text: "It is replaying actions ALTER really took. Each is written to a hash-chained audit log, and the record it touched lights up as a pulse runs through the body.",
+    math: `h<sub>i</sub> = SHA-256( h<sub>i−1</sub> ‖ user ‖ time ‖ event ‖ payload )<small>change any past entry, and every hash after it breaks</small>` },
+  { form: "constellation", text: "Here position is meaning: records that say similar things sit together.",
+    math: `<b>x</b><sub>r</sub> = PCA<sub>3</sub>( embed(text<sub>r</sub>) ) − median<small>the first three principal components of each record's embedding</small>` },
+  { form: "network", text: "Every filament is a relation ALTER recorded: what supports what, what contradicts what, and what came from where.",
+    math: () => `G = (V, E),  |V| = ${N_REC()},  |E| = ${N_REL()}<small>an edge for every recorded relation, coloured by its kind</small>` },
+  { form: "grid", text: "The same records as a table: one row for each kind, one column for each status.",
+    math: `cell(kind, status),  shade ∝ n(kind, status)<small>every record in exactly one cell</small>` },
+  { form: "execution", text: "Every tool call ALTER made for a goal is recorded, and a goal counts as done only when the project's tests pass after its last change.",
+    math: `done ⇒ tests pass after the last change ∧ not reported unfinished<small>otherwise the goal waits for the person</small>`, act: "execution" },
+  { form: "intention", text: "Here the work meets what it is for. Each bright point is an outcome the person is after, and the work that serves it flows in along recorded relations: part of it, run for it, evidence for it.",
+    math: `d(r, o) = fewest “serves” relations from r to o,  d ≤ 3<small>each record joins the outcome it is nearest</small>`, act: "intention" },
+  { form: "timeline", text: "Time runs left to right. Watch the history replay, each record arriving when it was written.",
+    math: `x = ½ · (t − t<sub>0</sub>) ⁄ (t<sub>1</sub> − t<sub>0</sub>) + ½ · rank ⁄ (n − 1)<small>half real time, half order, so a burst of records stays readable</small>`, act: "timelapse" },
+  { form: "hypotheses", text: "Each peak is a claim, as high as how likely it now is: the person's confidence, moved by the evidence they accepted, by Bayes' rule.",
+    math: `logit p = logit p<sub>0</sub> + Σ<sub>i</sub> ± ln BF<sub>i</sub>,  BF ∈ {1.5, 3, 10}<span class="l2">P = p · Π<sub>j</sub> P(assumption<sub>j</sub>),  height = −0.55 + 1.1 P</span><small>calibration, once claims resolve: Brier = (P − outcome)²</small>`, act: "hypotheses" },
+  { form: "mastery", text: "Skills grow from the root, and rise only with checks done without help.",
+    math: `P(L | ✓) = P(L)(1 − s) ⁄ [ P(L)(1 − s) + (1 − P(L)) g ]<span class="l2">P(L)′ = post + (1 − post) · ℓ,   s = 0.10, g = 0.20, ℓ = 0.15</span><small>Bayesian knowledge tracing; recall falls as R(t, S) = (1 + 19⁄81 · t ⁄ S)<sup>−½</sup></small>`, act: "mastery" },
+  { form: "you", text: "All of it lives on the person's own computer, and they choose which models may see what. Everything here is made-up demonstration data.",
+    math: `facet(r) = what r says about the person,  radius = rank by weight<small>knowledge · ambitions · preferences · skills · decisions · experiences</small>` },
 ];
 const STORY_END = "ALTER keeps what your AI models should know about you on your own computer. It is an alpha. See why it exists, or run it on your own records.";
 let story = null, storyAudio = null;
@@ -2793,32 +2808,62 @@ function storyGo(i) {
   if (i >= STORY.length) return storyEnd();
   story.i = Math.max(0, i);
   const st = STORY[story.i];
+  storyUndo();
   if (st.form !== S.form) setForm(st.form);
-  const el = $("#story");
-  el.innerHTML = `<div class="caps">Demo · ${story.i + 1} of ${STORY.length} · ${esc(st.form)}</div><p>${esc(st.text)}</p>`
+  const el = $("#story"), math = typeof st.math === "function" ? st.math() : st.math;
+  el.innerHTML = `<div class="in"><div class="caps">Demo · ${story.i + 1} of ${STORY.length} · ${esc(st.form)}</div><p>${esc(st.text)}</p>`
+    + (math ? `<div class="math">${math}</div>` : "")     // the code's own constants, never data: safe as markup
     + `<div class="ctl">${soundButton()}<button type="button" data-s="back"${story.i ? "" : " disabled"}>back</button>`
-    + `<button type="button" data-s="next">next</button><button type="button" data-s="close" aria-label="Close the demo">close</button></div>`;
+    + `<button type="button" data-s="next">next</button><button type="button" data-s="close" aria-label="Close the demo">close</button></div></div>`;
   el.classList.add("show");
+  storyAct(st, story.i);
   const at = story.i, next = () => { if (story && story.i === at) storyGo(at + 1); };
   // narrated: the next step comes a beat after the voice ends (and never later than a safety margin); else reading time
   const after = ms => () => { clearTimeout(story.timer); story.timer = setTimeout(next, ms); };
   const voiced = sayStory(STATIC.voice?.steps?.[at], after(900), after(storyMs(st.text)));
   story.timer = setTimeout(next, voiced ? storyMs(st.text) + 9000 : storyMs(st.text));
 }
+// What the form shows best: the busiest goal, the outcome most work serves, the most argued claim, the most mastered skill.
+function storyPick(what) {
+  const m = S.model, deg = i => m.out[i].length + m.inn[i].length;
+  const best = (ok, score) => { let b = -1, bs = -Infinity; m.entities.forEach((e, i) => { if (ok(e)) { const v = score(i, e); if (v > bs) { bs = v; b = i; } } }); return b; };
+  if (what === "intention") { const f = (formPositions("intention").layout?.foci || []).reduce((a, b) => !a || b.n > a.n ? b : a, null); return f ? f.i : -1; }
+  if (what === "execution") return best(e => ["goal", "run", "project", "plan"].includes(e.kind), deg);
+  if (what === "hypotheses") return best(isPeak, deg);
+  if (what === "mastery") return best(e => e.kind === "skill", (i, e) => (e.meta.p_mastery || 0) + 0.001 * deg(i));
+  return -1;
+}
+function storyAct(st, at) {
+  if (!st.act) return;
+  setTimeout(() => {                  // once the form has landed: a change of form takes about 1.8 s
+    if (!story || story.i !== at) return;
+    if (st.act === "timelapse") { if (!TL.on) { toggleTimelapse(); story.tl = true; document.body.classList.add("tl"); } return; }
+    const i = storyPick(st.act); if (i < 0) return;
+    if (SMALL) { S.act[i] = 1; R.camera.frame(null, null, Math.min(R.camera.radius, 2.2), R.entityPos(i), 1300); }   // a phone: no panel over the caption
+    else select(i, { fly: true });
+    story.sel = true;
+  }, REDUCED.matches ? 600 : 1950);
+}
+function storyUndo() {                // what a step did, undone before the next: the selection, the time-lapse
+  if (!story) return;
+  if (story.sel) { select(-1); story.sel = false; }
+  if (story.tl) { if (TL.on) endTimelapse(); story.tl = false; document.body.classList.remove("tl"); }
+}
 function storyEnd() {
   clearTimeout(story.timer);
+  storyUndo();
   story.i = STORY.length;
   const L = STATIC.links || {};
   const a = (k, label) => L[k] ? `<a href="${esc(L[k])}"${outward(L[k])}>${label}</a>` : "";
-  $("#story").innerHTML = `<div class="caps">That was MAYANK, the view of ALTER</div>`
+  $("#story").innerHTML = `<div class="in"><div class="caps">That was MAYANK, the view of ALTER</div>`
     + `<p>${esc(STORY_END)}</p>`
     + `<div class="ctl">${soundButton()}${a("why", "why it exists")}${a("install", "install it")}${a("source", "source")}`
-    + `<button type="button" data-s="again">again</button><button type="button" data-s="close" aria-label="Close the demo">close</button></div>`;
+    + `<button type="button" data-s="again">again</button><button type="button" data-s="close" aria-label="Close the demo">close</button></div></div>`;
   sayStory(STATIC.voice?.end, () => {});
 }
 function stopStory() {
   if (!story) return;
-  clearTimeout(story.timer); stopStoryAudio(); story = null;
+  clearTimeout(story.timer); stopStoryAudio(); storyUndo(); story = null;
   document.body.classList.remove("story");
   $("#story").classList.remove("show");
 }
