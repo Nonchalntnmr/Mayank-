@@ -98,6 +98,7 @@ const S = {
   pulled: new Map(), isolate: false, hiddenKinds: new Set(), search: new Map(), trail: new Set(), path: [],
   act: null, cursor: 0, live: false, body: null, parent: null, subSeeds: null, formCache: new Map(),
   pendingActivate: new Set(), refreshTimer: 0, fps: 0, lastEvents: [], beliefNotes: new Map(),
+  spot: null, spotK: 0, spotTo: 0,   // the talk's spotlight: only these records stay lit (spotK eases toward spotTo)
   // real signals the body reads (see cognitiveSignals)
   inflight: 0, speaking: 0, speakId: 0, debating: 0, debateSet: new Set(), execLevel: 0, learnUntil: 0,
 };
@@ -429,6 +430,7 @@ function visibility(i) {
   const focus = formPositions(S.form).focus;
   if (focus && !focus.has(i)) v = 0.07;
   if (S.isolate && S.selected >= 0 && !S._iso.has(i)) v = 0.05;
+  if (S.spot && S.spotK > 0 && !S.spot.has(i)) v = Math.min(v, 1 - 0.94 * S.spotK);
   if (S.search.size && !S.search.has(i) && !S.pulled.has(i)) v = Math.min(v, 0.32);
   if (S.pulled.has(i) || i === S.selected) v = 1;
   return v;
@@ -481,7 +483,7 @@ function textW(text, px, spacing = 0) {
 function labelAvoid(now) {
   if (now - LAB.avoidAt < 400) return LAB.avoid;
   LAB.avoidAt = now; LAB.avoid = [];
-  for (const el of document.querySelectorAll("#brand, #status, #forms, #formnote, #legend, #perf, #cmd, #ticker, #demo, #tl, .panel.show, #storyquote.show")) {
+  for (const el of document.querySelectorAll("#brand, #status, #forms, #formnote, #legend, #perf, #cmd, #ticker, #demo, #tl, .panel.show, #storyquote.show, #storycount.show")) {
     const cs = getComputedStyle(el); if (cs.display === "none" || cs.visibility === "hidden" || +cs.opacity < 0.05) continue;
     const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue;
     LAB.avoid.push({ x: r.left - 4, y: r.top - 4, w: r.width + 8, h: r.height + 8 });
@@ -538,7 +540,8 @@ function renderLabels() {
     if (b && b.resolution) extra = e.status === b.resolution.outcome ? "" : ` · ${b.resolution.outcome}`;
     else if (b && b.effective != null) extra = ` · yours ${pct(b.effective)}${b.due ? " · due" : ""}`;
     if (note) extra = ` · ${note.text}`;
-    const name = trunc(e.kind === "skill" && !big && e.meta.path ? e.meta.path[e.meta.path.length - 1] : e.label, big ? 70 : 40);
+    const cap = big ? 70 : note && document.body.classList.contains("story") ? 30 : 40;   // the talk names many at once: shorter
+    const name = trunc(e.kind === "skill" && !big && e.meta.path ? e.meta.path[e.meta.path.length - 1] : e.label, cap);
     const tail = e.kind === "skill" ? ` · ${Math.round((e.meta.p_mastery || 0) * 100)}%` : extra;
     const small1 = `${KIND_NAME[e.kind] || e.kind}${e.status ? " · " + e.status : ""}${tail}`;
     const w1 = Math.max(textW(name, big ? 13 : 11.5), textW(small1.toUpperCase(), 10, 0.14)) * 1.06 + 18;
@@ -2289,14 +2292,14 @@ async function beliefAct(done, what, path, body, method = "POST") {
 }
 
 // the server's answer, applied at once: the numbers on each record, the rests_on links, then the pulse
-function applyBeliefResult(r) {
+function applyBeliefResult(r, opts) {
   const m = S.model, views = [r.belief, ...(r.dependents || [])].filter(Boolean);
   const before = new Map(views.map(b => [b.id, (m.entities[m.byId.get(b.id)]?.meta.belief || {}).effective]));
   for (const b of views) { const i = m.byId.get(b.id); if (i != null) m.entities[i].meta.belief = b; }
   if (r.deleted) { const i = m.byId.get(r.deleted); if (i != null) delete m.entities[i].meta.belief; }
   relinkBeliefs(views, r.deleted);
   const root = r.belief ? r.belief.id : r.deleted;
-  propagate(root, r.propagated || [], r.belief ? { before: before.get(r.belief.id), after: r.belief.effective } : null);
+  propagate(root, r.propagated || [], r.belief ? { before: before.get(r.belief.id), after: r.belief.effective } : null, opts);
   dueHud();
   if (S.selected >= 0) inspector();
 }
@@ -2316,13 +2319,16 @@ function relinkBeliefs(views, deleted) {
 // The only animation beliefs add. A pulse runs along each rests_on link, from the belief that changed to the
 // one resting on it, one step at a time in the server's topological order; when it arrives, that record lights,
 // its peak moves to its new height and its label shows the change. Its colour says which way it went. Under
-// prefers-reduced-motion there is no pulse: the peaks are simply where they now belong.
+// prefers-reduced-motion there is no pulse: the peaks are simply where they now belong. `opts` (the talk's): a slower
+// step and move, which records may say their change beside them (`notes`, else all), and `onLand(step, live)` as each
+// one is reached (live: by its pulse, not by finishing at once).
 const PROP = { run: null, log: null };
 const PROP_STEP = 700, PROP_MOVE = 650;
 const easeIO = k => k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k);
 const numChanged = x => x.before !== x.after && !(x.before != null && x.after != null && Math.abs(x.after - x.before) < 1e-12);
-function propagate(rootId, prop, rootChange) {
+function propagate(rootId, prop, rootChange, opts = {}) {
   finishPropagation();
+  const STEP = opts.step || PROP_STEP, MOVE = opts.move || PROP_MOVE;
   const m = S.model, ri = m.byId.get(rootId), reduced = REDUCED.matches;
   const was = S.formCache.get(S.form);
   S.formCache.clear();
@@ -2377,13 +2383,20 @@ function propagate(rootId, prop, rootChange) {
                changed: steps.filter(numChanged).map(s => m.entities[s.i].id),
                edges: pulses.map(p => [m.entities[p.a].id, m.entities[p.b].id]), pulses: pulses.length, drawn: 0, maxPulses: 0,
                moved: [...moving.values()].flat().map(j => m.entities[j].id), structural, reduced, done: false, form: S.form };
-  PROP.run = { steps, groups, land, pulses, next, structural, reduced, t0: null, lastLines: 0,
-               end: Math.max(0, ...steps.map(s => s.depth)) * PROP_STEP + PROP_MOVE + 60 };
+  PROP.run = { steps, groups, land, pulses, next, structural, reduced, t0: null, lastLines: 0, step: STEP, move: MOVE,
+               notes: opts.notes || null, onLand: opts.onLand || null,
+               end: Math.max(0, ...steps.map(s => s.depth)) * STEP + MOVE + 60 };
   if (reduced) finishPropagation();   // no pulse: everything is where it now belongs, at once
 }
 function landNote(st) {
   if (!numChanged(st)) return null;
   return `${pct(st.before)} → ${pct(st.after)}`;
+}
+function landed(P, st, now, live) {        // a record reached: it lights, says what changed (if it may), and tells the talk
+  st.lit = true; if (st.depth === 0 || numChanged(st)) S.act[st.i] = 1;
+  // the talk's (P.notes) say it only when the pulse arrives: cut short by a change of form, they would be read on the wrong one
+  const note = (!P.notes || (live && P.notes.has(st.i))) && landNote(st); if (note) S.beliefNotes.set(st.i, { text: note, until: now + 4500 });
+  if (P.onLand) P.onLand(st, live);
 }
 function tickPropagation(now) {
   const P = PROP.run; if (!P) return;
@@ -2391,7 +2404,7 @@ function tickPropagation(now) {
   const t = now - P.t0, L = R.layers.entities, Ls = R.layers.substrate;
   const pts = [], cols = [];
   for (const pu of P.pulses) {
-    const k = (t - (pu.depth - 1) * PROP_STEP) / PROP_STEP;
+    const k = (t - (pu.depth - 1) * P.step) / P.step;
     if (k < 0 || k > 1) continue;
     const A = R.entityPos(pu.a), B = R.entityPos(pu.b);
     for (let s = 0; s < 7; s++) {           // the head, then a fading tail behind it
@@ -2404,12 +2417,11 @@ function tickPropagation(now) {
   else R.clearPulses();
   let movedE = false, movedS = false;
   for (const st of P.steps) {               // a record lights, and says what changed, when its pulse arrives
-    if (st.lit || t < st.depth * PROP_STEP) continue;
-    st.lit = true; if (st.depth === 0 || numChanged(st)) S.act[st.i] = 1;
-    const note = landNote(st); if (note) S.beliefNotes.set(st.i, { text: note, until: now + 4500 });
+    if (st.lit || t < st.depth * P.step) continue;
+    landed(P, st, now, true);
   }
   for (const g of P.groups) {
-    const k = (t - g.st.depth * PROP_STEP) / PROP_MOVE;
+    const k = (t - g.st.depth * P.step) / P.move;
     if (k < 0 || g.done) continue;
     const e = easeIO(Math.min(1, k));
     for (const [j, a, b] of g.items) {
@@ -2419,7 +2431,7 @@ function tickPropagation(now) {
     movedE = true; if (k >= 1) g.done = true;
   }
   for (const h of P.land) {
-    const k = (t - h.st.depth * PROP_STEP) / PROP_MOVE;
+    const k = (t - h.st.depth * P.step) / P.move;
     if (k < 0 || h.done) continue;
     const e = easeIO(Math.min(1, k));
     for (let n = 0; n < h.idx.length; n++) { const y = h.base[n] + h.dh * e * h.g[n], s = h.idx[n]; Ls.cpu.from[s * 3 + 1] = y; Ls.cpu.to[s * 3 + 1] = y; }
@@ -2434,7 +2446,7 @@ function finishPropagation() {
   const P = PROP.run; if (!P) return;
   PROP.run = null; R.clearPulses();
   const L = R.layers.entities, Ls = R.layers.substrate, now = performance.now();
-  for (const st of P.steps) if (!st.lit) { if (st.depth === 0 || numChanged(st)) S.act[st.i] = 1; const note = landNote(st); if (note) S.beliefNotes.set(st.i, { text: note, until: now + 4500 }); }
+  for (const st of P.steps) if (!st.lit) landed(P, st, now, false);
   for (const g of P.groups) for (const [j, , b] of g.items) { L.cpu.from.set(b, j * 3); L.cpu.to.set(b, j * 3); }
   for (const h of P.land) for (let n = 0; n < h.idx.length; n++) { const y = h.base[n] + h.dh * h.g[n], s = h.idx[n]; Ls.cpu.from[s * 3 + 1] = y; Ls.cpu.to[s * 3 + 1] = y; }
   if (P.groups.length) R.updateTargets("entities", L.cpu.from, L.cpu.to);
@@ -2666,6 +2678,11 @@ function frame(now) {
     embodyTick(now, dt);
     let any = false;
     for (let i = 0; i < S.act.length; i++) if (S.act[i] > 0.002) { S.act[i] *= Math.exp(-dt / 2.4); any = true; }
+    if (S.spotK !== S.spotTo) {            // the spotlight fades in and out over about 0.8 s
+      S.spotK = REDUCED.matches ? S.spotTo : S.spotTo > S.spotK ? Math.min(S.spotTo, S.spotK + dt / 0.8) : Math.max(S.spotTo, S.spotK - dt / 0.8);
+      if (!S.spotK && !S.spotTo) S.spot = null;
+      any = true;
+    }
     if (any || R.morphing) updateState();
     tickTimelapse(dt);
     if (!CAM.hands.on) updateHands(now, dt);
@@ -2747,13 +2764,13 @@ const STORY = [
     chapter: "How one person thinks" },
   { form: "hypotheses", text: "Bayes' rule, in plain words. Write a belief as odds. Strong evidence multiplies the odds by ten; moderate, by three; slight, by one and a half. Evidence against divides them. Nothing is overwritten, and every step can be shown.",
     math: `odds = P ⁄ (1 − P),   odds′ = odds × BF,   BF ∈ {1.5, 3, 10}<span class="l2">75% = 3 : 1   →   strong evidence against   →   0.3 : 1 = 23%</span><small>evidence against divides by the same factors</small>` },
-  { form: "hypotheses", text: "Here is how they think about street trees. Three of their beliefs rest on a single assumption: that it is the trees that cool a street, and not the wealth of the neighbourhoods that have them. With the evidence so far, it stands at 69 percent.",
+  { form: "hypotheses", text: "Here is how they think about street trees. Fifteen of their beliefs rest on one assumption: that it is the trees that cool a street, not the wealth of the neighbourhoods that have them. Taken one at a time, each step of their plan looks safe: 90 percent or more. But a belief is no surer than what it rests on, and that assumption stands at 69 percent.",
     math: () => chainMath(false), act: "web" },
   { form: "hypotheses", text: "Now suppose one finding arrives. Streets are matched on income, and the cooling gap disappears. That is strong evidence against, so the odds fall tenfold. Watch what happens to everything resting on it.",
     math: () => bayesMath(), act: "web", then: "whatif", at: 0.68, pause: 2200, keep: true, chapter: "One fact", quote: "One fact." },
-  { form: "hypotheses", text: "The assumption falls from 69 to 18 percent. The claim that trees cool a street, from 18 to 5. The plan to plant 200 trees to cut heat-related ambulance calls, from 11 to 3. One fact moved a whole plan.",
-    math: () => chainMath(true), act: "whatif", keep: true, quote: "One fact moved a whole plan." },
-  { form: "hypotheses", text: "That is what the mathematics is for: it makes plain which question is worth testing first, the one the most rests on. And when claims resolve, ALTER keeps score, comparing first guesses with updated ones, so a person learns whether weighing the evidence made them less wrong.",
+  { form: "hypotheses", text: "The assumption falls from 69 to 18 percent, and everything on it falls in turn, one step at a time. Thirteen beliefs that were more likely true than not are now more likely false, among them moving two million dollars from cool roofs to street trees, and the talk to the council in March. One fact moved the whole plan.",
+    math: () => chainMath(true), act: "whatif", keep: true, quote: "One fact moved the whole plan." },
+  { form: "hypotheses", text: "A list of notes would have changed one line and left everything built on it standing. That is what the mathematics is for: it shows which question to test first, the one the most rests on. And when claims resolve, ALTER keeps score, comparing first guesses with updated ones, so a person learns whether weighing the evidence made them less wrong.",
     math: () => calibMath(), keep: true },
   { form: "mastery", text: "The same reasoning tracks learning. A skill rises only with checks done without help, and even then by Bayes' rule, since a right answer might be a lucky guess. What is not reviewed fades on a curve, so ALTER knows what is due.",
     math: `P(L | ✓) = P(L)(1 − s) ⁄ [ P(L)(1 − s) + (1 − P(L)) g ]<span class="l2">P(L)′ = post + (1 − post) · ℓ,   s = 0.10, g = 0.20, ℓ = 0.15</span><small>Bayesian knowledge tracing; recall falls as R(t, S) = (1 + 19⁄81 · t ⁄ S)<sup>−½</sup></small>`,
@@ -2776,14 +2793,30 @@ const outward = href => /^https?:/.test(href) ? ' target="_blank" rel="noopener"
 const chapterOf = i => { for (let k = i; k >= 0; k--) if (STORY[k].chapter) return STORY[k].chapter; return ""; };
 
 // The chain the talk turns on, found in the data, not named in the code: the open belief the most others rest on,
-// what rests on it, and the what-if (one strong contradiction), computed once from the values as they are.
+// what rests on it, and the what-if (one strong contradiction), computed once from the values as they are. The
+// spine is the longest path up from it (the one the talk climbs); the spotlight is the chain and what is drawn with
+// each of its peaks; moved and flipped count what the one fact changes, and what it takes below even odds.
+const STORY_STEP = 1000, STORY_MOVE = 900;   // the talk's cascade: slower than a real change, so it can be followed
 function storyPlan() {
   const m = S.model, beliefs = new Map();
   for (const e of m.entities) if (e.meta.belief) beliefs.set(e.id, e.meta.belief);
   const root = loadBearing(beliefs); if (!root) return null;
   const r = whatIf(beliefs, root, "contradicts", "strong"); if (!r) return null;
-  const ids = [root, ...r.propagated.map(s => s.id)];
-  return { root, r, ids, orig: new Map(ids.map(id => [id, beliefs.get(id)])), idx: ids.map(id => m.byId.get(id)).filter(i => i != null) };
+  const ids = [root, ...r.propagated.map(s => s.id)], idx = ids.map(id => m.byId.get(id)).filter(i => i != null);
+  const changes = [{ id: root, depth: 0, before: r.whatif.before, after: r.belief.effective }, ...r.propagated];
+  const step = new Map(r.propagated.map(s => [s.id, s])), depthOf = id => step.get(id)?.depth ?? 0;
+  const spine = [];
+  let cur = r.propagated.reduce((a, s) => (!a || s.depth > a.depth ? s : a), null)?.id;
+  while (cur && cur !== root) { spine.unshift(cur); cur = step.get(cur).via.reduce((a, v) => (a == null || depthOf(v) > depthOf(a) ? v : a), null); }
+  spine.unshift(root);
+  const spot = new Set(idx);
+  for (const i of idx) for (const l of m.inn[i]) if (["supports", "tests"].includes(l.rel) && !isPeak(m.entities[l.ai])) spot.add(l.ai);
+  const layers = new Map();            // per depth: what those beliefs were and are, on average (the tone's pitch)
+  for (const c of changes) { const L = layers.get(c.depth) || { before: 0, after: 0, n: 0 }; L.before += c.before ?? 0; L.after += c.after ?? 0; L.n++; layers.set(c.depth, L); }
+  return { root, r, ids, idx, spine, spineIdx: spine.map(id => m.byId.get(id)).filter(i => i != null), spot, layers,
+           orig: new Map(ids.map(id => [id, beliefs.get(id)])), after: new Map(changes.map(c => [c.id, c.after])),
+           moved: changes.filter(numChanged).length, flipped: changes.filter(c => c.before >= 0.5 && c.after < 0.5).length,
+           depth: Math.max(0, ...r.propagated.map(s => s.depth)) };
 }
 const shortName = id => {                 // the first words of its label, about twenty letters
   const i = S.model.byId.get(id); if (i == null) return id;
@@ -2791,21 +2824,26 @@ const shortName = id => {                 // the first words of its label, about
   for (const w of words) { if (s.length >= 20) return s.replace(/[,;:.]+$/, "") + "…"; s += (s ? " " : "") + w; }
   return s;
 };
-// the chain's arithmetic, from the data: what each belief is made of, then (after) what the one fact did to it
+// the chain's arithmetic, from the data, up its spine: what each belief is made of, then (after) what the one fact
+// did to it. A phone has room for the spine's ends only.
 function chainMath(after) {
   const P = story && story.plan; if (!P) return "";
-  const b = id => P.orig.get(id), root = b(P.root), next = new Map([[P.root, P.r.belief.effective], ...P.r.propagated.map(s => [s.id, s.after])]);
+  const b = id => P.orig.get(id), root = b(P.root), more = P.ids.length - P.spine.length;
   const eff = id => (P.orig.get(id) || S.model.entities[S.model.byId.get(id)]?.meta.belief || {}).effective;
-  const lines = P.ids.map((id, k) => {
+  const rows = SMALL && P.spine.length > 2 ? [P.spine[0], P.spine[P.spine.length - 1]] : P.spine;
+  const lines = rows.map(id => {
     const x = b(id), name = `P(${esc(shortName(id))})`;
-    if (after) return `<span class="l2">${name}   ${pct(x.effective)}  →  <b>${pct(next.get(id))}</b></span>`;
-    if (!k) return `<span class="l2">${name} = <u>${pct(x.effective)}</u></span>`;
+    if (after) return `<span class="l2">${name}   ${pct(x.effective)}  →  <b>${pct(P.after.get(id))}</b></span>`;
+    if (id === P.root) return `<span class="l2">${name} = <u>${pct(x.effective)}</u></span>`;
+    if (rows.length < P.spine.length) return `<span class="l2">${name} = ${P.spine.map(s => (s === P.root ? `<u>${pct(eff(s))}</u>` : pct(eff(s)))).join(" → ")}</span>`;
     const parts = [pct(x.own), ...x.rests_on.map(r => (r === P.root ? `<u>${pct(eff(r))}</u>` : pct(eff(r))))];
     return `<span class="l2">${name} = ${parts.join(" × ")} = ${pct(x.effective)}</span>`;
   }).join("");
+  if (SMALL) return `<span class="chain">${lines}</span><small>${after ? `${P.ids.length - 1} rest on it, ${P.depth} steps deep · ${P.flipped} now below even odds · a what-if, not saved`
+    : `each step up the plan · underlined: the one assumption${more > 0 ? ` · ${more} more rest on it` : ""}`}</small>`;
   return `<span class="chain">${lines}</span><small>${after
-    ? `one strong contradiction of ${esc(shortName(P.root))}, carried to all ${P.ids.length - 1} beliefs resting on it · a what-if: nothing is saved`
-    : `a belief is no surer than what it rests on: its own probability × each assumption's · underlined: the one assumption, ${pct(root.effective)}`}</small>`;
+    ? `one strong contradiction of ${esc(shortName(P.root))}, carried through all ${P.ids.length - 1} beliefs resting on it, ${P.depth} steps deep · ${P.flipped} now below even odds · a what-if: nothing is saved`
+    : `a belief is no surer than what it rests on: its own probability × what it rests on · underlined: the one assumption, ${pct(root.effective)}${more > 0 ? ` · ${more} more rest on it` : ""}`}</small>`;
 }
 // Bayes' rule on the one assumption, in odds, with its own numbers
 function bayesMath() {
@@ -2837,6 +2875,7 @@ function staticChrome() {
     ({ next: () => storyGo(story.i + 1), back: () => storyGo(story.i - 1), again: () => storyGo(0), close: stopStory,
        sound: () => {   // blocked: this click is the gesture that lets it play; otherwise a plain on/off
          if (story.blocked) { story.blocked = false; localSet("mayank.storySound", "on"); } else localSet("mayank.storySound", soundOn() ? "off" : "on");
+         if (soundOn()) toneCtx();
          storyGo(story.i);
        } })[b.dataset.s]?.();
   };
@@ -2873,6 +2912,7 @@ function startStory() {
   localSet("mayank.demoSeen", "yes"); $("#storybtn").classList.remove("invite");
   story = { i: 0, timer: 0, blocked: false };
   story.plan = storyPlan();
+  if (STATIC.voice && soundOn() && navigator.userActivation?.isActive !== false) toneCtx();   // a click: the gesture that lets the cascade be heard
   document.body.classList.add("story");
   storyGo(0);
 }
@@ -2920,48 +2960,94 @@ const STORY_ACTS = {
   intention: () => storyFly(storyPick("intention")),
   mastery: () => storyFly(storyPick("mastery")),
   timelapse: () => { if (!TL.on) { toggleTimelapse(); story.tl = true; document.body.classList.add("tl"); } },
-  // the chain, lit: the assumption, what rests on it, the relations between them, and each one's probability
+  // the chain, lit and nothing else: the assumption, what rests on it and the relations between them; the spine's
+  // probabilities written beside it (the rest are named as room allows)
   web: () => {
     const P = story.plan; if (!P || !P.idx.length) return;
-    const [ri] = P.idx;
-    if (!SMALL && S.selected !== ri) select(ri);            // its panel: the arithmetic, and what rests on it
     S.trail = new Set(P.idx); buildLines();
+    S.spot = P.spot; S.spotTo = 1; S.act[P.idx[0]] = 1;
     if (!story.whatIf) {
-      P.idx.forEach((i, k) => S.beliefNotes.set(i, { text: k ? `yours ${pct(S.model.entities[i].meta.belief.effective)}`
+      storySpine(P).forEach((i, k) => S.beliefNotes.set(i, { text: k ? `yours ${pct(S.model.entities[i].meta.belief.effective)}`
         : `${pct(S.model.entities[i].meta.belief.effective)} · ${P.idx.length - 1} rest on it`, until: Infinity }));
     }
     R.camera.still = true;                                  // no idle turn: the chain stays where it was framed
     frameChain(P.idx);
-    story.web = true; story.sel = story.sel || !SMALL;
+    story.web = true;
   },
-  // one fact, carried through: the server's own path for a change (applyBeliefResult), fed by the browser
+  // one fact, carried through: the server's own path for a change (applyBeliefResult), fed by the browser, counted
+  // as it lands and heard as it falls
   whatif: () => {
     const P = story.plan; if (!P || story.whatIf) return;
     STORY_ACTS.web();
     story.whatIf = { r: P.r, views: new Map([P.r.belief, ...P.r.dependents].map(b => [b.id, b])) };
-    applyBeliefResult(P.r);
-    const end = (Math.max(0, ...P.r.propagated.map(s => s.depth)) * PROP_STEP + PROP_MOVE + 120) * (REDUCED.matches ? 0 : 1);
-    story.noteTimer = setTimeout(() => {                    // the change stays written beside each record while the talk is on it
+    const count = { moved: 0, flipped: 0 }, heard = new Set();
+    storyCount(count);
+    applyBeliefResult(P.r, { step: STORY_STEP, move: STORY_MOVE, notes: new Set(storySpine(P)), onLand: (st, live) => {
       if (!story || !story.whatIf) return;
-      const after = new Map([[P.root, P.r.belief.effective], ...P.r.propagated.map(s => [s.id, s.after])]);
-      for (const id of P.ids) { const i = S.model.byId.get(id); if (i != null) S.beliefNotes.set(i, { text: `${pct(P.orig.get(id).effective)} → ${pct(after.get(id))}`, until: Infinity }); }
+      if (numChanged(st)) count.moved++;
+      if (st.before >= 0.5 && st.after < 0.5) count.flipped++;
+      storyCount(count);
+      if (live && !heard.has(st.depth)) { heard.add(st.depth); const L = P.layers.get(st.depth); if (L) storyTone(L.before / L.n, L.after / L.n); }
+    } });
+    const end = (P.depth * STORY_STEP + STORY_MOVE + 120) * (REDUCED.matches ? 0 : 1);
+    story.noteTimer = setTimeout(() => {                    // the change stays written beside the spine while the talk is on it
+      if (!story || !story.whatIf) return;
+      for (const i of storySpine(P)) { const id = S.model.entities[i].id; S.beliefNotes.set(i, { text: `${pct(P.orig.get(id).effective)} → ${pct(P.after.get(id))}`, until: Infinity }); }
+      storyCount({ moved: P.moved, flipped: P.flipped });
     }, end);
   },
 };
+// the records the talk writes numbers beside: the spine (a phone, its two ends: more would cover each other)
+const storySpine = P => (SMALL && P.spineIdx.length > 2 ? [P.spineIdx[0], P.spineIdx[P.spineIdx.length - 1]] : P.spineIdx);
+// the count, large at the left (the caption says it too, so it is hidden from screen readers)
+function storyCount(c) {
+  const el = $("#storycount");
+  if (!c) { el.classList.remove("show"); return; }
+  el.innerHTML = `<div><b>${c.moved}</b><span>belief${c.moved === 1 ? "" : "s"} moved by one fact</span></div><div><b>${c.flipped}</b><span>now more likely false than true</span></div>`;
+  el.classList.add("show");
+}
+// The cascade, heard: one falling tone for each depth it reaches, from the pitch of what those beliefs were to what
+// they are (two octaves for the whole range). Only with the talk's voice on and allowed; never under reduced motion.
+const TONE = { ctx: null };
+function toneCtx() {
+  try {
+    if (!TONE.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; TONE.ctx = new C(); }
+    if (TONE.ctx.state === "suspended") TONE.ctx.resume().catch(() => {});
+  } catch (_) { return null; }
+  return TONE.ctx;
+}
+function storyTone(before, after) {
+  if (!story || !STATIC.voice || !soundOn() || story.blocked || REDUCED.matches) return;
+  const c = toneCtx(); if (!c || c.state !== "running") return;
+  const hz = p => 220 * Math.pow(2, 2 * Math.min(1, Math.max(0, p))), t = c.currentTime + 0.01;
+  for (const [type, mul, vol] of [["sine", 1, 0.05], ["triangle", 2, 0.012]]) {
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(hz(before) * mul, t); o.frequency.exponentialRampToValueAtTime(hz(after) * mul, t + 0.7);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 1.15);
+  }
+}
 // The chain, framed inside what the page leaves open: below the top controls, above the caption, left of the
 // record's panel, with room at the right for the labels. Camera offsets from the vertical field of view (0.62 rad).
+// The chain, framed inside what the page leaves open: below the quote and its count, above the caption, left of a
+// panel if one is open, with room at the right for the labels. Its extent across and up the screen sets the distance
+// (at distance r one pixel is 2 r tan(fov/2) / H, the vertical field of view being 0.62 rad).
 function frameChain(idx) {
-  const ps = idx.map(i => R.entityPos(i)), c = [0, 1, 2].map(d => ps.reduce((s, p) => s + p[d], 0) / ps.length);
-  const reach = Math.max(0.15, ...ps.map(p => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2])));
+  const ps = idx.map(i => R.entityPos(i));
   const W = innerWidth, H = innerHeight, insp = $("#inspector"), open = !SMALL && getComputedStyle(insp).display !== "none";
-  const x0 = SMALL ? 12 : 360, x1 = open ? insp.getBoundingClientRect().left - 24 : W - (SMALL ? 12 : 200);
-  const y0 = SMALL ? 150 : 96, y1 = $("#story").getBoundingClientRect().top - 20;
-  const t = Math.tan(0.31), fit = (SMALL ? 0.36 : 0.46) * Math.max(120, Math.min(x1 - x0, y1 - y0));
-  const r = Math.max(0.8, Math.min(SMALL ? 9 : 6, reach * H / (2 * t * fit))), wpp = 2 * r * t / H;
-  const dx = x0 + 0.42 * (x1 - x0) - W / 2, dy = (y0 + y1) / 2 - H / 2;     // a little left of the middle: the labels run right
-  const th = R.camera.theta, ph = SMALL ? 1.0 : R.camera.phi, right = [Math.cos(th), 0, -Math.sin(th)];   // a phone looks down more: the chain spreads up the screen
+  const x0 = SMALL ? 12 : 330, x1 = open ? insp.getBoundingClientRect().left - 24 : W - (SMALL ? 12 : 230);
+  const y0 = SMALL ? 150 : Math.round(0.1 * H) + 70, y1 = Math.max(y0 + 120, $("#story").getBoundingClientRect().top - 24);
+  // a wide screen looks from lower, so a peak's height (its probability) reads; a phone looks down more, so the chain spreads up the screen
+  const th = R.camera.theta, ph = SMALL ? 1.0 : 1.28, right = [Math.cos(th), 0, -Math.sin(th)];
   const d = [Math.sin(ph) * Math.sin(th), Math.cos(ph), Math.sin(ph) * Math.cos(th)];
   const up = [d[1] * right[2], d[2] * right[0] - d[0] * right[2], -d[1] * right[0]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], xs = ps.map(p => dot(p, right)), ys = ps.map(p => dot(p, up));
+  const lo = v => Math.min(...v), hi = v => Math.max(...v), cd = ps.reduce((s, p) => s + dot(p, d), 0) / ps.length;
+  const cx = (lo(xs) + hi(xs)) / 2, cy = (lo(ys) + hi(ys)) / 2, c = [0, 1, 2].map(k => right[k] * cx + up[k] * cy + d[k] * cd);
+  const t = Math.tan(0.31), aw = (x1 - x0) * (SMALL ? 0.62 : 0.72), ah = (y1 - y0) * (SMALL ? 0.7 : 0.8);
+  const hw = Math.max(0.1, (hi(xs) - lo(xs)) / 2), hh = Math.max(0.1, (hi(ys) - lo(ys)) / 2);
+  const r = Math.max(0.8, Math.min(SMALL ? 9 : 7, Math.max(hw * H / (t * aw), hh * H / (t * ah)))), wpp = 2 * r * t / H;
+  const dx = x0 + (SMALL ? 0.5 : 0.44) * (x1 - x0) - W / 2, dy = (y0 + y1) / 2 - H / 2;     // a little left of the middle: the labels run right
   R.camera.frame(null, ph, r, [0, 1, 2].map(k => c[k] - right[k] * dx * wpp + up[k] * dy * wpp), 1500);
 }
 function storyAct(st, at) {
@@ -2991,8 +3077,9 @@ function storyRestore(animate = true) {
     back.push(id);
   }
   for (const i of P.idx) S.beliefNotes.delete(i);
+  storyCount(null);
   if (animate && S.form === "hypotheses") propagate(P.root, P.r.propagated.filter(s => back.includes(s.id)).map(s => ({ ...s, before: s.after, after: s.before })),
-                                         { before: P.r.belief.effective, after: P.orig.get(P.root).effective });
+                                         { before: P.r.belief.effective, after: P.orig.get(P.root).effective }, { notes: new Set(storySpine(P)) });
   else { finishPropagation(); S.formCache.delete("hypotheses"); }
   if (S.selected >= 0) inspector();
 }
@@ -3001,7 +3088,7 @@ function storyUndo(next) {             // what the steps did, taken back before 
   if (story.tl) { if (TL.on) endTimelapse(); story.tl = false; document.body.classList.remove("tl"); }
   if (next && next.keep) return;
   if (story.whatIf) storyRestore(!next || next.form === S.form);    // the peaks rise back only where they are seen
-  if (story.web) { story.web = false; R.camera.still = REDUCED.matches; const P = story.plan; for (const i of P.idx) S.beliefNotes.delete(i); S.trail = new Set(); buildLines(); }
+  if (story.web) { story.web = false; R.camera.still = REDUCED.matches; const P = story.plan; for (const i of P.idx) S.beliefNotes.delete(i); S.trail = new Set(); S.spotTo = 0; buildLines(); }
   if (story.sel) { select(-1); story.sel = false; }
 }
 function storyEnd() {
@@ -3028,7 +3115,8 @@ function stopStory() {
 // for automated checks (and the curious): read-only views plus the same actions as the keys
 window.__mayank = {
   ready: false,
-  get fps() { return S.fps; }, get form() { return S.form; }, get story() { return story ? story.i : null; }, get storyWhatIf() { return !!(story && story.whatIf); }, startStory, stopStory, get selected() { return S.selected >= 0 ? S.model.entities[S.selected].id : null; },
+  get fps() { return S.fps; }, get form() { return S.form; }, get story() { return story ? story.i : null; }, get storyWhatIf() { return !!(story && story.whatIf); }, get spotlight() { return S.spot ? { n: S.spot.size, k: S.spotK } : null; },
+  get storyPlan() { const P = story && story.plan; return P ? { root: P.root, spine: P.spine.slice(), ids: P.ids.slice(), moved: P.moved, flipped: P.flipped, depth: P.depth } : null; }, startStory, stopStory, get selected() { return S.selected >= 0 ? S.model.entities[S.selected].id : null; },
   get counts() { return { entities: S.model?.entities.length || 0, links: S.model?.links.length || 0, substrate: N_SUB }; },
   get events() { return S.lastEvents.slice(); }, get morphing() { return R.morphing; }, get drawMs() { return R.drawMs; },
   setForm, select: id => select(S.model.byId.get(id) ?? -1, { fly: true }),

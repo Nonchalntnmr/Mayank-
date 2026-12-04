@@ -163,6 +163,40 @@ RESOLVED = [
 ]
 POLICY = ("Planting 200 street trees will cut heat-related ambulance calls next summer",
           "Ambulance calls track street temperature", "Calls depend on who lives there more than on heat", 0.3)
+# What the person built on the canopy assumption: each step stated with confidence, some with evidence of its own, and
+# each resting on the one before it, so the whole plan stands on one assumption. (claim, its assumption, the
+# challenger's counterexample, the challenger's estimate, what it rests on: "cause" or the index of an earlier
+# entry, the person's stated confidence, their evidence (direction, strength, text) or None.) Made up, like the rest.
+WEB = [
+    ("New trees will cool a block the way its existing canopy does", "Young trees grow into the shade old ones give",
+     "The old canopy grew up with the neighbourhood around it", 0.5, "cause", 0.9,
+     ("supports", "moderate", "blocks planted in 2012 are now as cool as the old leafy ones")),
+    ("Canopy explains most of the 4 C afternoon gap between the hottest and coolest blocks",
+     "Nothing else differs as much between those blocks", "The hottest blocks also have the most asphalt and the tallest buildings",
+     0.4, "cause", 0.85, ("supports", "moderate", "the afternoon gap tracks canopy block by block")),
+    ("The canopy map alone can find the blocks that most need trees", "Where canopy is lowest, heat is highest",
+     "Some bare blocks sit by the river and stay cool", 0.45, "cause", 0.9, None),
+    ("Each 10 points of added canopy cools a block by about 1 C on heatwave afternoons", "The effect is roughly linear",
+     "Shade stops adding cooling once a street is covered", 0.35, 0, 0.95, None),
+    ("Planting trees is the cheapest way to cool the hottest blocks", "Trees survive and grow on those streets",
+     "A third of street saplings die within five years without watering", 0.4, 1, 0.9, None),
+    ("The 12 hottest blocks on the canopy map are the ones to plant first", "The map is up to date",
+     "Two of the 12 lost trees to construction since the survey", 0.5, 2, 0.95, None),
+    ("Doubling canopy on the hottest blocks will bring them within 1 C of the city average",
+     "Canopy can be doubled on those streets", "Narrow pavements leave no room for more trees", 0.3, 3, 0.9, None),
+    ("The heat budget does more good spent on street trees than on cool roofs", "Street temperature is what matters most",
+     "Most heat deaths happen indoors, under hot roofs", 0.35, 4, 0.9,
+     ("supports", "moderate", "trees also cut stormwater runoff, which roofs do not")),
+    ("Planting those 12 blocks first will protect the most people over the next decade",
+     "The people most at risk live on those blocks", "Many of the most at-risk residents live in tower blocks on wide streets",
+     0.45, 5, 0.9, None),
+    ("Move the $2M cool-roof programme to street trees this spring", "The programme's money can be moved",
+     "The cool-roof grant is tied to roofs by its terms", 0.3, 7, 0.95, None),
+    ("My thesis chapter can argue that canopy is the city's best cooling tool", "The chapter's evidence is causal",
+     "Every result in the chapter so far is a correlation", 0.3, 6, 0.9, None),
+    ("I should present the planting plan to the council in March", "The plan is ready by March",
+     "The matched comparison will not be finished until April", 0.4, 9, 0.95, None),
+]
 
 
 def _demo_challenge(claim, assumption, counter, p, status) -> dict:
@@ -178,10 +212,11 @@ def _demo_challenge(claim, assumption, counter, p, status) -> dict:
                           "what_would_change_my_mind": "", "verdict": "", "complete": True}}
 
 
-def seed_beliefs(ci, uid: str, *, hyps: list, debate: str, claims: list, test_run: str, queue, ledger) -> None:
+def seed_beliefs(ci, uid: str, *, hyps: list, web: list, debate: str, claims: list, test_run: str, queue, ledger) -> None:
     """Beliefs on the demo records, made through beliefs.py as the page makes them: stated confidences,
     the person's own evidence, a test run ALTER executed (observed), model proposals accepted and rejected,
-    assumptions that propagate, and eleven resolved beliefs for the calibration view."""
+    assumptions that propagate (and a plan built on one of them, WEB), and eleven resolved beliefs for the
+    calibration view."""
     B = beliefs
     first = hyps[0]["id"]
     canopy_cause, shade_same = f"{first}/a0", f"{first}/a1"
@@ -210,6 +245,14 @@ def seed_beliefs(ci, uid: str, *, hyps: list, debate: str, claims: list, test_ru
              if e["provenance"] == "proposed"]
     B.decide(ci, uid, debate, turns[1]["id"], True)
     B.decide(ci, uid, debate, turns[2]["id"], False)
+    # the plan built on the canopy assumption: each step stated, then rested on the one before it
+    for k, (*_, on, p0, evidence) in enumerate(WEB):
+        bid = web[k]
+        B.state_confidence(ci, uid, bid, p0, ledger=ledger)
+        if evidence:
+            d, s, text = evidence
+            B.add_evidence(ci, uid, bid, direction=d, strength=s, text=D + text, ledger=ledger)
+        B.add_rests_on(ci, uid, bid, canopy_cause if on == "cause" else web[on], ledger=ledger)
     # the claims: one stated; one with a test run ALTER executed as observed evidence
     B.state_confidence(ci, uid, claims[0], 0.8, ledger=ledger)
     B.state_confidence(ci, uid, claims[1], 0.6, ledger=ledger)
@@ -453,6 +496,9 @@ def seed(home: Path, ci: PersonalCI) -> dict:
     # a revision: the person brought evidence and the estimate moved
     recs += [_demo_challenge(c, a, x, p, outcome) for c, a, x, p, outcome, *_ in RESOLVED]
     recs.append(_demo_challenge(*POLICY, "open"))
+    core = list(recs)
+    web = [_demo_challenge(c, a, x, p, "open") for c, a, x, p, *_ in WEB]
+    recs += web
     first = recs[0]
     rev = dict(first, id=new_id("ch"), revises=first["id"], status="open",
                evidence_offered=D + "Matched blocks planted in 2022 were cooler on 3 of 4 heatwave nights since")
@@ -486,7 +532,8 @@ def seed(home: Path, ci: PersonalCI) -> dict:
     seed_vault(home, ws, uid)
     seed_git(root)
     debate = seed_debate(ci, uid)
-    seed_beliefs(ci, uid, hyps=recs[:-1], debate=debate, claims=claims, test_run=tasks[2].id, queue=queue, ledger=ledger)
+    seed_beliefs(ci, uid, hyps=core, web=[r["id"] for r in web], debate=debate, claims=claims, test_run=tasks[2].id,
+                 queue=queue, ledger=ledger)
     try:
         from pcim.run_service import RunService
         RunService(ci).start(uid, learning.id, D + "Prove the spectral theorem for real symmetric matrices", {"mock"},

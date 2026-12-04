@@ -41,11 +41,15 @@ Only a static build also has:
   Its centre is a **what-if**: the open belief the most others rest on (found in the data, not named in the
   code) takes one strong contradiction, computed in the browser by ALTER's own rule (`whatIf` in
   `mayank-forms.js`, the arithmetic of `beliefs.py`), and the change travels through everything resting on it
-  by the same path a real change takes, while the record's panel shows the arithmetic with the what-if's
-  row. It is labelled as a what-if, nothing is sent or saved, and it is put back afterwards.
+  by the same path a real change takes. In the demonstration data a plan stands on that one assumption,
+  fifteen beliefs up to five steps deep, each stated at 90% or more given the one beneath it. While the talk is
+  on it, everything else dims, the maths climbs the chain's longest path, and the cascade runs slower than a
+  real change, with a count at the left of how many beliefs it moved and how many it took from more likely true
+  to more likely false (under even odds), and, with the sound on, one falling tone for each depth it reaches.
+  It is labelled as a what-if, nothing is sent or saved, and it is put back afterwards.
   `tests/test_mayank_site.py` puts the same contradiction through `beliefs.add_evidence` on a freshly seeded
-  demo store and checks that the numbers, depths and paths match, and that every number the narration says
-  is the data's. The demo also flies to the record that shows a form best (the busiest goal, the outcome most
+  demo store and checks that the numbers, depths and paths match, and that every number and count the
+  narration says is the data's. The demo also flies to the record that shows a form best (the busiest goal, the outcome most
   work serves, the most mastered skill: on a phone without opening its panel) and replays the history in the
   timeline. A few lines appear large over the field (not on a phone). Each step undoes the last unless it
   goes on from it. It is narrated in ALTER's own voice (Kokoro-82M, recorded from the captions by
@@ -131,7 +135,8 @@ its own structure. Nothing is drawn that the data does not have.
 
    Each column is named by the kinds it holds. Channels join the recorded relations, with packets running left to
    right. A task waiting for approval pulses cyan.
-7. **Hypotheses.** A landscape of peaks. Each peak is a challenged claim (or a claim you said how sure you are of).
+7. **Hypotheses.** A landscape of peaks. Each peak is a challenged claim (or a claim or an assumption you said how
+   sure you are of).
    Its height is the effective probability where you hold a belief, otherwise the model's estimate, labelled as an
    estimate, not a measurement; the record stands at -0.55 + 1.1 p and a stem runs down to the floor. Rings at 0, 25,
    50, 75 and 100% are at the exact height of a record at that probability. Assumptions ring the foot of the hill,
@@ -443,8 +448,9 @@ Any hypothesis, assumption, claim or debate can hold your belief: how sure you a
 its assumptions and what is not implemented are in [BELIEFS.md](BELIEFS.md); this is what the page does.
 
 - **On the hypotheses form, a peak's height is your effective probability** where you hold a belief,
-  otherwise the model's estimate (labelled as one). A claim becomes a peak once you say how sure you are
-  of it. Labels say "yours 47%" or "est. 34%".
+  otherwise the model's estimate (labelled as one). A claim or an assumption becomes a peak once you say how
+  sure you are of it. Each hill's contours belong to its peak, so they dim and light with it. Labels say
+  "yours 47%" or "est. 34%".
 - **The inspector's belief panel** has:
   - a confidence slider labelled "assuming what it rests on holds";
   - the arithmetic, plainly: prior → ×BF … → own; × each assumption → effective;
