@@ -34,8 +34,12 @@ field and those audit events as JSON next to the page. The page then runs read-o
 
 Only a static build also has:
 - **a row of links** under the wordmark: the guided demo, why, install and source;
-- **a guided demo** (`▶ demo`, or a link ending `/#demo`): about a minute and a half through nine of the
-  forms, each caption saying only what that form shows, then the links out. It is narrated in
+- **a guided demo** (`▶ demo`, or a link ending `/#demo`): about a minute and a half through all ten
+  forms, each caption saying only what that form shows, each with the mathematics the form is drawn with
+  (the audit chain's hash, PCA, Bayes' rule in log-odds, knowledge tracing, the timeline's blend), then the
+  links out. It flies to the record that shows a form best (the busiest goal, the outcome most work serves,
+  the most argued claim, the most mastered skill: on a phone without opening its panel) and replays the
+  history in the timeline. Each step undoes the last. It is narrated in
   ALTER's own voice (Kokoro-82M, recorded from the captions by `scripts/mayank_site/narrate.py`),
   with a sound switch; the builder leaves the voice out if any caption has changed since. Choosing
   a form, a number key or Escape ends it. A first visit makes `▶ demo` glow a few times;
