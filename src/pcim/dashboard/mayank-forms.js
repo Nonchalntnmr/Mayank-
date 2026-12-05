@@ -734,9 +734,10 @@ export function peakP(e) {
   if (b && b.effective != null) return b.effective;
   return e.meta && e.meta.p_claim_holds != null ? e.meta.p_claim_holds : null;
 }
-// hypotheses and debates are peaks; so is a claim once the person has said how sure they are of it
+// hypotheses and debates are peaks; so is a claim or an assumption once the person has said how sure they are of it
 export function isPeak(e) {
-  return e.kind === "hypothesis" || e.kind === "debate" || (e.kind === "claim" && !!(e.meta && e.meta.belief && e.meta.belief.effective != null));
+  return e.kind === "hypothesis" || e.kind === "debate"
+    || ((e.kind === "claim" || e.kind === "assumption") && !!(e.meta && e.meta.belief && e.meta.belief.effective != null));
 }
 
 // A what-if, by ALTER's own rule (src/pcim/beliefs.py: own, effective, _propagate), for the demo: one more piece of
@@ -1164,20 +1165,20 @@ export function substrateFor(form, model, ent, body, parent, seeds) {
         const pk = peaks[Math.floor(r() * peaks.length)], top = ent[pk.i * 3 + 1], k = r();
         at(s, pk.x + gauss(r) * 0.003, TERRAIN.y0 + (top - TERRAIN.y0) * k, pk.z + gauss(r) * 0.003, ROLE.stem, k, (top + 0.55) / 1.1, pk.i);
       } else if (u < 0.9) {                       // the terrain: a wire mesh over the floor, lifted by each hill, and a thin fill between
-        let x, z, fill = 0;
-        if (r() < 0.55 && peaks.length) {          // each hill is drawn as contour rings and spokes, so its height reads
+        let x, z, fill = 0, own = -1;
+        if (r() < 0.55 && peaks.length) {          // each hill is drawn as contour rings and spokes, so its height reads; they are its peak's
           if (!lay.hillCum) { let t = 0; lay.hillCum = peaks.map(p => (t += 0.15 + p.h)); }
           const q = r() * lay.hillCum[lay.hillCum.length - 1]; let k = 0; while (k < peaks.length - 1 && lay.hillCum[k] < q) k++;
           const pk = peaks[k], rings = [0.05, 0.1, 0.17, 0.26, 0.37, 0.5], ringed = r() < 0.62;
           const rho = ringed ? rings[Math.floor(r() * rings.length)] : r() * 0.55, ang = ringed ? r() * 6.2832 : Math.floor(r() * 12) / 12 * 6.2832;
-          x = pk.x + Math.cos(ang) * rho; z = pk.z + Math.sin(ang) * rho;
+          x = pk.x + Math.cos(ang) * rho; z = pk.z + Math.sin(ang) * rho; own = pk.i;
         } else if (r() < 0.8) {                    // the floor between them: a coarse grid
           const g = 0.2, k = Math.round((r() * 2 - 1) * ext / g) * g, w = (r() * 2 - 1) * ext;
           if (r() < 0.5) { x = k; z = w; } else { x = w; z = k; }
           if (Math.hypot(x, z) > ext) { const f = ext / Math.hypot(x, z); x *= f; z *= f; }
           fill = 1;
         } else { const rr = ext * Math.sqrt(r()), a = r() * 6.2832; x = Math.cos(a) * rr; z = Math.sin(a) * rr; fill = 1; }
-        at(s, x, terrainY(peaks, x, z) - 0.02, z, ROLE.terrain, Math.hypot(x, z) / ext, fill, -1);
+        at(s, x, terrainY(peaks, x, z) - 0.02, z, ROLE.terrain, Math.hypot(x, z) / ext, fill, own);
       } else halo(s, 0.035);
     } else if (form === "mastery") {
       const leaves = lay.leaves || [], root = lay.root || [0, MASTERY.ground, 0];
@@ -1367,7 +1368,11 @@ export function layoutLabels(items, o) {
       const b = { x: bx, y: by, w, h };
       if (inside(b) && !hit(b, placed) && !hit(b, avoid)) { chosen = b; break; }
     }
-    if (!chosen && it.must) chosen = { x: Math.max(margin, Math.min(W - w - margin, slots[0][0])), y: Math.max(margin, Math.min(H - h - margin, slots[0][1])), w, h };
+    if (!chosen && it.must) {     // no free slot: a must-show label takes the one that covers the least of what is placed
+      const fit = ([bx, by]) => ({ x: Math.max(margin, Math.min(W - w - margin, bx)), y: Math.max(margin, Math.min(H - h - margin, by)), w, h });
+      const cover = b => placed.reduce((s, q) => s + Math.max(0, Math.min(b.x + b.w, q.x + q.w) - Math.max(b.x, q.x)) * Math.max(0, Math.min(b.y + b.h, q.y + q.h) - Math.max(b.y, q.y)), 0);
+      chosen = slots.map(fit).reduce((a, b) => (cover(b) < cover(a) ? b : a));
+    }
     if (!chosen) continue;
     placed.push(chosen); out.set(it.key, chosen); if (rec) nRec++; else nZone++;
   }

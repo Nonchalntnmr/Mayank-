@@ -102,6 +102,12 @@ body.static #status { top: 140px; } body.static #ticker { top: 204px; }
 @keyframes quotein { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @keyframes quoteout { to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #storyquote.show { animation: none; opacity: 1; } }
+#storycount { position: fixed; left: var(--edge); bottom: 150px; width: 250px; pointer-events: none; z-index: 2;
+  opacity: 0; transition: opacity .6s var(--ease); text-shadow: 0 2px 18px rgba(5, 4, 3, 0.95), 0 0 2px rgba(5, 4, 3, 0.8); }
+#storycount.show { opacity: 1; }
+#storycount div { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+#storycount b { flex: 0 0 auto; min-width: 2ch; text-align: right; font: 400 46px/1 var(--mono); color: var(--copper); font-variant-numeric: tabular-nums; }
+#storycount span { color: var(--ink2); font: 500 11px/1.45 var(--sans); letter-spacing: .14em; text-transform: uppercase; }
 #inspector .note.whatif { color: var(--copper); }
 body.story.tl #story { bottom: 176px; }        /* the time-lapse's date bar takes the panel's place: stand above it */
 @media (prefers-reduced-motion: reduce) { #story .in { animation: none; } }
@@ -446,7 +452,7 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
   #talkbtn.on::before { transform: scale(calc(1.08 + var(--lvl, 0) * .9)); opacity: calc(.25 + var(--lvl, 0) * .6); }
 }
 @media (max-width: 1100px) {
-  #ticker, #formnote, #legendwrap { display: none; }
+  #ticker, #formnote, #legendwrap, #storycount { display: none; }
   #cmd { width: calc(100vw - 64px); min-width: 0; bottom: 76px; } #cmd.typing { width: calc(100vw - 64px); }
   body.typing-first #cmd { width: calc(100vw - 64px); }
   #perf { bottom: 20px; } #livecol, #talknotice, #toast, #xrcap, #timebar, #story { bottom: 160px; }
@@ -465,7 +471,7 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
   #perf { right: 12px; bottom: 14px; } #tray button { padding: 4px 9px; font-size: 11px; }
   #livecol, #talknotice, #toast, #xrcap, #timebar, #story { bottom: 140px; }
   body.static #brandlinks { margin-top: 8px; gap: 12px; } body.static #status { top: 68px; } body.static #demo { top: 96px; }
-  #story .math { font-size: 13.5px; } #storyquote { display: none; }   /* a phone has no room above the field: the caption says it */
+  #story .math { font-size: 13.5px; } #storyquote, #storycount { display: none; }   /* a phone has no room above the field: the caption says it */
   body.story #forms { display: none; }   /* the talk chooses the form: the field gets the room */
   #story .math .chain .l2 { white-space: normal; padding-left: 1.2em; text-indent: -1.2em; } body.story.tl #story { bottom: 204px; }
   #timebar .speed { display: none; } #timebar .tl-info { min-width: 0; font-size: 10px; }   /* a phone: the date fits, the speeds go */
@@ -570,6 +576,7 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
 <div class="panel" id="xrcap" aria-live="polite"></div>
 <div class="panel" id="story" role="region" aria-label="Guided demo" aria-live="polite"></div>
 <div id="storyquote" aria-hidden="true"></div>
+<div id="storycount" aria-hidden="true"></div>
 <div class="panel" id="timebar">
   <button id="tl-play">pause</button>
   <input id="tl-slider" type="range" min="0" max="1000" value="0" aria-label="time">

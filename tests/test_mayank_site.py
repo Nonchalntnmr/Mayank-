@@ -196,17 +196,31 @@ def test_the_demos_what_if_is_what_alter_itself_would_do(tmp_path, monkeypatch):
     assert js["r"]["belief"]["own"] == pytest.approx(out["belief"]["own"], abs=1e-12)
     assert js["r"]["belief"]["effective"] == pytest.approx(out["belief"]["effective"], abs=1e-12)
     py, br = {p["id"]: p for p in out["propagated"]}, {p["id"]: p for p in js["r"]["propagated"]}
-    assert set(py) == set(br) and len(py) == 3
+    assert set(py) == set(br) and len(py) >= 10
     for k, p in py.items():
         assert br[k]["depth"] == p["depth"] and sorted(br[k]["via"]) == sorted(p["via"]), label[k]
         assert br[k]["before"] == pytest.approx(p["before"], abs=1e-12) and br[k]["after"] == pytest.approx(p["after"], abs=1e-12)
-
     said = " ".join(narrate.captions(APP))
     pc = lambda x: round(100 * x)
+    words = dict(enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
+                           "sixteen seventeen eighteen nineteen twenty".split()))
+    before, after = js["r"]["whatif"]["before"], out["belief"]["effective"]
+    flipped = (before >= 0.5 > after) + sum(p["before"] >= 0.5 > p["after"] for p in py.values())
+    assert f"that assumption stands at {pc(before)} percent" in said
+    assert f"The assumption falls from {pc(before)} to {pc(after)} percent" in said
+    assert f"{words[len(py)].capitalize()} of their beliefs rest on one assumption" in said
+    assert f"{words[flipped].capitalize()} beliefs that were more likely true than not are now more likely false" in said
+    # the spine the talk climbs (storyPlan): the deepest belief, back through the deepest of what it rests on
+    spine, cur = [], max(py.values(), key=lambda p: p["depth"])["id"]
+    while cur != root:
+        spine.insert(0, cur)
+        cur = max(py[cur]["via"], key=lambda v: py[v]["depth"] if v in py else 0)
+    assert len(spine) == max(p["depth"] for p in py.values())
+    assert "each step of their plan looks safe: 90 percent or more" in said
+    assert all(round(vals[k][0], 9) >= 0.9 for k in spine), [(label[k], vals[k][0]) for k in spine]
+    # the two the talk names both cross even odds, and both are on the spine
     find = lambda start: next(k for k in py if label[k].startswith(start))
-    trees, plan = find("More tree canopy reliably"), find("Planting 200 street trees")
-    assert f"it stands at {pc(js['r']['whatif']['before'])} percent" in said
-    assert f"The assumption falls from {pc(js['r']['whatif']['before'])} to {pc(out['belief']['effective'])} percent" in said
-    assert f"from {pc(py[trees]['before'])} to {pc(py[trees]['after'])}." in said
-    assert f"from {pc(py[plan]['before'])} to {pc(py[plan]['after'])}." in said
-    assert "Three of their beliefs rest on a single assumption" in said and len(py) == 3
+    named = {"moving two million dollars from cool roofs to street trees": find("Move the $2M cool-roof programme"),
+             "the talk to the council in March": find("I should present the planting plan to the council")}
+    for words_said, k in named.items():
+        assert words_said in said and k in spine and py[k]["before"] >= 0.5 > py[k]["after"], label[k]
