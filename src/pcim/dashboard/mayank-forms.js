@@ -1359,6 +1359,7 @@ export function layoutLabels(items, o) {
     const { x, y, w, h } = it, al = it.align || "center", slots = [];
     if (rec) {
       slots.push([x + 12, y - h / 2], [x - 12 - w, y - h / 2], [x - w / 2, y - 14 - h], [x - w / 2, y + 14], [x + 10, y - h - 6], [x + 10, y + 6], [x - 10 - w, y - h - 6], [x - 10 - w, y + 6]);
+      if (it.must) slots.push([x + 10, y - 2 * h - 10], [x + 10, y + h + 10], [x - 10 - w, y - 2 * h - 10], [x - 10 - w, y + h + 10]);   // a must-show label tries a step farther before it covers another
     } else {
       const bx = al === "right" ? x - w : al === "left" ? x : x - w / 2;
       slots.push([bx, y - h / 2], [bx, y - h / 2 - h - 2], [bx, y - h / 2 + h + 2]);
@@ -1368,9 +1369,11 @@ export function layoutLabels(items, o) {
       const b = { x: bx, y: by, w, h };
       if (inside(b) && !hit(b, placed) && !hit(b, avoid)) { chosen = b; break; }
     }
-    if (!chosen && it.must) {     // no free slot: a must-show label takes the one that covers the least of what is placed
+    if (!chosen && it.must) {     // no free slot: a must-show label takes the one that covers the least of what is placed,
+      // counting what it would hide under a panel four times over (a label beside another can still be read; under a panel, not)
       const fit = ([bx, by]) => ({ x: Math.max(margin, Math.min(W - w - margin, bx)), y: Math.max(margin, Math.min(H - h - margin, by)), w, h });
-      const cover = b => placed.reduce((s, q) => s + Math.max(0, Math.min(b.x + b.w, q.x + q.w) - Math.max(b.x, q.x)) * Math.max(0, Math.min(b.y + b.h, q.y + q.h) - Math.max(b.y, q.y)), 0);
+      const area = (b, q) => Math.max(0, Math.min(b.x + b.w, q.x + q.w) - Math.max(b.x, q.x)) * Math.max(0, Math.min(b.y + b.h, q.y + q.h) - Math.max(b.y, q.y));
+      const cover = b => placed.reduce((s, q) => s + area(b, q), 0) + 4 * avoid.reduce((s, q) => s + area(b, q), 0);
       chosen = slots.map(fit).reduce((a, b) => (cover(b) < cover(a) ? b : a));
     }
     if (!chosen) continue;

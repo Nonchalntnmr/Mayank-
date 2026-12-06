@@ -485,6 +485,7 @@ function textW(text, px, spacing = 0) {
 function labelAvoid(now) {
   if (now - LAB.avoidAt < 400) return LAB.avoid;
   LAB.avoidAt = now; LAB.avoid = [];
+  const ins = $("#inspector"); LAB.edge = ins.classList.contains("show") ? ins.getBoundingClientRect() : null;
   for (const el of document.querySelectorAll("#brand, #status, #forms, #formnote, #legend, #perf, #cmd, #ticker, #demo, #tl, .panel.show, #storyquote.show, #storycount.show")) {
     const cs = getComputedStyle(el); if (cs.display === "none" || cs.visibility === "hidden" || +cs.opacity < 0.05) continue;
     const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue;
@@ -542,7 +543,8 @@ function renderLabels() {
     if (b && b.resolution) extra = e.status === b.resolution.outcome ? "" : ` · ${b.resolution.outcome}`;
     else if (b && b.effective != null) extra = ` · yours ${pct(b.effective)}${b.due ? " · due" : ""}`;
     if (note) extra = ` · ${note.text}`;
-    const cap = big ? (SMALL ? 44 : 70) : note && document.body.classList.contains("story") ? 30 : 40;   // the talk names many at once: shorter
+    const titled = i === S.selected && !SMALL && $("#inspector").classList.contains("show");   // its panel shows the whole title
+    const cap = big ? (SMALL ? 44 : titled ? 40 : 70) : note && document.body.classList.contains("story") ? 30 : 40;   // the talk names many at once: shorter
     const name = trunc(e.kind === "skill" && !big && e.meta.path ? e.meta.path[e.meta.path.length - 1] : e.label, cap);
     const tail = e.kind === "skill" ? ` · ${Math.round((e.meta.p_mastery || 0) * 100)}%` : extra;
     const small1 = `${KIND_NAME[e.kind] || e.kind}${e.status ? " · " + e.status : ""}${tail}`;
@@ -567,7 +569,10 @@ function renderLabels() {
     const x0 = Math.min(...q.map(v => v[0])), x1 = Math.max(...q.map(v => v[0])), y0 = Math.min(...q.map(v => v[1])), y1 = Math.max(...q.map(v => v[1]));
     avoid.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
   }
-  const placed = layoutLabels(items, { W, H, cap: small ? 4 : ({ hypotheses: 8, execution: 12, mastery: 9 }[S.form] || 6), zoneCap: small ? 12 : 40, avoid, prev: LAB.prev });
+  // a panel at the right (on a phone, its sheet at the bottom) is the edge of the room labels have: none goes under it,
+  // and one that must show is set beside it
+  const E = LAB.edge, LW = E && !SMALL ? Math.min(W, E.left - 6) : W, LH = E && SMALL ? Math.min(H, E.top - 6) : H;
+  const placed = layoutLabels(items, { W: LW, H: LH, cap: small ? 4 : ({ hypotheses: 8, execution: 12, mastery: 9 }[S.form] || 6), zoneCap: small ? 12 : 40, avoid, prev: LAB.prev });
   LAB.prev = new Set(placed.keys());
   let html = "";
   if (!small && (S.form === "network" || S.form === "execution")) {
@@ -644,8 +649,8 @@ function select(i, { fly = false } = {}) {
   if (i < 0 && TRY.on) tryRestore(true);      // a visitor's what-if lasts while its panel is open
   S.selected = i; S.trail = new Set(); S.path = [];
   if (i >= 0) { S.trail = foundations(i).nodes; S.act[i] = 1; if (TRY.on) for (const j of TRY.on.P.idx) S.trail.add(j); }
-  if (fly && i >= 0) { const p = R.entityPos(i); R.camera.frame(null, null, Math.min(R.camera.radius, 1.6), p, 1300); }
   buildLines(); updateState(); inspector();
+  if (fly && i >= 0) flyTo(i, Math.min(R.camera.radius, 1.6));   // after the panel has taken its place, into what it leaves open
 }
 
 function foundations(i, depth = 4) {
@@ -2841,13 +2846,16 @@ function cascadePlan(root = null, direction = "contradicts", strength = "strong"
 const storyPlan = () => cascadePlan();
 const viewsOf = P => new Map([P.r.belief, ...P.r.dependents].map(b => [b.id, b]));
 // One fact, carried through: the server's own path for a change (applyBeliefResult), fed by the browser. As it lands
-// it is counted, heard (one falling tone per depth) and leaves a ghost where each peak stood. The camera starts close
-// on the belief the fact hits and widens with each step that lands: the frame grows with the fall.
+// it is counted, heard (one falling tone per depth) and leaves a ghost where each peak stood. The camera goes close to
+// the belief the fact hits, then draws back one step of the way per depth until the whole chain is in view: the frame
+// grows with the fall.
 function runCascade(P, { step, move, notes, alive }) {
   const m = S.model, hyp = S.form === "hypotheses" ? formPositions("hypotheses").ent : null;
   const ghostY = new Map(hyp ? P.idx.filter(i => isPeak(m.entities[i])).map(i => [i, hyp[i * 3 + 1]]) : []);
   const count = { moved: 0, flipped: 0, up: P.up }, heard = new Set();
-  const ride = !REDUCED.matches && S.form === "hypotheses", upTo = d => P.waves.slice(0, d + 1).flat();
+  const ride = !REDUCED.matches && S.form === "hypotheses";
+  const near = ride && chainView(P.idx.slice(0, 1), 1.5), far = ride && chainView(P.idx);
+  const along = u => { const r = near.r * Math.pow(far.r / near.r, u); return [r, near.target.map((v, k) => v + (far.target[k] - v) * u)]; };
   if (!ride && S.form === "hypotheses") frameChain(P.idx, 0);    // under reduced motion: the whole chain, framed at once
   storyCount(count);
   applyBeliefResult(P.r, { step, move, notes, onLand: (st, live) => {
@@ -2861,7 +2869,7 @@ function runCascade(P, { step, move, notes, alive }) {
     if (live && !heard.has(st.depth)) {
       heard.add(st.depth);
       const L = P.layers.get(st.depth); if (L) cascadeTone(L.before / L.n, L.after / L.n);
-      if (ride) frameChain(upTo(st.depth), st.depth ? step : 900, st.depth ? 0.8 : 1.5);
+      if (ride) { const [r, at] = along(P.depth ? st.depth / P.depth : 0); R.camera.frame(null, far.ph, r, at, st.depth ? step : 900); }
     }
   } });
   return (P.depth * step + move + 120) * (REDUCED.matches ? 0 : 1);    // when the last of it has landed
@@ -2949,6 +2957,13 @@ function calibMath() {
 
 function staticChrome() {
   document.body.classList.add("static");
+  // the audio engine starts on the first press anywhere (once, and it takes a long frame), before that press sets anything
+  // moving; after that a cascade's tones cost nothing. Only if they will be heard.
+  addEventListener("pointerdown", () => { if (STATIC.voice && soundOn() && !REDUCED.matches) toneCtx(); }, { once: true, capture: true });
+  if (STATIC.credit) {                    // who made it (given when the site is built)
+    const c = document.createElement("div"); c.className = "credit"; c.textContent = `created by ${STATIC.credit}`;
+    $("#brand h1").after(c); document.body.classList.add("credited");
+  }
   const L = STATIC.links;
   if (!L) return;
   $("#brandlinks").innerHTML = `<button type="button" id="storybtn" title="a narrated talk through the field, a little over three minutes">▶ demo</button>`
@@ -3039,7 +3054,7 @@ function storyPick(what) {
 }
 function storyFly(i) {
   if (i < 0) return;
-  if (SMALL) { S.act[i] = 1; R.camera.frame(null, null, Math.min(R.camera.radius, 2.2), R.entityPos(i), 1300); }   // a phone: no panel over the caption
+  if (SMALL) { S.act[i] = 1; flyTo(i, Math.min(R.camera.radius, 2.2)); }   // a phone: no panel over the caption
   else select(i, { fly: true });
   story.sel = true;
 }
@@ -3118,12 +3133,30 @@ function cascadeTone(before, after) {
 // panel if one is open, with room at the right for the labels. Its extent across and up the screen sets the distance
 // (at distance r one pixel is 2 r tan(fov/2) / H, the vertical field of view being 0.62 rad).
 function frameChain(idx, ms = 1500, minR = 0.8) {
-  if (!idx.length) return;
-  const ps = idx.map(i => R.entityPos(i));
+  const v = chainView(idx, minR); if (v) R.camera.frame(null, v.ph, v.r, v.target, ms);
+}
+// What the page leaves open for the field: below the top controls, above the caption (or a phone's panel, a sheet at the
+// bottom), left of a panel at the right, with room at the right for labels.
+function freeArea() {
   const W = innerWidth, H = innerHeight, insp = $("#inspector"), shown = getComputedStyle(insp).display !== "none", open = !SMALL && shown;
   const cap = $("#story").classList.contains("show") ? $("#story").getBoundingClientRect().top : H - (SMALL ? 140 : 110);
   const x0 = SMALL ? 12 : 330, x1 = open ? insp.getBoundingClientRect().left - 24 : W - (SMALL ? 12 : 230);
   const y0 = SMALL ? 150 : Math.round(0.1 * H) + 70, y1 = Math.max(y0 + 120, Math.min(cap, SMALL && shown ? insp.getBoundingClientRect().top : H) - 24);
+  return { W, H, x0, x1, y0, y1 };
+}
+// a record, brought close and placed in the open part of the page (a little left of its middle: its label runs right),
+// at the angle the camera has now
+function flyTo(i, r, ms = 1300) {
+  const p = R.entityPos(i), { W, H, x0, x1, y0, y1 } = freeArea(), th = R.camera.theta, ph = R.camera.phi;
+  const right = [Math.cos(th), 0, -Math.sin(th)], d = [Math.sin(ph) * Math.sin(th), Math.cos(ph), Math.sin(ph) * Math.cos(th)];
+  const up = [d[1] * right[2], d[2] * right[0] - d[0] * right[2], -d[1] * right[0]], wpp = 2 * r * Math.tan(0.31) / H;
+  const dx = x0 + (SMALL ? 0.5 : 0.44) * (x1 - x0) - W / 2, dy = (y0 + y1) / 2 - H / 2;
+  R.camera.frame(null, null, r, [0, 1, 2].map(k => p[k] - right[k] * dx * wpp + up[k] * dy * wpp), ms);
+}
+function chainView(idx, minR = 0.8) {
+  if (!idx.length) return null;
+  const ps = idx.map(i => R.entityPos(i));
+  const { W, H, x0, x1, y0, y1 } = freeArea();
   // a wide screen looks from lower, so a peak's height (its probability) reads; a phone looks down more, so the chain spreads up the screen
   const th = R.camera.theta, ph = SMALL ? 1.0 : 1.28, right = [Math.cos(th), 0, -Math.sin(th)];
   const d = [Math.sin(ph) * Math.sin(th), Math.cos(ph), Math.sin(ph) * Math.cos(th)];
@@ -3135,7 +3168,7 @@ function frameChain(idx, ms = 1500, minR = 0.8) {
   const hw = Math.max(0.1, (hi(xs) - lo(xs)) / 2), hh = Math.max(0.1, (hi(ys) - lo(ys)) / 2);
   const r = Math.max(minR, Math.min(SMALL ? 9 : 7, Math.max(hw * H / (t * aw), hh * H / (t * ah)))), wpp = 2 * r * t / H;
   const dx = x0 + (SMALL ? 0.5 : 0.44) * (x1 - x0) - W / 2, dy = (y0 + y1) / 2 - H / 2;     // a little left of the middle: the labels run right
-  R.camera.frame(null, ph, r, [0, 1, 2].map(k => c[k] - right[k] * dx * wpp + up[k] * dy * wpp), ms);
+  return { ph, r, target: [0, 1, 2].map(k => c[k] - right[k] * dx * wpp + up[k] * dy * wpp) };
 }
 function storyAct(st, at) {
   const land = REDUCED.matches ? 600 : 1950;            // a change of form takes about 1.8 s
@@ -3171,7 +3204,7 @@ function storyEnd() {
   story.i = STORY.length;
   const L = STATIC.links || {};
   const a = (k, label) => L[k] ? `<a href="${esc(L[k])}"${outward(L[k])}>${label}</a>` : "";
-  $("#story").innerHTML = `<div class="in"><div class="caps">That was MAYANK, the view of ALTER</div>`
+  $("#story").innerHTML = `<div class="in"><div class="caps">That was MAYANK, the view of ALTER${STATIC.credit ? ` · created by ${esc(STATIC.credit)}` : ""}</div>`
     + `<p>${esc(STORY_END)}</p>`
     + `<div class="ctl">${soundButton()}${a("why", "why it exists")}${a("install", "install it")}${a("source", "source")}`
     + `<button type="button" data-s="try" class="primary">your turn</button><button type="button" data-s="again">again</button><button type="button" data-s="close" aria-label="Close the demo">close</button></div></div>`;
@@ -3195,9 +3228,12 @@ const TRY_STEP = 800, TRY_MOVE = 750;
 function tryHtml(e, b) {
   const caps = `<span class="caps">your turn · a what-if</span>`, safe = `<div class="note">Computed in your browser by ALTER's own rule: Bayes' rule for this belief, then everything resting on it. Nothing is saved.</div>`;
   if (TRY.on) {
-    const P = TRY.on.P, mine = P.root === e.id, how = `${P.strength} evidence ${P.up ? "for" : "against"}`;
-    const said = mine ? `You added ${how} it. It reached ${P.moved - 1} belief${P.moved === 2 ? "" : "s"} resting on it; ${P.flipped} ${P.flipped === 1 ? "is" : "are"} now more likely ${P.up ? "true than false" : "false than true"}.`
-                      : `This moved with your what-if: ${how} ${esc(nameOf(P.root, 48))}.`;
+    const P = TRY.on.P, mine = P.root === e.id, how = `${P.strength} evidence ${P.up ? "for" : "against"}`, me = `<b>${esc(nameOf(e.id, 60))}</b>`;
+    const moved = P.after.has(e.id) && numChanged({ before: P.orig.get(e.id).effective, after: P.after.get(e.id) });
+    const n = P.ids.length - 1, reach = n ? `It reached ${n} belief${n === 1 ? "" : "s"} resting on it; ${P.flipped} ${P.flipped === 1 ? "is" : "are"} now more likely ${P.up ? "true than false" : "false than true"}.` : "Nothing rests on it, so nothing else moved.";
+    const said = mine ? `You added ${how} ${me}: ${pct(P.orig.get(e.id).effective)} → ${pct(P.after.get(e.id))}. ${reach}`
+               : moved ? `${me} moved with your what-if, ${pct(P.orig.get(e.id).effective)} → ${pct(P.after.get(e.id))}: ${how} ${esc(nameOf(P.root, 48))}.`
+               : `${me} does not rest on ${esc(nameOf(P.root, 48))}, so your what-if leaves it as it was.`;
     return `<div class="sect tryit">${caps}<div class="note">${said}</div><div class="row"><button type="button" id="b-wi-back" class="primary">put it all back</button></div></div>`;
   }
   if (!b.arithmetic || b.resolution) return "";
@@ -3211,7 +3247,7 @@ function tryHtml(e, b) {
 }
 function tryWhatIf(id, direction, strength) {
   if (!STATIC || story || !S.model || !id) return;
-  toneCtx();                                            // a click: the gesture that lets it be heard
+  if (STATIC.voice && soundOn() && !REDUCED.matches) toneCtx();   // a click: the gesture that lets it be heard (only if it will be)
   if (TRY.on) tryRestore(true);                         // one what-if at a time (the next one finishes this put-back at once)
   if (S.form !== "hypotheses") setForm("hypotheses");
   const P = cascadePlan(id, direction, strength); if (!P) return;

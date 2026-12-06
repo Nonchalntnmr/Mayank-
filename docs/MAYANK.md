@@ -23,6 +23,7 @@ only:
 
 ```sh
 python scripts/mayank_static.py --out ../mayank-site     # then deploy the folder to any static host
+python scripts/mayank_static.py --out ../mayank-site --credit "Your Name"   # optional: "created by ..." on the page and why.html
 ```
 
 The builder seeds a fresh throwaway home and records real governed actions in it. It writes the

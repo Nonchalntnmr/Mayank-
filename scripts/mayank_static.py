@@ -21,6 +21,7 @@ throwaway home's path or this machine's user name.
 from __future__ import annotations
 
 import argparse
+import html
 import datetime as dt
 import getpass
 import json
@@ -122,7 +123,7 @@ def clip() -> Path | None:
     return next((p for p in (SITE_DIR / "demo.mp4", SITE_DIR / "demo.webm") if p.is_file()), None)
 
 
-def build(out: Path, field: dict, replay: dict, site: str = SITE_URL) -> None:
+def build(out: Path, field: dict, replay: dict, site: str = SITE_URL, credit: str | None = None) -> None:
     if out.exists() and any(out.iterdir()) and not (out / "data" / "field.json").exists():
         raise SystemExit(f"mayank_static: {out} is not empty and is not an earlier build; give an empty folder")
     site = site.rstrip("/")
@@ -134,6 +135,9 @@ def build(out: Path, field: dict, replay: dict, site: str = SITE_URL) -> None:
     tag = '<script type="module" src="/static/mayank-app.js"></script>'
     assert tag in page
     config = {"field": "/data/field.json", "replay": "/data/replay.json", "recorded": replay["recorded_at"], "links": LINKS}
+    credit = " ".join((credit or "").split())[:80]   # who made it: given when building, never kept in the repository
+    if credit:
+        config["credit"] = credit
     voiced = narration(SITE_DIR / "voice", (DASH / "mayank-app.js").read_text())   # only while every caption matches
     if voiced:
         (out / "static" / "voice").mkdir(exist_ok=True)
@@ -155,7 +159,8 @@ def build(out: Path, field: dict, replay: dict, site: str = SITE_URL) -> None:
     for key, value in {"SITE": site, "SOURCE": SOURCE_URL, "INSTALL": LINKS["install"], "VERSION": version,
                        "CHANGES": f"{SOURCE_URL}/blob/main/CHANGELOG.md",
                        "SECURITY": f"{SOURCE_URL}/blob/main/docs/CI_SECURITY_MODEL.md",
-                       "CLIP": video.suffix.lstrip(".") if video else "mp4"}.items():
+                       "CLIP": video.suffix.lstrip(".") if video else "mp4",
+                       "CREDIT": f"<span>created by {html.escape(credit)}</span>" if credit else ""}.items():
         why = why.replace(f"@@{key}@@", value)
     assert "@@" not in why, "mayank_static: why.html has a placeholder left"
     (out / "why.html").write_text(why)
@@ -178,9 +183,11 @@ def main(argv=None) -> int:
     ap.add_argument("--steps", type=int, default=36, help="governed actions to record for the replay")
     ap.add_argument("--pause", type=float, default=0.8, help="seconds between recorded actions")
     ap.add_argument("--site-url", default=SITE_URL, help="where the site will be published (for link previews)")
+    ap.add_argument("--credit", help="who made it, shown as \"created by ...\" on the page and on why.html "
+                                     "(given at build time, so it is never written into the repository)")
     a = ap.parse_args(argv)
     field, replay = record(a.steps, a.pause)
-    build(a.out.expanduser().resolve(), field, replay, a.site_url)
+    build(a.out.expanduser().resolve(), field, replay, a.site_url, a.credit)
     print(f"built {a.out}: {len(field['entities'])} records, {len(field['links'])} relations, "
           f"{len(replay['events'])} recorded events (all demonstration data)")
     return 0

@@ -138,6 +138,22 @@ def test_a_changed_caption_drops_the_voice():
     assert narrate.current(SITE / "voice", APP.replace(first, first + " And more.", 1)) is None
 
 
+def test_a_credit_is_given_when_building_and_only_then(site, tmp_path):
+    """Who made the site is said on the page and on why.html when the builder is told (--credit); the repository
+    itself names no one, so a build without it says nothing."""
+    sys.path.insert(0, str(REPO / "scripts"))
+    import mayank_static
+    assert "created by" not in (site / "index.html").read_text() and "created by" not in (site / "why.html").read_text()
+    field, replay = (json.loads((site / "data" / f).read_text()) for f in ("field.json", "replay.json"))
+    out = tmp_path / "credited"
+    mayank_static.build(out, field, replay, credit="  Ada   Example <b> ")
+    config = json.loads(re.search(r"window\.MAYANK_STATIC = (\{.*?\});</script>", (out / "index.html").read_text()).group(1))
+    assert config["credit"] == "Ada Example <b>"
+    assert "<span>created by Ada Example &lt;b&gt;</span>" in (out / "why.html").read_text()
+    app = (DASH / "mayank-app.js").read_text()
+    assert "c.textContent = `created by ${STATIC.credit}`" in app and "created by ${esc(STATIC.credit)}" in app   # text, never markup
+
+
 def test_a_step_the_narrator_cannot_read_stops_it():
     """A step written another way (a field before its text) would be skipped and the recordings renumbered, each
     saying the next step's words: the narrator refuses instead."""
