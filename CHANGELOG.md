@@ -15,6 +15,10 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - The demo's one fact now moves a whole plan: in the demonstration data fifteen beliefs, up to five steps deep, rest on the one assumption, and the talk dims everything else, counts the beliefs it moves and those it takes below even odds, and sounds one falling tone per depth. On the hypotheses form an assumption you said how sure you are of becomes a peak, and each hill dims and lights with its peak. ([#88](https://github.com/Nonchalntnmr/Mayank-/pull/88))
 - Your turn on the public demo: any belief can take a what-if of the visitor's own (evidence for or against, slight, moderate or strong), carried through everything resting on it as the talk's one fact is, computed in the browser by ALTER's own rule and never saved; a test checks all 114 choices in the demonstration data against ALTER's own update. Each peak a what-if moves leaves a ghost at its old height, the camera starts close on the belief the fact hits and widens as the change spreads, the talk names the question to test first, and its end card (and `/#try`) opens your turn. ([#89](https://github.com/Nonchalntnmr/Mayank-/pull/89))
 
+### Security
+
+- The `filelock` pin moves from 4.2.1 to 4.3.0, which fixes the 30 advisories now published against 4.2.1 (lock races and permission handling in its SQLite, soft and strict locks); `pip-audit` on the lock then reports none. ALTER's own code does not call filelock: it comes in through huggingface_hub and torch. ([#90](https://github.com/Nonchalntnmr/Mayank-/pull/90))
+
 ## [0.3.0a2] - 2026-12-01
 
 The second alpha: everything merged to `main` after the 0.3.0a1 version bump (2026-11-21), through #79. Per its release notes it is still an alpha that is not validated by people, the gate stays CONDITIONAL, and no performance claim over direct model execution is made. It is the first version whose release files come with signed build provenance. See [`docs/release/RELEASE_NOTES_0.3.0a2.md`](docs/release/RELEASE_NOTES_0.3.0a2.md) ([#80](https://github.com/Nonchalntnmr/Mayank-/pull/80)).
