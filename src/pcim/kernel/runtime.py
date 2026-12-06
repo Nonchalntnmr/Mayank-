@@ -31,7 +31,7 @@ from .core import Bus, Node, Store, key_of, run_graph
 from ..sovereignty.crypto import KeyRing
 
 DEFAULT_POLICY = {"weights": {}, "half_life_days": 30, "simulations": 800, "min_p": 0.2, "max_recoveries": 2,
-                  "cache_days": 7, "optimize_every": 25, "workers": 8}
+                  "cache_days": 7, "optimize_every": 25, "workers": 8, "model_concurrency": 3}
 PERCEPTION = ("Security", "Intent", "Memory")
 EXECUTION = ("Coding", "Tools", "Automation", "Recovery", "Verification", "Learning", "Optimization")
 # what each kind of step is believed to do before the kernel has measured it: Beta(a, b) on success,
@@ -105,6 +105,7 @@ class RunContext:
         self.cls = "chat"
         self._inflight: dict[str, threading.Event] = {}
         self.force: dict | None = None
+        self.corroborate = False
 
     def get(self, key: str, default=None):
         with self.lock:
@@ -147,9 +148,13 @@ class RunContext:
                 self.emit("model.call", name, arm=arm, deduplicated=True, ms=0, cost=0)
                 return hit["text"], {**hit["meta"], "cached": True}
         t0 = time.perf_counter()
+        waited = time.perf_counter()
+        self.kernel.model_slots.acquire()
+        waited = (time.perf_counter() - waited) * 1000
         try:
             text, meta = self.kernel.models.ask(prompt, arm)
         finally:
+            self.kernel.model_slots.release()
             ms = (time.perf_counter() - t0) * 1000
             if mine:
                 with self.lock:
@@ -161,7 +166,7 @@ class RunContext:
         if text:
             self.store.cache_put(key, {"text": text, "meta": meta})
         self.emit("model.call", name, arm=arm, model=meta.get("model"), ms=round(float(meta.get("latency_ms") or ms), 1),
-                  cost=meta.get("cost_usd", 0.0), ok=bool(text), error=meta.get("error"))
+                  cost=meta.get("cost_usd", 0.0), ok=bool(text), error=meta.get("error"), queued_ms=round(waited, 1))
         return text, meta
 
     def arm_context(self) -> str:
@@ -248,6 +253,9 @@ class Kernel:
         self.audit = audit and ci is not None
         self.version, saved = store.policy()
         self.policy = {**DEFAULT_POLICY, **saved}
+        # backpressure: model calls share a small pool, whatever the graph's width (a twelve-part instruction does not start
+        # twelve model processes at once); the rest wait their turn
+        self.model_slots = threading.BoundedSemaphore(max(1, int(self.policy.get("model_concurrency", 3))))
 
     @classmethod
     def open(cls, home: Path | None = None, *, use_alter: bool = True, seed: int | None = None) -> "Kernel":
@@ -317,7 +325,7 @@ class Kernel:
     # ------------------------------------------------------------------ one run
     def run(self, instruction: str, *, mode: str = "do", allow_models: bool = False, allow_goals: bool = False,
             authorized: bool = False, files_root: Path | None = None, here=None, workers: int | None = None,
-            only=None, exclude=(), priority: str = "critical", force: dict | None = None) -> dict:
+            only=None, exclude=(), priority: str = "critical", force: dict | None = None, check: bool = False) -> dict:
         t0 = time.perf_counter()
         run_id = "run_" + uuid.uuid4().hex[:12]
         workers = int(workers or self.policy["workers"])
@@ -325,6 +333,7 @@ class Kernel:
         ctx = RunContext(self, run_id, instruction, allow_models=allow_models, allow_goals=allow_goals, authorized=authorized,
                          files_root=Path(files_root).resolve() if files_root else None, here=here, workers=workers)
         ctx.force = force or None   # experiments only: a first route chosen in advance (Recovery is then measured on it)
+        ctx.corroborate = bool(check)   # --check: a second, different model for short answers nothing could compute
         ctx.emit("run.start", None, mode=mode, instruction=instruction, models=ctx.allow_models, workers=workers)
 
         def hook(name, kind, data):
@@ -393,6 +402,7 @@ class Kernel:
             src = "failed"
         status = "failed" if src == "failed" else ("thought" if mode == "think" else "verified" if verified and src not in ("clarify", "declined") else
                   "asked" if src == "clarify" else "declined" if src == "declined" else "needs a model" if src == "none" else
+                  "corroborated" if (ver or {}).get("corroborated") else "disputed" if (ver or {}).get("disputed") else
                   "answered, unchecked" if (ver or {}).get("unchecked") else "unverified")
         self.store.finish_run(ctx.run_id, status=status, ok=None if mode == "think" else verified, cls=ctx.cls, ms=round(ms, 2),
                               cost=cost, agents=len(ran), body=body)

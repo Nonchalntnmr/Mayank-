@@ -55,10 +55,13 @@ def _answer_for(prompt: str) -> str:
     return s.text if s else "done"
 
 
-def run_arm(scen: list[dict], arm: str, seed: int, workdir: Path) -> list[dict]:
-    store = Store(workdir / f"{arm}.db")
+def run_arm(scen: list[dict], arm: str, seed: int, workdir: Path, policy: dict | None = None) -> list[dict]:
+    workdir.mkdir(parents=True, exist_ok=True)
+    store = Store(workdir / f"{arm}-{len(list(workdir.glob('*.db')))}.db")
     models = ScriptedModels({"sim:weak": (0.0, 900, 0.002), "sim:strong": (1.0, 2500, 0.01)}, _answer_for, seed=seed)
     k = Kernel(store, models=models, seed=seed, audit=False)
+    if policy:
+        k.policy = merge_policy(k.policy, policy)
     exclude = {"no-recovery": ("Recovery",), "no-decomposition": ("Decomposition",), "no-critic": ("Critic",)}.get(arm, ())
     if arm == "never-ask":
         k.policy = {**k.policy, "weights": {**k.policy.get("weights", {}), "ask_cost": 10.0}}
@@ -108,6 +111,56 @@ def run_arm(scen: list[dict], arm: str, seed: int, workdir: Path) -> list[dict]:
                      "recovered": bool((st.get("recovered") or {}).get("ok")), "retries": sum(1 for e in ev if e["kind"] == "agent.retry"),
                      "preserved": (st.get("refined") or {}).get("preserved"), "forecast": (st.get("route") or {}).get("p")})
     return rows
+
+
+def merge_policy(base: dict, change: dict) -> dict:
+    out = {**base, **{k: v for k, v in change.items() if k != "weights"}}
+    out["weights"] = {**base.get("weights", {}), **change.get("weights", {})}
+    return out
+
+
+# ------------------------------------------------------------------ bounded self-improvement (mayank learn --improve)
+KNOBS = {("weights", "per_agent"): [0.02, 0.05, 0.08], ("weights", "ask_cost"): [0.12, 0.25], ("min_p",): [0.15, 0.3]}
+
+
+def improve(policy: dict, workdir: Path, seed: int = 7, n: int = 600, budget_s: float = 600.0, log=print) -> dict:
+    """Observe the current policy; hypothesise one change at a time; evaluate each in throwaway stores on the development
+    suite and held-out set v1; accept only a change that loses no success on either, asks no more needlessly, and uses
+    fewer agents per run. The caller saves it as a new, versioned policy (rollback stays possible). Fixtures only: it
+    tunes efficiency on synthetic tasks, and says so."""
+    from .decide import Weights
+    t0 = time.perf_counter()
+    dev, held = scenarios.generate(n, seed), scenarios.heldout()
+    cur_w = {**Weights().__dict__, **policy.get("weights", {})}
+
+    def measure(change: dict, tag: str) -> dict:
+        pol = merge_policy(policy, change)
+        d = summarize(run_arm(dev, "improve", seed, workdir / tag, pol))
+        h = summarize(run_arm(held, "improve", seed, workdir / (tag + "-held"), pol))
+        return {"dev": d["ok"], "held": h["ok"], "asked_needlessly": d["asked_when_not_needed"][0] + h["asked_when_not_needed"][0],
+                "agents": round(d["agents_mean"], 3), "p50_ms": round(d["ms"]["p50"], 2)}
+
+    base = measure({}, "base")
+    log(f"  base: dev {base['dev']}/{n}, held-out {base['held']}/{len(held)}, agents {base['agents']}, asked needlessly {base['asked_needlessly']}")
+    tried, best = [], None
+    for path, values in KNOBS.items():
+        for v in values:
+            if time.perf_counter() - t0 > budget_s:
+                log("  stopped: the time budget is spent")
+                break
+            change = {"weights": {path[1]: v}} if path[0] == "weights" else {path[0]: v}
+            now = cur_w.get(path[-1]) if path[0] == "weights" else policy.get(path[0], 0.2)
+            if now == v:
+                continue
+            m = measure(change, f"{path[-1]}-{v}")
+            keeps = m["dev"] >= base["dev"] and m["held"] >= base["held"] and m["asked_needlessly"] <= base["asked_needlessly"]
+            gains = m["agents"] < base["agents"] - 0.05
+            tried.append({"change": change, "from": now, **m, "accepted": keeps and gains})
+            log(f"  {path[-1]} {now} -> {v}: dev {m['dev']}, held-out {m['held']}, agents {m['agents']}, asked needlessly "
+                f"{m['asked_needlessly']} -> {'better' if keeps and gains else 'kept the current' if keeps else 'worse'}")
+            if keeps and gains and (best is None or m["agents"] < best["agents"]):
+                best = {"change": change, **m}
+    return {"base": base, "tried": tried, "chosen": best, "seconds": round(time.perf_counter() - t0, 1), "n": n, "held_out": len(held)}
 
 
 def summarize(rows: list[dict]) -> dict:
@@ -283,6 +336,42 @@ def live_study(n: int, seed: int, workdir: Path, arm_key: str = "claude-cli:haik
                     "rows": rows}
         print(f"  live {arm:8} {k_ok}/{len(rows)} correct · {out[arm]['verified']} verified · {out[arm]['calls']} calls", flush=True)
     return {"ran": len(pool), "arm_key": arm_key, "tolerance": tol, "pool_seed": pool_seed, "arms": out}
+
+
+def factual_study(workdir: Path, answer_key: str = "claude-cli:haiku", second_key: str = "claude-cli:sonnet", seed: int = 7) -> dict:
+    """Corroboration, live: one model answers short factual questions; with --check a different model is asked
+    separately. Does agreement coincide with being right, and how often do two models agree on a wrong answer?"""
+    from ..engine import PersonalCI
+    from .runtime import AlterModels
+    home = workdir / "factual-home"
+    home.mkdir(parents=True, exist_ok=True)
+    ci = PersonalCI(home)
+    uid = ci.onboard("bench", "", ("claude-cli",))["user_id"]
+    models = AlterModels(ci, uid, only=[answer_key, second_key])
+    if not {answer_key, second_key} <= set(models.arms()):
+        return {"ran": 0, "note": "the two models are not both available to ALTER here"}
+    rows = {"raw": [], "checked": []}
+    k = Kernel(Store(workdir / "factual.db"), ci=ci, uid=uid, models=models, seed=seed, audit=False)
+    c0 = models.calls
+    for q, accepted in scenarios.FACTUAL:
+        text, _ = models.ask(q, answer_key)
+        rows["raw"].append({"q": q, "ok": scenarios.factual_right(text, accepted), "answer": (text or "")[:160]})
+    raw_calls = models.calls - c0
+    for q, accepted in scenarios.FACTUAL:
+        r = k.run(q, allow_models=True, check=True, force={"plan": "model", "arm": answer_key})
+        v = r["state"].get("verification") or {}
+        rows["checked"].append({"q": q, "ok": scenarios.factual_right(r.get("answer"), accepted), "status": r["status"],
+                                "answer": (r.get("answer") or "")[:160], "second": ((v.get("second") or {}).get("text") or "")[:160]})
+    ch = rows["checked"]
+    by = lambda st: [x for x in ch if x["status"] == st]
+    return {"ran": len(scenarios.FACTUAL), "answer_key": answer_key, "second_key": second_key,
+            "raw": {"ok": sum(x["ok"] for x in rows["raw"]), "n": len(rows["raw"]), "calls": raw_calls},
+            "checked": {"ok": sum(x["ok"] for x in ch), "n": len(ch), "calls": models.calls - c0 - raw_calls,
+                        "verified": len(by("verified")), "corroborated": len(by("corroborated")), "disputed": len(by("disputed")),
+                        "corroborated_wrong": sum(1 for x in by("corroborated") if not x["ok"]),
+                        "disputed_wrong": sum(1 for x in by("disputed") if not x["ok"]),
+                        "wrong_total": sum(1 for x in ch if not x["ok"])},
+            "rows": rows}
 
 
 def report(res: dict) -> str:

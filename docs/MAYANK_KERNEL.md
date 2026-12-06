@@ -22,7 +22,9 @@ mayank do "draft a note to my landlord" --cloud   # allow a model, through ALTER
 mayank do "fix the failing test" --goal       # inside an ALTER project: ALTER does the work, asks before writing
 mayank simulate "what if canopy is not the cause"   # Monte Carlo over the plans; a what-if on your beliefs
 mayank runs ; mayank show RUN          # every decision of a run, in order
+mayank do "who painted the mona lisa" --cloud --check   # a second, different model asked separately: corroborated or disputed
 mayank learn                           # refit the kernel's policy on held-out outcomes; --rollback N
+mayank learn --improve                 # bounded self-improvement: try policy changes, keep only a strict improvement
 mayank benchmark                       # the 1,000-scenario suite, ablations, scheduler and router studies
 mayank start ; mayank dashboard ; mayank stop   # ALTER's server and MAYANK's view (press A: the twenty agents)
 ```
@@ -96,7 +98,7 @@ flowchart TB
 | 17 | Security | Asked-to actions that need authorising, injected instructions, what may leave the computer | real, lexical |
 | 18 | Memory | Verified results cached, encrypted at rest | real |
 | 19 | Learning | Updates the bandit, scores the forecast, credits each agent's value, keeps the result | real |
-| 20 | Optimization | Refits the forecast correction and keeps it only if it wins on held-out outcomes; every policy versioned, with rollback | real, narrow |
+| 20 | Optimization | Refits the forecast correction and keeps it only if it wins on held-out outcomes. `mayank learn --improve` tries policy changes and keeps only a strict improvement. Every policy is versioned, with rollback. | real, bounded |
 
 `mayank agents -v` shows each agent's full contract: its inputs, outputs, permissions, time limit, model
 calls, spend limit and retries.
@@ -152,6 +154,29 @@ on). The model computes nothing. Two checks run on what comes back:
 A model that misreads is caught there, and the run falls back to an answer marked "answered, unchecked",
 never "verified".
 
+## Three grades of trust
+
+| status | meaning |
+|---|---|
+| verified | an independent computation confirmed it: a second route to the number, the model's reading checked against the request, a schedule replayed |
+| corroborated | with `--check`, a second, different model, asked separately, gave the same short answer. Weaker than verified: two models can share a mistake. |
+| disputed | the second model disagreed; both answers are shown |
+| answered, unchecked | a well-formed answer nothing could check |
+
+## Self-improvement, bounded
+
+`mayank learn --improve` follows the loop the directive asks for:
+
+1. **Observe:** it reads the kernel's current policy.
+2. **Hypothesise:** it proposes one change at a time to three weights: the cost of activating an agent, the cost of asking, and the minimum predicted success.
+3. **Evaluate:** each candidate runs in throwaway stores, on the development suite and held-out set v1.
+4. **Accept:** only a change that loses no success on either, asks no more needlessly, and uses fewer agents.
+5. **Record:** the winner becomes a new policy version, with its evidence in the note (`mayank learn --policies`), and `--rollback N` undoes it.
+
+A time budget bounds the search. On the default policy it raised the activation cost from 0.03 to 0.08, which cut agents per run from 11.4 to 10.7 at 600/600 and 98/98. Fixtures only: it tunes efficiency on synthetic tasks.
+
+Model calls share a pool of three (`model_concurrency`). A twelve-part instruction waits its turn instead of starting twelve model processes.
+
 ## Limits, plainly
 
 - **The local reading does not generalise.** On scenarios written with the kernel it scores 1000/1000. On a
@@ -168,6 +193,8 @@ never "verified".
   - The first three runs found three bugs on the way: a strict parser, a vagueness rule, and a duration
     estimate that priced the reader out of the coalition. They are reported, not hidden.
   - Calculations only, one model; see RESULTS.md.
+- **Corroboration has not yet been shown to catch errors.** On 28 factual questions, Haiku and Sonnet were
+  both right on every one, so no disagreement could catch anything. It cost 61 model calls against 28.
 - **The recovery numbers come from a scripted stand-in** for a model.
 - **Security is lexical.** It catches stated actions and known injection phrasings, not every way of
   phrasing them. ALTER's own approvals still guard every real write.

@@ -27,7 +27,7 @@ EXECUTOR = Budget(seconds=300.0, model_calls=12, usd=2.0, retries=1)   # one cal
 # ------------------------------------------------------------------ shared reading of an instruction
 CLASSES = ("math", "data", "finance", "science", "schedule", "code", "write", "research", "plan", "recall", "whatif", "chat")
 _CUES = {
-    "math": ("calculate", "compute", "solve", "equation", "sqrt", "square root", "factorial", "percent", "%", "how much is", "what is"),
+    "math": ("calculate", "compute", "solve", "equation", "sqrt", "square root", "factorial", "percent", "%"),   # "what is" alone is any question
     "data": ("mean", "median", "average", "standard deviation", "variance", "sum of", "statistics", "dataset", "csv", "max of", "min of", "range of"),
     "finance": ("interest", "compound", "loan", "mortgage", "payment", "npv", "sharpe", "portfolio", "return", "invest"),
     "science": ("kinetic energy", "potential energy", "speed", "velocity", "ohm", "voltage", "convert", "celsius", "fahrenheit", "km", "miles", "kg"),
@@ -700,12 +700,52 @@ class Recovery(Agent):
 class Verification(Agent):
     spec = Spec(16, "Verification", "evolution", "Checks the result independently of how it was made: a second computation "
                 "for numbers and schedules, each part's own check, the objective kept verbatim in what a model was sent, the "
-                "stated constraints, and that a model's numbers agree with a local computation when there is one.",
-                needs=("answer", "objective", "constraints"), optional=("math", "intent", "refined", "security"), gives=("verification",), budget=FAST, core=True)
+                "stated constraints, and that a model's numbers agree with a local computation when there is one. With "
+                "--check, a short answer nothing could compute is put to a second, different model, asked separately: "
+                "agreement makes it corroborated (weaker than verified), disagreement makes it disputed.",
+                needs=("answer", "objective", "constraints"), optional=("math", "intent", "refined", "security", "route"),
+                gives=("verification",), permissions=frozenset({"call_model"}), budget=Budget(seconds=120.0, model_calls=1, usd=0.5, retries=1),
+                uses_model=True, core=True)
 
     def run(self, ctx) -> Result:
-        v = verify(ctx, ctx.get("answer"))
+        ans = ctx.get("answer")
+        v = verify(ctx, ans)
+        if v["unchecked"] and ctx.corroborate and ans.get("source") == "model" and len((ans.get("text") or "").split()) <= 80:
+            v = corroborate(ctx, self, ans, v)
         return Result(True, {"verification": v}, gain=1.0 if not v["ok"] else 0.0)
+
+
+def corroborate(ctx, agent, ans: dict, v: dict) -> dict:
+    """Ask a different model the person's question, separately (it does not see the first answer), and compare."""
+    first = ans.get("arm") or (ctx.get("route") or {}).get("arm")
+    others = [a.key for a in ctx.arm_views() if a.available and a.key != first]
+    if not others:
+        return {**v, "checks": v["checks"] + [{"name": "a second model", "ok": True, "how": "no other model is available to ask"}]}
+    second = sorted(others, key=lambda k: (k.split(":")[-1] == (first or "").split(":")[-1], k))[0]
+    text, meta = ctx.ask(agent, ctx.get("objective")["original"] + "\n\nAnswer as briefly as you can.", second)
+    if not text:
+        return {**v, "checks": v["checks"] + [{"name": "a second model", "ok": True, "how": f"{second} could not be asked"}]}
+    same, how = agree(ans.get("text") or "", text)
+    check = {"name": "a second model, asked separately, agrees" if same else "a second model, asked separately, disagrees",
+             "ok": same, "how": f"{second}: {' '.join(text.split())[:120]} ({how})"}
+    return {**v, "checks": v["checks"] + [check], "corroborated": same, "disputed": not same, "second": {"arm": second, "text": text[:400]}}
+
+
+def agree(a: str, b: str) -> tuple[bool, str]:
+    """Do two short answers say the same thing? Numbers within 0.5%; otherwise the shorter answer's content words
+    all appear in the longer one, or most of them do."""
+    na, nb = solvers.numbers_said(a), solvers.numbers_said(b)
+    if na and nb:   # whole numbers (years, counts) must match exactly; measurements within 0.5%
+        same = lambda x, y: x == y if (float(x).is_integer() and float(y).is_integer()) else abs(x - y) <= 0.005 * max(1.0, abs(x), abs(y))
+        hit = any(same(x, y) for x in na for y in nb)
+        return hit, "the same number" if hit else "different numbers"
+    words = lambda t: {w.strip(".,;:!?'\"-") for w in content_words(t)} - {""}   # "Au." is "Au"
+    wa, wb = words(a), words(b)
+    if not wa or not wb:
+        return False, "nothing to compare"
+    small, big = (wa, wb) if len(wa) <= len(wb) else (wb, wa)
+    share = len(small & big) / len(small)
+    return share >= 0.6, f"{share:.0%} of the shorter answer's words in the longer"
 
 
 def verify(ctx, ans: dict) -> dict:
