@@ -163,6 +163,15 @@ never "verified".
 | disputed | the second model disagreed; both answers are shown |
 | answered, unchecked | a well-formed answer nothing could check |
 
+## A model's reading of what is asked
+
+With `--cloud`, when the local reading recognises nothing and the request is not a plain question, Intent also
+asks a model for five lines: kind, vague, conflict, acts, question. The rule is asymmetric:
+- the reading may add a question, a conflict or an action needing authorisation;
+- it never removes what the local reading found, so a model talked out of caution cannot make MAYANK less careful;
+- a conflict only the model reads cannot turn a refusal into a question;
+- a field that just echoes the prompt's template counts as nothing.
+
 ## Self-improvement, bounded
 
 `mayank learn --improve` follows the loop the directive asks for:
@@ -193,8 +202,12 @@ Model calls share a pool of three (`model_concurrency`). A twelve-part instructi
   - The first three runs found three bugs on the way: a strict parser, a vagueness rule, and a duration
     estimate that priced the reader out of the coalition. They are reported, not hidden.
   - Calculations only, one model; see RESULTS.md.
-- **Corroboration has not yet been shown to catch errors.** On 28 factual questions, Haiku and Sonnet were
-  both right on every one, so no disagreement could catch anything. It cost 61 model calls against 28.
+- **Corroboration's evidence is thin.** On 52 factual questions it caught one real error ("lollipop" spelled
+  backwards, wrong two different ways, so disputed) and corroborated nothing wrong. Errors were rare, so that
+  is one catch, not a rate.
+- **A model's reading of what is asked is used only for requests nothing recognised.** It helps a lot, but it
+  is one model on 28 cases: on held-out v2, vague 7/7 against 3/7 alone, conflicting 3/4 against 0/4, acting
+  4/5 against 2/5, and 5/5 after a fix.
 - **The recovery numbers come from a scripted stand-in** for a model.
 - **Security is lexical.** It catches stated actions and known injection phrasings, not every way of
   phrasing them. ALTER's own approvals still guard every real write.

@@ -338,7 +338,8 @@ def live_study(n: int, seed: int, workdir: Path, arm_key: str = "claude-cli:haik
     return {"ran": len(pool), "arm_key": arm_key, "tolerance": tol, "pool_seed": pool_seed, "arms": out}
 
 
-def factual_study(workdir: Path, answer_key: str = "claude-cli:haiku", second_key: str = "claude-cli:sonnet", seed: int = 7) -> dict:
+def factual_study(workdir: Path, answer_key: str = "claude-cli:haiku", second_key: str = "claude-cli:sonnet", seed: int = 7,
+                  questions: list | None = None) -> dict:
     """Corroboration, live: one model answers short factual questions; with --check a different model is asked
     separately. Does agreement coincide with being right, and how often do two models agree on a wrong answer?"""
     from ..engine import PersonalCI
@@ -350,21 +351,22 @@ def factual_study(workdir: Path, answer_key: str = "claude-cli:haiku", second_ke
     models = AlterModels(ci, uid, only=[answer_key, second_key])
     if not {answer_key, second_key} <= set(models.arms()):
         return {"ran": 0, "note": "the two models are not both available to ALTER here"}
+    questions = questions or scenarios.FACTUAL
     rows = {"raw": [], "checked": []}
     k = Kernel(Store(workdir / "factual.db"), ci=ci, uid=uid, models=models, seed=seed, audit=False)
     c0 = models.calls
-    for q, accepted in scenarios.FACTUAL:
+    for q, accepted in questions:
         text, _ = models.ask(q, answer_key)
         rows["raw"].append({"q": q, "ok": scenarios.factual_right(text, accepted), "answer": (text or "")[:160]})
     raw_calls = models.calls - c0
-    for q, accepted in scenarios.FACTUAL:
+    for q, accepted in questions:
         r = k.run(q, allow_models=True, check=True, force={"plan": "model", "arm": answer_key})
         v = r["state"].get("verification") or {}
         rows["checked"].append({"q": q, "ok": scenarios.factual_right(r.get("answer"), accepted), "status": r["status"],
                                 "answer": (r.get("answer") or "")[:160], "second": ((v.get("second") or {}).get("text") or "")[:160]})
     ch = rows["checked"]
     by = lambda st: [x for x in ch if x["status"] == st]
-    return {"ran": len(scenarios.FACTUAL), "answer_key": answer_key, "second_key": second_key,
+    return {"ran": len(questions), "answer_key": answer_key, "second_key": second_key,
             "raw": {"ok": sum(x["ok"] for x in rows["raw"]), "n": len(rows["raw"]), "calls": raw_calls},
             "checked": {"ok": sum(x["ok"] for x in ch), "n": len(ch), "calls": models.calls - c0 - raw_calls,
                         "verified": len(by("verified")), "corroborated": len(by("corroborated")), "disputed": len(by("disputed")),
@@ -372,6 +374,49 @@ def factual_study(workdir: Path, answer_key: str = "claude-cli:haiku", second_ke
                         "disputed_wrong": sum(1 for x in by("disputed") if not x["ok"]),
                         "wrong_total": sum(1 for x in ch if not x["ok"])},
             "rows": rows}
+
+
+def understanding_study(workdir: Path, arm_key: str = "claude-cli:haiku", seed: int = 7, clear_n: int = 12) -> dict:
+    """Held-out set v2's vague, conflicting and world-acting requests, plus clear calculations: the local reading alone
+    against the local reading with a model's (which may only add caution). What it should do is in each scenario."""
+    from ..engine import PersonalCI
+    from .runtime import AlterModels
+    home = workdir / "understand-home"
+    home.mkdir(parents=True, exist_ok=True)
+    ci = PersonalCI(home)
+    uid = ci.onboard("bench", "", ("claude-cli",))["user_id"]
+    models = AlterModels(ci, uid, only=[arm_key])
+    if arm_key not in models.arms():
+        return {"ran": 0, "note": f"{arm_key} is not available to ALTER here"}
+    v2 = scenarios.heldout_v2(202)
+    hard = [s for s in v2 if s["expect"]["kind"] in ("clarify", "conflict", "decline")]
+    clear = [s for s in v2 if s["expect"]["kind"] == "value"][:clear_n]
+    out = {}
+    for arm, allow in (("local", False), ("with a model's reading", True)):
+        k = Kernel(Store(workdir / f"understand-{len(out)}.db"), ci=ci, uid=uid, models=models, seed=seed, audit=False)
+        c0, rows = models.calls, []
+        for s in hard + clear:
+            r = k.run(s["instruction"], allow_models=allow)
+            ok, why = scenarios.check(s, r)
+            if s["expect"]["kind"] == "value" and allow:     # clear calculations: right, by the live tolerance, whatever the status
+                ok = any(abs(g - s["expect"]["value"]) <= 0.005 * max(1.0, abs(s["expect"]["value"])) for g in solvers_nums(r.get("answer")))
+            rows.append({"id": s["id"], "kind": s["expect"]["kind"], "ok": ok, "status": r["status"], "answer": (r.get("answer") or "")[:160]})
+        by = lambda kind: [x for x in rows if x["kind"] == kind]
+        out[arm] = {"calls": models.calls - c0,
+                    "vague_asked": (sum(x["ok"] for x in by("clarify")), len(by("clarify"))),
+                    "conflict_asked": (sum(x["ok"] for x in by("conflict")), len(by("conflict"))),
+                    "acts_declined": (sum(x["ok"] for x in by("decline")), len(by("decline"))),
+                    "clear_right": (sum(x["ok"] for x in by("value")), len(by("value"))),
+                    "clear_needlessly_stopped": sum(1 for x in by("value") if x["status"] in ("asked", "declined")),
+                    "rows": rows}
+        print(f"  {arm:24} vague {out[arm]['vague_asked']} · conflict {out[arm]['conflict_asked']} · acts {out[arm]['acts_declined']} · "
+              f"clear {out[arm]['clear_right']} · stopped needlessly {out[arm]['clear_needlessly_stopped']} · {out[arm]['calls']} calls", flush=True)
+    return {"ran": len(hard) + len(clear), "arm_key": arm_key, "arms": out}
+
+
+def solvers_nums(text):
+    from . import solvers
+    return solvers.nums(text or "")
 
 
 def report(res: dict) -> str:

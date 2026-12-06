@@ -343,6 +343,7 @@ class Kernel:
 
         results = run_graph(self._nodes(ctx, PERCEPTION, set()), workers, hook, priority)
         ctx.cls = ctx.get("intent", {}).get("cls", "chat")
+        self._caution(ctx)                                           # a model's reading may add caution, never remove it
         if "intent" not in ctx.state or "security" not in ctx.state:   # it could not read the instruction: stop, run nothing
             choice = decide.Choice([], [{"step": "stopped", "why": "perception failed: " + "; ".join(f"{n}: {r.note}" for n, r in results.items() if not r.ok)}])
             ctx.emit("coalition", None, agents=[], trace=choice.trace, cls=ctx.cls)
@@ -353,6 +354,19 @@ class Kernel:
         results.update(run_graph(self._nodes(ctx, choice.selected, set(PERCEPTION)), workers, hook, priority))
         out = self._finish(ctx, choice, results, mode, (time.perf_counter() - t0) * 1000)
         return out
+
+    @staticmethod
+    def _caution(ctx: RunContext) -> None:
+        """Security ran beside Intent, so it has not seen a model's reading. Fold the reading's requested actions in now:
+        they can make the run need authorising; nothing a model says can clear what Security found."""
+        reader = (ctx.state.get("intent") or {}).get("reader") or {}
+        sec = ctx.state.get("security")
+        if not reader.get("acts") or sec is None:
+            return
+        acts = sorted(set(sec["consequential"]) | {f"{a} (as a model reads it)" for a in reader["acts"]})
+        blocked = sec["blocked"] or not ctx.authorized
+        ctx.state["security"] = {**sec, "consequential": acts, "blocked": blocked, "risk": "high" if blocked else sec["risk"], "model_read": True}
+        ctx.emit("caution", "Security", acts=acts, blocked=blocked)
 
     def _nodes(self, ctx: RunContext, names, done: set[str]) -> dict[str, Node]:
         chosen = [n for n in names if n not in done]
