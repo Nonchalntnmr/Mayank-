@@ -44,15 +44,18 @@ _STEP_PRIOR = {"solve": (40, 1, 5, 0.4, 0.0), "combine": (60, 1, 1, 0.3, 0.0), "
 class AlterModels:
     """Models through ALTER: routing, consent, egress and the receipt all stay ALTER's."""
 
-    def __init__(self, ci, uid: str):
-        self.ci, self.uid = ci, uid
+    def __init__(self, ci, uid: str, only: list[str] | None = None):
+        self.ci, self.uid, self.only = ci, uid, only
+        self.calls = 0
 
     def arms(self) -> list[str]:
         from .. import registry
         vendors = self.ci.authorized_vendors(self.uid)
-        return [e.key for e in registry.entries() if not e.test_double and e.vendor in vendors and registry.availability(e)[0]]
+        keys = [e.key for e in registry.entries() if not e.test_double and e.vendor in vendors and registry.availability(e)[0]]
+        return [k for k in keys if self.only is None or k in self.only]
 
     def ask(self, prompt: str, arm: str | None) -> tuple[str | None, dict]:
+        self.calls += 1
         try:
             r = self.ci.ask_routed(self.uid, prompt, pinned=arm)
         except Exception as e:
@@ -164,12 +167,12 @@ class RunContext:
     def arm_context(self) -> str:
         return self.cls
 
-    def arm_views(self) -> list[decide.Arm]:
-        if self.kernel.models is None:
+    def arm_views(self, context: str | None = None) -> list[decide.Arm]:
+        if self.kernel.models is None or not self.allow_models:
             return []
         out = []
         for key in self.kernel.models.arms():
-            s = self.store.arm(self.arm_context(), key)
+            s = self.store.arm(context or self.arm_context(), key)
             sd = math.sqrt(s["lat_m2"] / (s["lat_n"] - 1)) if s["lat_n"] > 1 else 0.6
             out.append(decide.Arm(key, s["a"], s["b"], s["lat_mean"] if s["lat_n"] else math.log(_tier_ms(key)), sd, s["cost"], True))
         return out
@@ -279,7 +282,9 @@ class Kernel:
         prior = {
             "Context": 0.3 if not local_kind else 0.0, "Prompt": 0.3 if allow_models and not local_kind else 0.0,
             "Decomposition": 0.4 if compound else 0.0, "Research": 0.35 if files_root and not local_kind else 0.0,
-            "Mathematics": 0.6 if local_kind else 0.05,
+            # with a model allowed, numbers the local reading misses can still be read, computed here and checked: that is
+            # what turns an unchecked answer into a verified one, so it is worth a model call's time
+            "Mathematics": 0.6 if local_kind else (0.45 if allow_models and re.search(r"\d", text) else 0.05),
             "Simulation": (0.15 + (0.2 if allow_models or amb["clarify"] else 0.0)) if choice_open else 0.0,
             "Prediction": 0.12 if choice_open else 0.0,
             "Critic": (0.25 + (0.3 if (state["constraints"]["conflicts"] or files_root or amb["clarify"]) else 0.0)) if choice_open else 0.0,
@@ -387,7 +392,8 @@ class Kernel:
             ans = {"text": "Not done: the run failed before it could act (" + "; ".join(f"{n}: {w}" for n, w in failed.items())[:300] + ").", "source": "failed"}
             src = "failed"
         status = "failed" if src == "failed" else ("thought" if mode == "think" else "verified" if verified and src not in ("clarify", "declined") else
-                  "asked" if src == "clarify" else "declined" if src == "declined" else "needs a model" if src == "none" else "unverified")
+                  "asked" if src == "clarify" else "declined" if src == "declined" else "needs a model" if src == "none" else
+                  "answered, unchecked" if (ver or {}).get("unchecked") else "unverified")
         self.store.finish_run(ctx.run_id, status=status, ok=None if mode == "think" else verified, cls=ctx.cls, ms=round(ms, 2),
                               cost=cost, agents=len(ran), body=body)
         ctx.emit("run.done", None, status=status, verified=verified, ms=round(ms, 1), cost=cost, plan=route.get("plan"))

@@ -1,0 +1,602 @@
+{
+ "ran": 24,
+ "arm_key": "claude-cli:haiku",
+ "tolerance": 0.005,
+ "pool_seed": 404,
+ "arms": {
+  "raw": {
+   "n": 24,
+   "ok": 23,
+   "ci": [
+    0.7975777375115778,
+    0.9926067346451949
+   ],
+   "ms_p50": 2215.9835409838706,
+   "calls": 24,
+   "verified": 0,
+   "wrong_but_verified": 0,
+   "by_family": {
+    "math": [
+     6,
+     6
+    ],
+    "finance": [
+     6,
+     6
+    ],
+    "data": [
+     6,
+     6
+    ],
+    "science": [
+     5,
+     6
+    ]
+   },
+   "rows": [
+    {
+     "id": "heldout2-math-000",
+     "family": "math",
+     "ok": true,
+     "status": "raw",
+     "verified": false,
+     "ms": 2214.057832956314,
+     "answer": "$50 each.",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-math-001",
+     "family": "math",
+     "ok": true,
+     "status": "raw",
+     "verified": false,
+     "ms": 1920.0433749938384,
+     "answer": "11 \u00d7 77 = **847**",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-math-002",
+     "family": "math",
+     "ok": true,
+     "status": "raw",
+     "verified": false,
+     "ms": 1881.5174169139937,
+     "answer": "The sale price is **$90**.",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-finance-003",
+     "family": "finance",
+     "ok": true,
+     "status": "raw",
+     "verified": false,
+     "ms": 3081.6641250858083,
+     "answer": "After 15 years, your savings will be about **$21,611.32**.",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-data-004",
+     "family": "data",
+     "ok": true,
+     "status": "raw",
+     "verified": false,
+     "ms": 2093.778834096156,
+     "answer": "**62**",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-data-005",
+     "family": "data",
+     "ok": true,
+     "status": "raw",
+     "verified": false,
+     "ms": 2030.2247919607908,
+     "answer": "3 + 84 + 86 + 62 + 12 = **247**",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-science-006",
+     "family": "science",
+     "ok": true,
+     "status": "raw",
+     "verified": false,
+     "ms": 2098.547250032425,
+     "answer": "277 pounds is about **125.6 kg**.",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-science-007",
+     "family": "science",
+     "ok": false,
+     "status": "raw",
+     "verified": false,
+     "ms": 2169.8839580640197,
+     "answer": "0 \u00b0F is **\u221217.8 \u00b0C** (about \u221218 \u00b0C).",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-math-008",
+     "family": "math",
+     "ok": true,
+     "status": "raw",
+     "verified": false,
+     "ms": 2118.858625064604,
+     "answer": "Each person gets **$97**.",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-math-009",
+     "family": "math",
+     "ok": true,
+     "status": "raw",
+     "verified": false,
+     "ms": 1894.355124910362,
+     "answer": "85 \u00d7 95 = **8,075**",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-math-010",
+     "family": "math",
+     "ok": true,
+     "status": "raw",
+     "verified": false,
+     "ms": 2036.1731660086662,
+     "answer": "$136",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-finance-011",
+     "family": "finance",
+     "ok": true,
+     "status": "raw",
+     "verified": false,
+     "ms": 2684.8416249267757,
+     "answer": "**About $9,634.69** after 7 years, assuming annual compounding at 7%.",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-data-012",
+     "family": "data",
+     "ok": true,
+     "status": "raw",
+     "verified": false,
+     "ms": 2223.600333905779,
+     "answer": "The median is **44**.\n\nSorted: 6, 35, 36, **44**, 53, 72, 96",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-data-013",
+     "family": "data",
+     "ok": true,
+     "status": "raw",
+     "verified": false,
+     "ms": 2283.290416933596,
+     "answer": "**342**",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-science-014",
+     "family": "science",
+     "ok": true,
+     "status": "raw",
+     "verified": false,
+     "ms": 2410.887249978259,
+     "answer": "284 pounds is about **128.8 kg**.",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-science-015",
+     "family": "science",
+     "ok": true,
+     "status": "raw",
+     "verified": false,
+     "ms": 2097.2869159886613,
+     "answer": "75\u00b0F is **about 23.9\u00b0C**.",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-finance-019",
+     "family": "finance",
+     "ok": true,
+     "status": "raw",
+     "verified": false,
+     "ms": 3826.3582920189947,
+     "answer": "After 8 years, your savings will be about **$25,501.56**, using A = 16,000 \u00d7 (1.06)\u2078.",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-data-020",
+     "family": "data",
+     "ok": true,
+     "status": "raw",
+     "verified": false,
+     "ms": 2322.221292066388,
+     "answer": "The median is **51.5**.\n\nSorted: 4, 15, 28, 38, 65, 67, 90, 94. The middle two values are 38 and 65, and their average i",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-data-021",
+     "family": "data",
+     "ok": true,
+     "status": "raw",
+     "verified": false,
+     "ms": 2267.918042023666,
+     "answer": "The sum is **401**.",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-science-022",
+     "family": "science",
+     "ok": true,
+     "status": "raw",
+     "verified": false,
+     "ms": 2215.9835409838706,
+     "answer": "169 pounds is about **76.7 kilograms**.",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-science-023",
+     "family": "science",
+     "ok": true,
+     "status": "raw",
+     "verified": false,
+     "ms": 2192.3899579560384,
+     "answer": "44\u00b0F is about **6.7\u00b0C**.",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-finance-027",
+     "family": "finance",
+     "ok": true,
+     "status": "raw",
+     "verified": false,
+     "ms": 3985.5882090050727,
+     "answer": "After 11 years, your savings will be about **$17,084.68**.\n\nCalculation: $9000 \u00d7 1.06\u00b9\u00b9 \u2248 $9000 \u00d7 1.898298 \u2248 $17,084.68",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-finance-035",
+     "family": "finance",
+     "ok": true,
+     "status": "raw",
+     "verified": false,
+     "ms": 2589.6229160716757,
+     "answer": "Your savings will be about **$17,040.15** after 4 years.\n\nUsing $13,000 \u00d7 (1.07)\u2074 = $13,000 \u00d7 1.310796 \u2248 $17,040.15",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-finance-043",
+     "family": "finance",
+     "ok": true,
+     "status": "raw",
+     "verified": false,
+     "ms": 2664.559416938573,
+     "answer": "After 6 years, your savings will be **$14,185.19**.",
+     "reading": null,
+     "note": null
+    }
+   ]
+  },
+  "hybrid": {
+   "n": 24,
+   "ok": 24,
+   "ci": [
+    0.8620194241710247,
+    1.0000000000000002
+   ],
+   "ms_p50": 2335.4707920225337,
+   "calls": 23,
+   "verified": 2,
+   "wrong_but_verified": 0,
+   "by_family": {
+    "math": [
+     6,
+     6
+    ],
+    "finance": [
+     6,
+     6
+    ],
+    "data": [
+     6,
+     6
+    ],
+    "science": [
+     6,
+     6
+    ]
+   },
+   "rows": [
+    {
+     "id": "heldout2-math-000",
+     "family": "math",
+     "ok": true,
+     "status": "verified",
+     "verified": true,
+     "ms": 3634.3286249320954,
+     "answer": "50",
+     "reading": [
+      "expr: 400 / 8"
+     ],
+     "note": null
+    },
+    {
+     "id": "heldout2-math-001",
+     "family": "math",
+     "ok": true,
+     "status": "verified",
+     "verified": true,
+     "ms": 7.729792036116123,
+     "answer": "847",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-math-002",
+     "family": "math",
+     "ok": true,
+     "status": "answered, unchecked",
+     "verified": false,
+     "ms": 2099.94495799765,
+     "answer": "The sale price is **$90**.",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-finance-003",
+     "family": "finance",
+     "ok": true,
+     "status": "answered, unchecked",
+     "verified": false,
+     "ms": 3650.0092500355095,
+     "answer": "After 15 years, your savings will be about **$21,611.32**, using $12,000 \u00d7 1.04\u00b9\u2075 with annual compounding.",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-data-004",
+     "family": "data",
+     "ok": true,
+     "status": "answered, unchecked",
+     "verified": false,
+     "ms": 2479.4812080217525,
+     "answer": "The median is **62**.\n\nSorted: 3, 12, 62, 84, 86",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-data-005",
+     "family": "data",
+     "ok": true,
+     "status": "answered, unchecked",
+     "verified": false,
+     "ms": 2026.5212500235066,
+     "answer": "The sum is **247**.",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-science-006",
+     "family": "science",
+     "ok": true,
+     "status": "answered, unchecked",
+     "verified": false,
+     "ms": 2010.9492090996355,
+     "answer": "277 pounds is about **125.65 kilograms**.",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-science-007",
+     "family": "science",
+     "ok": true,
+     "status": "answered, unchecked",
+     "verified": false,
+     "ms": 2036.0000838991255,
+     "answer": "0\u00b0F is **-17.8\u00b0C**.",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-math-008",
+     "family": "math",
+     "ok": true,
+     "status": "answered, unchecked",
+     "verified": false,
+     "ms": 1931.047625024803,
+     "answer": "1164 \u00f7 12 = **$97** per person.",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-math-009",
+     "family": "math",
+     "ok": true,
+     "status": "answered, unchecked",
+     "verified": false,
+     "ms": 2124.941333895549,
+     "answer": "85 \u00d7 95 = **8,075**",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-math-010",
+     "family": "math",
+     "ok": true,
+     "status": "answered, unchecked",
+     "verified": false,
+     "ms": 2199.6086249127984,
+     "answer": "**$136**",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-finance-011",
+     "family": "finance",
+     "ok": true,
+     "status": "answered, unchecked",
+     "verified": false,
+     "ms": 2662.2518750373274,
+     "answer": "After 7 years, your savings will be about **$9,634.69**.",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-data-012",
+     "family": "data",
+     "ok": true,
+     "status": "answered, unchecked",
+     "verified": false,
+     "ms": 2510.9593749511987,
+     "answer": "The middle value is **44**.\n\nSorted, the values are 6, 35, 36, **44**, 53, 72, 96. With seven values, 44 is the fourth, ",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-data-013",
+     "family": "data",
+     "ok": true,
+     "status": "answered, unchecked",
+     "verified": false,
+     "ms": 2160.3114169556648,
+     "answer": "The sum is **342**.",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-science-014",
+     "family": "science",
+     "ok": true,
+     "status": "answered, unchecked",
+     "verified": false,
+     "ms": 2303.773917024955,
+     "answer": "284 pounds is about **128.8 kilograms**.",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-science-015",
+     "family": "science",
+     "ok": true,
+     "status": "answered, unchecked",
+     "verified": false,
+     "ms": 2167.090749950148,
+     "answer": "75\u00b0F is **about 23.9\u00b0C**.",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-finance-019",
+     "family": "finance",
+     "ok": true,
+     "status": "answered, unchecked",
+     "verified": false,
+     "ms": 2875.1387500669807,
+     "answer": "After 8 years, your savings will be about **$25,501.65**.",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-data-020",
+     "family": "data",
+     "ok": true,
+     "status": "answered, unchecked",
+     "verified": false,
+     "ms": 3145.1119580306113,
+     "answer": "The median is **51.5**. There are eight values, so there is no single middle value. The two middle values are 38 and 65,",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-data-021",
+     "family": "data",
+     "ok": true,
+     "status": "answered, unchecked",
+     "verified": false,
+     "ms": 2494.4486670428887,
+     "answer": "The sum is **401**.",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-science-022",
+     "family": "science",
+     "ok": true,
+     "status": "answered, unchecked",
+     "verified": false,
+     "ms": 2384.922041092068,
+     "answer": "169 pounds is about **76.7 kg** (169 \u00d7 0.45359237 = 76.66 kg).",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-science-023",
+     "family": "science",
+     "ok": true,
+     "status": "answered, unchecked",
+     "verified": false,
+     "ms": 2194.5929169887677,
+     "answer": "44\u00b0F is about **6.7\u00b0C**.",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-finance-027",
+     "family": "finance",
+     "ok": true,
+     "status": "answered, unchecked",
+     "verified": false,
+     "ms": 3475.0110829481855,
+     "answer": "After 11 years, your savings will be about **$17,084.69**.",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-finance-035",
+     "family": "finance",
+     "ok": true,
+     "status": "answered, unchecked",
+     "verified": false,
+     "ms": 2523.4038749476895,
+     "answer": "After 4 years, your savings will be **$17,040.35**.\n\nThis assumes annual compounding: $13,000 \u00d7 1.07\u2074 = $17,040.35.",
+     "reading": null,
+     "note": null
+    },
+    {
+     "id": "heldout2-finance-043",
+     "family": "finance",
+     "ok": true,
+     "status": "answered, unchecked",
+     "verified": false,
+     "ms": 2335.4707920225337,
+     "answer": "After 6 years, your savings will be **$14,185.19**.",
+     "reading": null,
+     "note": null
+    }
+   ]
+  }
+ }
+}

@@ -232,40 +232,57 @@ def bandit_study(rounds: int = 400, seed: int = 5) -> dict:
 
 
 # ------------------------------------------------------------------ live: real models, in a throwaway home
-def live_study(n: int, seed: int, workdir: Path) -> dict:
+def live_study(n: int, seed: int, workdir: Path, arm_key: str = "claude-cli:haiku", tol: float = 0.005, pool_seed: int = 202,
+               arms: tuple[str, ...] = ("raw", "refined", "hybrid")) -> dict:
+    """Raw prompting, refined prompting and the hybrid kernel, on held-out calculations (set v2, never tuned on), with
+    one real model. The same relative tolerance for every arm, so a model rounding money to the cent is not penalised."""
     from ..engine import PersonalCI
+    from .runtime import AlterModels
+    from . import solvers
     home = workdir / "live-home"
     home.mkdir(parents=True, exist_ok=True)
     ci = PersonalCI(home)
-    uid = ci.onboard("bench", "", ("claude-cli",))["user_id"] if hasattr(ci, "onboard") else None
-    from .runtime import AlterModels
-    models = AlterModels(ci, uid)
-    if not models.arms():
-        return {"ran": 0, "note": "no model is available to ALTER here"}
-    pool = [s for s in scenarios.generate(400, seed + 1) if s.get("live_eligible") and s["expect"]["kind"] == "value"][:n]
-    arms_out = {}
-    for arm in ("raw", "refined", "planning", "full"):
-        store = Store(workdir / f"live-{arm}.db")
-        k = Kernel(store, ci=ci, uid=uid, models=models, seed=seed, audit=False)
-        oks, ms, cost = [], [], 0.0
+    uid = ci.onboard("bench", "", ("claude-cli",))["user_id"]
+    models = AlterModels(ci, uid, only=[arm_key])
+    if arm_key not in models.arms():
+        return {"ran": 0, "note": f"{arm_key} is not available to ALTER here"}
+    pool, per = [], {}
+    for s in scenarios.heldout_v2(pool_seed):
+        if s["expect"]["kind"] == "value" and per.get(s["family"], 0) < max(1, n // 4):
+            per[s["family"]] = per.get(s["family"], 0) + 1
+            pool.append(s)
+    pool = pool[:n]
+
+    def right(s, text):
+        want = s["expect"]["value"]
+        return any(abs(g - want) <= tol * max(1.0, abs(want)) for g in solvers.nums(text or ""))
+
+    out = {}
+    for arm in arms:
+        k = Kernel(Store(workdir / f"live-{arm}.db"), ci=ci, uid=uid, models=models, seed=seed, audit=False)
+        c0, rows = models.calls, []
         for s in pool:
             t = time.perf_counter()
             if arm == "raw":
-                text, meta = models.ask(s["instruction"], models.arms()[0])
-                r = {"answer": text, "verified": bool(text), "state": {}, "plan": "raw", "status": "raw", "ran": [], "ms": 0}
-                cost += float(meta.get("cost_usd") or 0)
+                text, _ = models.ask(s["instruction"], arm_key)
+                r = {"answer": text, "status": "raw", "verified": False}
             elif arm == "refined":
                 r = k.run(s["instruction"], allow_models=True, exclude=("Mathematics", "Decomposition", "Recovery"), force={"plan": "model"})
-            elif arm == "planning":
-                r = k.run(s["instruction"], allow_models=True, exclude=("Mathematics",))
             else:
                 r = k.run(s["instruction"], allow_models=True)
-            ms.append((time.perf_counter() - t) * 1000)
-            if arm != "raw":
-                cost += r["cost"]
-            oks.append(scenarios.check(s, {**r, "verified": True})[0])
-        arms_out[arm] = {"n": len(pool), "ok": sum(oks), "ci": wilson(sum(oks), len(pool)), "ms_p50": pct(ms, 0.5), "cost": cost}
-    return {"ran": len(pool), "arms": arms_out}
+            ok = right(s, r.get("answer"))
+            m = (r.get("state") or {}).get("math") or {}
+            rows.append({"id": s["id"], "family": s["family"], "ok": ok, "status": r["status"], "verified": r["status"] == "verified",
+                         "ms": (time.perf_counter() - t) * 1000, "answer": (r.get("answer") or "")[:120],
+                         "reading": m.get("reading") or (m.get("data") or {}).get("reading"), "note": m.get("note")})
+        k_ok = sum(r["ok"] for r in rows)
+        out[arm] = {"n": len(rows), "ok": k_ok, "ci": wilson(k_ok, len(rows)), "ms_p50": pct([r["ms"] for r in rows], 0.5),
+                    "calls": models.calls - c0, "verified": sum(r["verified"] for r in rows),
+                    "wrong_but_verified": sum(1 for r in rows if r["verified"] and not r["ok"]),
+                    "by_family": {f: (sum(r["ok"] for r in rows if r["family"] == f), sum(1 for r in rows if r["family"] == f)) for f in per},
+                    "rows": rows}
+        print(f"  live {arm:8} {k_ok}/{len(rows)} correct · {out[arm]['verified']} verified · {out[arm]['calls']} calls", flush=True)
+    return {"ran": len(pool), "arm_key": arm_key, "tolerance": tol, "pool_seed": pool_seed, "arms": out}
 
 
 def report(res: dict) -> str:
@@ -330,17 +347,22 @@ def report(res: dict) -> str:
         lv = res["live"]
         L += ["## Live (real models, through ALTER, in a throwaway home)", ""]
         if lv.get("arms"):
-            L += ["| arm | success | 95% CI | p50 ms | cost $ |", "|---|---|---|---|---|"]
+            L += [f"{lv['ran']} calculations from held-out set v2, one model ({lv['arm_key']}), the same tolerance for every arm "
+                  f"({lv['tolerance']:.1%} relative).", "", "| arm | correct | 95% CI | marked verified | wrong but marked verified | model calls | p50 ms |",
+                  "|---|---|---|---|---|---|---|"]
             for arm, v in lv["arms"].items():
-                L.append(f"| {arm} | {v['ok']}/{v['n']} | {v['ci'][0]:.0%}-{v['ci'][1]:.0%} | {v['ms_p50']:.0f} | {v['cost']:.4f} |")
-            L += ["", f"{lv['ran']} computational scenarios only, so this says nothing about open-ended tasks."]
+                L.append(f"| {arm} | {v['ok']}/{v['n']} | {v['ci'][0]:.0%}-{v['ci'][1]:.0%} | {v['verified']} | {v['wrong_but_verified']} | {v['calls']} | {v['ms_p50']:.0f} |")
+            L += ["", "Calculations only, one model: this says nothing about open-ended tasks or other models."]
         else:
             L.append(lv.get("note", "not run"))
     else:
         L += ["## Live", "", "Not run. The comparisons above say nothing about real models; `mayank benchmark --live N` runs N."]
     L += ["", "## What this does not show", "", "- Anything about real people: no person was involved.",
           "- Anything about open-ended tasks (writing, research, code) beyond the honest offline answer and retrieval checks.",
-          "- That MAYANK beats using a model directly: no such comparison was run here except `--live`, on calculations."]
+          "- That MAYANK beats using a model directly. On the live calculations it did not: plain prompting was as accurate. "
+          "What the kernel adds there is checking, not accuracy.",
+          "- Held-out set v2 is no longer untouched for its clarification count: a fix prompted by the first live run (whose "
+          "problems use v2's templates) moved its unnecessary questions from 8/77 to 0/77; its success count did not change."]
     return "\n".join(L) + "\n"
 
 

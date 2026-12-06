@@ -222,11 +222,15 @@ class Store:
             self.x("INSERT OR REPLACE INTO durations (agent, n, mean, m2) VALUES (?,?,?,?)", (agent, n, mean, m2))
 
     def expected_ms(self, agent: str, prior_ms: float) -> float:
+        """The expected time, robustly. Durations can be bimodal (a local solve in 0.1 ms, a model reading in 2 s): the
+        log-normal mean exp(mu + sd^2 / 2) then explodes with sd, so the spread counted is capped at one log unit and the
+        result at ten minutes."""
         n, mean, sd = self.duration(agent)
         if n == 0:
             return prior_ms
         w = n / (n + 3.0)   # shrink toward the prior while there is little data
-        return w * math.exp(mean + sd * sd / 2) + (1 - w) * prior_ms
+        est = math.exp(mean + min(sd, 1.0) ** 2 / 2)
+        return min(600_000.0, w * est + (1 - w) * prior_ms)
 
     # forecasts: the kernel's own probability of success, scored once the outcome is known
     def add_forecast(self, run: str, cls: str, p: float) -> None:

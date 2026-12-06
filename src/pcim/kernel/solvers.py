@@ -436,3 +436,105 @@ def check(s: Solution, tol: float = 1e-6) -> tuple[bool, str]:
     except Exception as e:
         return False, f"the check failed: {type(e).__name__}"
     return False, "no independent check for this kind"
+
+
+# ------------------------------------------------------------------ read by a model, computed here, checked here
+# The hybrid: when the local reading does not recognise a calculation and the run allows a model, the model only
+# translates the request into this notation; the solvers above compute it; `faithful` checks that the model used the
+# person's own numbers (and no others), and `check` verifies the computation. A model that misreads is caught here,
+# not believed.
+READ_PROMPT = """Translate the request below into the calculator's notation. Reply with the notation line(s) only: one line per
+calculation, nothing else. Use only numbers that appear in the request; do not compute anything yourself.
+expr: an arithmetic expression (+ - * / ** % parentheses sqrt log exp), e.g. expr: (480 / 8) * 3
+percent: P% of X | percent: increase X by P% | percent: decrease X by P% | percent: A is what percent of B
+convert: V UNIT to UNIT (km m cm mm miles ft inch yard kg g lb oz l ml gallon seconds minutes hours days weeks celsius fahrenheit kelvin)
+compound: P at R% for T years compounded annually|quarterly|monthly|daily
+loan: L at R% over Y years
+npv: R% on cash flows C0, C1, C2, ...
+sharpe: returns X1, X2, X3, ... risk-free RF
+stats: mean|median|standard deviation|variance|sum|min|max|range of X1, X2, X3, ...
+solve: an equation in one variable
+physics: kinetic energy M kg V m/s | potential energy M kg H m | speed D km T hours | voltage I amps R ohms
+schedule: NAME (Dh, due Th), NAME (Dh, due Th), ...
+none (if the request is not a calculation)
+
+Request: """
+
+_WORD_NUM = {w: float(i) for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
+                                               "fifteen sixteen seventeen eighteen nineteen twenty".split())}
+_WORD_NUM.update({"thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90, "hundred": 100,
+                  "thousand": 1000, "dozen": 12, "half": 0.5, "quarter": 0.25, "double": 2, "twice": 2, "triple": 3})
+
+
+def from_canonical(line: str) -> str | None:
+    """One line of the notation, as text the solvers above read."""
+    kind, _, rest = line.partition(":")
+    kind, rest = kind.strip().lower(), rest.strip().rstrip(".")
+    if not rest or kind == "none":
+        return None
+    n = rf"({NUM})"
+    if kind == "expr":
+        return rest
+    if kind == "percent":
+        return rest
+    if kind == "convert":
+        return "convert " + rest
+    if kind in ("compound", "loan"):   # the parts by what they are, in any order: the rate has %, the term says years
+        rate = re.search(rf"{n}\s*%", rest)
+        term = re.search(rf"{n}\s*(?:years?|yrs?)\b", rest, re.I)
+        amount = next((m.group(1) for m in re.finditer(n, rest.replace("$", ""))
+                       if (not rate or m.group(1) != rate.group(1)) and (not term or m.group(1) != term.group(1))), None)
+        if not (rate and term and amount):
+            return None
+        if kind == "loan":
+            return f"monthly payment on a {amount} loan at {rate.group(1)}% over {term.group(1)} years"
+        freq = next((w for w in ("annually", "yearly", "semiannually", "quarterly", "monthly", "weekly", "daily") if w in rest.lower()), "annually")
+        return f"invest {amount} at {rate.group(1)}% for {term.group(1)} years compounded {freq}"
+    if kind == "npv":
+        rate = re.search(rf"{n}\s*%", rest)
+        flows = re.search(rf"flows?\s*:?\s*((?:{NUM}\s*,?\s*)+)", rest, re.I)
+        return f"npv of cash flows {flows.group(1).strip(' ,')} at {rate.group(1)}%" if rate and flows else None
+    if kind == "sharpe":
+        rf = re.search(rf"risk[- ]free(?:\s*rate)?\s*(?:of|=|:)?\s*{n}", rest, re.I)
+        rets = re.search(rf"returns?\s*:?\s*((?:{NUM}\s*,?\s*)+)", rest, re.I)
+        return f"sharpe ratio of returns {rets.group(1).strip(' ,')} risk-free {rf.group(1) if rf else 0}" if rets else None
+    if kind == "stats":
+        return rest
+    if kind == "solve":
+        return "solve " + rest
+    if kind == "physics":
+        t = rest.lower()
+        for pat, out in ((rf"kinetic energy\s*{n}\s*kg\s*{n}\s*m/s", "kinetic energy of a {} kg mass at {} m/s"),
+                         (rf"potential energy\s*{n}\s*kg\s*{n}\s*m\b", "potential energy of a {} kg mass at {} m"),
+                         (rf"speed\s*{n}\s*km\s*{n}\s*hours?", "average speed {} km in {} hours"),
+                         (rf"voltage\s*{n}\s*amps?\s*{n}\s*ohms?", "voltage {} amps {} ohms")):
+            m = re.search(pat, t)
+            if m:
+                return out.format(m.group(1), m.group(2))
+        return None
+    if kind == "schedule":
+        return rest
+    return None
+
+
+def solve_canonical(line: str) -> Solution | None:
+    text = from_canonical(line)
+    return solve(text) if text else None
+
+
+def faithful(original: str, lines: list[str]) -> tuple[bool, str]:
+    """Did the model use the person's numbers, and only those? Every number in its notation must appear in the
+    request (as digits or as a word), apart from 0 and 1; and most of the request's numbers must be used."""
+    t = original.lower()
+    given = nums(original) + [v for w, v in _WORD_NUM.items() if re.search(rf"\b{w}\b", t)]
+    used = [x for ln in lines for x in nums(ln.partition(":")[2])]
+    if not used:
+        return False, "the reading has no numbers"
+    foreign = [x for x in used if x not in (0.0, 1.0) and not any(abs(x - g) <= 1e-9 * max(1.0, abs(g)) for g in given)]
+    if foreign:
+        return False, f"the model's reading uses {', '.join(fmt(x) for x in foreign[:3])}, which the request does not contain"
+    digits = nums(original)
+    missing = [g for g in digits if not any(abs(g - u) <= 1e-9 * max(1.0, abs(g)) for u in used)]
+    if len(digits) >= 2 and len(missing) > len(digits) // 3:
+        return False, f"the model's reading leaves out {len(missing)} of the {len(digits)} numbers given"
+    return True, "the model's reading uses the request's own numbers, and only those"

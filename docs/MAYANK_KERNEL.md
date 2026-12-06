@@ -24,7 +24,7 @@ mayank simulate "what if canopy is not the cause"   # Monte Carlo over the plans
 mayank runs ; mayank show RUN          # every decision of a run, in order
 mayank learn                           # refit the kernel's policy on held-out outcomes; --rollback N
 mayank benchmark                       # the 1,000-scenario suite, ablations, scheduler and router studies
-mayank start ; mayank dashboard ; mayank stop   # ALTER's server and MAYANK's view
+mayank start ; mayank dashboard ; mayank stop   # ALTER's server and MAYANK's view (press A: the twenty agents)
 ```
 
 Without an ALTER identity (`alter setup`), the kernel still runs, with no memory and no models.
@@ -83,7 +83,7 @@ flowchart TB
 | 04 | Decomposition | Numbered or bulleted lines, separate questions, and then / finally / also joins | real, deterministic |
 | 05 | Planning | Up to nine plan kinds, each with step odds, times and costs taken from measurements | real |
 | 06 | Research | A bounded keyword search of a folder the run may read | real, local only; no network |
-| 07 | Mathematics | Arithmetic, percentages, units, compound interest, loans, NPV, Sharpe, statistics, equations, physics, schedules | real, each checked a second way |
+| 07 | Mathematics | Arithmetic, percentages, units, compound interest, loans, NPV, Sharpe, statistics, equations, physics, schedules. With `--cloud`, a model only translates what its own reading misses into the solvers' notation, and the reading is checked: the person's numbers, and only those. | real, each checked a second way |
 | 08 | Simulation | Monte Carlo over each plan: P(success), time quantiles, cost, expected utility with its standard error | real |
 | 09 | Prediction | Each plan's success probability, corrected by the forecast score | real |
 | 10 | Critic | Conflicts, injected instructions in retrieved text, plans the run cannot do, plans predicted to fail, dominated plans | real |
@@ -92,7 +92,7 @@ flowchart TB
 | 13 | Tools | Read-only: files the instruction names, inside the given folder, and listing | real, read-only |
 | 14 | Automation | Carries out the chosen plan, with parts side by side and a checkpoint per part | real |
 | 15 | Recovery | Bounded retries by other routes, each re-verified | real |
-| 16 | Verification | A second computation, each part's own check, the person's numbers all used, constraints, a model's numbers against a local computation | real |
+| 16 | Verification | A second computation, each part's own check, the person's numbers all used, constraints, a model's numbers against a local computation. "Verified" means an independent check confirmed it; a well-formed answer nothing could check is "answered, unchecked". | real |
 | 17 | Security | Asked-to actions that need authorising, injected instructions, what may leave the computer | real, lexical |
 | 18 | Memory | Verified results cached, encrypted at rest | real |
 | 19 | Learning | Updates the bandit, scores the forecast, credits each agent's value, keeps the result | real |
@@ -132,13 +132,25 @@ calls, spend limit and retries.
 | Independent verification and bounded recovery | done |
 | Learning measured on held-out data | the forecast correction is accepted only if it wins on held-out outcomes; model learning is a simulated study |
 | 1,000+ reproducible scenarios, 16 families, ablations | done: see RESULTS.md |
-| Live comparison: raw vs refined vs planning vs full | built (`--live N`), not yet run |
+| Live comparison: raw vs refined vs the hybrid | four runs on held-out calculations with one model (see RESULTS.md) |
 | Concurrency 1-20 measured, with CIs | done, on simulated work |
 | Hardware detection | done (`mayank status`) |
 | Local inference (MLX / Ollama) | not installed. A 16 GB M5 fits a 3-8B model at 4-bit. No adapter has run live. |
-| Live dashboard of kernel events | not yet: the events are in kernel.db, but MAYANK's view does not show them yet |
+| Live dashboard of kernel events | done: MAYANK's view on `pcim serve`, key A or "agents". The twenty agents light as their events arrive; it shows the run's timeline, answer, checks and recent runs, polled every 1.2 s from kernel.db. |
 | macOS Keychain for credentials | not done: ALTER's master key is a 0600 file |
 | Distributed workers | not done |
+
+## The hybrid: a model reads, the solvers compute, the kernel checks
+
+With `--cloud`, when the local reading misses a calculation, Mathematics asks a model only to translate the
+request into the solvers' notation (`solvers.READ_PROMPT`: `expr:`, `percent:`, `convert:`, `compound:` and so
+on). The model computes nothing. Two checks run on what comes back:
+- **faithfulness:** every number in the model's notation appears in the request, as digits or as a word; 0
+  and 1 are allowed; most of the request's numbers must be used;
+- **the computation:** the solver's own independent check.
+
+A model that misreads is caught there, and the run falls back to an answer marked "answered, unchecked",
+never "verified".
 
 ## Limits, plainly
 
@@ -148,8 +160,15 @@ calls, spend limit and retries.
   - What it does well is fail honestly. Across every set, no wrong answer was presented as verified. It asks,
     or says it needs a model.
   - The next step this points to: a model reads, the local solvers compute, and Verification checks.
-- **No live evaluation has been run.** Nothing here shows MAYANK beats using a model directly. The recovery
-  numbers come from a scripted stand-in for a model.
+- **Live, it adds checking, not accuracy.** Over four runs of 24 held-out calculations with Claude Haiku, plain
+  prompting was right on 95 of 96.
+  - In the last run the hybrid was also right on all 24, and it verified all 24, each by an independent
+    computation of the model's own reading.
+  - It used 22 model calls to plain prompting's 24, at a median of 3.1 s against 2.2 s.
+  - The first three runs found three bugs on the way: a strict parser, a vagueness rule, and a duration
+    estimate that priced the reader out of the coalition. They are reported, not hidden.
+  - Calculations only, one model; see RESULTS.md.
+- **The recovery numbers come from a scripted stand-in** for a model.
 - **Security is lexical.** It catches stated actions and known injection phrasings, not every way of
   phrasing them. ALTER's own approvals still guard every real write.
 - **Coalition values are hand-set priors** plus credited gains, not a learned policy.

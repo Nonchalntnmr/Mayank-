@@ -784,6 +784,14 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
     def mayank_calibration(uid: str = Depends(user)):
         return beliefs.calibration(ci, uid)
 
+    # MAYANK's kernel (`mayank`): the twenty agents, recent runs and the events since a cursor, read from kernel.db
+    @app.get("/v1/mayank/kernel")
+    def mayank_kernel(since: int = 0, uid: str = Depends(user)):
+        from pathlib import Path as _P
+
+        from .kernel import telemetry
+        return telemetry.snapshot(None if ci.store.path == ":memory:" else _P(ci.store.path).parent, since=since)
+
     @app.post("/v1/mayank/beliefs/{bid:path}/confidence")
     def belief_confidence(bid: str, body: BeliefConfidenceIn, uid: str = Depends(user)):
         return guard(beliefs.state_confidence, ci, uid, bid, body.p, ledger=ledger)
