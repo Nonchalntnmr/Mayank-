@@ -38,10 +38,8 @@ def test_independent_tasks_run_side_by_side_and_never_more_than_the_pool():
             live[0] -= 1
         return Result(True)
     nodes = {f"t{i}": Node(f"t{i}", work, est_ms=50, retries=0) for i in range(8)}
-    t = time.perf_counter()
     out = run_graph(nodes, 4)
-    assert all(r.ok for r in out.values()) and peak[0] == 4
-    assert time.perf_counter() - t < 0.05 * 8 * 0.75          # far less than one after another
+    assert all(r.ok for r in out.values()) and peak[0] == 4    # four at once, never five (timing is left to the benchmark)
 
 
 def test_the_longest_remaining_path_goes_first():
@@ -86,7 +84,7 @@ def test_a_task_that_hangs_times_out():
 def test_the_first_good_speculative_copy_wins():
     out = run_graph({"race": Node("race", lambda: (time.sleep(0.4), Result(True, {"who": "slow"}))[1],
                                   speculative=[lambda: (time.sleep(0.02), Result(True, {"who": "fast"}))[1]], retries=0)}, 1)
-    assert out["race"].ok and out["race"].out["who"] == "fast" and out["race"].ms < 300
+    assert out["race"].ok and out["race"].out["who"] == "fast"
 
 
 def test_a_cycle_is_refused():

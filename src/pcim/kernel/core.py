@@ -24,9 +24,12 @@ import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
 
 from ..sovereignty.crypto import KeyRing, seal, unseal
+
+if TYPE_CHECKING:   # for the annotation only: runtime imports core, not the other way round
+    from .runtime import RunContext
 
 GROUPS = ("cognition", "research", "execution", "evolution")
 PERMISSIONS = frozenset({"read_memory", "write_memory", "read_files", "read_beliefs", "call_model", "run_goal"})
