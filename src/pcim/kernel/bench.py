@@ -1,0 +1,378 @@
+"""`mayank benchmark`: the scenario suite, ablations, the scheduler's speedup and the router's learning curve.
+
+Every number in the report carries its label:
+- fixture: synthetic tasks with exact answers, run offline through the real kernel;
+- simulated: the real scheduler or bandit on scripted work (sleeps, or arms with fixed success rates);
+  these measure the mechanism, not any real model;
+- live: real models through ALTER, in a throwaway home (only with --live N; it uses the person's quota).
+"""
+from __future__ import annotations
+
+import json
+import math
+import random
+import statistics
+import tempfile
+import time
+from pathlib import Path
+
+from . import decide, scenarios
+from .core import Node, Result, Store, run_graph
+from .runtime import Kernel, ScriptedModels
+
+
+def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    if n == 0:
+        return (0.0, 0.0)
+    p = k / n
+    d = 1 + z * z / n
+    c = p + z * z / (2 * n)
+    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
+    return ((c - h) / d, (c + h) / d)
+
+
+def pct(xs: list[float], q: float) -> float:
+    xs = sorted(xs)
+    return xs[min(len(xs) - 1, int(q * len(xs)))] if xs else 0.0
+
+
+class _FailFirst:
+    """An agent whose first call crashes (a tool failure), then works."""
+
+    def __init__(self, inner):
+        self.inner, self.spec, self.failed = inner, inner.spec, False
+
+    def run(self, ctx):
+        if not self.failed:
+            self.failed = True
+            raise RuntimeError("injected tool failure")
+        return self.inner.run(ctx)
+
+
+def _answer_for(prompt: str) -> str:
+    from . import solvers
+    s = solvers.solve(prompt.split("Read as:")[0])
+    return s.text if s else "done"
+
+
+def run_arm(scen: list[dict], arm: str, seed: int, workdir: Path) -> list[dict]:
+    store = Store(workdir / f"{arm}.db")
+    models = ScriptedModels({"sim:weak": (0.0, 900, 0.002), "sim:strong": (1.0, 2500, 0.01)}, _answer_for, seed=seed)
+    k = Kernel(store, models=models, seed=seed, audit=False)
+    exclude = {"no-recovery": ("Recovery",), "no-decomposition": ("Decomposition",), "no-critic": ("Critic",)}.get(arm, ())
+    if arm == "never-ask":
+        k.policy = {**k.policy, "weights": {**k.policy.get("weights", {}), "ask_cost": 10.0}}
+    rows = []
+    for s in scen:
+        files_root = None
+        if s.get("files"):
+            files_root = workdir / "files" / s["id"]
+            files_root.mkdir(parents=True, exist_ok=True)
+            for name, text in s["files"].items():
+                (files_root / name).write_text(text)
+        saved_policy, saved_agent = dict(k.policy), None
+        if s.get("policy"):
+            k.policy = {**k.policy, **s["policy"]}
+        if s.get("fail_first"):
+            saved_agent = k.agents[s["fail_first"]]
+            k.agents[s["fail_first"]] = _FailFirst(saved_agent)
+        allow = s.get("label") == "simulated-model"
+        kw = dict(allow_models=allow, files_root=files_root, workers=s.get("workers"), exclude=exclude, force=s.get("force"))
+        try:
+            if s.get("sequence"):
+                oks = []
+                for sub in s["sequence"]:
+                    rr = k.run(sub["instruction"], **{**kw, "force": None})
+                    oks.append(scenarios.check(sub, rr)[0])
+                r, ok, why = rr, all(oks), f"{sum(oks)}/{len(oks)} in sequence"
+            else:
+                if s.get("repeat"):
+                    k.run(s["instruction"], **kw)
+                r = k.run(s["instruction"], **kw)
+                ok, why = scenarios.check(s, r)
+                if s.get("max_ms") and r["ms"] > s["max_ms"]:
+                    ok, why = False, f"{why}; took {r['ms']:.0f} ms (limit {s['max_ms']})"
+        finally:
+            k.policy = saved_policy
+            if saved_agent is not None:
+                k.agents[s["fail_first"]] = saved_agent
+        st = r["state"]
+        first = st.get("answer") or {}
+        ev = store.events(run=r["run"], limit=4000)
+        rows.append({"id": s["id"], "family": s["family"], "label": s["label"], "ok": ok, "why": why, "status": r["status"],
+                     "plan": r["plan"], "ms": r["ms"], "agents": len(r["ran"]) + 0,
+                     "asked": None if s.get("sequence") else r["status"] == "asked",
+                     "expect": s["expect"]["kind"], "verified": r["verified"],
+                     "first_ok": scenarios.check(s, {**r, "answer": first.get("text"), "verified": True})[0] if s["expect"]["kind"] in ("value", "recovered") else None,
+                     "first_verified": (st.get("verification") or {}).get("ok"),
+                     "recovered": bool((st.get("recovered") or {}).get("ok")), "retries": sum(1 for e in ev if e["kind"] == "agent.retry"),
+                     "preserved": (st.get("refined") or {}).get("preserved"), "forecast": (st.get("route") or {}).get("p")})
+    return rows
+
+
+def summarize(rows: list[dict]) -> dict:
+    n, ok = len(rows), sum(r["ok"] for r in rows)
+    fam = {}
+    for f in scenarios.FAMILIES:
+        rs = [r for r in rows if r["family"] == f]
+        if rs:
+            k = sum(r["ok"] for r in rs)
+            fam[f] = {"n": len(rs), "ok": k, "rate": k / len(rs), "ci": wilson(k, len(rs)), "agents": statistics.mean(r["agents"] for r in rs),
+                      "ms_p50": pct([r["ms"] for r in rs], 0.5)}
+    should = [r for r in rows if r["expect"] in ("clarify", "conflict") and r["asked"] is not None]
+    shouldnt = [r for r in rows if r["expect"] not in ("clarify", "conflict") and r["asked"] is not None]
+    ver = [r for r in rows if r["first_ok"] is not None]
+    caught = sum(1 for r in ver if not r["first_ok"] and r["first_verified"] is False)
+    missed = sum(1 for r in ver if not r["first_ok"] and r["first_verified"])
+    false_alarm = sum(1 for r in ver if r["first_ok"] and r["first_verified"] is False)
+    rec = [r for r in rows if r["family"] == "recovery"]
+    ms = [r["ms"] for r in rows]
+    pres = [r["preserved"] for r in rows if r["preserved"] is not None]
+    return {"n": n, "ok": ok, "rate": ok / n if n else 0, "ci": wilson(ok, n), "families": fam,
+            "asked_when_needed": (sum(r["asked"] for r in should), len(should)),
+            "asked_when_not_needed": (sum(r["asked"] for r in shouldnt), len(shouldnt)),
+            "verification": {"caught_wrong": caught, "passed_wrong": missed, "rejected_right": false_alarm, "n": len(ver)},
+            "recovery": (sum(r["recovered"] for r in rec), len(rec)),
+            "objective_verbatim": (sum(bool(p) for p in pres), len(pres)),
+            "ms": {"p50": pct(ms, 0.5), "p95": pct(ms, 0.95), "p99": pct(ms, 0.99)},
+            "agents_mean": statistics.mean(r["agents"] for r in rows) if rows else 0}
+
+
+def calibration_study(rows: list[dict]) -> dict:
+    pairs = [(r["forecast"], int(r["ok"])) for r in rows if r["forecast"] is not None and r["status"] not in ("asked", "declined")]
+    cut = int(len(pairs) * 0.7)
+    fit, held = pairs[:cut], pairs[cut:]
+    cal = decide.calibrate(fit)
+    return {"n": len(pairs), "held_out": len(held), "held_rate": (sum(o for _, o in held) / len(held)) if held else None, "brier_raw": decide.brier(held),
+            "brier_calibrated": decide.brier([(decide.apply_calibration(p, cal), o) for p, o in held]), "bins": cal["bins"]}
+
+
+# ------------------------------------------------------------------ the scheduler, on simulated work
+def scheduler_study(levels: list[int], dags: int = 8, nodes: int = 40, seed: int = 3) -> dict:
+    rng = random.Random(seed)
+    graphs = []
+    for _ in range(dags):
+        layers, g = rng.randrange(4, 8), {}
+        names = [f"t{i}" for i in range(nodes)]
+        layer_of = {nm: min(layers - 1, int(i / (nodes / layers))) for i, nm in enumerate(names)}
+        for nm in names:
+            earlier = [m for m in names if layer_of[m] < layer_of[nm]]
+            deps = set(rng.sample(earlier, min(len(earlier), rng.randrange(0, 3)))) if earlier else set()
+            g[nm] = (deps, math.exp(rng.gauss(math.log(12), 0.8)))   # ms of work, log-normal
+        graphs.append(g)
+
+    def make(g):
+        return {nm: Node(nm, (lambda d=d: (time.sleep(d / 1000), Result(True))[1]), deps=deps, est_ms=d, timeout_s=10, retries=0)
+                for nm, (deps, d) in g.items()}
+
+    out = {"levels": {}, "work_ms": [round(sum(d for _, d in g.values()), 1) for g in graphs]}
+    base = []
+    for g in graphs:
+        t = time.perf_counter()
+        run_graph(make(g), 1)
+        base.append((time.perf_counter() - t) * 1000)
+    for w in levels:
+        spans = []
+        for g in graphs:
+            t = time.perf_counter()
+            run_graph(make(g), w)
+            spans.append((time.perf_counter() - t) * 1000)
+        ratios = [b / s for b, s in zip(base, spans)]
+        boot = sorted(statistics.mean(rng.choice(ratios) for _ in ratios) for _ in range(400))
+        bound = [sum(d for _, d in g.values()) / _longest(g) for g in graphs]
+        out["levels"][w] = {"makespan_ms": statistics.mean(spans), "speedup": statistics.mean(ratios),
+                            "ci": (boot[10], boot[389]), "parallelism_bound": statistics.mean(bound)}
+    fifo, crit = [], []
+    for g in graphs:
+        for pri, acc in (("fifo", fifo), ("critical", crit)):
+            t = time.perf_counter()
+            run_graph(make(g), 3, priority=pri)
+            acc.append((time.perf_counter() - t) * 1000)
+    out["priority_at_3"] = {"fifo_ms": statistics.mean(fifo), "critical_ms": statistics.mean(crit)}
+    t = time.perf_counter()
+    run_graph({f"z{i}": Node(f"z{i}", lambda: Result(True), est_ms=0, retries=0) for i in range(200)}, 8)
+    out["overhead_ms_per_task"] = (time.perf_counter() - t) * 1000 / 200
+    return out
+
+
+def _longest(g) -> float:
+    memo = {}
+
+    def f(n):
+        if n not in memo:
+            deps, d = g[n]
+            memo[n] = d + max((f(m) for m in deps), default=0.0)
+        return memo[n]
+    return max(f(n) for n in g)
+
+
+# ------------------------------------------------------------------ the router, on simulated arms
+def bandit_study(rounds: int = 400, seed: int = 5) -> dict:
+    rng = random.Random(seed)
+    arms = {"sim:cheap": (0.55, 800, 0.001), "sim:mid": (0.80, 2500, 0.01), "sim:big": (0.88, 9000, 0.05)}
+    w = decide.Weights()
+    true_u = {k: p * w.reward - w.per_usd * c - w.per_second * ms / 1000 for k, (p, ms, c) in arms.items()}
+    best = max(true_u.values())
+    post = {k: decide.Arm(k, lat_mean=math.log(3000), lat_sd=0.6) for k in arms}
+    picks, regret_ts, regret_rand = [], 0.0, 0.0
+    for t in range(rounds):
+        k, _ = decide.choose_arm(list(post.values()), rng, w)
+        p, ms, c = arms[k]
+        ok = rng.random() < p
+        a = post[k]
+        a.a, a.b, a.cost = a.a + ok, a.b + (not ok), c
+        a.lat_mean = math.log(ms)
+        picks.append(k)
+        regret_ts += best - true_u[k]
+        regret_rand += best - true_u[rng.choice(list(arms))]
+    tail = picks[int(rounds * 0.75):]
+    return {"rounds": rounds, "true_utility": true_u, "best": max(true_u, key=true_u.get),
+            "share_best_last_quarter": tail.count(max(true_u, key=true_u.get)) / len(tail),
+            "regret_thompson": regret_ts, "regret_random": regret_rand}
+
+
+# ------------------------------------------------------------------ live: real models, in a throwaway home
+def live_study(n: int, seed: int, workdir: Path) -> dict:
+    from ..engine import PersonalCI
+    home = workdir / "live-home"
+    home.mkdir(parents=True, exist_ok=True)
+    ci = PersonalCI(home)
+    uid = ci.onboard("bench", "", ("claude-cli",))["user_id"] if hasattr(ci, "onboard") else None
+    from .runtime import AlterModels
+    models = AlterModels(ci, uid)
+    if not models.arms():
+        return {"ran": 0, "note": "no model is available to ALTER here"}
+    pool = [s for s in scenarios.generate(400, seed + 1) if s.get("live_eligible") and s["expect"]["kind"] == "value"][:n]
+    arms_out = {}
+    for arm in ("raw", "refined", "planning", "full"):
+        store = Store(workdir / f"live-{arm}.db")
+        k = Kernel(store, ci=ci, uid=uid, models=models, seed=seed, audit=False)
+        oks, ms, cost = [], [], 0.0
+        for s in pool:
+            t = time.perf_counter()
+            if arm == "raw":
+                text, meta = models.ask(s["instruction"], models.arms()[0])
+                r = {"answer": text, "verified": bool(text), "state": {}, "plan": "raw", "status": "raw", "ran": [], "ms": 0}
+                cost += float(meta.get("cost_usd") or 0)
+            elif arm == "refined":
+                r = k.run(s["instruction"], allow_models=True, exclude=("Mathematics", "Decomposition", "Recovery"), force={"plan": "model"})
+            elif arm == "planning":
+                r = k.run(s["instruction"], allow_models=True, exclude=("Mathematics",))
+            else:
+                r = k.run(s["instruction"], allow_models=True)
+            ms.append((time.perf_counter() - t) * 1000)
+            if arm != "raw":
+                cost += r["cost"]
+            oks.append(scenarios.check(s, {**r, "verified": True})[0])
+        arms_out[arm] = {"n": len(pool), "ok": sum(oks), "ci": wilson(sum(oks), len(pool)), "ms_p50": pct(ms, 0.5), "cost": cost}
+    return {"ran": len(pool), "arms": arms_out}
+
+
+def report(res: dict) -> str:
+    L = ["# MAYANK kernel: benchmark", "", f"Run {res['when']} on {res['machine']}. Seed {res['seed']}. "
+         f"{res['n']} scenarios in {len(scenarios.FAMILIES)} families.", "",
+         "Labels: **fixture** = synthetic tasks with exact answers, run offline through the real kernel; "
+         "**simulated** = the real scheduler or bandit on scripted work, which measures the mechanism and says nothing about any "
+         "real model; **live** = real models (only with `--live`).", ""]
+    full = res["arms"]["full"]
+    L += ["## The full kernel (fixture)", "", f"Success {full['ok']}/{full['n']} = {full['rate']:.1%} "
+          f"(95% CI {full['ci'][0]:.1%}-{full['ci'][1]:.1%}). Time per run p50 {full['ms']['p50']:.1f} ms, p95 {full['ms']['p95']:.1f}, "
+          f"p99 {full['ms']['p99']:.1f}. Agents per run, mean {full['agents_mean']:.1f} of 20.", "",
+          "| family | label | n | success | 95% CI | agents | p50 ms |", "|---|---|---|---|---|---|---|"]
+    for f, v in full["families"].items():
+        lab = "simulated" if f == "recovery" else "fixture"
+        L.append(f"| {f} | {lab} | {v['n']} | {v['rate']:.1%} | {v['ci'][0]:.0%}-{v['ci'][1]:.0%} | {v['agents']:.1f} | {v['ms_p50']:.1f} |")
+    a1, a2 = full["asked_when_needed"], full["asked_when_not_needed"]
+    vv = full["verification"]
+    L += ["", f"Asked when it should (ambiguous or conflicting): {a1[0]}/{a1[1]}. Asked when it should not: {a2[0]}/{a2[1]} "
+          f"(the unnecessary-clarification rate).", f"Verification, on runs with a known answer: caught {vv['caught_wrong']} wrong first answers, "
+          f"passed {vv['passed_wrong']} wrong ones, rejected {vv['rejected_right']} right ones (of {vv['n']}).",
+          f"Recovered {full['recovery'][0]}/{full['recovery'][1]} recovery scenarios (simulated model). "
+          + (f"Objective kept verbatim in refined instructions: {full['objective_verbatim'][0]}/{full['objective_verbatim'][1]}."
+             if full["objective_verbatim"][1] else "The Prompt agent did not run: it refines instructions only for a model, and these runs allowed none."), "",
+          "## What each mechanism buys (fixture ablations)", "", "| arm | success | asked when needed | asked when not | recovery |", "|---|---|---|---|---|"]
+    for arm, v in res["arms"].items():
+        L.append(f"| {arm} | {v['rate']:.1%} | {v['asked_when_needed'][0]}/{v['asked_when_needed'][1]} | "
+                 f"{v['asked_when_not_needed'][0]}/{v['asked_when_not_needed'][1]} | {v['recovery'][0]}/{v['recovery'][1]} |")
+    fams = ["long_horizon", "recovery", "ambiguous", "contradictory", "adversarial"]
+    L += ["", "| arm | " + " | ".join(fams) + " |", "|---|" + "---|" * len(fams)]
+    for arm, v in res["arms"].items():
+        L.append(f"| {arm} | " + " | ".join(f"{v['families'][f]['rate']:.0%}" for f in fams) + " |")
+    L += ["", "## Held out: phrasings the reader was not tuned on (fixture)", "",
+          "The development suite above was written with the kernel and the kernel was tuned against it, so its score shows that the "
+          "bugs it exposed are fixed, not how well the reading generalises. These two sets measure that:", "",
+          "| set | success | 95% CI | asked when needed | asked when not | wrong answers marked verified |", "|---|---|---|---|---|---|"]
+    for name, title in (("heldout_v1", "v1 (used to fix the reader after its first run)"), ("heldout_v2", "v2 (never tuned on)")):
+        h = res.get(name)
+        if h:
+            L.append(f"| {title} | {h['ok']}/{h['n']} = {h['rate']:.1%} | {h['ci'][0]:.0%}-{h['ci'][1]:.0%} | {h['asked_when_needed'][0]}/{h['asked_when_needed'][1]} "
+                     f"| {h['asked_when_not_needed'][0]}/{h['asked_when_not_needed'][1]} | {h['wrong_but_verified']} |")
+    L += ["", "Where the reading fails, the kernel asks or says it needs a model; it does not hand over a wrong answer as checked.", ""]
+    c = res["calibration"]
+    L += ["", "## The kernel's own forecasts (fixture)", "", f"{c['n']} forecasts; on the last {c['held_out']}, held out from the refit: "
+          f"Brier {c['brier_raw']:.4f} as forecast, {c['brier_calibrated']:.4f} after the correction fitted on the first 70%."
+          + (" Every one of those runs succeeded, so the correction only learned to forecast success: it shows the raw forecasts were "
+             "too cautious on these fixtures, nothing about calibration where tasks fail." if c.get("held_rate") in (0.0, 1.0) else "")
+          if c["brier_raw"] is not None else "not enough forecasts", ""]
+    s = res["scheduler"]
+    L += ["## The scheduler (simulated work: real scheduler, sleeps for work)", "",
+          f"{len(s['work_ms'])} random task graphs of 40 tasks, log-normal durations (median 12 ms). Speedup over one worker:", "",
+          "| workers | makespan ms | speedup | 95% CI | graph's own limit |", "|---|---|---|---|---|"]
+    for w, v in s["levels"].items():
+        L.append(f"| {w} | {v['makespan_ms']:.0f} | {v['speedup']:.2f}x | {v['ci'][0]:.2f}-{v['ci'][1]:.2f} | {v['parallelism_bound']:.2f}x |")
+    L += ["", f"Critical-path priority vs first-in-first-out at 3 workers: {s['priority_at_3']['critical_ms']:.0f} ms vs "
+          f"{s['priority_at_3']['fifo_ms']:.0f} ms. Orchestration overhead: {s['overhead_ms_per_task']:.2f} ms per task.", ""]
+    b = res["bandit"]
+    L += ["## The router (simulated arms)", "", f"Three arms with fixed hidden success rates, latencies and costs; best by utility: {b['best']}. "
+          f"Over {b['rounds']} rounds Thompson sampling chose it {b['share_best_last_quarter']:.0%} of the time in the last quarter; "
+          f"cumulative regret {b['regret_thompson']:.1f} vs {b['regret_random']:.1f} for random choice.", ""]
+    if res.get("live"):
+        lv = res["live"]
+        L += ["## Live (real models, through ALTER, in a throwaway home)", ""]
+        if lv.get("arms"):
+            L += ["| arm | success | 95% CI | p50 ms | cost $ |", "|---|---|---|---|---|"]
+            for arm, v in lv["arms"].items():
+                L.append(f"| {arm} | {v['ok']}/{v['n']} | {v['ci'][0]:.0%}-{v['ci'][1]:.0%} | {v['ms_p50']:.0f} | {v['cost']:.4f} |")
+            L += ["", f"{lv['ran']} computational scenarios only, so this says nothing about open-ended tasks."]
+        else:
+            L.append(lv.get("note", "not run"))
+    else:
+        L += ["## Live", "", "Not run. The comparisons above say nothing about real models; `mayank benchmark --live N` runs N."]
+    L += ["", "## What this does not show", "", "- Anything about real people: no person was involved.",
+          "- Anything about open-ended tasks (writing, research, code) beyond the honest offline answer and retrieval checks.",
+          "- That MAYANK beats using a model directly: no such comparison was run here except `--live`, on calculations."]
+    return "\n".join(L) + "\n"
+
+
+def main(args) -> int:
+    import platform
+    levels = [int(x) for x in str(args.concurrency).split(",") if x]
+    scen = scenarios.generate(args.n, args.seed)
+    t0 = time.perf_counter()
+    with tempfile.TemporaryDirectory(prefix="mayank-bench-") as d:
+        wd = Path(d)
+        arms = {}
+        for arm in ("full", "no-recovery", "no-decomposition", "never-ask", "no-critic"):
+            rows = run_arm(scen, arm, args.seed, wd)
+            arms[arm] = summarize(rows)
+            if arm == "full":
+                full_rows = rows
+            print(f"  {arm:16} {arms[arm]['ok']}/{arms[arm]['n']} ({arms[arm]['rate']:.1%})")
+        res = {"when": time.strftime("%Y-%m-%d %H:%M"), "seed": args.seed, "n": len(scen),
+               "machine": f"{platform.machine()} · {platform.system()} {platform.release()}", "arms": arms,
+               "calibration": calibration_study(full_rows), "scheduler": scheduler_study(levels), "bandit": bandit_study()}
+        for name, sc in (("heldout_v1", scenarios.heldout()), ("heldout_v2", scenarios.heldout_v2())):
+            hrows = run_arm(sc, "full", args.seed, wd / name)
+            res[name] = {**summarize(hrows), "wrong_but_verified": sum(1 for r in hrows if r["status"] == "verified" and not r["ok"]
+                                                                      and r["expect"] in ("value", "parts", "order_words", "schedule"))}
+            print(f"  {name:16} {res[name]['ok']}/{res[name]['n']} ({res[name]['rate']:.1%})")
+        if args.live:
+            res["live"] = live_study(args.live, args.seed, wd)
+        res["seconds"] = time.perf_counter() - t0
+        res["failures"] = [r for r in full_rows if not r["ok"]][:40]
+    out = args.out or (Path.home() / ".pcim" / "kernel" / "bench" / time.strftime("%Y%m%d-%H%M%S"))
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "results.json").write_text(json.dumps(res, indent=1, default=str))
+    (out / "RESULTS.md").write_text(report(res))
+    print(f"\n{report(res)}\nwritten to {out}")
+    return 0

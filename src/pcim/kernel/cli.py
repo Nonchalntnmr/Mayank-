@@ -1,0 +1,336 @@
+"""`mayank`: the kernel from the terminal.
+
+  mayank start                 start ALTER's server for the dashboard (127.0.0.1:8765), if it is not running
+  mayank status                this computer, ALTER's identity and models, and what the kernel has learned
+  mayank agents                the twenty agents: what each does, needs, gives, may do, and how it has done
+  mayank think "..."           read, plan, simulate, critique and choose, without executing anything
+  mayank do "..."              the whole run; local only unless --cloud; ALTER does code work only with --goal
+  mayank simulate "..."        the plans' Monte Carlo, and a what-if on your beliefs when the text is one
+  mayank learn                 refit the kernel's policy on held-out outcomes; --rollback N, --policies
+  mayank benchmark             the evaluation suite (1,000+ scenarios); --live N adds model runs
+  mayank runs | show RUN       past runs, and every event of one: each decision can be inspected
+  mayank dashboard             open MAYANK, signed in
+  mayank stop                  stop the server `mayank start` started
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+PORT = 8765
+
+
+def credit() -> str:
+    try:
+        from importlib.metadata import metadata
+        return metadata("contextual-intelligence").get("Author") or "the ALTER authors"
+    except Exception:
+        return "the ALTER authors"
+
+
+def home() -> Path:
+    return Path(os.environ.get("PCIM_HOME", Path.home() / ".pcim")).expanduser()
+
+
+def _kernel(args):
+    from .runtime import Kernel
+    return Kernel.open(home(), use_alter=not getattr(args, "no_alter", False))
+
+
+def _up(port: int) -> bool:
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=1.5) as r:
+            return r.status < 500
+    except Exception:
+        return False
+
+
+def hardware() -> dict:
+    out = {}
+    try:
+        from ..mesh import _accelerator, _memory_bytes
+        mem = _memory_bytes()
+        out["memory_gb"] = round(mem / 2 ** 30, 1) if mem else None
+        out["accelerator"] = _accelerator()
+    except Exception:
+        pass
+    try:
+        out["chip"] = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True, timeout=3).stdout.strip() or None
+        out["cores"] = int(subprocess.run(["sysctl", "-n", "hw.ncpu"], capture_output=True, text=True, timeout=3).stdout.strip() or 0) or os.cpu_count()
+    except Exception:
+        out["cores"] = os.cpu_count()
+    import shutil
+    out["local_runtimes"] = {t: bool(shutil.which(t)) for t in ("ollama", "mlx_lm.generate", "llama-server", "lms")}
+    gb = out.get("memory_gb") or 0
+    out["fits"] = ("a 3B-8B model at 4-bit" if gb >= 12 else "a 1B-3B model at 4-bit" if gb >= 6 else "no local language model")
+    return out
+
+
+def cmd_start(args) -> int:
+    if _up(args.port):
+        print(f"ALTER's server is already running: http://127.0.0.1:{args.port}/mayank  (mayank dashboard opens it signed in)")
+        return 0
+    k = home() / "kernel"
+    k.mkdir(parents=True, exist_ok=True)
+    log = open(k / "serve.log", "ab")
+    exe = Path(sys.executable).with_name("pcim")
+    cmd = [str(exe) if exe.exists() else "pcim", "serve", "--host", "127.0.0.1", "--port", str(args.port)]
+    p = subprocess.Popen(cmd, stdout=log, stderr=log, stdin=subprocess.DEVNULL, start_new_session=True)
+    (k / "serve.pid").write_text(str(p.pid))
+    for _ in range(80):
+        if _up(args.port):
+            print(f"started (pid {p.pid}): http://127.0.0.1:{args.port}/mayank  · mayank dashboard opens it signed in · mayank stop stops it")
+            return 0
+        if p.poll() is not None:
+            break
+        time.sleep(0.25)
+    print(f"the server did not come up; see {k / 'serve.log'}", file=sys.stderr)
+    return 1
+
+
+def cmd_stop(args) -> int:
+    pid_file = home() / "kernel" / "serve.pid"
+    if not pid_file.exists():
+        print("nothing to stop: `mayank start` did not start a server" + (" (one is running; it was started another way)" if _up(args.port) else ""))
+        return 0
+    pid = int(pid_file.read_text().strip() or 0)
+    try:
+        cmdline = subprocess.run(["ps", "-o", "command=", "-p", str(pid)], capture_output=True, text=True).stdout
+        if "pcim" in cmdline and "serve" in cmdline:
+            os.kill(pid, signal.SIGTERM)
+            print(f"stopped the server (pid {pid})")
+        else:
+            print(f"pid {pid} is no longer ALTER's server; nothing stopped")
+    except ProcessLookupError:
+        print("it had already stopped")
+    pid_file.unlink(missing_ok=True)
+    return 0
+
+
+def cmd_status(args) -> int:
+    from . import decide
+    k = _kernel(args)
+    hw = hardware()
+    print(f"MAYANK · created by {credit()}")
+    print(f"  computer   {hw.get('chip') or '?'} · {hw.get('cores')} cores · {hw.get('memory_gb')} GB · {hw.get('accelerator') or '?'}")
+    rt = [t for t, ok in hw["local_runtimes"].items() if ok]
+    print(f"  local LLM  {', '.join(rt) if rt else 'none installed'} (fits {hw['fits']})")
+    print(f"  ALTER      {'identity ' + k.uid if k.uid else 'no identity (alter setup): the kernel runs without memory or models'}")
+    arms = k.models.arms() if k.models else []
+    print(f"  models     {', '.join(arms) if arms else 'none'} · used only with --cloud, through ALTER's consent and egress rules")
+    print(f"  server     {'running: http://127.0.0.1:%d/mayank' % args.port if _up(args.port) else 'not running (mayank start)'}")
+    rows = k.store.x("SELECT status, COUNT(*), AVG(ms), AVG(agents) FROM runs GROUP BY status ORDER BY 2 DESC")
+    total = sum(r[1] for r in rows)
+    print(f"  runs       {total}" + ("".join(f" · {r[0]} {r[1]}" for r in rows) if rows else ""))
+    if rows:
+        print(f"             mean agents per run {sum(r[1] * (r[3] or 0) for r in rows) / total:.1f} · mean time {sum(r[1] * (r[2] or 0) for r in rows) / total:.0f} ms")
+    pairs = k.store.forecasts()
+    b = decide.brier(pairs)
+    print(f"  forecasts  {len(pairs)} scored" + (f" · Brier {b:.4f} (0 is perfect; always saying 50% scores 0.25)" if b is not None else ""))
+    v, _ = k.store.policy()
+    print(f"  policy     version {v or 'default'}" + (f" of {len(k.store.policies())}" if v else ""))
+    for a in k.store.arms()[:8]:
+        print(f"  model arm  {a['ctx']:9} {a['arm']:22} success {a['p_mean']:.0%} over {a['n']} · median {a['ms_median'] or 0:.0f} ms")
+    return 0
+
+
+def cmd_agents(args) -> int:
+    from .agents import all_agents
+    k = _kernel(args)
+    print(f"MAYANK · twenty agents · created by {credit()}\n")
+    group = None
+    for a in sorted(all_agents().values(), key=lambda a: a.spec.number):
+        s = a.spec
+        if s.group != group:
+            group = s.group
+            print(group.upper())
+        n, mean, sd = k.store.duration(s.name)
+        stats = f"{n} runs, median {2.718281828 ** mean:.1f} ms" if n else "not run yet"
+        flags = ", ".join(x for x in (("core" if s.core else ""), ("can use a model" if s.uses_model or "call_model" in s.permissions else ""),
+                                      ("may: " + ", ".join(sorted(s.permissions)) if s.permissions else "")) if x)
+        print(f"  {s.number:02d} {s.name:13} {stats:28} {flags}")
+        if args.verbose:
+            print(f"     {s.does}\n     needs {', '.join(s.needs)}{' (+ ' + ', '.join(s.optional) + ')' if s.optional else ''} -> gives {', '.join(s.gives)}"
+                  f" · {s.budget.seconds:g} s, {s.budget.model_calls} model call(s), ${s.budget.usd:g}, {s.budget.retries} retry")
+    return 0
+
+
+def _run(args, mode: str) -> dict:
+    k = _kernel(args)
+    here = None
+    if getattr(args, "goal", False) and k.ci is not None:
+        from ..terminal import _here
+        here = _here(k.ci, k.uid, Path.cwd())
+    return k.run(args.text, mode=mode, allow_models=getattr(args, "cloud", False), allow_goals=getattr(args, "goal", False),
+                 authorized=getattr(args, "yes", False), files_root=getattr(args, "files", None), here=here,
+                 workers=getattr(args, "workers", None))
+
+
+def _show_reading(s: dict) -> None:
+    it, amb, obj, con = s["intent"], s["ambiguity"], s["objective"], s["constraints"]
+    print(f"reading    {it['cls']} (p {max(it['probs'].values()):.2f}) · answer as {it['form']}")
+    print(f"objective  {obj['goal']}")
+    if con["hard"] or con["conflicts"]:
+        print(f"constraints {'; '.join(con['hard']) or 'none'}" + (f" · CONFLICT: {'; '.join(con['conflicts'])}" if con["conflicts"] else ""))
+    print(f"ambiguity  entropy {amb['entropy']:.2f} · value of asking {amb['voi']:.3f} vs cost {amb['ask_cost']:.2f} -> {'ask' if amb['clarify'] else 'act'}")
+
+
+def cmd_think(args) -> int:
+    r = _run(args, "think")
+    s = r["state"]
+    if args.json:
+        print(json.dumps({k: v for k, v in r.items() if k != "state"}, default=str, indent=1))
+        return 0
+    _show_reading(s)
+    print(f"coalition  {len(r['coalition']) + 3} agents: Security, Intent, Memory, " + ", ".join(r["coalition"]))
+    sim, pred = s.get("simulation", {}), (s.get("prediction") or {}).get("p", {})
+    rej = (s.get("route") or {}).get("rejected", {})
+    for p in s.get("plans", []):
+        m = sim.get(p["name"], {})
+        line = f"  plan {p['name']:8} p {pred.get(p['name'], m.get('p', 0)):.2f}"
+        if m:
+            line += f" · {m['ms_p50']:.0f} ms (p95 {m['ms_p95']:.0f}) · ${m['cost']:.4f} · EU {m['eu']:+.3f}±{m['eu_se']:.3f}"
+        print(line + (f"  [rejected: {rej[p['name']]}]" if p["name"] in rej else ""))
+    route = s.get("route") or {}
+    if route:
+        print(f"choice     {route['plan']}" + (f" with {route['arm']}" if route.get("arm") else "") + f" (EU {route['eu']:+.3f}; front: {', '.join(route['front'])})")
+    for i in (s.get("critique") or {}).get("issues", []):
+        print(f"critic     {i}")
+    print(f"nothing was executed · {r['ms']:.0f} ms · run {r['run']}")
+    return 0
+
+
+def cmd_do(args) -> int:
+    r = _run(args, "do")
+    if args.json:
+        print(json.dumps({k: v for k, v in r.items() if k != "state"}, default=str, indent=1))
+        return 0 if r["verified"] else 1
+    print(r["answer"] or "(no answer)")
+    print(f"\n{r['status']} · {r['cls']} · plan {r['plan']}" + (f" ({r['arm']})" if r.get("arm") else "")
+          + f" · {len(r['ran'])} agents · {r['ms']:.0f} ms" + (f" · ${r['cost']:.4f}" if r["cost"] else ""))
+    for c in r["checks"]:
+        print(f"  {'ok ' if c['ok'] else 'NO '} {c['name']}: {c['how']}")
+    for n, why in r["failed"].items():
+        print(f"  {n}: {why}")
+    print(f"  inspect: mayank show {r['run']}")
+    return 0 if r["verified"] or r["status"] in ("asked", "declined") else 1
+
+
+def cmd_simulate(args) -> int:
+    r = _run(args, "think")
+    s = r["state"]
+    _show_reading(s)
+    for name, m in (s.get("simulation") or {}).items():
+        print(f"  {name:8} P(success) {m['p']:.3f} · time p50 {m['ms_p50']:.0f} ms, p95 {m['ms_p95']:.0f} ms · cost ${m['cost']:.4f} · EU {m['eu']:+.3f} ± {m['eu_se']:.3f} ({m['n']} runs)")
+    if s["intent"]["cls"] == "whatif":
+        k = _kernel(args)
+        rr = k.run(args.text, mode="do", only={"Context", "Planning", "Routing", "Automation", "Verification", "Learning"})
+        print(rr["answer"])
+    return 0
+
+
+def cmd_learn(args) -> int:
+    from . import decide
+    from .agents import optimize
+    k = _kernel(args)
+    if args.policies:
+        for p in k.store.policies():
+            print(f"  v{p['version']} {'(active) ' if p['active'] else ''}{time.strftime('%Y-%m-%d %H:%M', time.localtime(p['t']))} {p['note']}")
+        return 0
+    if args.rollback is not None:
+        k.store.activate_policy(args.rollback)
+        print(f"policy version {args.rollback} is active")
+        return 0
+    out = optimize(k.store, k.policy, min_n=args.min_n)
+    print(json.dumps(out, indent=1, default=str))
+    pairs = k.store.forecasts()
+    for b in decide.calibrate(pairs)["bins"]:
+        print(f"  forecasts {b['lo']:.1f}-{b['hi']:.1f}: {b['n']:4d} said {b['mean_p']:.2f} on average, {b['rate']:.2f} happened")
+    return 0
+
+
+def cmd_runs(args) -> int:
+    k = _kernel(args)
+    for r in k.store.runs(args.n):
+        print(f"{r['id']}  {time.strftime('%m-%d %H:%M', time.localtime(r['t']))}  {r['status']:13} {str(r['cls']):9} "
+              f"{str(r.get('plan')):8} {r['agents'] or 0:2d} agents {r['ms'] or 0:7.0f} ms  {(r.get('instruction') or '')[:60]}")
+    return 0
+
+
+def cmd_show(args) -> int:
+    k = _kernel(args)
+    r = k.store.run(args.run)
+    if r is None:
+        print(f"no run {args.run}", file=sys.stderr)
+        return 1
+    print(f"{r['id']} · {r['status']} · {r['cls']} · {r.get('plan')} · {r['ms']} ms\n  {r.get('instruction')}\n  -> {r.get('answer')}\n")
+    t0 = None
+    for e in k.store.events(run=args.run, limit=2000):
+        t0 = t0 or e["t"]
+        d = {kk: v for kk, v in (e["data"] or {}).items() if kk not in ("instruction", "trace")}
+        print(f"  +{(e['t'] - t0) * 1000:7.1f} ms  {e['kind']:13} {e['agent'] or '':13} {json.dumps(d, default=str)[:150]}")
+    return 0
+
+
+def cmd_dashboard(args) -> int:
+    from .. import alter
+    return alter.main(["mayank"]) or 0
+
+
+def cmd_benchmark(args) -> int:
+    from . import bench
+    return bench.main(args)
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="mayank", description=__doc__.split("\n\n")[0])
+    ap.add_argument("--no-alter", action="store_true", help="do not use ALTER's identity, memory or models")
+    sub = ap.add_subparsers(dest="cmd")
+    for name in ("start", "stop", "status"):
+        p = sub.add_parser(name)
+        p.add_argument("--port", type=int, default=PORT)
+    p = sub.add_parser("agents")
+    p.add_argument("-v", "--verbose", action="store_true")
+    for name in ("think", "do", "simulate"):
+        p = sub.add_parser(name)
+        p.add_argument("text")
+        p.add_argument("--cloud", action="store_true", help="allow a model (through ALTER's routing and consent rules)")
+        p.add_argument("--goal", action="store_true", help="let ALTER do code work in this project (it asks before writing)")
+        p.add_argument("--files", type=Path, help="a folder the run may read")
+        p.add_argument("--yes", action="store_true", help="authorise an action on the world (ALTER's approvals still apply)")
+        p.add_argument("--workers", type=int)
+        p.add_argument("--json", action="store_true")
+    p = sub.add_parser("learn")
+    p.add_argument("--rollback", type=int)
+    p.add_argument("--policies", action="store_true")
+    p.add_argument("--min-n", type=int, default=20)
+    p = sub.add_parser("runs")
+    p.add_argument("n", nargs="?", type=int, default=20)
+    p = sub.add_parser("show")
+    p.add_argument("run")
+    sub.add_parser("dashboard")
+    p = sub.add_parser("benchmark")
+    p.add_argument("--n", type=int, default=1000)
+    p.add_argument("--seed", type=int, default=7)
+    p.add_argument("--live", type=int, default=0, help="also run this many scenarios against real models (uses your quota)")
+    p.add_argument("--concurrency", default="1,2,4,8,12,16,20")
+    p.add_argument("--out", type=Path)
+    a = ap.parse_args(argv)
+    if not a.cmd:
+        print(f"MAYANK · created by {credit()}\n")
+        print(__doc__.split("\n\n", 1)[1])
+        return 0
+    return {"start": cmd_start, "stop": cmd_stop, "status": cmd_status, "agents": cmd_agents, "think": cmd_think, "do": cmd_do,
+            "simulate": cmd_simulate, "learn": cmd_learn, "runs": cmd_runs, "show": cmd_show, "dashboard": cmd_dashboard,
+            "benchmark": cmd_benchmark}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

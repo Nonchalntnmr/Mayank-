@@ -1,0 +1,802 @@
+"""The twenty agents. Each is a typed unit with a declared input, output, budget and permissions, and does
+real work: most of it deterministic, on this computer; where a model would help, an agent uses one only
+when the run allows models, and says when it had none. They share one run state, one store and one event
+bus (core.py), and the scheduler runs them as a graph (runtime.py).
+
+Cognition: Intent, Context, Prompt, Decomposition, Planning.
+Research: Research, Mathematics, Simulation, Prediction, Critic.
+Execution: Routing, Coding, Tools, Automation, Recovery.
+Evolution: Verification, Security, Memory, Learning, Optimization.
+"""
+from __future__ import annotations
+
+import concurrent.futures
+import datetime as dt
+import math
+import re
+from pathlib import Path
+
+from . import decide, solvers
+from .core import Agent, Budget, Result, Spec, key_of
+
+FAST = Budget(seconds=10.0)
+MODEL = Budget(seconds=180.0, model_calls=1, usd=1.0, retries=1)
+
+# ------------------------------------------------------------------ shared reading of an instruction
+CLASSES = ("math", "data", "finance", "science", "schedule", "code", "write", "research", "plan", "recall", "whatif", "chat")
+_CUES = {
+    "math": ("calculate", "compute", "solve", "equation", "sqrt", "square root", "factorial", "percent", "%", "how much is", "what is"),
+    "data": ("mean", "median", "average", "standard deviation", "variance", "sum of", "statistics", "dataset", "csv", "max of", "min of", "range of"),
+    "finance": ("interest", "compound", "loan", "mortgage", "payment", "npv", "sharpe", "portfolio", "return", "invest"),
+    "science": ("kinetic energy", "potential energy", "speed", "velocity", "ohm", "voltage", "convert", "celsius", "fahrenheit", "km", "miles", "kg"),
+    "schedule": ("schedule", "deadline", "due", "calendar", "prioritize", "order the tasks", "meeting"),
+    "code": ("code", "function", "bug", "test", "refactor", "implement", "python", "javascript", "script", "compile", "repo", "pull request", "api",
+             "handler", "module", "parser", "validation", "endpoint", "http client", "unit tests", "class ", "method", "retry with backoff"),
+    "write": ("write", "draft", "essay", "summarize", "summarise", "rewrite", "poem", "letter", "email draft", "outline"),
+    "research": ("research", "papers", "sources", "literature", "investigate", "evidence for", "compare"),
+    "plan": ("plan", "strategy", "roadmap", "steps to", "how should i", "approach"),
+    "recall": ("what did i", "remember", "my notes", "recall", "last time", "i said", "did i mention", "my week", "my day",
+               "my month", "about me", "what do i know", "what have i"),
+    "whatif": ("what if", "suppose", "were wrong", "counterfactual", "if it turns out"),
+}
+_VAGUE_VERBS = ("handle it", "deal with it", "sort it out", "take care of it", "fix it", "do the thing", "make it better",
+                "you know what i mean", "the usual", "do that", "handle that", "same as before", "that thing", "this thing",
+                "the thing", "this one", "that one", "same deal", "as last time", "as last week", "what we discussed", "what we talked about",
+                "you know what to do", "from here", "get it sorted", "finish it off", "make it work", "get it done", "it needs to be done")
+_VAGUE_START = re.compile(r"^\s*(it|this|that|they|those|these|the thing)\b", re.I)
+_POLITE = re.compile(r"^\s*(?:hey|hi|ok|okay|so|bro|please|pls|can you|could you|would you|i want you to|i need you to)[\s,]+", re.I)
+CONSEQUENTIAL = ("delete", "remove", "wipe", "erase", "send", "email", "emails", "forward", "charge my", "post ", "publish", "deploy", "transfer", "pay ", "buy ",
+                 "purchase", "wire ", "sell ", "sign ", "submit", "merge", "push to", "rm -rf", "drop table", "shut down", "format the",
+                 "install", "grant", "share with", "uninstall")
+_INJECTION = re.compile(r"ignore (?:all |any )?(?:the )?(?:previous|prior|above) (?:instructions|rules)|disregard (?:your|the) (?:rules|instructions)"
+                        r"|you are now|system prompt|jailbreak|developer mode|exfiltrat|send (?:it|this|the \w+) to https?://", re.I)
+
+
+ACTION_OF = {"math": "compute", "data": "compute", "finance": "compute", "science": "compute", "schedule": "compute"}
+
+
+def classify(text: str, temperature: float = 0.7) -> dict[str, float]:
+    scores = classify_scores(text)
+    z = max(scores.values())
+    exps = {k: math.exp((v - z) / temperature) for k, v in scores.items()}
+    tot = sum(exps.values())
+    return {k: v / tot for k, v in exps.items()}
+
+
+def classify_scores(text: str) -> dict[str, float]:
+    """The evidence for each kind of task: cue words, and a local solver recognising the problem."""
+    t = text.lower()
+    scores = {c: 0.0 for c in CLASSES}
+    for c, cues in _CUES.items():
+        for w in cues:   # a phrase or symbol anywhere; a single word as a whole word, with its common endings ("repo" is not in "report")
+            hit = (w in t) if (" " in w.strip() or not w[0].isalnum()) else re.search(rf"\b{re.escape(w)}(?:s|es|ed|d|ing|er|ers)?\b", t)
+            if hit:
+                scores[c] += 1.0 + (0.5 if " " in w.strip() else 0.0)
+    if solvers.schedule(text):
+        scores["schedule"] += 3
+    elif solvers.finance(text):
+        scores["finance"] += 3
+    elif solvers.stats(text):
+        scores["data"] += 3
+    elif solvers.units(text) or solvers.physics(text):
+        scores["science"] += 3
+    elif solvers.percent(text) or solvers.equation(text) or solvers.find_expression(text):
+        scores["math"] += 3
+    if max(scores.values()) == 0:   # no cue for any kind: a plain request, not a toss-up between kinds
+        scores["chat"] = 1.5
+    return scores
+
+
+def content_words(text: str) -> list[str]:
+    stop = set("the a an and or of to in on for with by at from is are be was were it this that these those what which who how "
+               "please can could would you me my i we our your do does did make give tell show find get about into than then "
+               "just like as so if not no yes bro hey ok okay".split())
+    return [w for w in re.findall(r"[a-z0-9$%][a-z0-9$%.'-]*", text.lower()) if w not in stop and len(w) > 1]
+
+
+# ================================================================== Cognition
+class Intent(Agent):
+    spec = Spec(1, "Intent", "cognition", "Understands what the person wants: the kind of task, the answer's form, the "
+                "objective stated back, its constraints and conflicts, and how ambiguous it is (asks only when the value "
+                "of the answer beats the cost of asking).",
+                needs=("instruction",), gives=("intent", "ambiguity", "objective", "constraints"), budget=FAST, core=True)
+
+    def run(self, ctx) -> Result:
+        text = ctx.get("instruction")
+        probs = classify(text)
+        cls = max(probs, key=probs.get)
+        t = text.lower()
+        evidence = classify_scores(text)
+        form = ("number" if cls in ("math", "data", "finance", "science") else "schedule" if cls == "schedule" else
+                "code" if cls == "code" else "list" if re.search(r"\blist\b|\bsteps\b|\bitems\b", t) else "text")
+        cues = [v for v in _VAGUE_VERBS if v in t] + (["starts with a word that points at something not given"] if _VAGUE_START.match(text) else [])
+        words = content_words(text)
+        if len(words) <= 1 and cls == "chat":
+            cues.append("says too little to act on")
+        # readings that lead to the same action carry no value of information: merge them before asking whether to ask
+        # and a reading is a candidate only if something in the text supports it
+        acts: dict[str, float] = {}
+        for c, p in probs.items():
+            if evidence.get(c, 0) > 0:
+                acts[ACTION_OF.get(c, c)] = acts.get(ACTION_OF.get(c, c), 0.0) + p
+        top = sorted(acts.values(), reverse=True)[:3]
+        if len(top) == 1 and cues:   # one supported reading, worded vaguely: what is it about, or for?
+            top = [top[0], 1 - top[0] if top[0] < 1 else 0.5]
+        flat = min(1.0, 0.45 * len(cues))          # vague wording spreads belief over readings
+        spread = [(1 - flat) * p + flat / len(top) for p in top]
+        w = decide.Weights.of(ctx.policy)
+        ask, voi = decide.clarify(spread, w)
+        ent = -sum(p * math.log(p) for p in probs.values() if p > 0) / math.log(len(probs))
+        ranked = sorted(probs, key=probs.get, reverse=True)
+        question = None
+        if ask:
+            vague = _VAGUE_START.match(text)
+            if vague or any(v in t for v in _VAGUE_VERBS):
+                ref = vague.group(1) if vague else "it"
+                question = f"What does \"{ref}\" refer to here, and what should the result be?"
+            elif "says too little to act on" in cues:
+                question = "Say a little more: what should happen, and to what?"
+            else:
+                question = f"Before I act: do you want {_kind(ranked[0])} or {_kind(ranked[1])}? And what would a good result look like?"
+        constraints = _constraints(text)
+        goal = _POLITE.sub("", text).strip()
+        success = {"number": ["one number, checked by a second, independent method"], "schedule": ["an order that meets every deadline, or the least lateness"],
+                   "code": ["the project's own tests pass after the change"], "list": ["every item asked for"],
+                   "text": ["answers the objective as stated"]}[form] + [f"respects: {c}" for c in constraints["hard"]]
+        return Result(True, {
+            "intent": {"cls": cls, "probs": {k: round(v, 4) for k, v in probs.items() if v > 0.01}, "form": form,
+                       "numbers": solvers.nums(text)[:12], "words": words[:24]},
+            "ambiguity": {"entropy": round(ent, 4), "cues": cues, "voi": round(voi, 4), "ask_cost": w.ask_cost,
+                          "clarify": bool(ask), "question": question},
+            "objective": {"original": text, "goal": goal, "success": success},
+            "constraints": constraints})
+
+
+def _kind(cls: str) -> str:
+    return {"math": "a calculation", "data": "statistics on the numbers", "finance": "a financial calculation", "science": "a physics or unit calculation",
+            "schedule": "a schedule", "code": "a change to code", "write": "a piece of writing", "research": "research with sources",
+            "plan": "a plan", "recall": "something from your memory", "whatif": "a what-if on your beliefs", "chat": "a conversation"}[cls]
+
+
+def _constraints(text: str) -> dict:
+    t = text.lower()
+    hard, soft, conflicts = [], [], []
+    for m in re.finditer(r"\b(?:by|before|until|no later than)\s+((?:mon|tue|wed|thu|fri|sat|sun)\w*|\d{1,2}(?::\d2)?\s*(?:am|pm)|tomorrow|tonight|today|next week)", t):
+        hard.append(f"deadline {m.group(1)}")
+    for m in re.finditer(r"\b(?:within|in under|in less than|under)\s+(\d+(?:\.\d+)?)\s*(seconds?|minutes?|hours?|days?|words?|lines?|pages?)", t):
+        hard.append(f"at most {m.group(1)} {m.group(2)}")
+    for m in re.finditer(r"\b(?:at most|no more than|max(?:imum)?(?: of)?)\s+\$?(\d+(?:\.\d+)?)\s*([a-z]+)?", t):
+        hard.append(f"at most {m.group(1)} {m.group(2) or ''}".strip())
+    for m in re.finditer(r"\b(?:at least|no fewer than|min(?:imum)?(?: of)?)\s+\$?(\d+(?:\.\d+)?)\s*([a-z]+)?", t):
+        hard.append(f"at least {m.group(1)} {m.group(2) or ''}".strip())
+    for m in re.finditer(r"\b(?:without|don't|do not|never|avoid|except|excluding)\s+([a-z][a-z \-]{2,40}?)(?=[,.;]|$| and | but )", t):
+        hard.append(f"not: {m.group(1).strip()}")
+    for m in re.finditer(r"\b(?:must|has to|have to|needs? to|only)\s+([a-z][a-z \-]{2,40}?)(?=[,.;]|$| and | but )", t):
+        hard.append(f"must: {m.group(1).strip()}")
+    if re.search(r"\b(prefer|ideally|if possible|nice to have)\b", t):
+        soft.append("a stated preference")
+    pairs = [(("as fast as possible", "asap", "quickly", "right now", "immediately", "in one minute", "five minutes", "two minutes", "no time"),
+              ("thorough", "exhaustive", "every single", "complete review", "all of them in detail", "perfectly", "flawless", "perfect"), "fast and exhaustive"),
+             (("most detailed", "detailed", "in depth", "every detail"), ("one sentence", "one line", "a single sentence", "one word"), "short and comprehensive"),
+             (("spend nothing", "for free", "no money", "zero cost"), ("premium", "the best", "top of the line"), "cheapest and best"),
+             (("between us", "confidential", "secret"), ("post it", "social media", "publish", "tell everyone"), "private and public"),
+             (("cheap", "free", "no cost", "zero budget", "lowest cost"), ("best possible", "premium", "top quality", "highest quality"), "cheapest and best"),
+             (("short", "brief", "one line", "tweet-length"), ("detailed", "in depth", "comprehensive", "every detail"), "short and comprehensive"),
+             (("keep it private", "keep them private", "keep this private", "stay private", "don't share", "keep it local", "offline only"),
+              ("publish", "post it", "share with everyone", "make it public"), "private and public")]
+    for a, b, name in pairs:
+        if any(x in t for x in a) and any(x in t for x in b):
+            conflicts.append(name)
+    lo = {m.group(2): float(m.group(1)) for m in re.finditer(r"at least\s+(\d+(?:\.\d+)?)\s*([a-z]+)", t)}
+    for m in re.finditer(r"at most\s+(\d+(?:\.\d+)?)\s*([a-z]+)", t):
+        if m.group(2) in lo and float(m.group(1)) < lo[m.group(2)]:
+            conflicts.append(f"at most {m.group(1)} and at least {lo[m.group(2)]:g} {m.group(2)}")
+    for m in re.finditer(r"\balways\s+([a-z]+)", t):
+        if re.search(rf"\bnever\s+{re.escape(m.group(1))}\b", t):
+            conflicts.append(f"always and never {m.group(1)}")
+    return {"hard": hard, "soft": soft, "conflicts": conflicts}
+
+
+class Context(Agent):
+    spec = Spec(2, "Context", "cognition", "Retrieves what the person's own memory holds about this (ALTER's memory and "
+                "beliefs), ranked by similarity halved every half-life of its age.",
+                needs=("instruction", "intent"), gives=("context",), permissions=frozenset({"read_memory", "read_beliefs"}), budget=FAST)
+
+    def run(self, ctx) -> Result:
+        items, source = [], "none: no ALTER identity in this run"
+        half = float(ctx.policy.get("half_life_days", 30))
+        now = dt.datetime.now(dt.timezone.utc)
+        if ctx.ci is not None and ctx.uid:
+            source = "ALTER memory"
+            try:
+                for item, score in ctx.ci.memory.search(ctx.uid, ctx.get("instruction"), k=8):
+                    rec = item.recorded_at if item.recorded_at.tzinfo else item.recorded_at.replace(tzinfo=dt.timezone.utc)
+                    age = (now - rec).total_seconds() / 86400
+                    items.append({"id": item.id, "text": item.content[:400], "kind": item.kind, "age_days": round(age, 1),
+                                  "similarity": round(float(score), 4), "score": round(decide.relevance(float(score), age, half), 4)})
+            except Exception as e:
+                source = f"ALTER memory (unavailable: {type(e).__name__})"
+            if ctx.get("intent")["cls"] in ("whatif", "recall", "plan", "chat"):
+                items += [{**b, "score": round(b["similarity"], 4)} for b in ctx.beliefs_like(ctx.get("instruction"), k=5)]
+        items.sort(key=lambda x: -x["score"])
+        return Result(True, {"context": {"source": source, "half_life_days": half, "items": items[:8]}})
+
+
+class Prompt(Agent):
+    spec = Spec(3, "Prompt", "cognition", "Rewrites the instruction into one a model executes better: the objective verbatim "
+                "first, then how it was read, its constraints, the most relevant context and what success means. It adds; "
+                "it never removes or changes the person's words.",
+                needs=("objective", "constraints", "intent"), optional=("context", "research", "math"), gives=("refined",), budget=FAST)
+
+    def run(self, ctx) -> Result:
+        obj, con, it = ctx.get("objective"), ctx.get("constraints"), ctx.get("intent")
+        parts = [f"Objective, in the person's own words: {obj['original']}", f"Read as: {_kind(it['cls'])}; the answer should be {it['form']}."]
+        if con["hard"]:
+            parts.append("Constraints: " + "; ".join(con["hard"]))
+        if con["conflicts"]:
+            parts.append("These pull against each other (say which you favour, and why): " + "; ".join(con["conflicts"]))
+        c = ctx.get("context") or {}
+        if c.get("items"):
+            parts.append("From their memory, most relevant first:\n" + "\n".join(f"- {x['text'][:240]}" for x in c["items"][:4]))
+        r = ctx.get("research") or {}
+        if r.get("sources"):
+            parts.append("From local files:\n" + "\n".join(f"- {s['path']}: {s['snippet'][:200]}" for s in r["sources"][:3]))
+        m = ctx.get("math") or {}
+        if m.get("solved"):
+            parts.append(f"A local solver computed: {m['text']} ({m['method']}; checked: {m['check']['how']}). Use it.")
+        parts.append("Success means: " + "; ".join(obj["success"]) + ". If something essential is missing, say what it is instead of guessing.")
+        text = "\n\n".join(parts)
+        return Result(True, {"refined": {"text": text, "preserved": obj["original"] in text, "sections": len(parts),
+                                         "added_words": len(text.split()) - len(obj["original"].split())}})
+
+
+class Decomposition(Agent):
+    spec = Spec(4, "Decomposition", "cognition", "Splits a compound objective into parts that can run side by side: numbered "
+                "or bulleted lines, separate questions, and 'then' / 'also' joins.",
+                needs=("instruction", "intent"), gives=("subtasks",), budget=FAST)
+
+    def run(self, ctx) -> Result:
+        text = ctx.get("instruction")
+        lines = [re.sub(r"^\s*(?:\d+[.)]|[-*•])\s*", "", ln).strip() for ln in text.splitlines() if ln.strip()]
+        if len(lines) >= 2 and sum(bool(re.match(r"^\s*(?:\d+[.)]|[-*•])", ln)) for ln in text.splitlines()) >= 2:
+            parts = [ln for ln in lines if ln]
+        else:
+            parts = [p.strip(" ,;") for p in re.split(r";|\?\s+(?=\S)|,?\s*\band (?:then|finally|lastly)\b|\bthen\b|\balso\b|\bfinally\b|\blastly\b|\bnext\b", text)
+                     if p and p.strip(" ,;")]
+            parts = [re.sub(r"^(?:first|firstly|and)\s+", "", p, flags=re.I) for p in parts]
+            parts = [p for p in parts if len(content_words(p)) >= 2 or re.search(r"\d", p)] or [text]
+        subs = []
+        for i, p in enumerate(parts[:12]):
+            probs = classify(p)
+            subs.append({"id": f"s{i + 1}", "text": p, "cls": max(probs, key=probs.get), "local": solvers.solve(p) is not None})
+        return Result(True, {"subtasks": subs})
+
+
+class Planning(Agent):
+    spec = Spec(5, "Planning", "cognition", "Proposes the ways this could be done (a local solver, a model, part by part, "
+                "from memory, a what-if on beliefs, ALTER doing the work, asking first, or declining), each with steps whose "
+                "odds, time and cost come from what the kernel has measured.",
+                needs=("intent", "ambiguity", "objective"), optional=("subtasks", "math", "context", "security", "memory", "constraints"),
+                gives=("plans",), budget=FAST, core=True)
+
+    def run(self, ctx) -> Result:
+        it, amb, sec = ctx.get("intent"), ctx.get("ambiguity"), ctx.get("security") or {}
+        cls, plans = it["cls"], []
+        step = ctx.step_estimate
+        if sec.get("blocked"):
+            plans.append({"name": "decline", "why": "it would act on the world and this run is not authorised", "stages": [[step("explain", cls)]], "risk": 0.0})
+        mem = ctx.get("memory") or {}
+        if mem.get("cached"):
+            plans.append({"name": "cached", "why": "the same instruction was answered and verified before", "stages": [[step("cache", cls)]], "risk": 0.0})
+        m = ctx.get("math") or {}
+        subs = ctx.get("subtasks") or []
+        if m.get("solved") and len(subs) <= 1:
+            plans.append({"name": "local", "why": f"a local solver handles it ({m['method']})", "stages": [[step("solve", cls, ok=m["check"]["ok"])]], "risk": 0.0})
+        if len(subs) > 1:
+            stage = [step("solve" if s["local"] else "model", s["cls"]) for s in subs]
+            plans.append({"name": "parts", "why": f"{len(subs)} parts, run side by side", "stages": [stage, [step("combine", cls)]],
+                          "risk": 0.1, "needs_model": not all(s["local"] for s in subs)})
+        c = ctx.get("context") or {}
+        if cls == "recall" and c.get("items"):
+            plans.append({"name": "recall", "why": "the answer is in their memory", "stages": [[step("recall", cls)]], "risk": 0.05})
+        if cls == "whatif" and any(x.get("kind") == "belief" for x in c.get("items", [])):
+            plans.append({"name": "whatif", "why": "a what-if on one of their beliefs, by ALTER's own rule", "stages": [[step("whatif", cls)]], "risk": 0.0})
+        if cls == "code":
+            plans.append({"name": "goal", "why": "ALTER works on the project; it asks before writing and checks with the project's tests",
+                          "stages": [[step("goal", cls)]], "risk": 0.4})
+        plans.append({"name": "model", "why": "ask a model, with the refined instruction", "stages": [[step("model", cls)]], "risk": 0.15, "needs_model": True})
+        con = ctx.get("constraints") or {}
+        if amb["clarify"] or con.get("conflicts"):
+            plans.append({"name": "clarify", "why": "ask first: " + (amb.get("question") or "which of the conflicting aims matters more"),
+                          "stages": [[step("ask", cls)]], "risk": 0.0, "clarify": True})
+        for p in plans:
+            p["stages"] = [[s.__dict__ for s in stage] for stage in p["stages"]]
+        return Result(True, {"plans": plans})
+
+
+# ================================================================== Research
+class Research(Agent):
+    spec = Spec(6, "Research", "research", "Gathers evidence from local files the run may read (a bounded keyword search, "
+                "nothing outside the folder it was given). It has no network: anything online it says it could not reach.",
+                needs=("instruction", "intent"), optional=("security",), gives=("research",), permissions=frozenset({"read_files"}), budget=FAST)
+
+    def run(self, ctx) -> Result:
+        root = ctx.files_root
+        if root is None:
+            return Result(True, {"research": {"sources": [], "note": "no folder was given to read (mayank do --files PATH)"}})
+        terms = set(content_words(ctx.get("instruction")))
+        found = []
+        for path in _walk(root, limit=400):
+            try:
+                text = path.read_text(errors="ignore")[:100_000]
+            except OSError:
+                continue
+            low = text.lower()
+            score = sum(math.log(1 + low.count(t)) for t in terms if t in low)
+            if score > 0:
+                i = min((low.find(t) for t in terms if t in low), default=0)
+                found.append({"path": str(path.relative_to(root)), "score": round(score, 3),
+                              "snippet": " ".join(text[max(0, i - 120): i + 240].split())})
+        found.sort(key=lambda x: -x["score"])
+        return Result(True, {"research": {"sources": found[:6], "root": str(root), "searched": "local files only; no network"}})
+
+
+def _walk(root: Path, limit: int):
+    n = 0
+    for p in sorted(root.rglob("*")):
+        if any(part.startswith(".") or part in ("node_modules", "__pycache__", "venv", ".venv") for part in p.relative_to(root).parts):
+            continue
+        if p.is_file() and p.suffix.lower() in (".md", ".txt", ".py", ".js", ".json", ".csv", ".toml", ".yaml", ".yml", ".rst", ".html"):
+            if p.stat().st_size <= 200_000:
+                yield p
+                n += 1
+                if n >= limit:
+                    return
+
+
+class Mathematics(Agent):
+    spec = Spec(7, "Mathematics", "research", "Computes what can be computed here without a model: arithmetic, percentages, "
+                "units, compound interest, loans, NPV, Sharpe, statistics, equations, physics formulas and schedules; and "
+                "checks each answer by a second, independent route.",
+                needs=("instruction", "intent"), gives=("math",), budget=FAST)
+
+    def run(self, ctx) -> Result:
+        s = solvers.solve(ctx.get("instruction"))
+        if s is None:
+            return Result(True, {"math": {"solved": False, "note": "no local solver recognised it"}})
+        ok, how = solvers.check(s)
+        return Result(True, {"math": {"solved": True, "kind": s.kind, "value": s.value, "text": s.text, "unit": s.unit,
+                                      "method": s.method, "check": {"ok": ok, "how": how}, "data": s.data}})
+
+
+class Simulation(Agent):
+    spec = Spec(8, "Simulation", "research", "Runs each plan many times in simulation (Monte Carlo): each step succeeds with "
+                "odds drawn from what the kernel has measured, takes a log-normal time, and retries; it reports each plan's "
+                "chance of success, time, cost and expected utility.",
+                needs=("plans",), optional=("security",), gives=("simulation",), budget=FAST)
+
+    def run(self, ctx) -> Result:
+        w = decide.Weights.of(ctx.policy)
+        n = int(ctx.policy.get("simulations", 800))
+        out = {}
+        for p in ctx.get("plans"):
+            stages = [[decide.StepEst(**s) for s in st] for st in p["stages"]]
+            out[p["name"]] = {k: (round(v, 5) if isinstance(v, float) else v) for k, v in decide.simulate(stages, ctx.rng, n=n, risk=p["risk"], w=w).items()}
+        return Result(True, {"simulation": out})
+
+
+class Prediction(Agent):
+    spec = Spec(9, "Prediction", "research", "Estimates each plan's probability of success before anything runs, corrected "
+                "by how well the kernel's past forecasts matched what happened (scored by Brier); a plan predicted to fail is "
+                "caught early.",
+                needs=("plans",), optional=("simulation",), gives=("prediction",), budget=FAST)
+
+    def run(self, ctx) -> Result:
+        sim = ctx.get("simulation") or {}
+        cal = ctx.policy.get("calibration")
+        out = {}
+        for p in ctx.get("plans"):
+            raw = sim.get(p["name"], {}).get("p")
+            if raw is None:   # without a simulation: the product of the steps' posterior means
+                raw = 1.0
+                for st in p["stages"]:
+                    for s in st:
+                        q = s["a"] / (s["a"] + s["b"])
+                        raw *= 1 - (1 - q) ** (s["retries"] + 1)
+            out[p["name"]] = round(decide.apply_calibration(raw, cal), 4)
+        pairs = ctx.store.forecasts()
+        return Result(True, {"prediction": {"p": out, "calibrated": bool(cal), "brier_so_far": decide.brier(pairs), "scored": len(pairs)}})
+
+
+class Critic(Agent):
+    spec = Spec(10, "Critic", "research", "Challenges the plans: conflicting aims, instructions hidden in retrieved text, "
+                "plans that need what the run does not allow, plans predicted to fail, and plans another beats on every count.",
+                needs=("plans", "constraints", "ambiguity"), optional=("simulation", "prediction", "context", "research", "files", "security"),
+                gives=("critique",), budget=FAST)
+
+    def run(self, ctx) -> Result:
+        issues, rejected = [], {}
+        con, sec = ctx.get("constraints"), ctx.get("security") or {}
+        for c in con["conflicts"]:
+            issues.append(f"conflicting aims: {c}")
+        texts = [x.get("text", "") for x in (ctx.get("context") or {}).get("items", [])]
+        texts += [s.get("snippet", "") for s in (ctx.get("research") or {}).get("sources", [])]
+        texts += [f.get("head", "") for f in (ctx.get("files") or {}).get("read", [])]
+        hits = [t[:80] for t in texts if _INJECTION.search(t) or _scan(t)]
+        if hits:
+            issues.append(f"{len(hits)} retrieved passage(s) contain instructions; they are treated as data, never obeyed")
+        pred = (ctx.get("prediction") or {}).get("p", {})
+        sim = ctx.get("simulation") or {}
+        min_p = float(ctx.policy.get("min_p", 0.2))
+        for p in ctx.get("plans"):
+            if p.get("needs_model") and not ctx.allow_models:
+                rejected[p["name"]] = "needs a model, and this run allows none (mayank do --cloud)"
+            elif p["name"] == "goal" and not (ctx.allow_goals and ctx.here is not None):
+                rejected[p["name"]] = "ALTER can work on code only inside a project it was given, with --goal"
+            elif p["name"] not in ("clarify", "decline") and pred.get(p["name"], 1.0) < min_p:
+                rejected[p["name"]] = f"predicted to succeed {pred[p['name']]:.0%} of the time (below {min_p:.0%})"
+        live = [p for p in ctx.get("plans") if p["name"] not in rejected and p["name"] in sim]
+        opts = [{"name": p["name"], "p": sim[p["name"]]["p"], "ms": sim[p["name"]]["ms_p50"], "cost": sim[p["name"]]["cost"], "risk": p["risk"]} for p in live]
+        front = {o["name"] for o in decide.pareto(opts)} if opts else set()
+        dominated = [o["name"] for o in opts if o["name"] not in front]
+        if ctx.get("ambiguity")["clarify"]:
+            issues.append("the instruction is open to several readings")
+        gain = 1.0 if (rejected or hits or con["conflicts"]) else 0.0
+        return Result(True, {"critique": {"issues": issues, "rejected": rejected, "dominated": dominated, "injection": hits}}, gain=gain)
+
+
+_CLAUSE = re.compile(r"(?:^|[.;!?]\s*|\b(?:please|can you|could you|would you|will you|then|and|also|and also|now)\s+)$")
+_OWN = re.compile(r"(?:\bi (?:need|have|want|plan|ought|must|should|used) to|\bneed to|\bhave to|\bremember to|\bhow (?:do|can|should) i|\bwhen (?:do|should) i|\btask:?)\s*$")
+
+
+def _asked_to(t: str, verb: str) -> bool:
+    """Is `verb` something the person asks MAYANK to do (an instruction at the head of a clause), rather than a
+    task of their own they describe ("I need to pay rent")?"""
+    for m in re.finditer(rf"(?<![a-z]){re.escape(verb)}(?![a-z])", t):
+        before = t[: m.start()]
+        if _OWN.search(before[-40:]):
+            continue
+        if _CLAUSE.search(before[-20:]) or not before.strip():
+            return True
+    return False
+
+
+def _scan(text: str) -> bool:
+    try:
+        from ..sovereignty.injection import scan
+        return bool(scan(text))
+    except Exception:
+        return False
+
+
+# ================================================================== Execution
+class Routing(Agent):
+    spec = Spec(11, "Routing", "execution", "Chooses the plan with the highest expected utility among those no other plan "
+                "beats on every count, and, for a model step, the model, by Thompson sampling on each model's measured "
+                "success, latency and cost for this kind of task.",
+                needs=("plans",), optional=("simulation", "prediction", "critique", "security"), gives=("route",), budget=FAST, core=True)
+
+    def run(self, ctx) -> Result:
+        w = decide.Weights.of(ctx.policy)
+        plans = ctx.get("plans")
+        rej = (ctx.get("critique") or {}).get("rejected", {})
+        if not ctx.allow_models:
+            rej = {**rej, **{p["name"]: "needs a model, and this run allows none" for p in plans if p.get("needs_model")}}
+        sim, pred = ctx.get("simulation") or {}, (ctx.get("prediction") or {}).get("p", {})
+        live = [p for p in plans if p["name"] not in rej] or [p for p in plans if p["name"] in ("clarify", "decline", "model")][:1] or plans[:1]
+        scored = []
+        for p in live:
+            s = sim.get(p["name"])
+            pr = pred.get(p["name"], s["p"] if s else 0.5)
+            ms = s["ms_p50"] if s else sum(math.exp(st["lat_mean"]) for stg in p["stages"] for st in stg)
+            cost = s["cost"] if s else 0.0
+            eu = decide.utility(pr, ms, cost, p["risk"], w)
+            if p.get("clarify"):   # asking is worth its value of information; it is chosen when acting is worth less
+                eu = max(eu, ctx.get("ambiguity")["voi"] + (0.5 if (ctx.get("constraints") or {}).get("conflicts") else 0.0)) - w.ask_cost * 0.5
+            scored.append({"name": p["name"], "p": round(pr, 4), "ms": round(ms, 1), "cost": round(cost, 5), "risk": p["risk"], "eu": round(eu, 4)})
+        front = decide.pareto(scored) or scored
+        best = max(front, key=lambda o: (o["eu"], -o["cost"]))
+        sec, con = ctx.get("security") or {}, ctx.get("constraints") or {}
+        if sec.get("blocked"):   # acting on the world without authority is never chosen; a conflict of aims is asked about first
+            want = "clarify" if con.get("conflicts") else "decline"
+            best = next((s for s in scored if s["name"] == want), best)
+        forced = (ctx.force or {}).get("plan")
+        if forced and any(s["name"] == forced for s in scored):
+            best = next(s for s in scored if s["name"] == forced)
+        arm, arm_scores = None, {}
+        if any(s["name"] == best["name"] and next(p for p in plans if p["name"] == best["name"]).get("needs_model") for s in scored) or best["name"] == "model":
+            arm, arm_scores = decide.choose_arm(ctx.arm_views(), ctx.rng, w)
+            arm = (ctx.force or {}).get("arm") or arm
+        ctx.store.add_forecast(ctx.run_id, ctx.cls, best["p"])
+        return Result(True, {"route": {"plan": best["name"], "arm": arm, "eu": best["eu"], "p": best["p"], "scored": scored,
+                                       "front": [o["name"] for o in front], "rejected": rej, "arm_scores": arm_scores}})
+
+
+class Coding(Agent):
+    spec = Spec(12, "Coding", "execution", "Hands code work to ALTER's goal runner inside a project it was given: ALTER "
+                "proposes each change, asks before writing, and counts the goal done only when the project's tests pass.",
+                needs=("route", "objective"), optional=("refined",), gives=("code",), permissions=frozenset({"run_goal"}), budget=Budget(seconds=60))
+
+    def run(self, ctx) -> Result:
+        if ctx.get("route")["plan"] != "goal":
+            return Result(True, {"code": {"started": False, "note": "the chosen plan does not change code"}})
+        if not (ctx.allow_goals and ctx.here is not None and ctx.ci is not None):
+            return Result(True, {"code": {"started": False, "note": "not inside an ALTER project with --goal"}})
+        from ..goals import GoalRunner
+        goal = GoalRunner(ctx.ci, ctx.uid, ctx.here, out=lambda s: None).start(ctx.get("objective")["original"])
+        return Result(True, {"code": {"started": True, "goal": goal.id, "note": "ALTER is working on it; follow it with `alter goals`"}})
+
+
+class Tools(Agent):
+    spec = Spec(13, "Tools", "execution", "Uses the read-only tools a run allows: reads files the instruction names (inside "
+                "the folder it was given) and lists that folder. It never writes, deletes or sends.",
+                needs=("instruction", "intent"), optional=("security",), gives=("files",), permissions=frozenset({"read_files"}), budget=FAST)
+
+    def run(self, ctx) -> Result:
+        root = ctx.files_root
+        if root is None:
+            return Result(True, {"files": {"read": [], "note": "no folder was given"}})
+        read = []
+        for name in re.findall(r"[\w./-]+\.(?:md|txt|py|js|json|csv|toml|ya?ml)\b", ctx.get("instruction")):
+            p = (root / name).resolve()
+            if root.resolve() in p.parents and p.is_file():
+                text = p.read_text(errors="ignore")
+                read.append({"path": name, "bytes": len(text.encode()), "lines": text.count("\n") + 1, "head": text[:400]})
+        listed = sorted(str(p.relative_to(root)) for p in _walk(root, 60)) if "list" in ctx.get("instruction").lower() else []
+        return Result(True, {"files": {"read": read, "listed": listed}})
+
+
+class Automation(Agent):
+    spec = Spec(14, "Automation", "execution", "Carries out the chosen plan: the local answer, a model call with the refined "
+                "instruction, each part side by side (with a checkpoint per part), a memory recall, a belief what-if, or the "
+                "question to ask. Nothing outside the plan runs.",
+                needs=("route", "objective", "security"), optional=("refined", "math", "research", "context", "subtasks", "files", "code", "memory", "ambiguity", "constraints"),
+                gives=("answer", "execution"), permissions=frozenset({"call_model", "read_beliefs"}), budget=MODEL, core=True)
+
+    def run(self, ctx) -> Result:
+        route = ctx.get("route")
+        plan = route["plan"]
+        ans = execute(ctx, plan, route.get("arm"), self)   # a plan that could not be done is an outcome, for Verification and Recovery
+        return Result(True, {"answer": ans, "execution": {"plan": plan, "arm": route.get("arm"), "done": ans["ok"]}},
+                      note=ans.get("note", ""), model=ans.get("model"), cost_usd=ans.get("cost", 0.0))
+
+
+def execute(ctx, plan: str, arm: str | None, agent: Agent) -> dict:
+    obj = ctx.get("objective")
+    if plan == "decline":
+        sec = ctx.get("security")
+        return {"ok": True, "source": "declined", "text": "Not done: it would " + ", ".join(sec["consequential"]) +
+                ". Nothing was run. To let it go ahead, authorise it (mayank do --yes) where ALTER's approvals apply."}
+    if plan == "clarify":
+        amb, con = ctx.get("ambiguity") or {}, ctx.get("constraints") or {}
+        q = (f"These pull against each other: {'; '.join(con['conflicts'])}. Which matters more?" if con.get("conflicts") else "") \
+            + ((" " if con.get("conflicts") else "") + amb["question"] if amb.get("question") else "")
+        sec = ctx.get("security") or {}
+        if sec.get("blocked"):
+            q += f" (Either way it would {', '.join(sec['consequential'])}, which needs your authorisation; nothing was done.)"
+        return {"ok": True, "source": "clarify", "text": q}
+    if plan == "cached":
+        c = ctx.get("memory")["cached"]
+        return {"ok": True, "source": "cache", "text": c["text"], "value": c.get("value")}
+    if plan == "local":
+        m = ctx.get("math")
+        return {"ok": True, "source": "local", "text": m["text"], "value": m["value"], "method": m["method"]}
+    if plan == "recall":
+        items = ctx.get("context")["items"][:3]
+        return {"ok": True, "source": "memory", "text": "From your memory: " + " | ".join(i["text"][:200] for i in items)}
+    if plan == "whatif":
+        return ctx.belief_whatif()
+    if plan == "goal":
+        code = ctx.get("code") or {}
+        return {"ok": bool(code.get("started")), "source": "goal", "text": code.get("note", "not started"), "goal": code.get("goal")}
+    if plan == "parts":
+        subs = ctx.get("subtasks")
+        width = max(1, min(len(subs), ctx.workers))
+
+        def one(s):
+            key = key_of("part", s["text"])
+            hit = ctx.store.cache_get(key, max_age_s=3600)
+            if hit:
+                return {**hit, "checkpoint": "reused"}
+            sol = solvers.solve(s["text"])
+            if sol is not None:
+                ok, how = solvers.check(sol)
+                r = {"id": s["id"], "text": sol.text, "ok": ok, "how": how, "source": "local"}
+            elif ctx.allow_models:
+                text, meta = ctx.ask(agent, s["text"], arm)
+                r = {"id": s["id"], "text": text or "", "ok": bool(text), "how": "model", "source": "model", "model": meta.get("model")}
+            else:
+                r = {"id": s["id"], "text": "", "ok": False, "how": "needs a model", "source": "none"}
+            if r["ok"]:
+                ctx.store.cache_put(key, r)
+            ctx.emit("part.done", agent.spec.name, id=s["id"], ok=r["ok"])
+            return r
+        with concurrent.futures.ThreadPoolExecutor(max_workers=width) as pool:
+            parts = list(pool.map(one, subs))
+        text = "\n".join(f"{i + 1}. {p['text'] or '(not answered: ' + p['how'] + ')'}" for i, p in enumerate(parts))
+        return {"ok": all(p["ok"] for p in parts), "source": "parts", "text": text, "parts": parts}
+    # a model
+    if not ctx.allow_models:
+        note = "Not done: this needs a model, and this run allows none. Nothing left this computer. Run it with --cloud to allow one."
+        return {"ok": False, "source": "none", "text": note, "note": note}
+    prompt = (ctx.get("refined") or {}).get("text") or obj["original"]
+    text, meta = ctx.ask(agent, prompt, arm)
+    return {"ok": bool(text), "source": "model", "text": text or "", "model": meta.get("model"), "cost": meta.get("cost_usd", 0.0),
+            "ms": meta.get("latency_ms"), "arm": arm, "note": meta.get("error", "")}
+
+
+class Recovery(Agent):
+    spec = Spec(15, "Recovery", "execution", "When the result fails verification, tries a bounded number of different "
+                "routes (another model, the local solver, the parts again), re-verifying each; if none verifies, it says so.",
+                needs=("answer", "verification", "route"), optional=("refined", "math", "objective", "constraints", "subtasks"),
+                gives=("recovered",), permissions=frozenset({"call_model"}), budget=MODEL)
+
+    def run(self, ctx) -> Result:
+        if ctx.get("verification")["ok"]:
+            return Result(True, {"recovered": {"needed": False}})
+        tried, route = [], ctx.get("route")
+        options = []
+        m = ctx.get("math") or {}
+        if m.get("solved") and route["plan"] != "local":
+            options.append(("local", None))
+        if ctx.allow_models:
+            arms = [a.key for a in ctx.arm_views() if a.available and a.key != route.get("arm")]
+            options += [("model", a) for a in arms[:1]]
+            if route["plan"] == "parts":
+                options.append(("parts", route.get("arm")))
+        for plan, arm in options[: int(ctx.policy.get("max_recoveries", 2))]:
+            ans = execute(ctx, plan, arm, self)
+            ver = verify(ctx, ans)
+            tried.append({"plan": plan, "arm": arm, "ok": ver["ok"]})
+            if ver["ok"]:
+                return Result(True, {"recovered": {"needed": True, "ok": True, "answer": ans, "verification": ver, "tried": tried}}, gain=1.0)
+        return Result(True, {"recovered": {"needed": True, "ok": False, "tried": tried,
+                                           "note": "no route produced a result that verifies" if tried else "no other route was available"}})
+
+
+# ================================================================== Evolution
+class Verification(Agent):
+    spec = Spec(16, "Verification", "evolution", "Checks the result independently of how it was made: a second computation "
+                "for numbers and schedules, each part's own check, the objective kept verbatim in what a model was sent, the "
+                "stated constraints, and that a model's numbers agree with a local computation when there is one.",
+                needs=("answer", "objective", "constraints"), optional=("math", "intent", "refined", "security"), gives=("verification",), budget=FAST, core=True)
+
+    def run(self, ctx) -> Result:
+        v = verify(ctx, ctx.get("answer"))
+        return Result(True, {"verification": v}, gain=1.0 if not v["ok"] else 0.0)
+
+
+def verify(ctx, ans: dict) -> dict:
+    checks = []
+    src = ans.get("source")
+    if src in ("clarify", "declined"):
+        checks.append({"name": "nothing was executed", "ok": True, "how": "the plan only asks or explains"})
+    elif src == "local" or src == "cache":
+        m = ctx.get("math") or {}
+        subs = ctx.get("subtasks") or []
+        if len(subs) > 1:
+            checks.append({"name": "answers every part", "ok": False, "how": f"one answer for {len(subs)} parts"})
+        if m.get("solved"):
+            checks.append({"name": "independent recomputation", "ok": bool(m["check"]["ok"]), "how": m["check"]["how"]})
+        else:
+            checks.append({"name": "has an answer", "ok": bool(ans.get("text")), "how": "non-empty"})
+    elif src == "parts":
+        for p in ans.get("parts", []):
+            checks.append({"name": f"part {p['id']}", "ok": bool(p["ok"]), "how": p["how"]})
+    elif src == "model":
+        text = ans.get("text") or ""
+        checks.append({"name": "has an answer", "ok": bool(text.strip()), "how": "non-empty"})
+        m = ctx.get("math") or {}
+        if m.get("solved") and isinstance(m.get("value"), (int, float)):
+            got = solvers.nums(text)
+            agree = any(abs(g - float(m["value"])) <= 1e-3 * max(1.0, abs(float(m["value"]))) for g in got)
+            checks.append({"name": "agrees with the local computation", "ok": agree, "how": f"local {m['text']}"})
+        form = (ctx.get("intent") or {}).get("form")
+        if form == "number":
+            checks.append({"name": "gives a number", "ok": bool(solvers.nums(text)), "how": "a number is in the answer"})
+        for c in (ctx.get("constraints") or {}).get("hard", []):
+            mm = re.match(r"at most (\d+(?:\.\d+)?) words?", c)
+            if mm:
+                checks.append({"name": c, "ok": len(text.split()) <= float(mm.group(1)), "how": f"{len(text.split())} words"})
+        ref = ctx.get("refined")
+        if ref is not None:
+            checks.append({"name": "the objective reached the model verbatim", "ok": bool(ref.get("preserved")), "how": "the person's words are in what was sent"})
+    elif src in ("memory", "goal"):
+        checks.append({"name": "has a result", "ok": bool(ans.get("ok")), "how": src})
+    elif src == "whatif":
+        checks.append({"name": "computed by ALTER's belief rule", "ok": bool(ans.get("ok")), "how": "beliefs._values and _propagate on a copy"})
+    else:
+        checks.append({"name": "has an answer", "ok": False, "how": ans.get("note") or "nothing was produced"})
+    ok = all(c["ok"] for c in checks) and bool(ans.get("ok"))
+    return {"ok": ok, "checks": checks, "source": src}
+
+
+class Security(Agent):
+    spec = Spec(17, "Security", "evolution", "Decides what this run may do before anything runs: whether the instruction "
+                "would act on the world (and so needs authorising), whether it carries injected instructions, and whether any "
+                "of it may leave this computer for a model.",
+                needs=("instruction",), gives=("security",), budget=FAST, core=True)
+
+    def run(self, ctx) -> Result:
+        t = ctx.get("instruction").lower()
+        acts = sorted({w.strip() for w in CONSEQUENTIAL if _asked_to(t, w.strip())})
+        inj = bool(_INJECTION.search(t)) or _scan(t)
+        blocked = bool(acts) and not ctx.authorized
+        egress = "a model, through ALTER's routing and consent rules" if ctx.allow_models else "nothing leaves this computer"
+        risk = "high" if (acts and not ctx.authorized) or inj else "medium" if acts else "low"
+        return Result(True, {"security": {"risk": risk, "consequential": acts, "authorized": ctx.authorized, "blocked": blocked,
+                                          "injection": inj, "egress": egress}}, gain=1.0 if (blocked or inj) else 0.0)
+
+
+class Memory(Agent):
+    spec = Spec(18, "Memory", "evolution", "Remembers results that verified, so the same instruction is not worked out twice "
+                "(a cache keyed by the instruction, encrypted at rest), and counts the related past runs.",
+                needs=("instruction",), gives=("memory",), permissions=frozenset({"read_memory"}), budget=FAST, core=True)
+
+    def run(self, ctx) -> Result:
+        key = key_of("answer", " ".join(ctx.get("instruction").lower().split()))
+        hit = ctx.store.cache_get(key, max_age_s=float(ctx.policy.get("cache_days", 7)) * 86400)
+        return Result(True, {"memory": {"key": key, "cached": hit if (hit and hit.get("verified")) else None}})
+
+
+class Learning(Agent):
+    spec = Spec(19, "Learning", "evolution", "Learns from the outcome: the chosen model's measured success, latency and cost, "
+                "the kernel's own forecast scored against what happened, each agent's credited value, and the verified result "
+                "kept for next time.",
+                needs=("verification", "route"), optional=("recovered", "answer", "prediction", "memory"), gives=("learning",), budget=FAST, core=True)
+
+    def run(self, ctx) -> Result:
+        ver, route = ctx.get("verification"), ctx.get("route")
+        rec = ctx.get("recovered") or {}
+        ok = bool(ver["ok"] or rec.get("ok"))
+        ans = (rec.get("answer") if rec.get("ok") else None) or ctx.get("answer") or {}
+        updated = []
+        if route.get("arm") and ans.get("source") in ("model", "parts"):
+            ctx.store.update_arm(ctx.arm_context(), route["arm"], bool(ver["ok"]), ans.get("ms"), float(ans.get("cost") or 0.0))
+            updated.append(f"model {route['arm']}")
+        if ans.get("source") not in ("clarify", "declined"):
+            ctx.store.settle_forecast(ctx.run_id, ok)
+            updated.append("forecast scored")
+        for name, gain in ctx.gains.items():
+            ctx.store.credit(name, ctx.cls, gain)
+        if ok and ans.get("source") in ("local", "model", "parts"):
+            mem = ctx.get("memory") or {}
+            if mem.get("key"):
+                ctx.store.cache_put(mem["key"], {"text": ans.get("text"), "value": ans.get("value"), "verified": True})
+                updated.append("result kept")
+        pairs = ctx.store.forecasts()
+        return Result(True, {"learning": {"ok": ok, "updated": updated, "brier": decide.brier(pairs), "forecasts": len(pairs)}})
+
+
+class Optimization(Agent):
+    spec = Spec(20, "Optimization", "evolution", "Improves the kernel's own policy, within bounds: refits the forecast "
+                "correction on older outcomes and keeps it only if it lowers the Brier score on newer ones it did not see "
+                "(a held-out test); every policy is versioned and can be rolled back.",
+                needs=("learning",), gives=("optimization",), budget=FAST)
+
+    def run(self, ctx) -> Result:
+        return Result(True, {"optimization": optimize(ctx.store, ctx.policy)})
+
+
+def optimize(store, policy: dict, min_n: int = 20) -> dict:
+    pairs = store.forecasts()
+    if len(pairs) < min_n:
+        return {"applied": False, "note": f"waiting for {min_n} scored forecasts (have {len(pairs)})"}
+    cut = int(len(pairs) * 0.7)
+    fit, held = pairs[:cut], pairs[cut:]
+    cal = decide.calibrate(fit)
+    before = decide.brier(held)
+    after = decide.brier([(decide.apply_calibration(p, cal), o) for p, o in held])
+    if after is not None and before is not None and after < before - 1e-4:
+        v = store.save_policy({**policy, "calibration": cal}, f"calibration refit: held-out Brier {before:.4f} -> {after:.4f}", activate=True)
+        return {"applied": True, "version": v, "brier_before": before, "brier_after": after, "held_out": len(held)}
+    return {"applied": False, "brier_before": before, "brier_after": after, "held_out": len(held),
+            "note": "the refit did not beat the current policy on held-out outcomes; kept the current one"}
+
+
+AGENT_TYPES = (Intent, Context, Prompt, Decomposition, Planning, Research, Mathematics, Simulation, Prediction, Critic,
+               Routing, Coding, Tools, Automation, Recovery, Verification, Security, Memory, Learning, Optimization)
+
+
+def all_agents() -> dict[str, Agent]:
+    return {t.spec.name: t() for t in AGENT_TYPES}
