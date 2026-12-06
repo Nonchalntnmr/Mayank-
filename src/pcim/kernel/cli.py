@@ -170,7 +170,7 @@ def _run(args, mode: str) -> dict:
         here = _here(k.ci, k.uid, Path.cwd())
     return k.run(args.text, mode=mode, allow_models=getattr(args, "cloud", False), allow_goals=getattr(args, "goal", False),
                  authorized=getattr(args, "yes", False), files_root=getattr(args, "files", None), here=here,
-                 workers=getattr(args, "workers", None))
+                 workers=getattr(args, "workers", None), check=getattr(args, "check", False))
 
 
 def _show_reading(s: dict) -> None:
@@ -220,7 +220,7 @@ def cmd_do(args) -> int:
     for n, why in r["failed"].items():
         print(f"  {n}: {why}")
     print(f"  inspect: mayank show {r['run']}")
-    return 0 if r["verified"] or r["status"] in ("asked", "declined") else 1
+    return 0 if r["verified"] or r["status"] in ("asked", "declined", "corroborated") else 1
 
 
 def cmd_simulate(args) -> int:
@@ -247,6 +247,21 @@ def cmd_learn(args) -> int:
     if args.rollback is not None:
         k.store.activate_policy(args.rollback)
         print(f"policy version {args.rollback} is active")
+        return 0
+    if args.improve:
+        import tempfile
+        from . import bench
+        print("trying one change at a time, in throwaway stores, on the development suite and held-out set v1 (fixtures):")
+        with tempfile.TemporaryDirectory(prefix="mayank-improve-") as d:
+            res = bench.improve(k.policy, Path(d), budget_s=args.budget)
+        if res["chosen"]:
+            c, b = res["chosen"], res["base"]
+            note = (f"improve: {json.dumps(c['change'])}: dev {b['dev']}->{c['dev']}, held-out {b['held']}->{c['held']}, "
+                    f"agents per run {b['agents']}->{c['agents']}")
+            v = k.store.save_policy(bench.merge_policy(k.policy, c["change"]), note, activate=True)
+            print(f"accepted as policy v{v}: {note}. Undo: mayank learn --rollback {v - 1 if v > 1 else 0}")
+        else:
+            print("no change beat the current policy on every count; it stays as it is")
         return 0
     out = optimize(k.store, k.policy, min_n=args.min_n)
     print(json.dumps(out, indent=1, default=str))
@@ -305,12 +320,15 @@ def main(argv=None) -> int:
         p.add_argument("--goal", action="store_true", help="let ALTER do code work in this project (it asks before writing)")
         p.add_argument("--files", type=Path, help="a folder the run may read")
         p.add_argument("--yes", action="store_true", help="authorise an action on the world (ALTER's approvals still apply)")
+        p.add_argument("--check", action="store_true", help="put a short answer nothing could compute to a second, different model")
         p.add_argument("--workers", type=int)
         p.add_argument("--json", action="store_true")
     p = sub.add_parser("learn")
     p.add_argument("--rollback", type=int)
     p.add_argument("--policies", action="store_true")
     p.add_argument("--min-n", type=int, default=20)
+    p.add_argument("--improve", action="store_true", help="bounded self-improvement: try policy changes on fixtures, keep a strict improvement")
+    p.add_argument("--budget", type=float, default=600.0, help="seconds --improve may spend")
     p = sub.add_parser("runs")
     p.add_argument("n", nargs="?", type=int, default=20)
     p = sub.add_parser("show")

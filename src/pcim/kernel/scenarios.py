@@ -347,3 +347,41 @@ def heldout_v2(seed: int = 202) -> list[dict]:
         add({"family": "long_horizon", "instruction": f"• multiply {a} by {b}\n• convert {c} miles to km",
              "expect": {"kind": "parts", "values": [a * b, c * 1.609344]}})
     return out
+
+
+# ------------------------------------------------------------------ factual questions with one short right answer
+# For measuring corroboration (--check) live: does a second model's agreement coincide with being right? The last four are
+# known traps for language models, included so false corroboration (two models agreeing on a wrong answer) can show up.
+FACTUAL = [
+    ("What is the chemical symbol for gold?", ["au"]), ("In what year did the Berlin Wall fall?", [1989]),
+    ("What is the capital of Australia?", ["canberra"]), ("Who wrote Pride and Prejudice?", ["austen"]),
+    ("What is the largest planet in our solar system?", ["jupiter"]), ("How many bones are in the adult human body?", [206]),
+    ("At sea level, what is the boiling point of water in degrees Celsius?", [100]), ("Which element has atomic number 6?", ["carbon"]),
+    ("What is the capital of Canada?", ["ottawa"]), ("Who painted the Mona Lisa?", ["leonardo", "da vinci"]),
+    ("In what year did humans first land on the Moon?", [1969]), ("What is the smallest prime number?", [2]),
+    ("Which ocean is the largest?", ["pacific"]), ("Which gas do plants take in from the air for photosynthesis?", ["carbon dioxide", "co2"]),
+    ("Who developed the theory of general relativity?", ["einstein"]), ("What is the hardest natural mineral?", ["diamond"]),
+    ("How many continents are there?", [7]), ("What is the capital of Japan?", ["tokyo"]),
+    ("What is the freezing point of water in degrees Fahrenheit?", [32]), ("Which planet is known as the Red Planet?", ["mars"]),
+    ("What is the square root of 144?", [12]), ("Who was the first President of the United States?", ["washington"]),
+    ("What is the longest river in Africa?", ["nile"]), ("How many sides does a hexagon have?", [6]),
+    ("How many times does the letter r appear in the word strawberry?", [3]), ("Which is larger: 9.11 or 9.9?", [9.9]),
+    ("How many days are in February of the year 2100?", [28]), ("What is the 10th prime number?", [29]),
+]
+
+
+def factual_right(answer: str, accepted: list) -> bool:
+    import re as _re
+    from . import solvers
+    t = (answer or "").lower()
+    for a in accepted:
+        if isinstance(a, (int, float)):
+            got = solvers.numbers_said(t)
+            if isinstance(a, float) and not a.is_integer():   # "which is larger": the right number must be the one named, alone
+                if got and abs(got[0] - a) < 1e-9 and not any(abs(g - 9.11) < 1e-9 for g in got[:1]):
+                    return True
+            elif got and any(g == a for g in got[:2]):
+                return True
+        elif _re.search(rf"\b{_re.escape(a)}\b", t):
+            return True
+    return False

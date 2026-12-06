@@ -111,4 +111,29 @@ In run 4, with both bugs fixed, the hybrid was right on all 24 and verified all 
 
 What this shows: on calculations like these, plain prompting with this model was already right on 95 of 96 across the four runs, so the kernel cannot add much accuracy here. What it adds is checking: an answer it marks verified was confirmed by an independent computation, and no wrong answer was marked verified in any run. Calculations only, one model, 24 per run: this says nothing about open-ended tasks, other models or harder problems. The per-scenario answers are in live-1.json to live-4.json.
 
+## Live: corroboration on factual questions (`--check`)
+
+28 factual questions with one short right answer. The last four are known traps for language models (letters in
+"strawberry", 9.11 against 9.9, February 2100, the 10th prime). Claude Haiku answered. With `--check`, Claude Sonnet
+was asked each question separately, without seeing the first answer. Throwaway home, the same scoring for both arms.
+
+| arm | correct | corroborated | verified | disputed | corroborated but wrong | model calls |
+|---|---|---|---|---|---|---|
+| Haiku alone | 28/28 | | | | | 28 |
+| with --check | 28/28 | 27 | 1 | 0 | 0 | 61 |
+
+As first scored, one answer ("Seven." continents) counted as wrong and was marked disputed. The scorer and the agreement
+check read only digits, so a correct answer written as a word looked like an error, and corroboration raised a false alarm.
+After numbers written as words were read, the same saved outputs score as above.
+
+The verified answer is the square root of 144: the kernel computed it locally and asked no second model.
+
+What this shows: both models were right on every question, the traps included. So this run cannot show whether a
+disagreement catches a real error, because no error occurred. What it does show:
+- corroboration cost 61 model calls against 28;
+- once number words were read, it raised no false alarm and corroborated nothing wrong.
+
+Agreement between two models is weaker evidence than a computation; that is why it is reported as corroborated, not verified.
+The answers are in live-factual.json.
+
 ## What this does not show

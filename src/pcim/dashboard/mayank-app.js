@@ -2563,6 +2563,11 @@ function renderKernel() {
     h += `<div class="runs"><span class="caps">recent runs</span>` + r.runs.map(x =>
       `<button type="button" data-run="${esc(x.id)}" class="${x.id === KER.current ? "on" : ""}">${esc(x.status)} · ${esc(x.cls || "")} · ${esc(x.plan || "")} · ${(x.ms || 0).toFixed(0)} ms · ${esc((x.instruction || "").slice(0, 70))}</button>`).join("") + `</div>`;
   }
+  if (r.available) {                                    // what the kernel has learned so far, from the same store
+    const arms = (r.arms || []).slice(0, 6).map(a => `${esc(a.ctx)} · ${esc(a.arm)}: ${Math.round(100 * a.p_mean)}% over ${a.n}`).join(" · ");
+    h += `<div class="note">learned · policy ${r.policy ? "v" + r.policy : "default"} · ${r.forecasts} forecast${r.forecasts === 1 ? "" : "s"} scored`
+      + (r.brier != null ? ` (Brier ${(+r.brier).toFixed(3)})` : "") + (arms ? ` · models: ${arms}` : "") + `</div>`;
+  }
   h += `<div class="note">Every light here is an event in kernel.db, written by <span class="mono">mayank</span>. Run one: <span class="mono">mayank do "what is 15% of 80"</span></div>`;
   el.innerHTML = h;
   el.scrollTop = keep;

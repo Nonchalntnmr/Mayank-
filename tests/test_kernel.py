@@ -407,3 +407,63 @@ def test_reading_stays_in_the_coalition_after_it_has_been_slow():
     assert k.store.expected_ms("Mathematics", 3.0) < 10_000          # robust: not the exploding log-normal mean
     r = k.run(q, allow_models=True)
     assert "Mathematics" in r["coalition"] and r["status"] == "verified"
+
+
+# ------------------------------------------------------------------ corroboration: a second, different model
+def test_with_check_a_second_model_corroborates_or_disputes_and_neither_is_called_verified():
+    from pcim.kernel.agents import agree
+    assert agree("The chemical symbol for gold is Au.", "Au")[0] and agree("It fell in 1989.", "1989")[0]
+    assert not agree("Paris", "Lyon")[0] and not agree("1989", "1991")[0]
+    assert agree("Seven.", "7 (by the most common convention)")[0]          # a number written as a word
+    assert not agree("Paris is one of the largest cities", "1")[0]           # but "one of" is not 1
+    assert agree("There are seven continents: Africa, Antarctica, Asia and the rest.", "7")[0]
+    same = ScriptedModels({"sim:haiku": (1.0, 1, 0.0), "sim:sonnet": (1.0, 1, 0.0)}, lambda p: "Canberra is the capital.")
+    r = kernel(models=same).run("What is the capital of Australia?", allow_models=True, check=True, force={"plan": "model", "arm": "sim:haiku"})
+    assert r["status"] == "corroborated" and not r["verified"] and same.calls == 2
+    assert any("agrees" in c["name"] and "sim:sonnet" in c["how"] for c in r["checks"])
+    calls = iter(["Canberra.", "Sydney."])
+    split = ScriptedModels({"sim:haiku": (1.0, 1, 0.0), "sim:sonnet": (1.0, 1, 0.0)}, lambda p: next(calls))
+    r = kernel(models=split).run("What is the capital of Australia?", allow_models=True, check=True, force={"plan": "model", "arm": "sim:haiku"})
+    assert r["status"] == "disputed" and r["state"]["verification"]["second"]["text"] == "Sydney."
+    one = ScriptedModels({"sim:haiku": (1.0, 1, 0.0), "sim:sonnet": (1.0, 1, 0.0)}, lambda p: "Canberra.")
+    r = kernel(models=one).run("What is the capital of Australia?", allow_models=True, force={"plan": "model", "arm": "sim:haiku"})
+    assert r["status"] == "answered, unchecked" and one.calls == 1          # without --check, no second call
+
+
+def test_self_improvement_keeps_only_a_strict_improvement(tmp_path):
+    """Bounded: one change at a time, in throwaway stores, on the development suite and held-out set v1. A change is
+    accepted only if it loses no success on either, asks no more needlessly, and uses fewer agents."""
+    from pcim.kernel import bench
+    from pcim.kernel.runtime import DEFAULT_POLICY
+    res = bench.improve(dict(DEFAULT_POLICY), tmp_path, n=64, budget_s=120, log=lambda *a: None)
+    base = res["base"]
+    for t in res["tried"]:
+        rule = t["dev"] >= base["dev"] and t["held"] >= base["held"] and t["asked_needlessly"] <= base["asked_needlessly"] \
+            and t["agents"] < base["agents"] - 0.05
+        assert t["accepted"] == rule, t
+    if res["chosen"]:
+        assert res["chosen"]["agents"] == min(t["agents"] for t in res["tried"] if t["accepted"])
+    s = Store(None)                                  # what `mayank learn --improve` does with it: a new version, rollback kept
+    v1 = s.save_policy(bench.merge_policy(dict(DEFAULT_POLICY), {"weights": {"per_agent": 0.08}}), "improve", activate=True)
+    assert s.policy()[1]["weights"]["per_agent"] == 0.08 and s.policy()[0] == v1
+
+
+def test_model_calls_wait_their_turn():
+    """Backpressure: a twelve-part instruction does not start twelve model calls at once."""
+    live, peak, lock = [0], [0], threading.Lock()
+
+    class Slow(ScriptedModels):
+        def ask(self, prompt, arm):
+            with lock:
+                self.calls += 1
+                live[0] += 1
+                peak[0] = max(peak[0], live[0])
+            time.sleep(0.05)
+            with lock:
+                live[0] -= 1
+            return f"answer to: {prompt[:20]}", {"model": arm, "cost_usd": 0.0, "latency_ms": 50}
+    models = Slow({"sim:a": (1.0, 1, 0.0)}, lambda p: "x")
+    parts = "\n".join(f"{i + 1}. tell me a fact about the number {i}" for i in range(8))
+    r = kernel(models=models).run(parts, allow_models=True, workers=8, force={"plan": "parts"})   # left alone, it asks once for all eight
+    assert len(r["state"]["answer"]["parts"]) == 8
+    assert 2 <= peak[0] <= 3, peak[0]                               # side by side, but never more than the pool

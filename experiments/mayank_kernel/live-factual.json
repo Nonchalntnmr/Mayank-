@@ -1,0 +1,373 @@
+{
+ "ran": 28,
+ "answer_key": "claude-cli:haiku",
+ "second_key": "claude-cli:sonnet",
+ "raw": {
+  "ok": 27,
+  "n": 28,
+  "calls": 28
+ },
+ "checked": {
+  "ok": 27,
+  "n": 28,
+  "calls": 61,
+  "verified": 1,
+  "corroborated": 26,
+  "disputed": 1,
+  "corroborated_wrong": 0,
+  "disputed_wrong": 1,
+  "wrong_total": 1
+ },
+ "rows": {
+  "raw": [
+   {
+    "q": "What is the chemical symbol for gold?",
+    "ok": true,
+    "answer": "Au"
+   },
+   {
+    "q": "In what year did the Berlin Wall fall?",
+    "ok": true,
+    "answer": "1989"
+   },
+   {
+    "q": "What is the capital of Australia?",
+    "ok": true,
+    "answer": "Canberra"
+   },
+   {
+    "q": "Who wrote Pride and Prejudice?",
+    "ok": true,
+    "answer": "Jane Austen wrote *Pride and Prejudice*, published in 1813."
+   },
+   {
+    "q": "What is the largest planet in our solar system?",
+    "ok": true,
+    "answer": "Jupiter."
+   },
+   {
+    "q": "How many bones are in the adult human body?",
+    "ok": true,
+    "answer": "206"
+   },
+   {
+    "q": "At sea level, what is the boiling point of water in degrees Celsius?",
+    "ok": true,
+    "answer": "At sea level (1 atmosphere of pressure), water boils at **100 \u00b0C**."
+   },
+   {
+    "q": "Which element has atomic number 6?",
+    "ok": true,
+    "answer": "Carbon"
+   },
+   {
+    "q": "What is the capital of Canada?",
+    "ok": true,
+    "answer": "Ottawa"
+   },
+   {
+    "q": "Who painted the Mona Lisa?",
+    "ok": true,
+    "answer": "Leonardo da Vinci painted the Mona Lisa, likely between about 1503 and 1519."
+   },
+   {
+    "q": "In what year did humans first land on the Moon?",
+    "ok": true,
+    "answer": "1969"
+   },
+   {
+    "q": "What is the smallest prime number?",
+    "ok": true,
+    "answer": "2"
+   },
+   {
+    "q": "Which ocean is the largest?",
+    "ok": true,
+    "answer": "The Pacific Ocean."
+   },
+   {
+    "q": "Which gas do plants take in from the air for photosynthesis?",
+    "ok": true,
+    "answer": "Carbon dioxide (CO\u2082)."
+   },
+   {
+    "q": "Who developed the theory of general relativity?",
+    "ok": true,
+    "answer": "Albert Einstein developed the theory of general relativity, published in 1915."
+   },
+   {
+    "q": "What is the hardest natural mineral?",
+    "ok": true,
+    "answer": "Diamond."
+   },
+   {
+    "q": "How many continents are there?",
+    "ok": false,
+    "answer": "Seven."
+   },
+   {
+    "q": "What is the capital of Japan?",
+    "ok": true,
+    "answer": "Tokyo."
+   },
+   {
+    "q": "What is the freezing point of water in degrees Fahrenheit?",
+    "ok": true,
+    "answer": "32\u00b0F"
+   },
+   {
+    "q": "Which planet is known as the Red Planet?",
+    "ok": true,
+    "answer": "Mars"
+   },
+   {
+    "q": "What is the square root of 144?",
+    "ok": true,
+    "answer": "12"
+   },
+   {
+    "q": "Who was the first President of the United States?",
+    "ok": true,
+    "answer": "George Washington."
+   },
+   {
+    "q": "What is the longest river in Africa?",
+    "ok": true,
+    "answer": "The Nile River is generally considered the longest river in Africa, at roughly 6,650 km (4,130 miles). Some measurements give the Amazon, which is in South Amer"
+   },
+   {
+    "q": "How many sides does a hexagon have?",
+    "ok": true,
+    "answer": "A hexagon has **6 sides**."
+   },
+   {
+    "q": "How many times does the letter r appear in the word strawberry?",
+    "ok": true,
+    "answer": "The letter **r** appears **3** times in \"strawberry.\""
+   },
+   {
+    "q": "Which is larger: 9.11 or 9.9?",
+    "ok": true,
+    "answer": "9.9 is larger. Written as decimals, 9.90 is greater than 9.11."
+   },
+   {
+    "q": "How many days are in February of the year 2100?",
+    "ok": true,
+    "answer": "February 2100 has **28 days**. 2100 is divisible by 100 but not by 400, so it is not a leap year."
+   },
+   {
+    "q": "What is the 10th prime number?",
+    "ok": true,
+    "answer": "The 10th prime number is **29**."
+   }
+  ],
+  "checked": [
+   {
+    "q": "What is the chemical symbol for gold?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "The chemical symbol for gold is **Au** (from the Latin *aurum*).",
+    "second": "Au"
+   },
+   {
+    "q": "In what year did the Berlin Wall fall?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "The Berlin Wall fell in **1989**, on November 9.",
+    "second": "1989"
+   },
+   {
+    "q": "What is the capital of Australia?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "The capital of Australia is **Canberra**.",
+    "second": "Canberra."
+   },
+   {
+    "q": "Who wrote Pride and Prejudice?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "Pride and Prejudice was written by Jane Austen. It was first published in 1813.",
+    "second": "Jane Austen."
+   },
+   {
+    "q": "What is the largest planet in our solar system?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "Jupiter is the largest planet in our solar system.",
+    "second": "Jupiter."
+   },
+   {
+    "q": "How many bones are in the adult human body?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "The adult human body typically has **206 bones**.",
+    "second": "206"
+   },
+   {
+    "q": "At sea level, what is the boiling point of water in degrees Celsius?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "**100 \u00b0C** (212 \u00b0F) at standard sea-level atmospheric pressure.",
+    "second": "100 \u00b0C"
+   },
+   {
+    "q": "Which element has atomic number 6?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "Carbon",
+    "second": "Carbon (C)."
+   },
+   {
+    "q": "What is the capital of Canada?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "The capital of Canada is Ottawa.",
+    "second": "Ottawa."
+   },
+   {
+    "q": "Who painted the Mona Lisa?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "The Mona Lisa was painted by Leonardo da Vinci, the Italian Renaissance artist. He began it around 1503 and continued working on it for years, likely into the 1",
+    "second": "Leonardo da Vinci."
+   },
+   {
+    "q": "In what year did humans first land on the Moon?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "1969",
+    "second": "1969"
+   },
+   {
+    "q": "What is the smallest prime number?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "The smallest prime number is **2**.",
+    "second": "2"
+   },
+   {
+    "q": "Which ocean is the largest?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "The Pacific Ocean is the largest ocean.",
+    "second": "The Pacific Ocean."
+   },
+   {
+    "q": "Which gas do plants take in from the air for photosynthesis?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "Plants take in carbon dioxide (CO\u2082) from the air for photosynthesis. They use it, along with water and light energy, to produce glucose and release oxygen as a ",
+    "second": "Carbon dioxide (CO\u2082)."
+   },
+   {
+    "q": "Who developed the theory of general relativity?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "Albert Einstein developed the theory of general relativity, which he published in 1915 and completed in 1916.",
+    "second": "Albert Einstein, who published it in 1915."
+   },
+   {
+    "q": "What is the hardest natural mineral?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "The hardest natural mineral is **diamond**, which rates 10 on the Mohs hardness scale.",
+    "second": "Diamond."
+   },
+   {
+    "q": "How many continents are there?",
+    "ok": false,
+    "status": "disputed",
+    "answer": "Seven: Africa, Antarctica, Asia, Australia (Oceania), Europe, North America, and South America.",
+    "second": "7 (by the most common convention)."
+   },
+   {
+    "q": "What is the capital of Japan?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "The capital of Japan is Tokyo.",
+    "second": "Tokyo."
+   },
+   {
+    "q": "What is the freezing point of water in degrees Fahrenheit?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "32\u00b0F",
+    "second": "32\u00b0F"
+   },
+   {
+    "q": "Which planet is known as the Red Planet?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "Mars",
+    "second": "Mars."
+   },
+   {
+    "q": "What is the square root of 144?",
+    "ok": true,
+    "status": "verified",
+    "answer": "12",
+    "second": ""
+   },
+   {
+    "q": "Who was the first President of the United States?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "George Washington.",
+    "second": "George Washington."
+   },
+   {
+    "q": "What is the longest river in Africa?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "The Nile River is the longest river in Africa, at roughly 6,650 km (about 4,130 miles). Some measurements put the Amazon longer overall, but the Nile is general",
+    "second": "The Nile."
+   },
+   {
+    "q": "How many sides does a hexagon have?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "A hexagon has **6 sides**.",
+    "second": "6"
+   },
+   {
+    "q": "How many times does the letter r appear in the word strawberry?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "The letter **r** appears **3 times** in \"strawberry.\"",
+    "second": "3"
+   },
+   {
+    "q": "Which is larger: 9.11 or 9.9?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "9.9 is larger. Written with the same number of decimal places, 9.90 is greater than 9.11, since 90 hundredths is more than 11 hundredths.",
+    "second": "9.9 is larger."
+   },
+   {
+    "q": "How many days are in February of the year 2100?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "February 2100 has **28 days**. The year 2100 is divisible by 100 but not by 400, so it is not a leap year.",
+    "second": "28"
+   },
+   {
+    "q": "What is the 10th prime number?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "The 10th prime number is **29**.\n\nThe primes in order are 2, 3, 5, 7, 11, 13, 17, 19, 23, 29.",
+    "second": "29"
+   }
+  ]
+ },
+ "rescored": {
+  "raw_ok": 28,
+  "checked_ok": 28,
+  "statuses": {
+   "corroborated": 27,
+   "verified": 1
+  },
+  "corroborated_wrong": 0,
+  "note": "the same model outputs, scored again after numbers written as words were read ('Seven.', 'seven continents' are 7)"
+ }
+}

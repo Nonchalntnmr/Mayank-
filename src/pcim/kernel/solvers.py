@@ -466,6 +466,16 @@ _WORD_NUM.update({"thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy"
                   "thousand": 1000, "dozen": 12, "half": 0.5, "quarter": 0.25, "double": 2, "twice": 2, "triple": 3})
 
 
+def numbers_said(text: str) -> list[float]:
+    """The numbers in a short answer, written as digits or as a word ("Seven." is 7). Words count only in a short answer,
+    where "one" is not "one of the..."."""
+    out, t = nums(text), text.lower()
+    vague = {"one", "half", "quarter", "double", "twice", "triple", "dozen"}   # "one of", "half the" are not answers
+    short = len(text.split()) <= 6
+    out += [v for w, v in _WORD_NUM.items() if (short or w not in vague) and re.search(rf"\b{w}\b", t)]
+    return out
+
+
 def from_canonical(line: str) -> str | None:
     """One line of the notation, as text the solvers above read."""
     kind, _, rest = line.partition(":")
