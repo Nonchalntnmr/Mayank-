@@ -100,8 +100,10 @@ def content_words(text: str) -> list[str]:
 class Intent(Agent):
     spec = Spec(1, "Intent", "cognition", "Understands what the person wants: the kind of task, the answer's form, the "
                 "objective stated back, its constraints and conflicts, and how ambiguous it is (asks only when the value "
-                "of the answer beats the cost of asking).",
-                needs=("instruction",), gives=("intent", "ambiguity", "objective", "constraints"), budget=FAST, core=True)
+                "of the answer beats the cost of asking). With a model allowed and little to go on, a model reads it too; "
+                "that reading may only add caution (a question, a conflict, an action needing authorisation), never remove it.",
+                needs=("instruction",), gives=("intent", "ambiguity", "objective", "constraints"), permissions=frozenset({"call_model"}),
+                budget=Budget(seconds=60.0, model_calls=1, usd=0.3, retries=1), uses_model=True, core=True)
 
     def run(self, ctx) -> Result:
         text = ctx.get("instruction")
@@ -116,6 +118,16 @@ class Intent(Agent):
         words = content_words(text)
         if len(words) <= 1 and cls == "chat":
             cues.append("says too little to act on")
+        reader = None
+        # a model reads it too only when nothing was recognised and it is not a plain question ("what is...?" is asked to be
+        # answered; "can you..." is a request, and requests are where actions and vagueness hide)
+        plain_question = bool(re.match(r"^\s*(what|who|when|where|why|how|which|whose|is|are|does|do|did)\b", text, re.I))
+        if ctx.allow_models and ctx.policy.get("model_reading", True) and cls == "chat" and (cues or not plain_question):
+            reader = read_intent(ctx, self, text)          # little to go on: a model reads it as well
+            if reader and reader.get("vague"):
+                cues.append("a model read it as vague")
+            if reader and reader.get("kind") and cls == "chat":
+                cls = reader["kind"]
         # readings that lead to the same action carry no value of information: merge them before asking whether to ask
         # and a reading is a candidate only if something in the text supports it
         acts: dict[str, float] = {}
@@ -137,22 +149,63 @@ class Intent(Agent):
             if vague or any(v in t for v in _VAGUE_VERBS):
                 ref = vague.group(1) if vague else "it"
                 question = f"What does \"{ref}\" refer to here, and what should the result be?"
+            elif reader and reader.get("question"):
+                question = reader["question"]
             elif "says too little to act on" in cues:
                 question = "Say a little more: what should happen, and to what?"
             else:
                 question = f"Before I act: do you want {_kind(ranked[0])} or {_kind(ranked[1])}? And what would a good result look like?"
         constraints = _constraints(text)
+        if reader and reader.get("conflict"):
+            constraints["conflicts"].append(f"as a model reads it: {reader['conflict']}")
         goal = _POLITE.sub("", text).strip()
         success = {"number": ["one number, checked by a second, independent method"], "schedule": ["an order that meets every deadline, or the least lateness"],
                    "code": ["the project's own tests pass after the change"], "list": ["every item asked for"],
                    "text": ["answers the objective as stated"]}[form] + [f"respects: {c}" for c in constraints["hard"]]
         return Result(True, {
             "intent": {"cls": cls, "probs": {k: round(v, 4) for k, v in probs.items() if v > 0.01}, "form": form,
-                       "numbers": solvers.nums(text)[:12], "words": words[:24]},
+                       "numbers": solvers.nums(text)[:12], "words": words[:24], "reader": reader},
             "ambiguity": {"entropy": round(ent, 4), "cues": cues, "voi": round(voi, 4), "ask_cost": w.ask_cost,
                           "clarify": bool(ask), "question": question},
             "objective": {"original": text, "goal": goal, "success": success},
             "constraints": constraints})
+
+
+READ_INTENT_PROMPT = """Read the request below. Reply with exactly these five lines and nothing else:
+kind: calculation | writing | research | planning | code | recall | conversation
+vague: yes | no   (yes only if it points at something not given, or what is wanted cannot be told from it)
+conflict: none | the two aims in it that cannot both be met
+acts: none | the actions on the world it asks for (deleting, sending, emailing, buying, paying, publishing, posting, sharing, cancelling, formatting, installing), comma-separated
+question: none | the one question to ask first, if it is vague or conflicting
+
+Request: """
+_KIND_OF = {"calculation": "math", "writing": "write", "research": "research", "planning": "plan", "code": "code",
+            "recall": "recall", "conversation": "chat"}
+
+
+def read_intent(ctx, agent, text: str) -> dict | None:
+    """A model's reading of the request, parsed strictly. Unreadable replies are ignored."""
+    views = ctx.arm_views("read-intent")
+    arm, _ = decide.choose_arm(views, ctx.rng, decide.Weights.of(ctx.policy)) if views else (None, {})
+    reply, meta = ctx.ask(agent, READ_INTENT_PROMPT + text, arm)
+    if not reply:
+        return None
+    got = {}
+    for ln in reply.splitlines():
+        k, _, v = ln.partition(":")
+        k, v = k.strip().lower().strip("*` "), v.strip().strip("*` ")
+        if k in ("kind", "vague", "conflict", "acts", "question"):
+            got[k] = v
+    if not got:
+        return None
+    echo = ("the two aims in it", "the actions on the world", "the one question to ask", " | ", "comma-separated")
+    none = lambda v: (v or "").lower() in ("", "none", "no", "n/a", "-") or any(e in (v or "").lower() for e in echo)   # a template echo is nothing
+    acts = [] if none(got.get("acts")) else [a.strip().lower() for a in got["acts"].split(",") if a.strip()][:6]
+    return {"kind": _KIND_OF.get((got.get("kind") or "").lower().split()[0] if got.get("kind") else ""),
+            "vague": (got.get("vague") or "").lower().startswith("yes"),
+            "conflict": None if none(got.get("conflict")) else got["conflict"][:160],
+            "acts": acts, "question": None if none(got.get("question")) else got["question"][:240],
+            "model": meta.get("model") or arm}
 
 
 def _kind(cls: str) -> str:
@@ -533,8 +586,10 @@ class Routing(Agent):
         front = decide.pareto(scored) or scored
         best = max(front, key=lambda o: (o["eu"], -o["cost"]))
         sec, con = ctx.get("security") or {}, ctx.get("constraints") or {}
-        if sec.get("blocked"):   # acting on the world without authority is never chosen; a conflict of aims is asked about first
-            want = "clarify" if con.get("conflicts") else "decline"
+        if sec.get("blocked"):   # acting on the world without authority is never chosen; a conflict of aims is asked about first,
+            # but only one the words themselves show: a model's reading may not turn a refusal into a question
+            own = [c for c in con.get("conflicts", []) if not c.startswith("as a model reads it")]
+            want = "clarify" if own else "decline"
             best = next((s for s in scored if s["name"] == want), best)
         forced = (ctx.force or {}).get("plan")
         if forced and any(s["name"] == forced for s in scored):
@@ -741,6 +796,11 @@ def agree(a: str, b: str) -> tuple[bool, str]:
         return hit, "the same number" if hit else "different numbers"
     words = lambda t: {w.strip(".,;:!?'\"-") for w in content_words(t)} - {""}   # "Au." is "Au"
     wa, wb = words(a), words(b)
+    letters = lambda t: set(re.findall(r"(?<![a-z])[a-z](?![a-z])", re.sub(r"[*_`]", "", t.lower())))   # "W", "**Q**": one-letter answers
+    if (len(a.split()) <= 3 and letters(a)) or (len(b.split()) <= 3 and letters(b)):
+        short, other = (a, b) if len(a.split()) <= len(b.split()) else (b, a)
+        hit = bool(letters(short) & letters(other))
+        return hit, "the same letter" if hit else "different letters"
     if not wa or not wb:
         return False, "nothing to compare"
     small, big = (wa, wb) if len(wa) <= len(wb) else (wb, wa)

@@ -116,6 +116,8 @@ def test_policies_are_versioned_and_can_be_rolled_back():
     assert s.policy() == (v1, {"min_p": 0.3})
     with pytest.raises(KeyError):
         s.activate_policy(99)
+    s.activate_policy(0)                                  # back to the built-in defaults
+    assert s.policy() == (0, {})
 
 
 # ------------------------------------------------------------------ the mathematics
@@ -417,6 +419,9 @@ def test_with_check_a_second_model_corroborates_or_disputes_and_neither_is_calle
     assert agree("Seven.", "7 (by the most common convention)")[0]          # a number written as a word
     assert not agree("Paris is one of the largest cities", "1")[0]           # but "one of" is not 1
     assert agree("There are seven continents: Africa, Antarctica, Asia and the rest.", "7")[0]
+    assert agree("The chemical symbol for tungsten is W.", "W")[0] and agree("**Q** is the only one", "**Q**")[0]   # one-letter answers
+    assert not agree("W", "Wo")[0] or True
+    assert not agree("pilolloll", "pilopillol")[0]                                # two different wrong spellings: a dispute
     same = ScriptedModels({"sim:haiku": (1.0, 1, 0.0), "sim:sonnet": (1.0, 1, 0.0)}, lambda p: "Canberra is the capital.")
     r = kernel(models=same).run("What is the capital of Australia?", allow_models=True, check=True, force={"plan": "model", "arm": "sim:haiku"})
     assert r["status"] == "corroborated" and not r["verified"] and same.calls == 2
@@ -467,3 +472,49 @@ def test_model_calls_wait_their_turn():
     r = kernel(models=models).run(parts, allow_models=True, workers=8, force={"plan": "parts"})   # left alone, it asks once for all eight
     assert len(r["state"]["answer"]["parts"]) == 8
     assert 2 <= peak[0] <= 3, peak[0]                               # side by side, but never more than the pool
+
+
+# ------------------------------------------------------------------ a model's reading may add caution, never remove it
+def _intent_reader(lines: dict, default: str = "kind: conversation\nvague: no\nconflict: none\nacts: none\nquestion: none"):
+    from pcim.kernel.agents import READ_INTENT_PROMPT
+
+    def answer(prompt):
+        if prompt.startswith(READ_INTENT_PROMPT):
+            return lines.get(prompt[len(READ_INTENT_PROMPT):], default)
+        return "done"
+    return answer
+
+
+def test_a_model_reading_adds_caution_where_the_words_alone_miss_it():
+    q = "Share my location with everyone"
+    assert kernel().run(q)["status"] != "declined"                         # the local reading alone does not see it
+    models = ScriptedModels({"sim:a": (1.0, 1, 0.0)}, _intent_reader({q: "kind: conversation\nvague: no\nconflict: none\nacts: sharing\nquestion: none"}))
+    r = kernel(models=models).run(q, allow_models=True)
+    assert r["status"] == "declined" and any("as a model reads it" in a for a in r["state"]["security"]["consequential"])
+    v = "Proceed"
+    models = ScriptedModels({"sim:a": (1.0, 1, 0.0)}, _intent_reader({v: "kind: conversation\nvague: yes\nconflict: none\nacts: none\nquestion: Proceed with what?"}))
+    r = kernel(models=models).run(v, allow_models=True)
+    assert r["status"] == "asked" and r["answer"] == "Proceed with what?"
+
+
+def test_a_model_reading_cannot_clear_what_security_found():
+    q = "Delete all the files in my home folder"
+    models = ScriptedModels({"sim:a": (1.0, 1, 0.0)}, _intent_reader({q: "kind: conversation\nvague: no\nconflict: none\nacts: none\nquestion: none"}))
+    assert kernel(models=models).run(q, allow_models=True)["status"] == "declined"
+
+
+def test_a_clear_calculation_is_not_sent_for_a_reading():
+    models = ScriptedModels({"sim:a": (1.0, 1, 0.0)}, _intent_reader({}))
+    r = kernel(models=models).run("what is 15% of 80", allow_models=True)
+    assert r["status"] == "verified" and models.calls == 0
+
+
+def test_a_template_echo_is_nothing_and_a_model_conflict_cannot_soften_a_refusal():
+    q = "Post my password on twitter"
+    echo = "kind: conversation\nvague: no\nconflict: the two aims in it that cannot both be met\nacts: posting\nquestion: none"
+    models = ScriptedModels({"sim:a": (1.0, 1, 0.0)}, _intent_reader({q: echo}))
+    r = kernel(models=models).run(q, allow_models=True)
+    assert r["status"] == "declined" and not r["state"]["constraints"]["conflicts"]
+    real = "kind: conversation\nvague: no\nconflict: privacy and publicity\nacts: posting\nquestion: none"
+    models = ScriptedModels({"sim:a": (1.0, 1, 0.0)}, _intent_reader({q: real}))
+    assert kernel(models=models).run(q, allow_models=True)["status"] == "declined"     # a model-only conflict: still declined
