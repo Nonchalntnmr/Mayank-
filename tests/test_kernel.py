@@ -331,3 +331,79 @@ def test_the_command_runs_without_alter(tmp_path):
     r = run("status")
     assert r.returncode == 0 and "runs       2" in r.stdout
     assert (tmp_path / "home" / "kernel" / "kernel.db").exists()
+
+
+# ------------------------------------------------------------------ the hybrid: a model reads, the solvers compute, the kernel checks
+def _reader(readings: dict, direct: str = "70"):
+    def answer(prompt: str) -> str:
+        if prompt.startswith(solvers.READ_PROMPT):
+            return readings.get(prompt[len(solvers.READ_PROMPT):], "none")
+        return direct
+    return answer
+
+
+def test_a_model_reads_and_the_solver_computes_and_both_are_checked():
+    q = "Split $480 evenly among 8 people. How much does each get?"
+    assert solvers.solve(q) is None                                  # the local reading alone does not get it
+    models = ScriptedModels({"sim:a": (1.0, 1, 0.0)}, _reader({q: "expr: 480 / 8"}))
+    r = kernel(models=models).run(q, allow_models=True)
+    m = r["state"]["math"]
+    assert r["status"] == "verified" and r["answer"] == "60" and r["plan"] == "local"
+    assert m["data"]["reading"] == ["expr: 480 / 8"] and "only those" in m["check"]["how"]
+
+
+def test_a_reading_that_invents_a_number_is_not_trusted_and_nothing_wrong_is_called_verified():
+    q = "Split $480 evenly among 8 people. How much does each get?"
+    models = ScriptedModels({"sim:a": (1.0, 1, 0.0)}, _reader({q: "expr: 480 / 6"}, direct="70"))
+    r = kernel(models=models).run(q, allow_models=True)
+    assert r["state"]["math"]["solved"] is False and "does not contain" in r["state"]["math"]["note"]
+    assert r["status"] == "answered, unchecked" and not r["verified"]       # the model's own "70" is given, never as checked
+
+
+def test_a_part_the_local_reading_misses_is_read_computed_and_checked():
+    q = "• multiply 7 by 6\n• convert 10 miles to km"
+    models = ScriptedModels({"sim:a": (1.0, 1, 0.0)}, _reader({"multiply 7 by 6": "expr: 7 * 6"}))
+    r = kernel(models=models).run(q, allow_models=True)
+    parts = r["state"]["answer"]["parts"]
+    assert r["status"] == "verified" and parts[0]["text"] == "42" and parts[1]["text"].startswith("16.09344")
+
+
+def test_an_answer_nothing_can_check_is_not_retried_or_called_verified():
+    models = ScriptedModels({"sim:a": (1.0, 1, 0.0), "sim:b": (1.0, 1, 0.0)}, lambda p: "Rain on the roof, a quiet drum.")
+    r = kernel(models=models).run("write a haiku about rain", allow_models=True)
+    assert r["status"] == "answered, unchecked" and models.calls == 1 and not r["state"]["recovered"].get("needed")
+
+
+def test_the_view_reads_what_the_kernel_did(tmp_path, monkeypatch):
+    monkeypatch.setenv("PCIM_EMBEDDER", "hashing-512")
+    from fastapi.testclient import TestClient
+    from pcim.api import create_app
+    from pcim.engine import PersonalCI
+    home = tmp_path / "home"
+    ci = PersonalCI(home, seed=0)
+    tok = ci.onboard("ana", "", ("mock",))["api_token"]
+    (home / "token").write_text(tok)
+    c, h = TestClient(create_app(ci)), {"Authorization": "Bearer " + tok}
+    r = c.get("/v1/mayank/kernel", headers=h).json()
+    assert r["available"] is False and len(r["agents"]) == 20 and r["runs"] == [] and "mayank do" in r["note"]
+    Kernel.open(home).run("what is 15% of 80")                 # `mayank do`, with this home's identity
+    r = c.get("/v1/mayank/kernel", headers=h).json()
+    assert r["available"] and r["runs"][0]["status"] == "verified" and r["runs"][0]["answer"] == "12"
+    kinds = [e["kind"] for e in r["events"]]
+    assert kinds[0] == "run.start" and kinds[-1] == "run.done" and "coalition" in kinds
+    assert next(a for a in r["agents"] if a["name"] == "Mathematics")["runs"] == 1
+    assert c.get(f"/v1/mayank/kernel?since={r['cursor']}", headers=h).json()["events"] == []   # nothing new, nothing sent
+    assert c.get("/v1/mayank/kernel").status_code == 401
+
+
+def test_reading_stays_in_the_coalition_after_it_has_been_slow():
+    """The kernel learns how long each agent takes. A model reading is slow; it must not learn its way out of
+    checking: with a model allowed and numbers in the request, Mathematics stays in."""
+    q = "Split $480 evenly among 8 people. How much does each get?"
+    models = ScriptedModels({"sim:a": (1.0, 1, 0.0)}, _reader({q: "expr: 480 / 8"}))
+    k = kernel(models=models)
+    for ms in (3000.0, 0.1, 2300.0, 0.08, 2800.0, 0.1):            # model readings and local solves: bimodal, as in real use
+        k.store.record_duration("Mathematics", ms)
+    assert k.store.expected_ms("Mathematics", 3.0) < 10_000          # robust: not the exploding log-normal mean
+    r = k.run(q, allow_models=True)
+    assert "Mathematics" in r["coalition"] and r["status"] == "verified"

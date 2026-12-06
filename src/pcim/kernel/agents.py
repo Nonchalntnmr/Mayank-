@@ -21,6 +21,8 @@ from .core import Agent, Budget, Result, Spec, key_of
 
 FAST = Budget(seconds=10.0)
 MODEL = Budget(seconds=180.0, model_calls=1, usd=1.0, retries=1)
+READER = Budget(seconds=120.0, model_calls=1, usd=0.5, retries=1)
+EXECUTOR = Budget(seconds=300.0, model_calls=12, usd=2.0, retries=1)   # one call per part, at most twelve parts
 
 # ------------------------------------------------------------------ shared reading of an instruction
 CLASSES = ("math", "data", "finance", "science", "schedule", "code", "write", "research", "plan", "recall", "whatif", "chat")
@@ -109,7 +111,8 @@ class Intent(Agent):
         evidence = classify_scores(text)
         form = ("number" if cls in ("math", "data", "finance", "science") else "schedule" if cls == "schedule" else
                 "code" if cls == "code" else "list" if re.search(r"\blist\b|\bsteps\b|\bitems\b", t) else "text")
-        cues = [v for v in _VAGUE_VERBS if v in t] + (["starts with a word that points at something not given"] if _VAGUE_START.match(text) else [])
+        bare = not re.search(r"\d", text) and len(content_words(text)) <= 5   # "It's 50 degrees outside..." points at nothing missing
+        cues = [v for v in _VAGUE_VERBS if v in t] + (["starts with a word that points at something not given"] if _VAGUE_START.match(text) and bare else [])
         words = content_words(text)
         if len(words) <= 1 and cls == "chat":
             cues.append("says too little to act on")
@@ -130,7 +133,7 @@ class Intent(Agent):
         ranked = sorted(probs, key=probs.get, reverse=True)
         question = None
         if ask:
-            vague = _VAGUE_START.match(text)
+            vague = _VAGUE_START.match(text) if bare else None
             if vague or any(v in t for v in _VAGUE_VERBS):
                 ref = vague.group(1) if vague else "it"
                 question = f"What does \"{ref}\" refer to here, and what should the result be?"
@@ -355,18 +358,51 @@ def _walk(root: Path, limit: int):
 
 
 class Mathematics(Agent):
-    spec = Spec(7, "Mathematics", "research", "Computes what can be computed here without a model: arithmetic, percentages, "
-                "units, compound interest, loans, NPV, Sharpe, statistics, equations, physics formulas and schedules; and "
-                "checks each answer by a second, independent route.",
-                needs=("instruction", "intent"), gives=("math",), budget=FAST)
+    spec = Spec(7, "Mathematics", "research", "Computes what can be computed here: arithmetic, percentages, units, compound "
+                "interest, loans, NPV, Sharpe, statistics, equations, physics formulas and schedules. When its own reading "
+                "does not recognise a calculation and the run allows a model, the model only translates the request into "
+                "the solvers' notation; the computation stays here, and the reading is checked (the person's numbers, and "
+                "only those) before the answer is checked by a second route.",
+                needs=("instruction", "intent"), gives=("math",), permissions=frozenset({"call_model"}), budget=READER, uses_model=True)
 
     def run(self, ctx) -> Result:
-        s = solvers.solve(ctx.get("instruction"))
+        text = ctx.get("instruction")
+        s, reading = solvers.solve(text), None
+        if s is None and ctx.allow_models and (ACTION_OF.get(ctx.get("intent")["cls"]) == "compute" or re.search(r"\d", text)):
+            s, reading = read_and_solve(ctx, self, text)
         if s is None:
-            return Result(True, {"math": {"solved": False, "note": "no local solver recognised it"}})
+            return Result(True, {"math": {"solved": False, "note": (reading or {}).get("note", "no local solver recognised it"),
+                                          "reading": (reading or {}).get("reading")}})
         ok, how = solvers.check(s)
+        if reading:
+            ok, how = ok and reading["faithful"][0], f"{how}; {reading['faithful'][1]}"
         return Result(True, {"math": {"solved": True, "kind": s.kind, "value": s.value, "text": s.text, "unit": s.unit,
-                                      "method": s.method, "check": {"ok": ok, "how": how}, "data": s.data}})
+                                      "method": s.method + (f", read by {reading['model']}" if reading else ""),
+                                      "check": {"ok": ok, "how": how}, "data": s.data, "reader": reading}})
+
+
+def read_and_solve(ctx, agent, text: str):
+    """A model translates; the solvers compute; the translation is checked against the request."""
+    views = ctx.arm_views("read")
+    arm, _ = decide.choose_arm(views, ctx.rng, decide.Weights.of(ctx.policy)) if views else (None, {})
+    reply, meta = ctx.ask(agent, solvers.READ_PROMPT + text, arm)
+    if not reply:
+        return None, {"note": "the model could not be asked: " + str(meta.get("error") or "no reply")}
+    lines = [ln.strip().strip("`") for ln in reply.splitlines() if re.match(r"^\s*`?[a-z]+:", ln.strip().lower())][:12]
+    base = {"model": meta.get("model") or arm, "arm": arm, "reading": lines or [reply.strip()[:120]],
+            "ms": meta.get("latency_ms"), "cost": meta.get("cost_usd", 0.0)}
+    if not lines or lines[0].lower().startswith("none"):
+        return None, {**base, "note": "the model read no calculation in it"}
+    if len(lines) > 1:
+        return None, {**base, "note": "the model read several calculations: they are done part by part"}
+    ok, how = solvers.faithful(text, lines)
+    if not ok:
+        return None, {**base, "note": how, "faithful": (False, how)}
+    s = solvers.solve_canonical(lines[0])
+    if s is None:
+        return None, {**base, "note": f"the solvers could not compute the model's reading ({lines[0][:60]})"}
+    s.data["reading"] = lines
+    return s, {**base, "faithful": (True, how)}
 
 
 class Simulation(Agent):
@@ -551,7 +587,7 @@ class Automation(Agent):
                 "instruction, each part side by side (with a checkpoint per part), a memory recall, a belief what-if, or the "
                 "question to ask. Nothing outside the plan runs.",
                 needs=("route", "objective", "security"), optional=("refined", "math", "research", "context", "subtasks", "files", "code", "memory", "ambiguity", "constraints"),
-                gives=("answer", "execution"), permissions=frozenset({"call_model", "read_beliefs"}), budget=MODEL, core=True)
+                gives=("answer", "execution"), permissions=frozenset({"call_model", "read_beliefs"}), budget=EXECUTOR, core=True)
 
     def run(self, ctx) -> Result:
         route = ctx.get("route")
@@ -598,13 +634,18 @@ def execute(ctx, plan: str, arm: str | None, agent: Agent) -> dict:
             hit = ctx.store.cache_get(key, max_age_s=3600)
             if hit:
                 return {**hit, "checkpoint": "reused"}
-            sol = solvers.solve(s["text"])
+            sol, reading = solvers.solve(s["text"]), None
+            if sol is None and ctx.allow_models and re.search(r"\d", s["text"]):
+                sol, reading = read_and_solve(ctx, agent, s["text"])
             if sol is not None:
                 ok, how = solvers.check(sol)
-                r = {"id": s["id"], "text": sol.text, "ok": ok, "how": how, "source": "local"}
+                if reading:
+                    ok, how = ok and reading["faithful"][0], f"{how}; {reading['faithful'][1]}"
+                r = {"id": s["id"], "text": sol.text, "ok": ok, "how": how, "source": "local", "independent": True}
             elif ctx.allow_models:
                 text, meta = ctx.ask(agent, s["text"], arm)
-                r = {"id": s["id"], "text": text or "", "ok": bool(text), "how": "model", "source": "model", "model": meta.get("model")}
+                r = {"id": s["id"], "text": text or "", "ok": bool(text), "how": "a model's answer, not checked", "source": "model",
+                     "model": meta.get("model"), "independent": False}
             else:
                 r = {"id": s["id"], "text": "", "ok": False, "how": "needs a model", "source": "none"}
             if r["ok"]:
@@ -632,7 +673,8 @@ class Recovery(Agent):
                 gives=("recovered",), permissions=frozenset({"call_model"}), budget=MODEL)
 
     def run(self, ctx) -> Result:
-        if ctx.get("verification")["ok"]:
+        ver = ctx.get("verification")
+        if ver["ok"] or not ver.get("failed"):
             return Result(True, {"recovered": {"needed": False}})
         tried, route = [], ctx.get("route")
         options = []
@@ -667,22 +709,27 @@ class Verification(Agent):
 
 
 def verify(ctx, ans: dict) -> dict:
-    checks = []
+    """`ok` means an independent check confirmed the result. A well-formed answer nothing could check is
+    `unchecked`, not verified; `failed` means some check said no (and is what Recovery acts on)."""
+    checks, independent = [], False
     src = ans.get("source")
     if src in ("clarify", "declined"):
         checks.append({"name": "nothing was executed", "ok": True, "how": "the plan only asks or explains"})
-    elif src == "local" or src == "cache":
+        independent = True
+    elif src in ("local", "cache"):
         m = ctx.get("math") or {}
         subs = ctx.get("subtasks") or []
         if len(subs) > 1:
             checks.append({"name": "answers every part", "ok": False, "how": f"one answer for {len(subs)} parts"})
         if m.get("solved"):
             checks.append({"name": "independent recomputation", "ok": bool(m["check"]["ok"]), "how": m["check"]["how"]})
+            independent = True
         else:
             checks.append({"name": "has an answer", "ok": bool(ans.get("text")), "how": "non-empty"})
     elif src == "parts":
         for p in ans.get("parts", []):
             checks.append({"name": f"part {p['id']}", "ok": bool(p["ok"]), "how": p["how"]})
+        independent = bool(ans.get("parts")) and all(p.get("independent", p.get("source") == "local") for p in ans["parts"])
     elif src == "model":
         text = ans.get("text") or ""
         checks.append({"name": "has an answer", "ok": bool(text.strip()), "how": "non-empty"})
@@ -691,8 +738,8 @@ def verify(ctx, ans: dict) -> dict:
             got = solvers.nums(text)
             agree = any(abs(g - float(m["value"])) <= 1e-3 * max(1.0, abs(float(m["value"]))) for g in got)
             checks.append({"name": "agrees with the local computation", "ok": agree, "how": f"local {m['text']}"})
-        form = (ctx.get("intent") or {}).get("form")
-        if form == "number":
+            independent = True
+        if (ctx.get("intent") or {}).get("form") == "number":
             checks.append({"name": "gives a number", "ok": bool(solvers.nums(text)), "how": "a number is in the answer"})
         for c in (ctx.get("constraints") or {}).get("hard", []):
             mm = re.match(r"at most (\d+(?:\.\d+)?) words?", c)
@@ -703,12 +750,15 @@ def verify(ctx, ans: dict) -> dict:
             checks.append({"name": "the objective reached the model verbatim", "ok": bool(ref.get("preserved")), "how": "the person's words are in what was sent"})
     elif src in ("memory", "goal"):
         checks.append({"name": "has a result", "ok": bool(ans.get("ok")), "how": src})
+        independent = src == "goal" and bool(ans.get("ok"))
     elif src == "whatif":
         checks.append({"name": "computed by ALTER's belief rule", "ok": bool(ans.get("ok")), "how": "beliefs._values and _propagate on a copy"})
+        independent = bool(ans.get("ok"))
     else:
         checks.append({"name": "has an answer", "ok": False, "how": ans.get("note") or "nothing was produced"})
-    ok = all(c["ok"] for c in checks) and bool(ans.get("ok"))
-    return {"ok": ok, "checks": checks, "source": src}
+    failed = any(not c["ok"] for c in checks) or not ans.get("ok")
+    return {"ok": (not failed) and independent, "unchecked": (not failed) and not independent, "failed": failed,
+            "checks": checks, "source": src}
 
 
 class Security(Agent):
@@ -751,6 +801,10 @@ class Learning(Agent):
         ok = bool(ver["ok"] or rec.get("ok"))
         ans = (rec.get("answer") if rec.get("ok") else None) or ctx.get("answer") or {}
         updated = []
+        rd = (ctx.get("math") or {}).get("reader") or {}
+        if rd.get("arm"):
+            ctx.store.update_arm("read", rd["arm"], bool((ctx.get("math") or {}).get("solved") and ok), rd.get("ms"), float(rd.get("cost") or 0.0))
+            updated.append(f"reader {rd['arm']}")
         if route.get("arm") and ans.get("source") in ("model", "parts"):
             ctx.store.update_arm(ctx.arm_context(), route["arm"], bool(ver["ok"]), ans.get("ms"), float(ans.get("cost") or 0.0))
             updated.append(f"model {route['arm']}")

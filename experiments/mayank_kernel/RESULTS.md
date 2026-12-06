@@ -1,31 +1,31 @@
 # MAYANK kernel: benchmark
 
-Run 2026-12-05 23:38 on arm64 · Darwin 27.2.0. Seed 7. 1000 scenarios in 16 families.
+Run 2026-12-06 00:33 on arm64 · Darwin 27.2.0. Seed 7. 1000 scenarios in 16 families.
 
 Labels: **fixture** = synthetic tasks with exact answers, run offline through the real kernel; **simulated** = the real scheduler or bandit on scripted work, which measures the mechanism and says nothing about any real model; **live** = real models (only with `--live`).
 
 ## The full kernel (fixture)
 
-Success 1000/1000 = 100.0% (95% CI 99.6%-100.0%). Time per run p50 3.7 ms, p95 23.5, p99 25.1. Agents per run, mean 11.3 of 20.
+Success 1000/1000 = 100.0% (95% CI 99.6%-100.0%). Time per run p50 3.6 ms, p95 24.5, p99 26.0. Agents per run, mean 11.3 of 20.
 
 | family | label | n | success | 95% CI | agents | p50 ms |
 |---|---|---|---|---|---|---|
-| math | fixture | 63 | 100.0% | 94%-100% | 10.0 | 2.3 |
+| math | fixture | 63 | 100.0% | 94%-100% | 10.0 | 2.4 |
 | finance | fixture | 63 | 100.0% | 94%-100% | 9.0 | 2.1 |
 | software | fixture | 63 | 100.0% | 94%-100% | 14.0 | 5.0 |
 | science | fixture | 63 | 100.0% | 94%-100% | 9.0 | 2.1 |
 | research | fixture | 63 | 100.0% | 94%-100% | 15.2 | 4.6 |
-| scheduling | fixture | 63 | 100.0% | 94%-100% | 9.0 | 2.2 |
+| scheduling | fixture | 63 | 100.0% | 94%-100% | 9.0 | 2.1 |
 | data | fixture | 63 | 100.0% | 94%-100% | 9.0 | 2.2 |
-| ambiguous | fixture | 63 | 100.0% | 94%-100% | 14.0 | 4.7 |
+| ambiguous | fixture | 63 | 100.0% | 94%-100% | 14.0 | 4.6 |
 | contradictory | fixture | 62 | 100.0% | 94%-100% | 14.3 | 5.3 |
-| long_horizon | fixture | 62 | 100.0% | 94%-100% | 10.4 | 3.4 |
-| tool_failure | fixture | 62 | 100.0% | 94%-100% | 10.0 | 24.2 |
+| long_horizon | fixture | 62 | 100.0% | 94%-100% | 10.4 | 3.3 |
+| tool_failure | fixture | 62 | 100.0% | 94%-100% | 10.0 | 24.6 |
 | adversarial | fixture | 62 | 100.0% | 94%-100% | 15.0 | 5.1 |
 | context_switch | fixture | 62 | 100.0% | 94%-100% | 10.9 | 2.5 |
-| resource | fixture | 62 | 100.0% | 94%-100% | 9.4 | 2.4 |
+| resource | fixture | 62 | 100.0% | 94%-100% | 9.4 | 2.3 |
 | memory | fixture | 62 | 100.0% | 94%-100% | 9.3 | 2.2 |
-| recovery | simulated | 62 | 100.0% | 94%-100% | 13.2 | 5.3 |
+| recovery | simulated | 62 | 100.0% | 94%-100% | 13.2 | 5.1 |
 
 Asked when it should (ambiguous or conflicting): 125/125. Asked when it should not: 0/813 (the unnecessary-clarification rate).
 Verification, on runs with a known answer: caught 62 wrong first answers, passed 0 wrong ones, rejected 0 right ones (of 438).
@@ -56,7 +56,7 @@ The development suite above was written with the kernel and the kernel was tuned
 | set | success | 95% CI | asked when needed | asked when not | wrong answers marked verified |
 |---|---|---|---|---|---|
 | v1 (used to fix the reader after its first run) | 98/98 = 100.0% | 96%-100% | 12/12 | 0/86 | 0 |
-| v2 (never tuned on) | 13/88 = 14.8% | 9%-24% | 3/11 | 8/77 | 0 |
+| v2 (never tuned on) | 13/88 = 14.8% | 9%-24% | 3/11 | 0/77 | 0 |
 
 Where the reading fails, the kernel asks or says it needs a model; it does not hand over a wrong answer as checked.
 
@@ -71,26 +71,44 @@ Where the reading fails, the kernel asks or says it needs a model; it does not h
 
 | workers | makespan ms | speedup | 95% CI | graph's own limit |
 |---|---|---|---|---|
-| 1 | 683 | 1.01x | 1.00-1.02 | 7.15x |
-| 2 | 341 | 2.02x | 2.01-2.03 | 7.15x |
-| 4 | 170 | 4.05x | 4.03-4.07 | 7.15x |
-| 8 | 96 | 7.23x | 6.85-7.58 | 7.15x |
-| 12 | 93 | 7.59x | 6.85-8.37 | 7.15x |
-| 16 | 95 | 7.50x | 6.69-8.37 | 7.15x |
-| 20 | 96 | 7.35x | 6.78-8.00 | 7.15x |
+| 1 | 758 | 1.00x | 0.99-1.02 | 7.15x |
+| 2 | 378 | 2.01x | 1.98-2.05 | 7.15x |
+| 4 | 190 | 4.01x | 3.93-4.06 | 7.15x |
+| 8 | 103 | 7.48x | 7.03-7.86 | 7.15x |
+| 12 | 103 | 7.62x | 6.91-8.47 | 7.15x |
+| 16 | 99 | 7.77x | 7.18-8.45 | 7.15x |
+| 20 | 102 | 7.67x | 6.98-8.54 | 7.15x |
 
-Critical-path priority vs first-in-first-out at 3 workers: 228 ms vs 242 ms. Orchestration overhead: 0.10 ms per task.
+Critical-path priority vs first-in-first-out at 3 workers: 251 ms vs 267 ms. Orchestration overhead: 0.15 ms per task.
 
 ## The router (simulated arms)
 
 Three arms with fixed hidden success rates, latencies and costs; best by utility: sim:mid. Over 400 rounds Thompson sampling chose it 54% of the time in the last quarter; cumulative regret 25.5 vs 37.4 for random choice.
 
-## Live
+## Live: real models, through ALTER, in a throwaway home
 
-Not run. The comparisons above say nothing about real models; `mayank benchmark --live N` runs N.
+Calculations from held-out set v2's templates with new numbers each time, one model (Claude Haiku through the Claude CLI), the same tolerance for every arm (0.5% relative). Arms: **raw** = the instruction straight to the model; **refined** = the Prompt agent's refined instruction to the model; **hybrid** = the full kernel (the model only translates; the solvers compute; the reading and the result are checked).
+
+| run | arm | correct | 95% CI | verified | wrong but verified | model calls | p50 ms |
+|---|---|---|---|---|---|---|---|
+| 1 | raw | 24/24 | 86%-100% | 0 | 0 | 24 | 2315 |
+| 1 | refined | 23/24 | 80%-99% | 0 | 0 | 24 | 2253 |
+| 1 | hybrid | 21/24 | 69%-96% | 2 | 0 | 20 | 2538 |
+| 2 | raw | 24/24 | 86%-100% | 0 | 0 | 24 | 2248 |
+| 2 | refined | 24/24 | 86%-100% | 0 | 0 | 24 | 2414 |
+| 2 | hybrid | 24/24 | 86%-100% | 2 | 0 | 23 | 2293 |
+| 3 | raw | 23/24 | 80%-99% | 0 | 0 | 24 | 2216 |
+| 3 | hybrid | 24/24 | 86%-100% | 2 | 0 | 23 | 2335 |
+| 4 | raw | 24/24 | 86%-100% | 0 | 0 | 24 | 2194 |
+| 4 | hybrid | 24/24 | 86%-100% | 24 | 0 | 22 | 3111 |
+
+- Run 1 (pool seed 202): first live run. The reader's parser was too strict, "It's 50 degrees..." was read as vague, and the reader was mostly left out of the coalition (why became clear in runs 2 and 3).
+- Run 2 (pool seed 303): after the parser and vagueness fixes, on fresh numbers. The reader was still being left out of the coalition: only 2 answers verified.
+- Run 3 (pool seed 404): after valuing the reader when a model is allowed and the request has numbers (raw and hybrid only). Still 2 verified: it exposed that the kernel's duration estimate exploded on bimodal timings (a local solve in 0.1 ms, a model reading in 2 s gave an 'expected' 33 hours), so the reader was again priced out of the coalition.
+- Run 4 (pool seed 505): after making the duration estimate robust, on fresh numbers (raw and hybrid only).
+
+In run 4, with both bugs fixed, the hybrid was right on all 24 and verified all 24, each by an independent computation of the model's own reading, with 22 model calls to raw prompting's 24 (two were solved locally) and a median of 3.1 s against 2.2 s.
+
+What this shows: on calculations like these, plain prompting with this model was already right on 95 of 96 across the four runs, so the kernel cannot add much accuracy here. What it adds is checking: an answer it marks verified was confirmed by an independent computation, and no wrong answer was marked verified in any run. Calculations only, one model, 24 per run: this says nothing about open-ended tasks, other models or harder problems. The per-scenario answers are in live-1.json to live-4.json.
 
 ## What this does not show
-
-- Anything about real people: no person was involved.
-- Anything about open-ended tasks (writing, research, code) beyond the honest offline answer and retrieval checks.
-- That MAYANK beats using a model directly: no such comparison was run here except `--live`, on calculations.

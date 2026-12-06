@@ -639,6 +639,7 @@ function buildChrome() {
   $("#tourbtn").onclick = startTour;
   $("#vrbtn").onclick = () => setImmersive(!R.immersive);
   $("#tlbtn").onclick = toggleTimelapse; $("#talkbtn").onclick = toggleTalk; $("#cambtn").onclick = toggleCamera;
+  $("#agentsbtn").onclick = () => toggleKernel();
   $("#helpbtn").onclick = help; $("#morebtn").onclick = () => setMore(!$("#morepanel").classList.contains("show"));
   document.addEventListener("pointerdown", e => { if ($("#morepanel").classList.contains("show") && !e.target.closest("#perf")) setMore(false); });
 }
@@ -1297,6 +1298,7 @@ async function command(text) {
     case "ask": askMayank(arg); break;
     case "debate": startDebate(arg || sel?.label, !arg && sel && BELIEF_KINDS.has(sel.kind) ? sel.id : null); break;
     case "calibration": toggleCalibration(); break;
+    case "agents": toggleKernel(); break;
     case "do": startAmbition(arg, sel); break;
     case "timelapse": toggleTimelapse(); break;
     case "talk": toggleTalk(); break;
@@ -1347,11 +1349,11 @@ function closeHelp() { $("#help").classList.remove("show"); const b = $("#helpbt
 
 document.addEventListener("keydown", e => {
   if (e.target === q || ["TEXTAREA", "INPUT", "SELECT"].includes(e.target.tagName)) return;
-  const dialog = e.target.closest && e.target.closest("#assess, #calib, #help, #talknotice");
+  const dialog = e.target.closest && e.target.closest("#assess, #calib, #help, #talknotice, #kernel");
   if (dialog) {                          // keys inside a dialog stay there
-    if (e.key === "Escape" || (dialog.id === "calib" && (e.key === "b" || e.key === "B"))) {
+    if (e.key === "Escape" || (dialog.id === "calib" && (e.key === "b" || e.key === "B")) || (dialog.id === "kernel" && (e.key === "a" || e.key === "A"))) {
       e.preventDefault();
-      if (dialog.id === "calib") closeCalibration(); else if (dialog.id === "help") closeHelp(); else if (dialog.id === "talknotice") hideNotice(); else endAssessment();
+      if (dialog.id === "kernel") closeKernel(); else if (dialog.id === "calib") closeCalibration(); else if (dialog.id === "help") closeHelp(); else if (dialog.id === "talknotice") hideNotice(); else endAssessment();
     }
     return;
   }
@@ -1359,7 +1361,7 @@ document.addEventListener("keydown", e => {
   const n = e.key === "0" ? 10 : +e.key;
   if (n >= 1 && n <= FORMS.length) { stopStory(); setForm(FORMS[n - 1]); }
   else if (e.key === "/" || e.key === ":") { e.preventDefault(); q.focus(); if (e.key === ":") { q.value = ":"; showCommands(":"); } }   // typing is one key away from anywhere
-  else if (e.key === "Escape") { stopStory(); if (R.immersive) setImmersive(false); setMore(false); hideNotice(); stopSpeech(); S.isolate = false; select(-1); clearSearch(); }
+  else if (e.key === "Escape") { if (KER.open) closeKernel(); stopStory(); if (R.immersive) setImmersive(false); setMore(false); hideNotice(); stopSpeech(); S.isolate = false; select(-1); clearSearch(); }
   else if (e.key === "i" || e.key === "I") toggleIsolate();
   else if (e.key === "e" || e.key === "E") expand();
   else if (e.key === "p" || e.key === "P") putBack();
@@ -1373,6 +1375,7 @@ document.addEventListener("keydown", e => {
   else if (e.key === "g" || e.key === "G") setHands(!XR.hands);
   else if (e.key === "z" || e.key === "Z") toggleTimelapse();
   else if (e.key === "k" || e.key === "K") toggleTalk();
+  else if ((e.key === "a" || e.key === "A") && !STATIC) toggleKernel();
   else if (e.key === "c" || e.key === "C") toggleCamera();
   else if (e.key === "h" || e.key === "H") startTour();
   else if (e.key === "b" || e.key === "B") toggleCalibration();
@@ -2477,6 +2480,96 @@ function finishPropagation() {
 
 // ------------------------------------------------------------------ calibration: how sure you were, against what happened
 let calibReturn = null;
+// ------------------------------------------------------------------ the kernel's twenty agents (`mayank`)
+// Read from kernel.db through /v1/mayank/kernel, every 1.2 s while open: a chip lights when its agent starts and
+// settles when it finishes, the timeline is the run's own events, and the answer and checks are the run's record.
+// With no run yet it says so; nothing here is animated for its own sake.
+const KER = { open: false, timer: 0, cursor: 0, data: null, runs: new Map(), current: null, ret: null, sig: "" };
+async function toggleKernel() {
+  if (KER.open) { closeKernel(); return; }
+  KER.open = true; KER.ret = document.activeElement; KER.cursor = 0; KER.runs = new Map(); KER.current = null; KER.sig = "";
+  $("#kernel").innerHTML = `<span class="caps">the twenty agents</span><div class="note">Reading what they did…</div>`;
+  $("#kernel").classList.add("show");
+  await pollKernel();
+}
+function closeKernel() {
+  KER.open = false; clearTimeout(KER.timer);
+  $("#kernel").classList.remove("show");
+  if (KER.ret && KER.ret.focus && document.contains(KER.ret)) KER.ret.focus();
+}
+async function pollKernel() {
+  if (!KER.open) return;
+  try {
+    const r = await api(`/v1/mayank/kernel?since=${KER.cursor}`);
+    KER.data = r;
+    for (const e of r.events || []) kernelEvent(e);
+    KER.cursor = Math.max(KER.cursor, r.cursor || 0);
+    renderKernel();
+  } catch (err) {
+    $("#kernel").innerHTML = `<button class="x" id="kernel-close" aria-label="Close the agents">×</button><span class="caps">the twenty agents</span><div class="note" style="color:var(--rec)">${esc(err.message)}</div>`;
+    $("#kernel-close").onclick = closeKernel;
+  }
+  KER.timer = setTimeout(pollKernel, 1200);
+}
+function kernelEvent(e) {
+  let run = KER.runs.get(e.run);
+  if (!run) { run = { id: e.run, t0: e.t, agents: new Map(), chosen: new Set(), calls: 0 }; KER.runs.set(e.run, run); }
+  const d = e.data || {};
+  if (e.kind === "run.start") { run.t0 = e.t; run.instruction = d.instruction || ""; KER.current = e.run; }
+  else if (e.kind === "coalition") (d.agents || []).forEach(a => run.chosen.add(a));
+  else if (e.kind.startsWith("agent.")) {
+    const st = e.kind.slice(6), a = run.agents.get(e.agent) || {};
+    if (st === "start") { a.start = e.t; a.state = "run"; }
+    else if (st === "done" || st === "fail") { a.end = e.t; a.state = st; a.ms = d.ms; a.note = d.note; }
+    else if (st === "retry") a.retries = (a.retries || 0) + 1;
+    else if (st === "skip") a.state = "skip";
+    run.agents.set(e.agent, a);
+  } else if (e.kind === "model.call") run.calls++;
+  else if (e.kind === "run.done") { run.status = d.status; run.ms = d.ms; run.plan = d.plan; }
+  if (!KER.current) KER.current = e.run;
+}
+function renderKernel() {
+  const r = KER.data, el = $("#kernel");
+  const run = KER.runs.get(KER.current) || null;
+  const sig = `${KER.cursor}|${KER.current}|${(r.runs || []).length}`;
+  if (sig === KER.sig) return;                        // nothing new: leave focus and scroll where they are
+  KER.sig = sig;
+  const keep = el.scrollTop;
+  const rec = (r.runs || []).find(x => run && x.id === run.id) || null;
+  const chip = a => {
+    const st = run && run.agents.get(a.name), cls = st ? st.state : (run && run.chosen.has(a.name) ? "chosen" : "");
+    const tail = st && st.ms != null ? `${(+st.ms).toFixed(1)} ms` : a.runs ? `${a.runs} runs` : "";
+    return `<div class="ag ${cls}" title="${esc(a.does)}"><span><span class="n">${String(a.number).padStart(2, "0")}</span>${esc(a.name)}</span><small>${tail}</small></div>`;
+  };
+  let h = `<button class="x" id="kernel-close" aria-label="Close the agents">×</button><span class="caps">MAYANK · the twenty agents</span>`;
+  if (!r.available) h += `<div class="note">${esc(r.note || "no kernel runs yet")}</div>`;
+  h += `<div class="groups">` + ["cognition", "research", "execution", "evolution"].map(g =>
+    `<div class="grp"><h3>${g}</h3>${r.agents.filter(a => a.group === g).map(chip).join("")}</div>`).join("") + `</div>`;
+  if (run) {
+    const status = (rec && rec.status) || run.status || "running";
+    h += `<div class="runbox"><span class="caps">${esc(status)}${rec && rec.cls ? " · " + esc(rec.cls) : ""}${(rec && rec.plan) || run.plan ? " · plan " + esc((rec && rec.plan) || run.plan) : ""}${rec && rec.arm ? " · " + esc(rec.arm) : ""}${run.calls ? ` · ${run.calls} model call${run.calls > 1 ? "s" : ""}` : ""}${run.ms != null ? ` · ${(+run.ms).toFixed(0)} ms` : ""}</span>`;
+    h += `<div class="instr">${esc((rec && rec.instruction) || run.instruction || "")}</div>`;
+    if (rec && rec.answer) h += `<div class="ans">${esc(rec.answer)}</div>`;
+    if (rec && rec.checks && rec.checks.length) h += `<div class="note">${rec.checks.map(c => `${c.ok ? "✓" : "✗"} ${esc(c.name)}: ${esc(c.how)}`).join("<br>")}</div>`;
+    const rows = [...run.agents.entries()].filter(([, a]) => a.start != null).sort((x, y) => x[1].start - y[1].start);
+    const end = Math.max(run.t0 + 0.001, ...rows.map(([, a]) => a.end || a.start));
+    const span = end - run.t0;
+    h += `<div class="tl" aria-label="When each agent ran">` + rows.map(([name, a]) => {
+      const l = (a.start - run.t0) / span * 100, w = ((a.end || end) - a.start) / span * 100;
+      return `<span>${esc(name)}</span><span class="track"><span class="bar ${a.state === "fail" ? "fail" : a.state === "run" ? "run" : ""}" style="left:${l.toFixed(2)}%;width:${Math.max(0.4, w).toFixed(2)}%"></span></span><span>${a.ms != null ? (+a.ms).toFixed(1) + " ms" : ""}</span>`;
+    }).join("") + `</div></div>`;
+  }
+  if ((r.runs || []).length) {
+    h += `<div class="runs"><span class="caps">recent runs</span>` + r.runs.map(x =>
+      `<button type="button" data-run="${esc(x.id)}" class="${x.id === KER.current ? "on" : ""}">${esc(x.status)} · ${esc(x.cls || "")} · ${esc(x.plan || "")} · ${(x.ms || 0).toFixed(0)} ms · ${esc((x.instruction || "").slice(0, 70))}</button>`).join("") + `</div>`;
+  }
+  h += `<div class="note">Every light here is an event in kernel.db, written by <span class="mono">mayank</span>. Run one: <span class="mono">mayank do "what is 15% of 80"</span></div>`;
+  el.innerHTML = h;
+  el.scrollTop = keep;
+  $("#kernel-close").onclick = closeKernel;
+  el.querySelectorAll("[data-run]").forEach(b => b.onclick = () => { KER.current = b.dataset.run; KER.sig = ""; renderKernel(); });
+}
+
 async function toggleCalibration() {
   const el = $("#calib");
   if (el.classList.contains("show")) { closeCalibration(); return; }
@@ -3307,6 +3400,8 @@ window.__mayank = {
   get pulsesOnScreen() { return R.pulsePts ? R.pulsePts.count : 0; },
   worldOf: id => { const i = S.model.byId.get(id); return i == null ? null : R.entityPos(i); },
   toggleCalibration, get calibrationOpen() { return $("#calib").classList.contains("show"); },
+  toggleKernel, get kernel() { const run = KER.runs.get(KER.current); return KER.open ? { open: true, cursor: KER.cursor, current: KER.current,
+    lit: run ? [...run.agents.entries()].filter(([, a]) => a.state === "done").map(([n]) => n) : [], runs: (KER.data && KER.data.runs || []).length } : { open: false }; },
   get reducedMotion() { return REDUCED.matches; },
   get highlighted() { return [...S.search.keys()].map(i => S.model.entities[i].id); },
   get xr() { return { hands: XR.hands, immersive: R.immersive, room: R.showRoom, tour: XR.tour ? TOUR[tourStep((performance.now() - XR.tour.t0) / 1000)].cap : null,
