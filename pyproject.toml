@@ -44,6 +44,7 @@ all = ["contextual-intelligence[api,anthropic,neural,mcp,test]"]
 pcim = "pcim.cli:main"
 ci = "pcim.terminal:main"
 alter = "pcim.alter:main"
+mayank = "pcim.kernel.cli:main"
 pcim-mcp = "pcim.mcp_server:main"
 
 [tool.setuptools.packages.find]

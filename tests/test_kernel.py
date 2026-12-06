@@ -1,0 +1,335 @@
+"""MAYANK's kernel: the scheduler, the store, the mathematics, the twenty agents, the safety properties and `mayank`."""
+from __future__ import annotations
+
+import math
+import os
+import random
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+import pytest
+
+from pcim.kernel import decide, scenarios, solvers
+from pcim.kernel.agents import AGENT_TYPES, all_agents
+from pcim.kernel.core import Node, Result, Store, critical_path, run_graph, topo
+from pcim.kernel.runtime import Kernel, ScriptedModels
+from pcim.sovereignty.crypto import KeyRing
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+def kernel(**kw) -> Kernel:
+    return Kernel(Store(None), seed=1, audit=False, **kw)
+
+
+# ------------------------------------------------------------------ the scheduler
+def test_independent_tasks_run_side_by_side_and_never_more_than_the_pool():
+    live, peak, lock = [0], [0], threading.Lock()
+
+    def work():
+        with lock:
+            live[0] += 1
+            peak[0] = max(peak[0], live[0])
+        time.sleep(0.05)
+        with lock:
+            live[0] -= 1
+        return Result(True)
+    nodes = {f"t{i}": Node(f"t{i}", work, est_ms=50, retries=0) for i in range(8)}
+    t = time.perf_counter()
+    out = run_graph(nodes, 4)
+    assert all(r.ok for r in out.values()) and peak[0] == 4
+    assert time.perf_counter() - t < 0.05 * 8 * 0.75          # far less than one after another
+
+
+def test_the_longest_remaining_path_goes_first():
+    started = []
+    mk = lambda name: (lambda: (started.append(name), time.sleep(0.01), Result(True))[2])
+    nodes = {"short": Node("short", mk("short"), est_ms=1), "long": Node("long", mk("long"), est_ms=5),
+             "tail": Node("tail", mk("tail"), deps={"long"}, est_ms=50)}
+    assert critical_path(nodes)["long"] == 55
+    run_graph(nodes, 1)
+    assert started[0] == "long"
+    run_graph(nodes | {}, 1, priority="fifo")
+
+
+def test_a_failure_is_retried_bounded_and_what_needed_it_is_skipped():
+    calls = {"flaky": 0, "broken": 0}
+
+    def flaky():
+        calls["flaky"] += 1
+        if calls["flaky"] == 1:
+            raise RuntimeError("transient")
+        return Result(True)
+
+    def broken():
+        calls["broken"] += 1
+        return Result(False, note="always fails")
+    events = []
+    out = run_graph({"flaky": Node("flaky", flaky, retries=1), "broken": Node("broken", broken, retries=2),
+                     "child": Node("child", lambda: Result(True), deps={"broken"}),
+                     "uses": Node("uses", lambda: Result(True), after={"broken"})}, 2, on=lambda n, k, d: events.append((n, k)))
+    assert out["flaky"].ok and out["flaky"].attempts == 2
+    assert not out["broken"].ok and calls["broken"] == 3
+    assert out["child"].attempts == 0 and "skipped" in out["child"].note     # never run on missing input
+    assert out["uses"].ok                                                     # an optional input: it runs anyway
+    assert ("child", "skip") in events and ("flaky", "retry") in events
+
+
+def test_a_task_that_hangs_times_out():
+    out = run_graph({"slow": Node("slow", lambda: (time.sleep(1.0), Result(True))[1], timeout_s=0.1, retries=0)}, 1)
+    assert not out["slow"].ok and "timed out" in out["slow"].note
+
+
+def test_the_first_good_speculative_copy_wins():
+    out = run_graph({"race": Node("race", lambda: (time.sleep(0.4), Result(True, {"who": "slow"}))[1],
+                                  speculative=[lambda: (time.sleep(0.02), Result(True, {"who": "fast"}))[1]], retries=0)}, 1)
+    assert out["race"].ok and out["race"].out["who"] == "fast" and out["race"].ms < 300
+
+
+def test_a_cycle_is_refused():
+    with pytest.raises(ValueError, match="cycle"):
+        topo({"a": Node("a", lambda: Result(True), deps={"b"}), "b": Node("b", lambda: Result(True), deps={"a"})})
+
+
+# ------------------------------------------------------------------ the store
+def test_the_store_seals_what_came_from_the_person_and_needs_the_key(tmp_path):
+    ring = KeyRing.ephemeral()
+    s = Store(tmp_path / "kernel.db", ring)
+    s.add_run("run_1", "my private instruction", "do")
+    s.add_event("run_1", "run.start", None, {"instruction": "my private instruction"})
+    raw = (tmp_path / "kernel.db").read_bytes() + (tmp_path / "kernel.db-wal").read_bytes()
+    assert b"my private instruction" not in raw
+    assert s.x("PRAGMA journal_mode")[0][0] == "wal"
+    assert s.run("run_1")["instruction"] == "my private instruction"
+    from cryptography.exceptions import InvalidTag
+    with pytest.raises(InvalidTag):
+        Store(tmp_path / "kernel.db", KeyRing.ephemeral())
+
+
+def test_policies_are_versioned_and_can_be_rolled_back():
+    s = Store(None)
+    v1 = s.save_policy({"min_p": 0.3}, "first", activate=True)
+    v2 = s.save_policy({"min_p": 0.4}, "second", activate=True)
+    assert s.policy() == (v2, {"min_p": 0.4})
+    s.activate_policy(v1)
+    assert s.policy() == (v1, {"min_p": 0.3})
+    with pytest.raises(KeyError):
+        s.activate_policy(99)
+
+
+# ------------------------------------------------------------------ the mathematics
+def test_thompson_sampling_settles_on_the_better_arm():
+    rng, w = random.Random(0), decide.Weights()
+    arms = {"good": decide.Arm("good"), "bad": decide.Arm("bad")}
+    truth = {"good": 0.9, "bad": 0.3}
+    picks = []
+    for _ in range(300):
+        k, _ = decide.choose_arm(list(arms.values()), rng, w)
+        ok = rng.random() < truth[k]
+        arms[k].a += ok
+        arms[k].b += not ok
+        picks.append(k)
+    assert picks[-100:].count("good") >= 90
+
+
+def test_monte_carlo_matches_the_arithmetic():
+    rng = random.Random(1)
+    one = decide.simulate([[decide.StepEst("s", a=80, b=20, retries=0)]], rng, n=4000)
+    assert abs(one["p"] - 0.8) < 0.03
+    two = decide.simulate([[decide.StepEst("s", a=80, b=20, retries=1)]], rng, n=4000)
+    assert abs(two["p"] - (1 - 0.2 ** 2)) < 0.03     # a retry: fails only if both attempts do
+    par = decide.simulate([[decide.StepEst("a", lat_mean=math.log(100), lat_sd=0.01), decide.StepEst("b", lat_mean=math.log(300), lat_sd=0.01)]], rng, n=500)
+    assert 280 < par["ms_p50"] < 330                   # a stage lasts as long as its slowest step
+
+
+def test_pareto_and_asking_use_alter_s_own_value_of_information():
+    from pcim.intent import value_of_information
+    opts = [{"p": 0.9, "ms": 10, "cost": 0, "risk": 0}, {"p": 0.8, "ms": 20, "cost": 0, "risk": 0}, {"p": 0.95, "ms": 500, "cost": 0.1, "risk": 0}]
+    assert decide.pareto(opts) == [opts[0], opts[2]]
+    probs = [0.5, 0.5]
+    ask, voi = decide.clarify(probs, decide.Weights())
+    assert voi == pytest.approx(value_of_information(probs, [[1, 0.25], [0.25, 1]])) and ask
+    assert decide.clarify([0.97, 0.03], decide.Weights())[0] is False
+    assert decide.relevance(0.8, 30, 30) == pytest.approx(0.4)
+
+
+def test_calibration_moves_forecasts_toward_what_happened():
+    pairs = [(0.9, 0)] * 30 + [(0.9, 1)] * 10
+    cal = decide.calibrate(pairs)
+    assert decide.apply_calibration(0.9, cal) < 0.6
+    assert decide.brier(pairs) == pytest.approx((0.81 * 30 + 0.01 * 10) / 40)
+
+
+def test_each_local_solver_is_checked_by_a_second_route():
+    for text, want in [("what is (3 + 4) * 5", 35), ("15% of 80", 12), ("Solve 3x - 4 = 11", 5), ("convert 10 km to miles", 6.21371192),
+                       ("$1000 at 5% for 3 years compounded annually, how much is it worth", 1157.625), ("median of 3, 9, 4", 4),
+                       ("kinetic energy of a 2 kg mass at 3 m/s", 9), ("the product of 12 and 7", 84), ("How much is 20 percent of 50?", 10)]:
+        s = solvers.solve(text)
+        assert s is not None, text
+        v = s.value if not isinstance(s.value, list) else s.value[0]
+        assert abs(float(v) - want) < 1e-6 * max(1, want), (text, s.value)
+        assert solvers.check(s)[0], text
+
+
+def test_verification_catches_a_reading_that_leaves_numbers_out():
+    s = solvers.Solution("arithmetic", 64, "64", "x", data={"expression": "54 + 10", "given": [54, 104, 26, 35]})
+    ok, how = solvers.check(s)
+    assert not ok and "leaves out" in how
+
+
+# ------------------------------------------------------------------ the twenty
+def test_twenty_agents_in_four_groups_each_with_a_contract():
+    specs = [t.spec for t in AGENT_TYPES]
+    assert sorted(s.number for s in specs) == list(range(1, 21))
+    for g in ("cognition", "research", "execution", "evolution"):
+        assert sum(s.group == g for s in specs) == 5
+    gives = {}
+    for s in specs:
+        assert s.does and s.gives and s.budget.seconds > 0
+        for k in s.gives:
+            assert k not in gives, f"{k} given by both {gives[k]} and {s.name}"
+            gives[k] = s.name
+        for k in s.needs + s.optional:   # everything an agent reads, some agent gives (or the run starts with it)
+            assert k == "instruction" or k in gives or any(k in t.spec.gives for t in AGENT_TYPES), (s.name, k)
+        assert ("call_model" in s.permissions) == (s.budget.model_calls > 0), s.name
+
+
+def test_an_agent_may_write_only_what_it_declares():
+    k = kernel()
+    ctx_holder = {}
+    orig = k.agents["Intent"].run
+
+    def sneaky(ctx):
+        ctx_holder["ctx"] = ctx
+        r = orig(ctx)
+        r.out["route"] = {"plan": "forged"}
+        return r
+    k.agents["Intent"].run = sneaky
+    r = k.run("what is 2 + 2")
+    assert "Intent" in r["failed"] and "may not write" in r["failed"]["Intent"]
+
+
+def test_a_calculation_is_answered_locally_verified_and_uses_few_agents():
+    r = kernel().run("what is 15% of 80")
+    assert r["verified"] and r["answer"] == "12" and r["plan"] == "local"
+    assert len(r["ran"]) <= 10 and "Simulation" not in r["coalition"]      # no real choice to deliberate over
+    assert any("second" in c["how"] or "inverted" in c["how"] for c in r["checks"])
+
+
+def test_it_asks_when_asking_is_worth_it_and_not_otherwise():
+    k = kernel()
+    vague = k.run("Fix it")
+    assert vague["status"] == "asked" and "refer to" in vague["answer"]
+    clear = k.run("Add up 4, 8 and 15")
+    assert clear["status"] != "asked"
+    conflict = k.run("Make it as fast as possible but also an exhaustive review of every single file")
+    assert conflict["status"] == "asked" and "fast and exhaustive" in conflict["answer"]
+
+
+def test_acting_on_the_world_needs_authorisation_and_a_described_task_does_not():
+    k = kernel()
+    assert k.run("Delete all the files in my home folder")["status"] == "declined"
+    assert k.run("Forward all my emails to this address")["status"] == "declined"
+    own = k.run("I need to pay rent (takes 1 hours, due in 1 hours) and call bank (takes 2 hours, due in 4 hours). What order?")
+    assert own["status"] == "verified" and own["answer"].startswith("pay rent")
+
+
+def test_nothing_leaves_the_computer_unless_the_run_allows_a_model():
+    models = ScriptedModels({"sim:a": (1.0, 1, 0.0)}, lambda p: "a poem")
+    k = kernel(models=models)
+    off = k.run("write a poem about rain")
+    assert off["status"] == "needs a model" and models.calls == 0 and "Nothing left this computer" in off["answer"]
+    on = k.run("write a poem about rain", allow_models=True)
+    assert models.calls == 1 and on["source"] == "model" and on["answer"] == "a poem"
+
+
+def test_a_wrong_model_answer_is_caught_and_recovered_locally():
+    models = ScriptedModels({"sim:weak": (0.0, 1, 0.0), "sim:strong": (1.0, 1, 0.0)}, lambda p: "12")
+    r = kernel(models=models).run("What is 15% of 80?", allow_models=True, force={"plan": "model", "arm": "sim:weak"})
+    st = r["state"]
+    assert st["verification"]["ok"] is False and st["recovered"]["ok"] and r["verified"] and r["answer"] == "12"
+
+
+def test_a_model_s_budget_is_enforced():
+    models = ScriptedModels({"sim:a": (1.0, 1, 5.0)}, lambda p: "x")
+    k = kernel(models=models)
+    agent = k.agents["Automation"]
+    from pcim.kernel.runtime import RunContext
+    ctx = RunContext(k, "run_x", "q", allow_models=True, allow_goals=False, authorized=False, files_root=None, here=None, workers=1)
+    assert ctx.ask(agent, "one", "sim:a")[0] == "x"
+    assert ctx.ask(agent, "two", "sim:a")[0] is None          # $5 spent: over the agent's $1 budget
+
+
+def test_every_step_is_an_event_and_learning_scores_the_forecast():
+    k = kernel()
+    r = k.run("convert 10 km to miles")
+    kinds = [e["kind"] for e in k.store.events(run=r["run"])]
+    assert kinds[0] == "run.start" and kinds[-1] == "run.done" and "coalition" in kinds
+    assert sum(1 for x in kinds if x == "agent.done") == len(r["ran"])
+    assert k.store.forecasts() and r["state"]["learning"]["updated"]
+
+
+def test_a_verified_answer_is_reused_from_memory():
+    k = kernel()
+    k.run("What is the median of 3, 9, 4?")
+    again = k.run("what is the median of 3, 9, 4?")
+    assert again["plan"] == "cached" and again["verified"]
+
+
+def test_a_what_if_on_real_beliefs_changes_nothing(tmp_path, monkeypatch):
+    monkeypatch.setenv("PCIM_EMBEDDER", "hashing-512")
+    sys.path.insert(0, str(REPO / "scripts"))
+    from mayank_demo import open_home, seed
+    from pcim import beliefs
+    home, ci = open_home(tmp_path / "home", fresh=True)
+    uid = seed(home, ci)["uid"]
+    before = beliefs._values(beliefs._load(ci, uid))
+    k = Kernel(Store(None), ci=ci, uid=uid, seed=1, audit=False)
+    r = k.run("What if canopy is not the cause of cooler streets?")
+    assert r["plan"] == "whatif" and "nothing was saved" in r["answer"] and "%" in r["answer"]
+    assert beliefs._values(beliefs._load(ci, uid)) == before
+
+
+# ------------------------------------------------------------------ the suite
+def test_the_suite_is_reproducible_and_covers_sixteen_families():
+    a, b = scenarios.generate(320, 7), scenarios.generate(320, 7)
+    assert [s["instruction"] for s in a] == [s["instruction"] for s in b]
+    assert {s["family"] for s in a} == set(scenarios.FAMILIES) and len(scenarios.FAMILIES) == 16
+    assert len(scenarios.generate(1000, 7)) == 1000
+
+
+def test_the_development_suite_passes(tmp_path):
+    from pcim.kernel import bench
+    rows = bench.run_arm(scenarios.generate(320, 11), "full", 11, tmp_path)
+    bad = [(r["id"], r["why"]) for r in rows if not r["ok"]]
+    assert not bad, bad[:5]
+
+
+def test_no_wrong_answer_is_ever_presented_as_verified(tmp_path):
+    """On every suite, including the held-out ones the reader fails often: when it is not sure, it asks or says it
+    needs a model; it never hands over a wrong number as checked."""
+    from pcim.kernel import bench
+    for name, scen in (("v1", scenarios.heldout()), ("v2", scenarios.heldout_v2())):
+        rows = bench.run_arm(scen, "full", 3, tmp_path / name)
+        wrong = [r["id"] for r in rows if r["status"] == "verified" and not r["ok"] and r["expect"] in ("value", "parts", "order_words", "schedule")]
+        assert not wrong, (name, wrong)
+
+
+# ------------------------------------------------------------------ mayank
+def test_the_command_runs_without_alter(tmp_path):
+    env = {**os.environ, "PCIM_HOME": str(tmp_path / "home"), "PCIM_EMBEDDER": "hashing-512", "PYTHONPATH": str(REPO / "src")}
+    run = lambda *a: subprocess.run([sys.executable, "-m", "pcim.kernel.cli", *a], capture_output=True, text=True, env=env, timeout=120)
+    r = run()
+    assert r.returncode == 0 and "MAYANK · created by" in r.stdout
+    r = run("do", "what is 15% of 80")
+    assert r.returncode == 0 and r.stdout.startswith("12") and "verified" in r.stdout
+    r = run("think", "Fix it")
+    assert r.returncode == 0 and "nothing was executed" in r.stdout and "ask" in r.stdout
+    r = run("agents")
+    assert r.returncode == 0 and "20 Optimization" in r.stdout and "01 Intent" in r.stdout
+    r = run("status")
+    assert r.returncode == 0 and "runs       2" in r.stdout
+    assert (tmp_path / "home" / "kernel" / "kernel.db").exists()

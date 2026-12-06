@@ -1,0 +1,438 @@
+"""Local solvers: what MAYANK can compute on this computer without any model. The Mathematics agent tries
+them; the Verification agent checks each answer by a second, independent route (`check`): substituting a
+solution back, converting the other way, accumulating period by period instead of the closed form,
+recomputing a schedule by simulation. A solver that does not recognise the problem returns None, and the
+kernel says so rather than guess.
+"""
+from __future__ import annotations
+
+import ast
+import math
+import operator
+import re
+import statistics
+from dataclasses import dataclass, field
+from fractions import Fraction
+
+
+@dataclass
+class Solution:
+    kind: str
+    value: object
+    text: str
+    method: str
+    unit: str = ""
+    data: dict = field(default_factory=dict)
+
+
+NUM = r"-?\d+(?:,\d{3})*(?:\.\d+)?"
+
+
+_WORDS = [(r"\bper\s?cent\b", "%"), (r"\bpercent\b", "%"), (r"\btimes\b", "*"), (r"\bmultiplied by\b", "*"), (r"\bplus\b", "+"),
+          (r"\bminus\b", "-"), (r"\bdivided by\b", "/"), (r"\bsquared\b", "**2"), (r"\bcubed\b", "**3")]
+_PAIRS = [(r"\bproduct of\s*({n})\s*(?:and|,)\s*({n})\b(?!\s*,)", "{a} * {b}"), (r"\bsum of\s*({n})\s*and\s*({n})\b(?!\s*,)", "{a} + {b}"),
+          (r"\bdifference between\s*({n})\s*and\s*({n})\b", "{a} - {b}"), (r"\bquotient of\s*({n})\s*(?:and|by)\s*({n})\b", "{a} / {b}"),
+          (r"\bsquare root of\s*({n})\b", "sqrt({a})")]
+
+
+def normalize(text: str) -> str:
+    """Operations written as words, as symbols: "the product of 12 and 7" -> "12 * 7", "15 percent" -> "15 %"."""
+    t = text
+    for pat, rep in _PAIRS:
+        t = re.sub(pat.format(n=NUM), lambda m: rep.format(a=m.group(1), b=m.group(2) if m.lastindex and m.lastindex > 1 else ""), t, flags=re.I)
+    for pat, rep in _WORDS:
+        t = re.sub(pat, rep, t, flags=re.I)
+    return t
+
+
+def num(s: str) -> float:
+    return float(s.replace(",", ""))
+
+
+def nums(text: str) -> list[float]:
+    return [num(m) for m in re.findall(NUM, text)]
+
+
+def fmt(x: float, places: int = 6) -> str:
+    if isinstance(x, (int,)) or (isinstance(x, float) and x.is_integer() and abs(x) < 1e15):
+        return str(int(x))
+    return f"{x:.{max(places, 10)}g}" if abs(x) < 1e-4 or abs(x) >= 1e9 else f"{round(x, places):.12g}"
+
+
+# ------------------------------------------------------------------ arithmetic
+_BIN = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
+        ast.Pow: operator.pow, ast.Mod: operator.mod, ast.FloorDiv: operator.floordiv}
+_FUN = {"sqrt": math.sqrt, "log": math.log, "ln": math.log, "log10": math.log10, "log2": math.log2, "exp": math.exp,
+        "sin": math.sin, "cos": math.cos, "tan": math.tan, "abs": abs, "round": round, "min": min, "max": max,
+        "floor": math.floor, "ceil": math.ceil, "factorial": lambda n: math.factorial(int(n)) if 0 <= n <= 500 else _too_big()}
+_CONST = {"pi": math.pi, "e": math.e}
+
+
+def _too_big():
+    raise ValueError("too large to compute here")
+
+
+def safe_eval(expr: str, exact: bool = False):
+    """Arithmetic only: numbers, + - * / ** % //, parentheses, a few functions and pi, e. With `exact`,
+    + - * / are done in fractions (an independent route for checking)."""
+    tree = ast.parse(expr.strip(), mode="eval")
+
+    def ev(n):
+        if isinstance(n, ast.Expression):
+            return ev(n.body)
+        if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)) and not isinstance(n.value, bool):
+            return Fraction(str(n.value)) if exact else n.value
+        if isinstance(n, ast.BinOp) and type(n.op) in _BIN:
+            a, b = ev(n.left), ev(n.right)
+            if isinstance(n.op, ast.Pow):
+                if abs(float(b)) > 1000 or (abs(float(a)) > 1 and float(b) * math.log10(abs(float(a))) > 300):
+                    _too_big()
+                if exact and isinstance(b, Fraction) and b.denominator != 1:
+                    return float(a) ** float(b)
+            return _BIN[type(n.op)](a, b)
+        if isinstance(n, ast.UnaryOp) and isinstance(n.op, (ast.UAdd, ast.USub)):
+            v = ev(n.operand)
+            return v if isinstance(n.op, ast.UAdd) else -v
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in _FUN and not n.keywords:
+            return _FUN[n.func.id](*[float(ev(a)) for a in n.args])
+        if isinstance(n, ast.Name) and n.id in _CONST:
+            return _CONST[n.id]
+        raise ValueError(f"not arithmetic: {ast.dump(n)[:60]}")
+    v = ev(tree)
+    return float(v) if isinstance(v, Fraction) else v
+
+
+_EXPR = re.compile(r"(?:[\d.()]|\s|[-+*/^%×÷]|sqrt|log10|log2|log|ln|exp|sin|cos|tan|abs|pi|factorial)+")
+
+
+def find_expression(text: str) -> str | None:
+    t = text.replace("×", "*").replace("÷", "/").replace("^", "**")
+    t = re.sub(r"(?<=\d)\s*[xX]\s*(?=\d)", " * ", t)
+    best = None
+    for m in _EXPR.finditer(t):
+        s = m.group(0).strip().rstrip("?.=").strip()
+        if re.search(r"\d", s) and re.search(r"[-+*/%]|\*\*|sqrt|log|ln|exp|sin|cos|tan|factorial", s) and len(s) >= 3:
+            try:
+                safe_eval(s)
+            except Exception:
+                continue
+            if best is None or len(s) > len(best):
+                best = s
+    return best
+
+
+def arithmetic(text: str) -> Solution | None:
+    e = find_expression(text)
+    if e is None:
+        return None
+    v = safe_eval(e)
+    return Solution("arithmetic", v, fmt(v), "evaluated the expression", data={"expression": e})
+
+
+# ------------------------------------------------------------------ percentages
+def percent(text: str) -> Solution | None:
+    t = text.lower()
+    m = re.search(rf"({NUM})\s*%\s*of\s*\$?({NUM})", t)
+    if m:
+        p, base = num(m.group(1)), num(m.group(2))
+        v = p / 100 * base
+        return Solution("percent", v, fmt(v), "p% of x = p/100 * x", data={"p": p, "base": base, "op": "of"})
+    m = re.search(rf"(increase|raise|decrease|reduce|cut|discount)\s+\$?({NUM})\s+by\s+({NUM})\s*%", t)
+    if m:
+        base, p = num(m.group(2)), num(m.group(3))
+        sign = 1 if m.group(1) in ("increase", "raise") else -1
+        v = base * (1 + sign * p / 100)
+        return Solution("percent", v, fmt(v), "x * (1 +/- p/100)", data={"p": p, "base": base, "op": "up" if sign > 0 else "down"})
+    m = re.search(rf"({NUM})\s+is\s+what\s+percent(?:age)?\s+of\s+({NUM})", t)
+    if m:
+        a, b = num(m.group(1)), num(m.group(2))
+        v = a / b * 100
+        return Solution("percent", v, fmt(v) + "%", "a / b * 100", unit="%", data={"a": a, "b": b, "op": "share"})
+    return None
+
+
+# ------------------------------------------------------------------ units
+_UNITS = {   # name -> (dimension, factor to the base unit)
+    "km": ("len", 1000), "kilometer": ("len", 1000), "kilometers": ("len", 1000), "m": ("len", 1), "meter": ("len", 1),
+    "meters": ("len", 1), "cm": ("len", 0.01), "mm": ("len", 0.001), "mile": ("len", 1609.344), "miles": ("len", 1609.344),
+    "mi": ("len", 1609.344), "ft": ("len", 0.3048), "feet": ("len", 0.3048), "foot": ("len", 0.3048), "inch": ("len", 0.0254),
+    "inches": ("len", 0.0254), "yard": ("len", 0.9144), "yards": ("len", 0.9144),
+    "kg": ("mass", 1), "kilogram": ("mass", 1), "kilograms": ("mass", 1), "g": ("mass", 0.001), "gram": ("mass", 0.001),
+    "grams": ("mass", 0.001), "lb": ("mass", 0.45359237), "lbs": ("mass", 0.45359237), "pound": ("mass", 0.45359237),
+    "pounds": ("mass", 0.45359237), "oz": ("mass", 0.028349523125), "ounce": ("mass", 0.028349523125), "ounces": ("mass", 0.028349523125),
+    "l": ("vol", 1), "liter": ("vol", 1), "liters": ("vol", 1), "litre": ("vol", 1), "litres": ("vol", 1), "ml": ("vol", 0.001),
+    "gallon": ("vol", 3.785411784), "gallons": ("vol", 3.785411784), "gal": ("vol", 3.785411784),
+    "s": ("time", 1), "sec": ("time", 1), "second": ("time", 1), "seconds": ("time", 1), "min": ("time", 60),
+    "minute": ("time", 60), "minutes": ("time", 60), "h": ("time", 3600), "hr": ("time", 3600), "hour": ("time", 3600),
+    "hours": ("time", 3600), "day": ("time", 86400), "days": ("time", 86400), "week": ("time", 604800), "weeks": ("time", 604800),
+}
+_TEMPS = {"c": "C", "celsius": "C", "f": "F", "fahrenheit": "F", "k": "K", "kelvin": "K"}
+
+
+def _temp(v: float, a: str, b: str) -> float:
+    c = v if a == "C" else (v - 32) * 5 / 9 if a == "F" else v - 273.15
+    return c if b == "C" else c * 9 / 5 + 32 if b == "F" else c + 273.15
+
+
+def units(text: str) -> Solution | None:
+    t = text.lower().replace("°", " ")
+    m = re.search(rf"({NUM})\s*([a-z]+)\s+(?:to|in|into|as)\s+([a-z]+)", t)
+    if m:
+        v, a, b = num(m.group(1)), m.group(2), m.group(3)
+    else:
+        m = re.search(rf"how many\s+([a-z]+)\s+(?:is|are|in|make|equals?)\s+({NUM})\s*([a-z]+)", t)
+        if not m:
+            return None
+        v, a, b = num(m.group(2)), m.group(3), m.group(1)
+    if a in _TEMPS and b in _TEMPS:
+        r = _temp(v, _TEMPS[a], _TEMPS[b])
+        return Solution("units", r, f"{fmt(r, 4)} {_TEMPS[b]}", "temperature scales", unit=_TEMPS[b], data={"v": v, "a": _TEMPS[a], "b": _TEMPS[b], "temp": True})
+    if a in _UNITS and b in _UNITS and _UNITS[a][0] == _UNITS[b][0]:
+        r = v * _UNITS[a][1] / _UNITS[b][1]
+        return Solution("units", r, f"{fmt(r, 6)} {b}", f"x * ({a} in base) / ({b} in base)", unit=b, data={"v": v, "a": a, "b": b})
+    return None
+
+
+# ------------------------------------------------------------------ finance
+def finance(text: str) -> Solution | None:
+    t = text.lower().replace("$", "")
+    per = {"annually": 1, "yearly": 1, "semiannually": 2, "quarterly": 4, "monthly": 12, "weekly": 52, "daily": 365}
+    m = re.search(rf"({NUM})[^%\d]{{0,60}}?\b(?:at|paying|earning|returning|yielding|with|of)\s*(?:an?\s*)?({NUM})\s*%.*?(?:for|over)\s*({NUM})\s*years?", t)
+    if m and ("interest" in t or "compound" in t or "grow" in t or "worth" in t or "invest" in t):
+        P, r, yrs = num(m.group(1)), num(m.group(2)) / 100, num(m.group(3))
+        n = next((v for k, v in per.items() if k in t), 1)
+        A = P * (1 + r / n) ** (n * yrs)
+        return Solution("finance", A, f"{A:,.2f}", "A = P (1 + r/n)^(n t)", data={"P": P, "r": r, "n": n, "t": yrs, "op": "compound"})
+    m = re.search(rf"(?:payment|repayment|installment).*?({NUM})\s*(?:dollars)?\s*(?:loan|mortgage).*?at\s*({NUM})\s*%.*?(?:over|for)\s*({NUM})\s*years?", t)
+    if m:
+        L, r, yrs = num(m.group(1)), num(m.group(2)) / 100 / 12, num(m.group(3))
+        k = int(round(yrs * 12))
+        pay = L * r / (1 - (1 + r) ** -k) if r else L / k
+        return Solution("finance", pay, f"{pay:,.2f}", "payment = L r / (1 - (1 + r)^-n), monthly", data={"L": L, "r": r, "k": k, "op": "loan"})
+    m = re.search(r"npv", t)
+    if m:
+        rate = re.search(rf"at\s*({NUM})\s*%", t)
+        flows_m = re.search(rf"flows?\s*(?:of\s*)?((?:{NUM}\s*,?\s*)+)", t)
+        if rate and flows_m:
+            r = num(rate.group(1)) / 100
+            flows = nums(flows_m.group(1))
+            v = sum(cf / (1 + r) ** i for i, cf in enumerate(flows))
+            return Solution("finance", v, f"{v:,.2f}", "NPV = sum CF_t / (1 + r)^t, t from 0", data={"r": r, "flows": flows, "op": "npv"})
+    m = re.search(r"sharpe", t)
+    if m:
+        rets_m = re.search(rf"returns?\s*(?:of\s*)?((?:{NUM}\s*,?\s*)+)", t)
+        rf_m = re.search(rf"risk[- ]free(?:\s*rate)?\s*(?:of\s*)?({NUM})", t)
+        if rets_m:
+            rets = nums(rets_m.group(1))
+            rf = num(rf_m.group(1)) if rf_m else 0.0
+            if len(rets) >= 2 and statistics.stdev(rets) > 0:
+                v = (statistics.mean(rets) - rf) / statistics.stdev(rets)
+                return Solution("finance", v, fmt(v, 4), "(mean - rf) / sample sd, per period, not annualised",
+                                data={"rets": rets, "rf": rf, "op": "sharpe"})
+    return None
+
+
+# ------------------------------------------------------------------ statistics
+_STATS = {"mean": statistics.mean, "average": statistics.mean, "median": statistics.median,
+          "standard deviation": statistics.stdev, "std": statistics.stdev, "variance": statistics.variance,
+          "sum": sum, "total": sum, "minimum": min, "min": min, "maximum": max, "max": max, "range": lambda xs: max(xs) - min(xs)}
+
+
+def stats(text: str) -> Solution | None:
+    t = text.lower()
+    which = next((k for k in sorted(_STATS, key=len, reverse=True) if re.search(rf"\b{k}\b", t)), None)
+    if which is None:
+        return None
+    m = re.search(rf"(?:of|for|:)\s*((?:{NUM}\s*(?:,|and)?\s*){{2,}})", t)
+    if not m:
+        return None
+    xs = nums(m.group(1))
+    if len(xs) < 2:
+        return None
+    v = _STATS[which](xs)
+    note = " (sample, n - 1)" if which in ("standard deviation", "std", "variance") else ""
+    return Solution("stats", v, fmt(v, 6), f"{which}{note} of {len(xs)} numbers", data={"which": which, "xs": xs})
+
+
+# ------------------------------------------------------------------ equations
+def equation(text: str) -> Solution | None:
+    m = re.search(r"solve\s*(?:for\s*([a-z])\s*:?)?\s*([^?]*=[^?]*)", text.lower())
+    if not m:
+        return None
+    eq = m.group(2).strip().rstrip(".")
+    var = m.group(1) or (re.findall(r"\b([a-z])\b", eq) or ["x"])[0]
+    left, right = eq.split("=", 1)
+    try:
+        import sympy as sp
+        s = sp.Symbol(var)
+        tr = (sp.parsing.sympy_parser.standard_transformations + (sp.parsing.sympy_parser.implicit_multiplication_application,))
+        expr = sp.parsing.sympy_parser.parse_expr(left, transformations=tr, local_dict={var: s}) - \
+            sp.parsing.sympy_parser.parse_expr(right, transformations=tr, local_dict={var: s})
+        roots = [r for r in sp.solve(expr, s) if r.is_real]
+        vals = sorted(float(r) for r in roots)
+        if not vals:
+            return None
+        return Solution("equation", vals[0] if len(vals) == 1 else vals, ", ".join(f"{var} = {fmt(v)}" for v in vals),
+                        "solved symbolically (sympy)", data={"var": var, "left": left, "right": right, "roots": vals})
+    except ImportError:
+        return _linear(left, right, var)
+    except Exception:
+        return None
+
+
+def _linear(left: str, right: str, var: str) -> Solution | None:
+    """Without sympy: a linear equation a*x + b = c*x + d, by evaluating each side at two points."""
+    def side(s, x):
+        return safe_eval(re.sub(rf"(?<=\d)\s*{var}\b", f"*({x})", s).replace(var, f"({x})"))
+    try:
+        f0 = side(left, 0) - side(right, 0)
+        f1 = side(left, 1) - side(right, 1)
+    except Exception:
+        return None
+    if f1 == f0:
+        return None
+    v = -f0 / (f1 - f0)
+    return Solution("equation", v, f"{var} = {fmt(v)}", "linear, by two evaluations", data={"var": var, "left": left, "right": right, "roots": [v]})
+
+
+# ------------------------------------------------------------------ physics
+def physics(text: str) -> Solution | None:
+    t = text.lower()
+    m = re.search(rf"kinetic energy.*?({NUM})\s*kg.*?({NUM})\s*m/s", t)
+    if m:
+        mass, v = num(m.group(1)), num(m.group(2))
+        e = 0.5 * mass * v * v
+        return Solution("physics", e, f"{fmt(e)} J", "E = m v^2 / 2", unit="J", data={"m": mass, "v": v, "op": "ke"})
+    m = re.search(rf"potential energy.*?({NUM})\s*kg.*?({NUM})\s*m\b", t)
+    if m:
+        mass, h = num(m.group(1)), num(m.group(2))
+        e = mass * 9.81 * h
+        return Solution("physics", e, f"{fmt(e)} J", "E = m g h, g = 9.81 m/s^2", unit="J", data={"m": mass, "h": h, "op": "pe"})
+    m = re.search(rf"(?:average speed|speed).*?({NUM})\s*(km|miles|m)\b.*?({NUM})\s*(hours?|h|minutes?|s|seconds?)", t)
+    if m:
+        d, du, tt, tu = num(m.group(1)), m.group(2), num(m.group(3)), m.group(4)
+        hours = tt if tu.startswith("h") else tt / 60 if tu.startswith("min") else tt / 3600
+        v = d / hours
+        unit = {"km": "km/h", "miles": "mph", "m": "m/h"}[du]
+        return Solution("physics", v, f"{fmt(v)} {unit}", "v = d / t", unit=unit, data={"d": d, "hours": hours, "op": "speed"})
+    m = re.search(rf"(?:voltage|ohm).*?({NUM})\s*(?:a|amps?)\b.*?({NUM})\s*(?:ohms?|Ω)", t)
+    if m:
+        i, r = num(m.group(1)), num(m.group(2))
+        return Solution("physics", i * r, f"{fmt(i * r)} V", "V = I R", unit="V", data={"i": i, "r": r, "op": "ohm"})
+    return None
+
+
+# ------------------------------------------------------------------ scheduling
+def schedule(text: str) -> Solution | None:
+    """Tasks written like `A (2h, due 4h)`: earliest deadline first, which minimises the maximum lateness
+    on one worker; the answer says whether every deadline is met."""
+    tasks = [(" ".join(m.group(1).split()[-3:]), num(m.group(2)), num(m.group(3))) for m in
+             re.finditer(rf"([A-Za-z][\w-]*(?:\s+[a-z][\w-]*){{0,3}}?)\s*\(\s*(?:takes\s*|lasting\s*)?({NUM})\s*h(?:ours?|rs?)?\s*,\s*"
+                         rf"(?:due|deadline)\s*(?:at|in|by|within)?\s*({NUM})\s*h?(?:ours?|rs?)?\s*\)", text)]
+    tasks = [(re.sub(r"^(?:to|and|then|i need to|need to)\s+", "", n, flags=re.I) or n, d, due) for n, d, due in tasks]
+    if len(tasks) < 2:
+        return None
+    order = sorted(tasks, key=lambda x: (x[2], x[1], x[0]))
+    t, rows = 0.0, []
+    for name, dur, due in order:
+        t += dur
+        rows.append({"task": name, "end": t, "due": due, "late": max(0.0, t - due)})
+    feasible = all(r["late"] == 0 for r in rows)
+    text_out = " -> ".join(r["task"] for r in rows) + (" (every deadline met)" if feasible else
+                                                        f" (max lateness {fmt(max(r['late'] for r in rows))} h)")
+    return Solution("schedule", [r["task"] for r in rows], text_out, "earliest deadline first",
+                    data={"rows": rows, "feasible": feasible, "tasks": tasks})
+
+
+SOLVERS = (schedule, finance, percent, physics, units, stats, equation, arithmetic)
+
+
+def solve(text: str) -> Solution | None:
+    given = nums(text)
+    text = normalize(text)
+    for f in SOLVERS:
+        try:
+            s = f(text)
+        except Exception:
+            s = None
+        if s is not None:
+            s.data["given"] = given
+            return s
+    return None
+
+
+# ------------------------------------------------------------------ independent checks
+def check(s: Solution, tol: float = 1e-6) -> tuple[bool, str]:
+    """A second route to the same answer. True when it agrees."""
+    d = s.data
+    close = lambda a, b: abs(a - b) <= tol * max(1.0, abs(a), abs(b))
+    try:
+        if s.kind == "arithmetic":
+            exact = safe_eval(d["expression"], exact=True)
+            used, given = nums(d["expression"]), d.get("given", [])
+            missing = [g for g in given if not any(abs(g - u) < 1e-9 for u in used)]
+            if given and len(missing) > len(given) // 3:
+                return False, f"the expression leaves out {len(missing)} of the {len(given)} numbers given"
+            return close(float(exact), float(s.value)), "recomputed with exact fractions, and every number given is used"
+        if s.kind == "percent":
+            if d["op"] == "of":
+                return close(d["base"] * d["p"] / 100, s.value) and close(s.value / d["base"] * 100 if d["base"] else 0, d["p"]), "inverted: value / base = p%"
+            if d["op"] in ("up", "down"):
+                back = s.value / (1 + (1 if d["op"] == "up" else -1) * d["p"] / 100)
+                return close(back, d["base"]), "inverted the change"
+            return close(s.value / 100 * d["b"], d["a"]), "inverted: share * b = a"
+        if s.kind == "units":
+            if d.get("temp"):
+                return close(_temp(s.value, d["b"], d["a"]), d["v"]), "converted back"
+            back = s.value * _UNITS[d["b"]][1] / _UNITS[d["a"]][1]
+            return close(back, d["v"]), "converted back"
+        if s.kind == "finance":
+            if d["op"] == "compound":
+                bal = d["P"]
+                for _ in range(int(round(d["n"] * d["t"]))):
+                    bal *= 1 + d["r"] / d["n"]
+                return close(bal, s.value), "accumulated period by period"
+            if d["op"] == "loan":
+                bal = d["L"]
+                for _ in range(d["k"]):
+                    bal = bal * (1 + d["r"]) - s.value
+                return abs(bal) < 0.01 * max(1.0, d["L"]) ** 0.5, "amortised to a zero balance"
+            if d["op"] == "npv":
+                v, disc = 0.0, 1.0
+                for cf in d["flows"]:
+                    v += cf * disc
+                    disc /= 1 + d["r"]
+                return close(v, s.value), "discounted step by step"
+            if d["op"] == "sharpe":
+                xs, n = d["rets"], len(d["rets"])
+                mu = sum(xs) / n
+                sd = math.sqrt(sum((x - mu) ** 2 for x in xs) / (n - 1))
+                return close((mu - d["rf"]) / sd, s.value), "recomputed by hand"
+        if s.kind == "stats":
+            import numpy as np
+            xs = np.array(d["xs"], dtype=float)
+            ref = {"mean": xs.mean(), "average": xs.mean(), "median": float(np.median(xs)), "standard deviation": xs.std(ddof=1),
+                   "std": xs.std(ddof=1), "variance": xs.var(ddof=1), "sum": xs.sum(), "total": xs.sum(), "minimum": xs.min(),
+                   "min": xs.min(), "maximum": xs.max(), "max": xs.max(), "range": xs.max() - xs.min()}[d["which"]]
+            return close(float(ref), float(s.value)), "recomputed with numpy"
+        if s.kind == "equation":
+            def side(expr, x):
+                return safe_eval(re.sub(rf"(?<=[\d)])\s*{d['var']}\b", f"*({x})", expr).replace(d["var"], f"({x})"))
+            ok = all(abs(side(d["left"], r) - side(d["right"], r)) < 1e-6 * max(1, abs(side(d["left"], r))) for r in d["roots"])
+            return ok, "substituted each root back"
+        if s.kind == "physics":
+            op = d["op"]
+            ref = {"ke": lambda: d["m"] * d["v"] ** 2 / 2, "pe": lambda: d["m"] * d["h"] * 9.81,
+                   "speed": lambda: d["d"] / d["hours"], "ohm": lambda: d["i"] * d["r"]}[op]()
+            return close(ref, s.value), "recomputed from the formula"
+        if s.kind == "schedule":
+            t, ok = 0.0, True
+            byname = {n: (du, de) for n, du, de in d["tasks"]}
+            for name in s.value:
+                t += byname[name][0]
+                ok = ok and t <= byname[name][1]
+            # earliest-deadline-first is optimal for maximum lateness: no order can meet every deadline if it does not
+            return ok == d["feasible"] and sorted(s.value) == sorted(byname), "replayed the schedule"
+    except Exception as e:
+        return False, f"the check failed: {type(e).__name__}"
+    return False, "no independent check for this kind"

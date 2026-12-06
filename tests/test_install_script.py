@@ -121,7 +121,7 @@ def test_install_setup_doctor_upgrade_rollback_uninstall(tmp_path):
     assert f"installing {__version__}" in r.stdout and "building a wheel" in r.stderr
     assert "(without the semantic extra and the web dashboard)" in r.stdout
     venv_bin = (alter_home / "venv" / "bin").resolve()
-    for c in ("alter", "ci", "pcim"):
+    for c in ("alter", "ci", "pcim", "mayank"):
         link = alter_bin / c
         assert link.is_symlink() and Path(os.readlink(link)) == venv_bin / c
     assert (alter_bin / "pcim.pre-alter").read_text() == "#!/bin/sh\necho mine\n"
@@ -149,6 +149,7 @@ def test_install_setup_doctor_upgrade_rollback_uninstall(tmp_path):
                "PCIM_CLAUDE_BIN": str(tmp_path / "no-claude-here")}
     alter = alter_bin / "alter"
     assert _run([alter, "--version"], cmd_env).stdout.strip() == f"alter {__version__} (alpha)"
+    assert "MAYANK · created by" in _run([alter_bin / "mayank"], cmd_env).stdout   # the kernel's command, through its link
     r = _run([alter, "setup"], cmd_env, cwd=work)
     assert "identity: me created" in r.stdout and "claude CLI: not found" in r.stdout
     assert (pcim_home / "token").is_file()
@@ -167,7 +168,7 @@ def test_install_setup_doctor_upgrade_rollback_uninstall(tmp_path):
     assert f"reinstall: {__version__} -> {__version__}" in r.stdout and "linked" not in r.stdout
     assert "pip:" not in r.stdout  # already at the pinned version: left alone
     assert "(without the semantic extra)" in r.stdout
-    assert sorted(p.name for p in alter_bin.iterdir()) == ["alter", "ci", "pcim", "pcim.pre-alter"]
+    assert sorted(p.name for p in alter_bin.iterdir()) == ["alter", "ci", "mayank", "pcim", "pcim.pre-alter"]
     doc = json.loads(_run([alter, "doctor", "--json"], cmd_env, cwd=work).stdout)
     assert {c["name"]: c["detail"] for c in doc["checks"]}["web_dashboard"] == "installed (pcim serve)"
     assert _serve_answers(alter_bin / "pcim", cmd_env) == (200, 401)  # the page, and the API wants the token

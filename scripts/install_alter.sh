@@ -17,7 +17,7 @@
 #
 # Where things go:
 #   ALTER_HOME (default ~/.alter)       venv/, and wheels/: a copy of every wheel installed, for rollback
-#   ALTER_BIN  (default ~/.local/bin)   symlinks: alter, ci, pcim
+#   ALTER_BIN  (default ~/.local/bin)   symlinks: alter, ci, pcim, mayank
 # Your data lives in PCIM_HOME (default ~/.pcim). This script never changes it.
 #
 # Run it again to repair an install, or with a newer wheel to upgrade. A file in ALTER_BIN that is not
@@ -28,7 +28,7 @@ set -euo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 ALTER_HOME="${ALTER_HOME:-$HOME/.alter}"
 ALTER_BIN="${ALTER_BIN:-$HOME/.local/bin}"
-COMMANDS="alter ci pcim"
+COMMANDS="alter ci pcim mayank"
 export PIP_DISABLE_PIP_VERSION_CHECK=1
 unset PYTHONPATH  # a checkout on it would shadow the installed package, for pip and for `alter doctor`
 
