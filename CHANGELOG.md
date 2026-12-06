@@ -14,6 +14,10 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - The MAYANK demo becomes a narrated talk of a little over three minutes, in five parts: a mind as a web of beliefs, Bayes' rule in plain words, one fact carried through everything resting on it (a what-if computed in the browser by ALTER's own rule, shown as one and never saved, checked against `beliefs.add_evidence` by a test), what compounds, and whose it is. ([#87](https://github.com/Nonchalntnmr/Mayank-/pull/87))
 - The demo's one fact now moves a whole plan: in the demonstration data fifteen beliefs, up to five steps deep, rest on the one assumption, and the talk dims everything else, counts the beliefs it moves and those it takes below even odds, and sounds one falling tone per depth. On the hypotheses form an assumption you said how sure you are of becomes a peak, and each hill dims and lights with its peak. ([#88](https://github.com/Nonchalntnmr/Mayank-/pull/88))
 
+### Security
+
+- The `filelock` pin moves from 4.2.1 to 4.3.0, which fixes the 30 advisories now published against 4.2.1 (lock races and permission handling in its SQLite, soft and strict locks); `pip-audit` on the lock then reports none. ALTER's own code does not call filelock: it comes in through huggingface_hub and torch. ([#90](https://github.com/Nonchalntnmr/Mayank-/pull/90))
+
 ## [0.3.0a2] - 2026-12-01
 
 The second alpha: everything merged to `main` after the 0.3.0a1 version bump (2026-11-21), through #79. Per its release notes it is still an alpha that is not validated by people, the gate stays CONDITIONAL, and no performance claim over direct model execution is made. It is the first version whose release files come with signed build provenance. See [`docs/release/RELEASE_NOTES_0.3.0a2.md`](docs/release/RELEASE_NOTES_0.3.0a2.md) ([#80](https://github.com/Nonchalntnmr/Mayank-/pull/80)).
