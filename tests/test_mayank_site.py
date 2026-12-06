@@ -1,6 +1,7 @@
 """The public MAYANK site (scripts/mayank_static.py): link previews, the links out, the why page, the
 guided demo and its media. Offline: the build uses demonstration data and the hashing embedder."""
 
+import copy
 import json
 import re
 import shutil
@@ -137,6 +138,32 @@ def test_a_changed_caption_drops_the_voice():
     assert narrate.current(SITE / "voice", APP.replace(first, first + " And more.", 1)) is None
 
 
+def test_a_credit_is_given_when_building_and_only_then(site, tmp_path):
+    """Who made the site is said on the page and on why.html when the builder is told (--credit); the repository
+    itself names no one, so a build without it says nothing."""
+    sys.path.insert(0, str(REPO / "scripts"))
+    import mayank_static
+    assert "created by" not in (site / "index.html").read_text() and "created by" not in (site / "why.html").read_text()
+    field, replay = (json.loads((site / "data" / f).read_text()) for f in ("field.json", "replay.json"))
+    out = tmp_path / "credited"
+    mayank_static.build(out, field, replay, credit="  Ada   Example <b> ")
+    config = json.loads(re.search(r"window\.MAYANK_STATIC = (\{.*?\});</script>", (out / "index.html").read_text()).group(1))
+    assert config["credit"] == "Ada Example <b>"
+    assert "<span>created by Ada Example &lt;b&gt;</span>" in (out / "why.html").read_text()
+    app = (DASH / "mayank-app.js").read_text()
+    assert "c.textContent = `created by ${STATIC.credit}`" in app and "created by ${esc(STATIC.credit)}" in app   # text, never markup
+
+
+def test_a_step_the_narrator_cannot_read_stops_it():
+    """A step written another way (a field before its text) would be skipped and the recordings renumbered, each
+    saying the next step's words: the narrator refuses instead."""
+    text = narrate.captions(APP)[0]
+    odd = APP.replace(f'{{ form: "human", text: "{text}"', f'{{ form: "human", act: "x", text: "{text}"', 1)
+    assert odd != APP
+    with pytest.raises(ValueError, match="every step must begin"):
+        narrate.captions(odd)
+
+
 def test_the_build_carries_the_voice(site):
     config = json.loads(re.search(r"window\.MAYANK_STATIC = (\{.*?\});</script>", (site / "index.html").read_text()).group(1))
     steps = len(narrate.captions(APP)) - 1
@@ -168,6 +195,67 @@ assert.equal(JSON.stringify(views), before, "whatIf changes nothing it is given"
 assert.equal(F.whatIf(beliefs, root, "contradicts", "overwhelming"), null);
 console.log(JSON.stringify({ root, r }));
 """
+
+
+EVERY_WHATIF = r"""
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import * as F from "./forms.mjs";
+const views = JSON.parse(readFileSync(process.argv[2], "utf8")), beliefs = new Map(Object.entries(views));
+const before = JSON.stringify(views), out = {};
+for (const id of beliefs.keys()) for (const d of ["supports", "contradicts"]) for (const s of ["slight", "moderate", "strong"])
+  out[`${id}|${d}|${s}`] = F.whatIf(beliefs, id, d, s);
+assert.equal(JSON.stringify(views), before, "whatIf changes nothing it is given");
+console.log(JSON.stringify(out));
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_every_what_if_a_visitor_can_try_is_what_alter_would_do(tmp_path, monkeypatch):
+    """On the static demo a visitor may hit any belief with evidence for or against it, slight, moderate or strong
+    (tryWhatIf in mayank-app.js, through whatIf in mayank-forms.js). For every one of those choices the browser
+    gives what ALTER's own update gives (the steps of beliefs._change, on a copy of the freshly seeded store): the
+    belief's own and effective probability, and everything resting on it, with the same depths, paths and numbers.
+    Where the browser offers nothing, ALTER has nothing to move: the belief is closed or has no number of its own."""
+    monkeypatch.setenv("PCIM_EMBEDDER", "hashing-512")
+    sys.path.insert(0, str(REPO / "scripts"))
+    from mayank_demo import open_home, seed
+    from pcim import beliefs
+    home, ci = open_home(tmp_path / "home", fresh=True)
+    uid = seed(home, ci)["uid"]
+    doc = beliefs._load(ci, uid)
+    vals, rev = beliefs._values(doc), beliefs._rev(doc["beliefs"])
+    (tmp_path / "views.json").write_text(json.dumps({k: beliefs._public(doc, k, vals, rev) for k in doc["beliefs"]}))
+    shutil.copy(DASH / "mayank-forms.js", tmp_path / "forms.mjs")
+    (tmp_path / "t.mjs").write_text(EVERY_WHATIF)
+    r = subprocess.run(["node", str(tmp_path / "t.mjs"), str(tmp_path / "views.json")], capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stdout + r.stderr
+    js, now = json.loads(r.stdout), "2026-01-01T00:00:00+00:00"
+    open_ = {k for k, b in doc["beliefs"].items() if b["stated"] and not b.get("resolution")}
+    tried = reached = 0
+    for key, w in js.items():
+        bid, direction, strength = key.split("|")
+        if w is None:
+            assert bid not in open_, key
+            continue
+        assert bid in open_, key
+        d = copy.deepcopy(doc)
+        before = beliefs._values(d)
+        d["beliefs"][bid]["evidence"].append({"id": "bev_whatif", "direction": direction, "strength": strength, "text": "a what-if",
+                                              "provenance": "stated", "by": "you", "status": "accepted", "ts": now})
+        after = beliefs._values(d)
+        prop = beliefs._propagate(d, bid, before, after, now)
+        assert w["belief"]["own"] == pytest.approx(after[bid][0], abs=1e-12), key
+        assert w["belief"]["effective"] == pytest.approx(after[bid][1], abs=1e-12), key
+        assert w["whatif"]["before"] == pytest.approx(before[bid][1], abs=1e-12), key
+        py, br = {p["id"]: p for p in prop}, {p["id"]: p for p in w["propagated"]}
+        assert set(py) == set(br), key
+        for k, p in py.items():
+            assert br[k]["depth"] == p["depth"] and sorted(br[k]["via"]) == sorted(p["via"]), (key, k)
+            assert br[k]["before"] == pytest.approx(p["before"], abs=1e-12) and br[k]["after"] == pytest.approx(p["after"], abs=1e-12), (key, k)
+        tried += 1
+        reached += len(py)
+    assert tried == 6 * len(open_) and len(open_) >= 15 and reached >= 6 * 15, (tried, len(open_), reached)   # 19 beliefs, 114 what-ifs
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")

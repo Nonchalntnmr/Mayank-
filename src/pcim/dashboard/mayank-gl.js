@@ -280,7 +280,9 @@ uniform mat4 uProj, uView; uniform float uSize; out vec4 vColor;
 void main() { vec4 mv = uView * vec4(aPos, 1.0); gl_Position = uProj * mv; gl_PointSize = clamp(uSize / max(0.05, -mv.z), 2.0, 40.0); vColor = aColor; }`;
 const FS_HAND = `#version 300 es
 precision highp float; in vec4 vColor; out vec4 o;
-void main() { float r = length(gl_PointCoord * 2.0 - 1.0); if (r > 1.0) discard; float a = smoothstep(1.0, 0.55, r) * vColor.a; o = vec4(vColor.rgb * a, a); }`;
+uniform float uRing;   // 1: a ring (where a peak stood before a change), else a soft disc
+void main() { float r = length(gl_PointCoord * 2.0 - 1.0); if (r > 1.0) discard;
+  float a = (uRing > 0.5 ? smoothstep(0.5, 0.72, r) * smoothstep(1.0, 0.86, r) : smoothstep(1.0, 0.55, r)) * vColor.a; o = vec4(vColor.rgb * a, a); }`;
 // a headset lens: the scene seen through a soft-edged circle per eye
 const FS_LENS = `#version 300 es
 precision highp float; in vec2 vUv; uniform vec2 uRes; out vec4 o;
@@ -614,6 +616,19 @@ export class Renderer {
     P.count = points.length / 3;
   }
   clearPulses() { if (this.pulsePts) this.pulsePts.count = 0; }
+  // where peaks stood before a change: a ring at the old height and a dashed line down to the peak (over the field)
+  setGhosts(lines, lineColor, rings, ringColor) {
+    this._lineBuf("ghostLines", lines, lineColor);
+    const gl = this.gl;
+    const P = this.ghostPts || (this.ghostPts = { vao: gl.createVertexArray(), bufs: [gl.createBuffer(), gl.createBuffer()] });
+    gl.bindVertexArray(P.vao);
+    [[rings, 3], [ringColor, 4]].forEach(([d, c], i) => {
+      gl.bindBuffer(gl.ARRAY_BUFFER, P.bufs[i]); gl.bufferData(gl.ARRAY_BUFFER, d, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, c, gl.FLOAT, false, 0, 0);
+    });
+    P.count = rings.length / 3;
+  }
+  clearGhosts() { if (this.ghostLines) this.ghostLines.count = 0; if (this.ghostPts) this.ghostPts.count = 0; }
 
   // the immersive preview's head: where the viewer stands and looks
   headBasis() {
@@ -737,6 +752,16 @@ export class Renderer {
       gl.vertexAttrib3f(6, 0, 0, 1); gl.vertexAttrib4f(7, 5, 0, 0, 0); gl.vertexAttrib4f(8, 0, 0, 0, 0);
       gl.vertexAttrib4f(9, 1, 1, 1, 1); gl.vertexAttrib4f(10, 1, 0, 0, 0); gl.vertexAttrib4f(11, 1, 1, 1, 1); gl.vertexAttrib4f(12, 1, 0, 0, 0); gl.vertexAttrib1f(13, -1);
       gl.bindVertexArray(this.layers.entities.vao); gl.drawArrays(gl.POINTS, 0, this.layers.entities.count);
+    }
+    if (this.ghostPts && this.ghostPts.count) {              // where the peaks stood before the change
+      gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.blendFunc(gl.ONE, gl.ONE);
+      gl.useProgram(this.lin.p); gl.uniform1f(this.lin.u.uMix, 1);
+      if (this.ghostLines.count) { gl.bindVertexArray(this.ghostLines.vao); gl.drawArrays(gl.LINES, 0, this.ghostLines.count); }
+      gl.useProgram(this.hand.p);
+      gl.uniformMatrix4fv(this.hand.u.uProj, false, proj); gl.uniformMatrix4fv(this.hand.u.uView, false, view);
+      gl.uniform1f(this.hand.u.uSize, 56.0 * vp[3] / 900); gl.uniform1f(this.hand.u.uRing, 1);
+      gl.bindVertexArray(this.ghostPts.vao); gl.drawArrays(gl.POINTS, 0, this.ghostPts.count);
+      gl.uniform1f(this.hand.u.uRing, 0);
     }
     if (this.pulsePts && this.pulsePts.count) {              // propagation pulses, over the records they connect
       gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.blendFunc(gl.ONE, gl.ONE);
