@@ -28,6 +28,9 @@ def captions(app_js: str) -> list[str]:
     """The demo's captions in order, then the end card's."""
     story = re.search(r"const STORY = \[(.*?)\n\];", app_js, re.S).group(1)
     steps = [text for _, text in re.findall(r'\{ form: "([a-z]+)", text: "([^"]+)"', story)]
+    if len(steps) != story.count("{ form: "):     # a step written another way would be skipped, and the recordings renumbered
+        raise ValueError("every step must begin { form: \"...\", text: \"...\" (found "
+                         f"{story.count('{ form: ')} steps, read {len(steps)} captions)")
     return steps + [re.search(r'const STORY_END = "([^"]+)";', app_js).group(1)]
 
 

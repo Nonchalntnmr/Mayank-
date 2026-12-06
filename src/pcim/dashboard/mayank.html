@@ -109,6 +109,9 @@ body.static #status { top: 140px; } body.static #ticker { top: 204px; }
 #storycount b { flex: 0 0 auto; min-width: 2ch; text-align: right; font: 400 46px/1 var(--mono); color: var(--copper); font-variant-numeric: tabular-nums; }
 #storycount span { color: var(--ink2); font: 500 11px/1.45 var(--sans); letter-spacing: .14em; text-transform: uppercase; }
 #inspector .note.whatif { color: var(--copper); }
+#inspector .tryit { border: 1px solid rgba(214, 150, 96, .38); border-radius: 10px; padding: 10px 12px 12px; }
+#inspector .tryit > .caps { color: var(--copper); }
+#inspector .tryit .row button { white-space: nowrap; }
 body.story.tl #story { bottom: 176px; }        /* the time-lapse's date bar takes the panel's place: stand above it */
 @media (prefers-reduced-motion: reduce) { #story .in { animation: none; } }
 #story .ctl button:disabled { opacity: .35; cursor: default; border-bottom-color: transparent; }
@@ -476,6 +479,7 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
   #story .math .chain .l2 { white-space: normal; padding-left: 1.2em; text-indent: -1.2em; } body.story.tl #story { bottom: 204px; }
   #timebar .speed { display: none; } #timebar .tl-info { min-width: 0; font-size: 10px; }   /* a phone: the date fits, the speeds go */
   #inspector { left: 12px; right: 12px; width: auto; top: auto; bottom: 126px; max-height: 46vh; padding: 18px; }
+  body.trying #inspector { max-height: 196px; }   /* a what-if on: the panel shows only the visitor's turn, the field gets the room */
   #answer { left: 12px; right: 12px; width: auto; top: auto; bottom: 126px; max-height: 46vh; }
   #debate { left: 12px; right: 12px; width: auto; top: 100px; max-height: 50vh; }
   #calib .grid2 { grid-template-columns: 1fr; } #calib { top: calc(50% - 40px); max-height: calc(100vh - 220px); } #help .cols { grid-template-columns: 1fr; }

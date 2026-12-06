@@ -46,6 +46,10 @@ Only a static build also has:
   on it, everything else dims, the maths climbs the chain's longest path, and the cascade runs slower than a
   real change, with a count at the left of how many beliefs it moved and how many it took from more likely true
   to more likely false (under even odds), and, with the sound on, one falling tone for each depth it reaches.
+  Each peak it moves leaves a ghost, a ring at its old height with a dashed line down (or up) to the peak, so
+  the size of the change still reads once it is over. The camera starts close on the belief the fact hits and
+  widens as each step lands (under reduced motion it frames the whole chain at once and stays still). When the
+  talk says the mathematics shows which question to test first, that belief is named beside it.
   It is labelled as a what-if, nothing is sent or saved, and it is put back afterwards.
   `tests/test_mayank_site.py` puts the same contradiction through `beliefs.add_evidence` on a freshly seeded
   demo store and checks that the numbers, depths and paths match, and that every number and count the
@@ -55,6 +59,15 @@ Only a static build also has:
   goes on from it. It is narrated in ALTER's own voice (Kokoro-82M, recorded from the captions by
   `scripts/mayank_site/narrate.py`), with a sound switch; the builder leaves the voice out if any caption has
   changed since. Choosing a form, a number key or Escape ends it. A first visit makes `▶ demo` glow a few times;
+- **your turn** (the end card's `your turn`, or a link ending `/#try`): any belief's panel offers a what-if of the
+  visitor's own, evidence for it or against it, slight, moderate or strong. Before it, the panel says how many
+  beliefs rest on that one and how many one strong fact against it would leave more likely false than true.
+  It runs as the talk's one fact does (the same spotlight, count, tones, ghosts and camera; on a phone the
+  panel shrinks so the field has the room), and `put it all back` restores every value. Closing the panel,
+  choosing another form or starting the talk puts it back too. It is computed in the browser by ALTER's own
+  rule and never saved. `tests/test_mayank_site.py` checks every choice a visitor has (each open belief with a
+  number of its own, both directions, all three strengths: 114 in the demonstration data) against the steps of
+  ALTER's own update on a copy of the seeded store: the same numbers, depths and paths;
 - **`why.html`:** why ALTER exists, what MAYANK shows, and what is real here and what is not;
 - **link previews:** a large image (`static/og.jpg`) and a description that says the data is made up.
 
