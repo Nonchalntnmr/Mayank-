@@ -396,6 +396,10 @@ def test_the_view_reads_what_the_kernel_did(tmp_path, monkeypatch):
     assert next(a for a in r["agents"] if a["name"] == "Mathematics")["runs"] == 1
     assert c.get(f"/v1/mayank/kernel?since={r['cursor']}", headers=h).json()["events"] == []   # nothing new, nothing sent
     assert c.get("/v1/mayank/kernel").status_code == 401
+    other = ci.onboard("ben", "", ("mock",))["api_token"]                # a second identity on the same home
+    theirs = c.get("/v1/mayank/kernel", headers={"Authorization": "Bearer " + other}).json()
+    assert theirs["available"] is False and theirs["runs"] == [] and theirs["events"] == [] and "owner" in theirs["note"]
+    assert "15% of 80" not in str(theirs)                                # nothing of the owner's instruction or answer
 
 
 def test_reading_stays_in_the_coalition_after_it_has_been_slow():
@@ -518,3 +522,14 @@ def test_a_template_echo_is_nothing_and_a_model_conflict_cannot_soften_a_refusal
     real = "kind: conversation\nvague: no\nconflict: privacy and publicity\nacts: posting\nquestion: none"
     models = ScriptedModels({"sim:a": (1.0, 1, 0.0)}, _intent_reader({q: real}))
     assert kernel(models=models).run(q, allow_models=True)["status"] == "declined"     # a model-only conflict: still declined
+
+
+def test_a_models_answer_cannot_drive_the_terminal(tmp_path, monkeypatch, capsys):
+    """`mayank do` prints a model's answer: a control sequence in it (OSC 52 writes the clipboard) is removed first."""
+    from pcim.kernel import cli
+    monkeypatch.setattr(cli, "_run", lambda args, mode: {"answer": "fine\x1b]52;c;ZXZpbA==\x07 text\x1b[2J", "status": "answered, unchecked",
+                                                         "cls": "chat", "plan": "model", "arm": None, "ran": [], "ms": 1.0, "cost": 0.0,
+                                                         "checks": [], "failed": {}, "run": "run_x", "verified": False, "code": None})
+    cli.main(["do", "anything"])
+    out = capsys.readouterr().out
+    assert "\x1b" not in out and "fine" in out and "text" in out
