@@ -35,7 +35,9 @@ def test_1_the_worker_never_imports_code_from_the_project(home, capsys):
     gs = G.GoalStore(ci)
     gid = gs.list(uid)[0].id
     deadline = time.monotonic() + 60
-    while time.monotonic() < deadline and gs.get(uid, gid).status not in G.FINAL:
+    # final, and let go of: the worker writes its status line before it lets go, so the log is then complete
+    # (waiting for the status alone raced the line on a slow runner: the store says "done" inside the run)
+    while time.monotonic() < deadline and (gs.get(uid, gid).status not in G.FINAL or gs.is_live(gid)):
         time.sleep(0.3)
     assert gs.get(uid, gid).status == "done" and not marker.exists()
     log = (gs.dir / f"{gid}.log").read_text()  # 11: ids and statuses only, never model text

@@ -533,12 +533,18 @@ class GoalRunner:
 
     # ---- the loop
     def run(self, gid: str, window_s: int | None = None, first_turn=None, resume: bool = False,
-            resume_after: int | None = None) -> Goal:
+            resume_after: int | None = None, then=None) -> Goal:
         """Work on a goal. A paused goal runs only when `resume` is True, and not when a pause newer than
         the resume request (`resume_after`, an event id) parked it: a pause the person gave must never
-        be undone by a worker that happened to start late."""
+        be undone by a worker that happened to start late.
+
+        `then(goal)` runs before the worker lets go of the goal: a background worker writes its status
+        line there, so that once a goal is no longer live its log is complete."""
         with self.gs.worker_lock(gid, wait_s=2.0):
-            return self._run_locked(gid, window_s, first_turn, resume, resume_after)
+            g = self._run_locked(gid, window_s, first_turn, resume, resume_after)
+            if then is not None:
+                then(g)
+            return g
 
     def _limits_exhausted(self, g: Goal) -> str | None:
         if g.payload["turns"] >= g.payload["max_turns"]:
@@ -1080,12 +1086,13 @@ def _worker_main(argv: list[str]) -> int:
         try:
             g = GoalStore(ci).get(uid, a.goal)
             r = GoalRunner(ci, uid, here_for(ci, uid, g.project_id), out=lambda s: None)
-            g = r.run(a.goal, a.window, resume=a.resume_after is not None, resume_after=a.resume_after)
+            # the status line is written while the worker still holds the goal: not live means the log is complete
+            g = r.run(a.goal, a.window, resume=a.resume_after is not None, resume_after=a.resume_after,
+                      then=lambda g: print(json.dumps({"goal": g.id, "status": g.status, "at": utcnow().isoformat()}), file=log, flush=True))
         except (GoalError, KeyError) as e:
             print(json.dumps({"goal": a.goal, "error": type(e).__name__}), file=log, flush=True)
             rc = 3
         else:
-            print(json.dumps({"goal": g.id, "status": g.status, "at": utcnow().isoformat()}), file=log, flush=True)
             rc = 0
     except Exception as e:  # noqa: BLE001 - a crash: its type to the log, never its message or traceback
         return _crashed(a.goal, e, log)
