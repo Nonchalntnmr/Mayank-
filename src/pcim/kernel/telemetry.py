@@ -55,6 +55,32 @@ def owner(ci, home: Path | None) -> str | None:
     return ci.user_for_token(tok) if tok else None
 
 
+def export_runs(home: Path) -> list[dict]:
+    """Every MAYANK run in a home's kernel.db, opened: its instruction, answer and status, and the events its agents
+    recorded. A damaged run or event is marked "unreadable", never stopping the rest. Only for the identity the runs
+    belong to (see `owner`): the caller checks."""
+    from cryptography.exceptions import InvalidTag
+    s = _store(home)
+    if s is None:
+        return []
+    runs = {}
+    for r in s.x("SELECT id, t, status, mode, cls, ms, cost, ok, agents, body FROM runs ORDER BY t"):
+        try:
+            runs[r[0]] = s._run_row(r) | {"events": []}
+        except (InvalidTag, ValueError, TypeError):
+            runs[r[0]] = {"id": r[0], "t": r[1], "status": r[2], "unreadable": True, "events": []}
+    for e in s.x("SELECT id, run, t, kind, agent, data FROM events ORDER BY id"):
+        if e[1] not in runs:
+            continue
+        item = {"id": e[0], "run": e[1], "t": e[2], "kind": e[3], "agent": e[4]}
+        try:
+            item["data"] = s.open(e[5], f"ev:{e[1]}:{e[3]}:{e[2]!r}")
+        except (InvalidTag, ValueError, TypeError):
+            item["data"], item["unreadable"] = None, True
+        runs[e[1]]["events"].append(item)
+    return list(runs.values())
+
+
 def snapshot(home: Path | None, since: int = 0) -> dict:
     agents = [t.spec.card() for t in AGENT_TYPES]
     s = _store(home) if home is not None else None
