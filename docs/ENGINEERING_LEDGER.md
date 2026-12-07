@@ -49,11 +49,10 @@ An audit of the public demo site (which holds made-up data only) listed missing 
    Erase itself now covers every table with a person's rows, their goals' files and kernel.db (#109).
 2. **Lost updates in project notes** (#47): concurrent writes are lost.
 3. **Model-written code on the host:** under an autonomy grant, ALTER goals' test runs default to no confinement on macOS.
-4. **Timed-out kernel agents keep running:** a retry can overlap the attempt it replaces, so a late write or a second model call is possible. The fix is in review (#110).
-5. **The in-process harness can be fooled by adversarial code:** it can fake a raised error. Expected values never enter the sandbox, so it can only fake what the code itself does.
-6. **Model selection is split across six paths,** and goals pick the first available model.
-7. **The requirement reader and the intent reader are lexical:** an unrecognised phrasing is not enforced. That is silent, though safe.
-8. **Publishing safeguards depend on a person running them:** the identity scan is a local gate, not a CI check. Until #108 it
+4. **The in-process harness can be fooled by adversarial code:** it can fake a raised error. Expected values never enter the sandbox, so it can only fake what the code itself does.
+5. **Model selection is split across six paths,** and goals pick the first available model.
+6. **The requirement reader and the intent reader are lexical:** an unrecognised phrasing is not enforced. That is silent, though safe.
+7. **Publishing safeguards depend on a person running them:** the identity scan is a local gate, not a CI check. Until #108 it
    also passed a commit whose committer was the local identity, which a rebase stamps; it caught one before any push.
 
 Fixed in this cycle, each found by an independent review and reproduced first:
@@ -68,7 +67,8 @@ Fixed in this cycle, each found by an independent review and reproduced first:
 - the goals log race (#103);
 - a double model call when two agents ask the same thing at once (#107);
 - the identity scan passing a committer or author identifier (#108);
-- erase leaving goals, specialist rows and kernel.db behind (#109).
+- erase leaving goals, specialist rows and kernel.db behind (#109);
+- a timed-out kernel agent writing late or calling a model after its run ended (#110).
 
 All of these are merged.
 
@@ -86,7 +86,7 @@ Ranked by capability gain and defensibility against cost, with security and priv
 | 2 | Overlapped test writing, with the dedup race fixed: done (#107) | -32% p50 on code | S | live, 12 problems |
 | 3 | Background MAYANK runs: a durable queue, resume, notification | work continues while away | M-L | goals worker pattern exists |
 | 4 | A public evidence page built from the live studies, negatives included: built, not yet deployed | differentiation | S-M | results exist |
-| 5 | Abandoned attempts can no longer write or call a model | reliability | M | review repro |
+| 5 | Abandoned attempts can no longer write or call a model: done (#110) | reliability | M | review repro |
 | 6 | One model-selection service | consistency, cost | M | audit |
 | 7 | Compare-and-swap on project data, plus the 12 drafted tests | no lost notes | S-M | measured 65/200 kept |
 | 8 | The sandbox required for unapproved test runs (Seatbelt for goals) | host safety | L | audit |
@@ -105,7 +105,6 @@ Ranked by capability gain and defensibility against cost, with security and priv
 
 ## Next actions
 
-1. Abandoned attempts can no longer write or call a model (risk 4): #110, waiting for the owner's word.
-2. The evidence page: a protected preview first; going public waits for "deploy".
-3. Backups and export over every store; erased ids refused (risk 1).
-4. Background MAYANK runs (asynchronous work), on the goals worker's pattern.
+1. The evidence page: a protected preview first; going public waits for "deploy".
+2. Backups and export over every store; erased ids refused (risk 1).
+3. Background MAYANK runs (asynchronous work), on the goals worker's pattern.
