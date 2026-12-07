@@ -109,3 +109,32 @@ def test_checkable_writing_routes_to_compose_and_nothing_else_does():
               "Write a Python function merge(a, b) that merges two sorted lists", "Write a poem about the sea"):
         assert k.run(q, mode="think", allow_models=True)["plan"] != "compose", q
     assert k.run(BACKPACK["request"], allow_models=False)["status"] == "needs a model"
+
+
+# ------------------------------------------------------------------ regressions from the independent review
+def test_a_negated_phrase_is_left_out_never_required():
+    req = writing.requirements
+    assert req("Make sure it doesn't include the word \"cheap\".") == [{"kind": "exclude", "text": "cheap"}]
+    assert req("The slogan shouldn't say \"free\".") == [{"kind": "exclude", "text": "free"}]
+    assert req("Write it so it never uses \"very\".") == [{"kind": "exclude", "text": "very"}]
+    assert req("A review that contains the words \"it's great\" and doesn't contain \"bad\".") == [
+        {"kind": "include", "text": "it's great"}, {"kind": "exclude", "text": "bad"}]
+    assert req("Mention \"Paris\" but not \"London\".") == [{"kind": "include", "text": "Paris"}, {"kind": "exclude", "text": "London"}]
+    assert req("Don't include #ad, but include #launch.") == [{"kind": "exclude", "text": "#ad"}, {"kind": "include", "text": "#launch"}]
+
+
+def test_a_count_in_the_topic_is_not_a_rule_and_a_per_sentence_limit_is_not_a_total():
+    req = writing.requirements
+    assert req("a summary of the three-line bug fix") == [] and req("Explain our 10-word limit policy") == []
+    assert req("Explain the over 50 words rule") == []
+    assert req("no more than five words per sentence") == [{"kind": "sentence_words", "op": "<=", "n": 5}]
+    assert writing.measure({"kind": "sentence_words", "op": "<=", "n": 5}, "Short one here. This sentence has far too many words.")[0] is False
+
+
+def test_phrases_are_whole_words_and_look_alikes_are_caught():
+    m = lambda r, t: writing.measure(r, t)[0]
+    assert not m({"kind": "include", "text": "AI"}, "We maintain servers.") and m({"kind": "include", "text": "AI"}, "AI helps.")
+    assert not m({"kind": "exclude", "text": "fast food"}, "no fast\nfood here")          # across a line break
+    assert not m({"kind": "exclude", "text": "!"}, "wow！")                               # a full-width exclamation mark
+    assert len(writing.sentences("Dr. Smith arrived at 3 p.m. on Tue. He sat.")) == 2
+    assert m({"kind": "no_emoji"}, "done ✓ ★ ♥") and not m({"kind": "no_emoji"}, "party 🎉")
