@@ -1,0 +1,106 @@
+# Engineering ledger
+
+The running record of what MAYANK/ALTER demonstrably does, what changed and by how much, what is still at risk, and
+what comes next. Updated with the pull requests that change it. Numbers come from results files in `experiments/`;
+"live" means real models, "fixture" synthetic and offline.
+
+Last updated: 2026-12-07.
+
+## Demonstrated, with evidence
+
+| capability | evidence | kind |
+|---|---|---|
+| Calculations read by a model, computed and checked locally | 24/24 verified, same accuracy as asking directly (`live-4.json`) | live |
+| A model's reading of what is asked adds caution only | vague 7/7, conflicts 3/4, acts 5/5, clear 12/12 (`live-understanding.json`) | live |
+| Code run before it is trusted (sandbox, separate tests, repair, referee) | 37/37 "tested" answers right; Haiku's drafts were right on all 38 (`live-code*.json`) | live |
+| Tests written from the request alone catch bugs | 374/388 planted bugs (96.4%) against 362 for an equal number of hidden tests, p = 0.036 (`code-mutation.json`) | live tests, offline scoring |
+| Caught bugs are repaired | 24/24 in one call each, none called tested while wrong (`live-code-repair.json`) | live |
+| Writing checked against stated requirements | 24/24 against 20/24 asking directly, p = 0.125 (`live-writing-v2.json`) | live |
+| Answers from files with quotations checked | 23/24 against 24/24 given the whole handbook: checking and privacy, not accuracy (`live-grounded.json`) | live |
+| Code-plan latency, overlapping the test writer with the draft | p50 8.7 s to 5.9 s, faster on 11 of 12 (not yet merged) | live |
+| The sandbox holds | denials probed per machine; escape attempts contained on macOS and on GitHub's macOS and Linux runners | measured |
+
+Not demonstrated: any outcome for a real person. The pilot has not run, so "hours saved" is unmeasured and the gate stays CONDITIONAL.
+
+## An external product audit, checked against the source
+
+An audit of the public demo site (which holds made-up data only) listed missing components. Read against the code:
+
+| audit says missing | in the source | status |
+|---|---|---|
+| belief revision | `beliefs.py`: evidence, propagation, calibration | exists; the site shows it on demo data |
+| persistent background execution | `goals.py`: durable, resumable background workers for code goals | exists for code; not yet for MAYANK requests |
+| personal model | `twin.py` (weekly review), `profile.py`, `growth.py` (knowledge tracing) | exists in part; nothing learned from MAYANK runs |
+| semantic memory | MiniLM embeddings when installed (installed here); hashing otherwise | exists |
+| parallel agents | the kernel's graph scheduler; overlapped model calls | exists |
+| adversarial verification | independent tests, a referee, an independent review (this ledger's risks) | exists |
+| scoped permissions, audit trail | approvals, jail, autonomy grants, audit chain | exists; rollback partial |
+| integrations (email, calendar, browser) | model adapters and an MCP server only | missing |
+| an interactive demo, clear differentiation | the site is read-only demo data; live results are in this repository only | missing |
+| site performance | 2 FPS reported by an automated browser; not measured on a device | unmeasured |
+| one brand | MAYANK, ALTER and PCIM all appear | to fix |
+
+## Open risks, ranked
+
+1. **Erase, export and backup miss data:**
+   - `delete_user` leaves goals and specialist rows;
+   - kernel.db survives an erase;
+   - backups copy pcim.db only;
+   - an erased id can be registered again.
+2. **Lost updates in project notes** (#47): concurrent writes are lost.
+3. **Model-written code on the host:** under an autonomy grant, ALTER goals' test runs default to no confinement on macOS.
+4. **Timed-out kernel agents keep running:** a retry can overlap the attempt it replaces, so a late write or a second model call is possible.
+5. **The in-process harness can be fooled by adversarial code:** it can fake a raised error. Expected values never enter the sandbox, so it can only fake what the code itself does.
+6. **Model selection is split across six paths,** and goals pick the first available model.
+7. **The requirement reader and the intent reader are lexical:** an unrecognised phrasing is not enforced. That is silent, though safe.
+
+Fixed in this cycle, each found by an independent review and reproduced first:
+- the symlink leak in file answers (#102);
+- inverted negations in writing requirements (#104);
+- world actions dropped from function requests (#105);
+- a writer refereeing its own code (#105);
+- loose comparisons (#105);
+- Homebrew listing from the sandbox (#105);
+- the kernel endpoint serving any identity (#106);
+- unsanitised model text in `mayank do` (#106);
+- the goals log race (#103).
+
+## Active experiments
+
+- **Overlapped test writing** (`feat/kernel-overlap`):
+  - median time on the code plan fell from 8.7 s to 5.9 s, live, on 12 problems;
+  - one run made an extra call, through an in-flight dedup race; the fix is to cache before signalling.
+
+## The 20 highest-leverage improvements
+
+Ranked by capability gain and defensibility against cost, with security and privacy weighted up. Cost is S, M or L.
+
+| # | improvement | gain | cost | evidence today |
+|---|---|---|---|---|
+| 1 | Erase, export and backup cover every store, kernel.db included; erased ids refused | privacy promise kept | M | audit: code reading |
+| 2 | Overlapped test writing, with the dedup race fixed | -32% p50 on code | S | live, 12 problems |
+| 3 | Background MAYANK runs: a durable queue, resume, notification | work continues while away | M-L | goals worker pattern exists |
+| 4 | A public proof page built from the live studies, negatives included | differentiation | S-M | results exist |
+| 5 | Abandoned attempts can no longer write or call a model | reliability | M | review repro |
+| 6 | One model-selection service | consistency, cost | M | audit |
+| 7 | Compare-and-swap on project data, plus the 12 drafted tests | no lost notes | S-M | measured 65/200 kept |
+| 8 | The sandbox required for unapproved test runs (Seatbelt for goals) | host safety | L | audit |
+| 9 | Record and replay of model calls: every failure a regression case | compounding, zero-cost regressions | M | design |
+| 10 | Per-plan p50/p95/p99 and calls per success in `mayank status` and the panel | observability | S | baselines computed |
+| 11 | Measured retrieval precision for memory | memory quality | M | none |
+| 12 | Site frame rate measured on real devices, with an adaptive point budget | experience | M | 2 FPS reported |
+| 13 | One product name on the site: MAYANK, powered by ALTER | clarity | S | audit |
+| 14 | Pilot instrumentation for hours saved, confirmed by the person | north-star metric | M | none |
+| 15 | Type checking and a coverage floor on security-critical modules | defects caught earlier | M | none |
+| 16 | Schema versions and migrations for the four table-creating modules | upgrades safe | M | audit |
+| 17 | Read-only calendar and email through consented connectors | integration | L | none |
+| 18 | A local model for offline reading (needs the person's OK for the download) | offline: held-out v2 13/88 now | M | measured |
+| 19 | Evidence hygiene: v7/v8 raw-row hashes; withdraw unbacked claims | trust | S | audit |
+| 20 | Split alter.py and terminal.py by command | change safety | L | audit |
+
+## Next actions
+
+1. Merges waiting for the owner's word: #102 (head acdb25d: b792d26 plus the symlink fix), #103, #104, #105, #106.
+2. Overlapped test writing as a pull request, with the dedup race fixed, after #102.
+3. Erase, export and backup over every store (risk 1).
+4. The proof page as a site pull request with a protected preview; going public waits for "deploy".
