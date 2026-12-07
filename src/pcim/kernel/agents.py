@@ -1082,10 +1082,15 @@ def check_cited(ctx, ans: dict) -> dict:
                 "checks": [{"name": "says the files do not say", "ok": True, "how": ans.get("note") or "it found no answer in the passages it was shown"}],
                 "measured": {"results": []}}
 
-    def read(path: str) -> str | None:
+    shown = {p["path"] for p in ans.get("passages") or []}
+
+    def read(path: str) -> str | None:   # only a file the model was shown, read again through ALTER's jail
         from ..governor import PathError, jail
+        rel = path.removeprefix("./")
+        if rel not in shown:
+            return None
         try:
-            p = jail(ctx.files_root, path.lstrip("./") if path.startswith("./") else path)
+            p = jail(ctx.files_root, rel)
         except (PathError, OSError, ValueError):
             return None
         if not p.is_file() or p.suffix.lower() not in grounding._TEXT:

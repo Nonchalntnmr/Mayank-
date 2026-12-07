@@ -116,3 +116,37 @@ def test_when_nothing_in_the_folder_matches_it_says_so_without_asking_a_model(ha
     assert r["status"] == "not in the files" and r["answer"] == "The files do not say." and seen == []
     offline = Kernel(Store(None), seed=1, audit=False).run("How large is the annual learning and conference budget?", files_root=handbook)
     assert offline["status"] == "not in the files"                     # no model allowed, and none needed
+
+
+# ------------------------------------------------------------------ regressions from the independent review
+def test_a_symlink_never_brings_text_from_outside_the_folder_or_from_a_secret(tmp_path):
+    folder = tmp_path / "folder"
+    folder.mkdir()
+    (tmp_path / "outside.txt").write_text("OUTSIDE-CANARY not in the folder")
+    (tmp_path / ".env").write_text("API_KEY=sk-canary-000")
+    (tmp_path / "elsewhere").mkdir()
+    (tmp_path / "elsewhere" / "doc.md").write_text("ELSEWHERE-CANARY in a linked folder")
+    (folder / "link.txt").symlink_to(tmp_path / "outside.txt")
+    (folder / "cfg.txt").symlink_to(tmp_path / ".env")          # a harmless name for a secret
+    (folder / "linked").symlink_to(tmp_path / "elsewhere", target_is_directory=True)
+    (folder / "notes.md").write_text("Normal notes about the project.")
+    texts = [x["text"] for x in grounding.passages(folder)]
+    assert texts == ["Normal notes about the project."]
+
+
+def test_only_a_file_the_model_was_shown_can_ground_a_quotation(handbook):
+    (handbook / ".hidden").mkdir()
+    (handbook / ".hidden" / "p.md").write_text("Passwords must be at least 14 characters long")
+    (handbook / "private.md").write_text("Passwords must be at least 14 characters long")
+    for path in (".hidden/p.md", "./.private.md"):   # never shown: not quotable; and "./.private.md" is not "private.md"
+        reply = f'ANSWER: 14 characters.\nQUOTE: {path} | "Passwords must be at least 14 characters long"'
+        k = Kernel(Store(None), seed=1, audit=False, models=scripted([reply], []))
+        r = k.run("What is the minimum password length?", allow_models=True, files_root=handbook)
+        shown = {p["path"] for p in r["state"]["research"]["passages"]}
+        assert path.removeprefix("./") not in shown and r["status"] != "grounded", path
+
+
+def test_a_quotation_is_whole_words_and_an_ellipsis_cannot_stitch_letters():
+    text = "Refunds are issued within 30 days."
+    assert grounding.found("Refunds are issued", text) and not grounding.found("fund", text)
+    assert not grounding.found("r ... e ... f ... u", text) and not grounding.found("efunds are", text)

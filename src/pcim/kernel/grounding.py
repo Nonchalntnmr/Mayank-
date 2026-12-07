@@ -45,10 +45,18 @@ def passages(root: Path, limit_files: int = 400, size: int = 700) -> list[dict]:
     like a secret are left out; they never reach a model."""
     from ..governor import is_secret
     root = Path(root)
+    real_root = root.resolve()
     out, n = [], 0
     for p in sorted(root.rglob("*")):
         rel = p.relative_to(root)
-        if any(part.startswith(".") for part in rel.parts) or is_secret(rel) or not p.is_file() or p.suffix.lower() not in _TEXT:
+        if p.is_symlink():   # a link can point anywhere, a secret outside the folder included: its target is not this folder's text
+            continue
+        try:
+            real = p.resolve(strict=True).relative_to(real_root)   # a file reached through a linked folder is outside it
+        except (OSError, ValueError):
+            continue
+        if any(part.startswith(".") for part in (*rel.parts, *real.parts)) or is_secret(rel) or is_secret(real) \
+                or not p.is_file() or p.suffix.lower() not in _TEXT:
             continue
         try:
             if p.stat().st_size > 400_000:
@@ -161,13 +169,13 @@ def found(quote: str, text: str) -> bool:
     pos = 0
     pieces = [p.strip(" .,;:") for p in re.split(r"\.\.\.|…|\[\.\.\.\]", _norm(quote))]
     pieces = [p for p in pieces if p]
-    if not pieces or sum(len(p) for p in pieces) < 4:
-        return False
-    for p in pieces:
-        i = hay.find(p, pos)
-        if i < 0:
+    if not pieces or any(len(p) < 3 for p in pieces) or sum(len(p) for p in pieces) < 6:
+        return False   # an ellipsis cannot stitch a quotation together from letters
+    for p in pieces:   # each piece whole: "fund" is not quoted by "Refunds"
+        m = re.compile(rf"(?<![a-z0-9]){re.escape(p)}(?![a-z0-9])").search(hay, pos)
+        if m is None:
             return False
-        pos = i + len(p)
+        pos = m.end()
     return True
 
 
