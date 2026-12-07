@@ -482,6 +482,115 @@ def code_study(workdir: Path, writer: str = "claude-cli:haiku", tester: str = "c
             "rows": rows}
 
 
+def collect_tests(workdir: Path, tester: str = "claude-cli:sonnet", tasks: list | None = None, log=print) -> dict:
+    """Live: the test writer's cases for each problem, asked exactly as the kernel asks (the request and the signature,
+    never any code). Saved, so the planted-bug studies below can reuse them without asking again."""
+    from ..engine import PersonalCI
+    from . import code_tasks, coding
+    from .runtime import AlterModels
+    home = workdir / "tests-home"
+    home.mkdir(parents=True, exist_ok=True)
+    ci = PersonalCI(home)
+    uid = ci.onboard("bench", "", ("claude-cli",))["user_id"]
+    models = AlterModels(ci, uid, only=[tester])
+    if tester not in models.arms():
+        return {"ran": 0, "note": f"{tester} is not available to ALTER here"}
+    out = {}
+    for t in tasks or (code_tasks.TASKS + code_tasks.HARD):
+        ent = coding.entry(t["reference"], t["request"])
+        reply, _ = models.ask(coding.TESTS_PROMPT.format(request=t["request"], signature=ent["signature"], n=8), tester)
+        out[t["id"]] = coding.parse_tests(reply, ent)
+        log(f"  {t['id']:18} {len(out[t['id']])} tests")
+    return {"ran": len(out), "tester": tester, "calls": models.calls, "tests": out}
+
+
+def _subset(run: dict, idx: list[int]) -> dict:
+    return {**run, "results": [run["results"][i] if i < len(run.get("results") or []) else {} for i in idx]}
+
+
+def mutation_study(tests: dict, tasks: list | None = None, seed: int = 11, limit: int = 16, case_s: float = 1.0) -> dict:
+    """Offline: plant single-point bugs in each problem's reference solution (mutation.mutants), keep those the hidden
+    tests catch (real bugs), and count how many the test writer's cases catch. Only the cases the reference passes
+    count as catching: a wrong test fails right code too. For comparison, the same number of the problem's own hidden
+    tests, drawn at random: what a careful person's tests of that size catch."""
+    from . import code_tasks, coding, confine, mutation
+    rng = random.Random(seed)
+    rows, wrong_tests, written = [], 0, 0
+    for t in tasks or (code_tasks.TASKS + code_tasks.HARD):
+        cases = tests.get(t["id"]) or []
+        written += len(cases)
+        ref = coding.judge(t["func"], cases, confine.run(t["reference"], t["func"], cases, case_s=case_s)) if cases else {"failures": []}
+        bad = {f["index"] for f in ref.get("failures", []) if f.get("index") is not None}
+        wrong_tests += len(bad)
+        hidden_n = len(t["hidden"])
+        every = t["hidden"] + cases
+        good = [hidden_n + i for i in range(len(cases)) if i not in bad]
+        sample = sorted(rng.sample(range(hidden_n), min(len(cases), hidden_n))) if cases else []
+        for m in mutation.mutants(t["reference"], limit=limit):
+            run = confine.run(m["code"], t["func"], every, case_s=case_s)
+            caught = lambda idx: bool(idx) and (lambda j: not j.get("loaded") or j["passed"] < j["n"])(
+                coding.judge(t["func"], [every[i] for i in idx], _subset(run, idx)))
+            if not caught(list(range(hidden_n))):
+                continue   # the hidden tests cannot tell it from the original: not a bug the request rules out
+            rows.append({"id": t["id"], "kind": m["kind"], "what": m["what"], "at": m["at"],
+                         "caught": caught(good), "flagged": caught(list(range(hidden_n, len(every)))), "sample_caught": caught(sample)})
+    by = {}
+    for r in rows:
+        b = by.setdefault(r["kind"], {"bugs": 0, "caught": 0, "sample_caught": 0})
+        b["bugs"] += 1
+        b["caught"] += r["caught"]
+        b["sample_caught"] += r["sample_caught"]
+    n = len(rows)
+    return {"bugs": n, "caught": sum(r["caught"] for r in rows), "flagged": sum(r["flagged"] for r in rows),
+            "sample_caught": sum(r["sample_caught"] for r in rows), "by_kind": by, "tests_written": written, "tests_wrong": wrong_tests,
+            "problems": len({r["id"] for r in rows}), "missed": [r for r in rows if not r["caught"]], "rows": rows}
+
+
+_SUBTLE = ("guard", "boundary", "not", "logic", "operator", "off-by-one")
+
+
+def repair_study(workdir: Path, study: dict, tests: dict, writer: str = "claude-cli:haiku", referee: str = "claude-cli:opus",
+                 per_problem: int = 1, cap: int = 30, log=print) -> dict:
+    """Live: hand MAYANK a draft with a planted bug its tests catch (the subtlest kind first, one per problem), with the
+    test writer's saved cases, and let the loop run: the writer repairs, the referee settles what is left. The hidden
+    tests then say whether the bug was fixed, and whether "tested" was ever said of code that is still wrong."""
+    from ..engine import PersonalCI
+    from . import code_tasks, mutation
+    from .runtime import AlterModels
+    home = workdir / "repair-home"
+    home.mkdir(parents=True, exist_ok=True)
+    ci = PersonalCI(home)
+    uid = ci.onboard("bench", "", ("claude-cli",))["user_id"]
+    models = AlterModels(ci, uid, only=[writer, referee])
+    if not {writer, referee} <= set(models.arms()):
+        return {"ran": 0, "note": "the writer and the referee are not both available to ALTER here"}
+    k = Kernel(Store(workdir / "repair.db"), ci=ci, uid=uid, models=models, seed=7, audit=False)
+    tasks = {t["id"]: t for t in code_tasks.TASKS + code_tasks.HARD}
+    chosen, seen = [], {}
+    for r in sorted((r for r in study["rows"] if r["caught"]), key=lambda r: (_SUBTLE.index(r["kind"]), r["id"])):
+        if seen.get(r["id"], 0) < per_problem:
+            seen[r["id"]] = seen.get(r["id"], 0) + 1
+            chosen.append(r)
+    rows = []
+    for r in chosen[:cap]:
+        t = tasks[r["id"]]
+        m = next(x for x in mutation.mutants(t["reference"]) if (x["kind"], x["what"], x["at"]) == (r["kind"], r["what"], r["at"]))
+        c0, t0 = models.calls, time.perf_counter()
+        out = k.run(t["request"], allow_models=True, force={"plan": "program", "arm": writer, "draft": m["code"],
+                                                             "tests": tests[r["id"]], "referee": referee})
+        h = _hidden(t, _final_code(out))
+        row = {"id": r["id"], "kind": r["kind"], "what": r["what"], "at": r["at"], "status": out["status"],
+               "fixed": h["passed"] == h["n"], "hidden": [h["passed"], h["n"]], "calls": models.calls - c0,
+               "seconds": round(time.perf_counter() - t0, 1), "repairs": (out.get("code") or {}).get("repairs", 0),
+               "kept": (out.get("code") or {}).get("kept", False), "referee": (out.get("code") or {}).get("referee")}
+        rows.append(row)
+        log(f"  {r['id']:18} {r['kind']:10} {out['status']:10} fixed {row['fixed']!s:5} hidden {h['passed']}/{h['n']} · {row['calls']} calls")
+    return {"ran": len(rows), "writer": writer, "referee": referee, "fixed": sum(x["fixed"] for x in rows),
+            "tested": sum(x["status"] == "tested" for x in rows), "tested_but_wrong": sum(x["status"] == "tested" and not x["fixed"] for x in rows),
+            "disputed": sum(x["status"] == "disputed" for x in rows), "disputed_and_wrong": sum(x["status"] == "disputed" and not x["fixed"] for x in rows),
+            "calls": sum(x["calls"] for x in rows), "rows": rows}
+
+
 def solvers_nums(text):
     from . import solvers
     return solvers.nums(text or "")
@@ -561,8 +670,8 @@ def report(res: dict) -> str:
         L += ["## Live", "", "Not run. The comparisons above say nothing about real models; `mayank benchmark --live N` runs N."]
     L += ["", "## What this does not show", "", "- Anything about real people: no person was involved.",
           "- Open-ended writing and research: not measured live.",
-          "- How often the code loop catches a real bug: measured live on 38 well-specified problems the writer got right, "
-          "so it had nothing to catch (experiments/mayank_kernel/live-code*.json).",
+          "- How often the code loop catches a model's own bugs: the writer made none on these problems, so catching was measured "
+          "with planted single-point bugs (experiments/mayank_kernel/code-mutation.json); a model's own mistakes may differ.",
           "- That MAYANK beats using a model directly. On the live calculations and the live code it did not: asking the model "
           "directly was as accurate. What the kernel adds there is checking, not accuracy.",
           "- Held-out set v2 is no longer untouched for its clarification count: a fix prompted by the first live run (whose "

@@ -1,0 +1,3022 @@
+{
+ "ran": 38,
+ "tester": "claude-cli:sonnet",
+ "calls": 38,
+ "tests": {
+  "merge_intervals": [
+   {
+    "args": [
+     []
+    ],
+    "expect": []
+   },
+   {
+    "args": [
+     [
+      [
+       1,
+       3
+      ]
+     ]
+    ],
+    "expect": [
+     [
+      1,
+      3
+     ]
+    ]
+   },
+   {
+    "args": [
+     [
+      [
+       1,
+       3
+      ],
+      [
+       2,
+       6
+      ],
+      [
+       8,
+       10
+      ],
+      [
+       15,
+       18
+      ]
+     ]
+    ],
+    "expect": [
+     [
+      1,
+      6
+     ],
+     [
+      8,
+      10
+     ],
+     [
+      15,
+      18
+     ]
+    ]
+   },
+   {
+    "args": [
+     [
+      [
+       1,
+       2
+      ],
+      [
+       2,
+       3
+      ]
+     ]
+    ],
+    "expect": [
+     [
+      1,
+      3
+     ]
+    ]
+   },
+   {
+    "args": [
+     [
+      [
+       1,
+       2
+      ],
+      [
+       4,
+       5
+      ]
+     ]
+    ],
+    "expect": [
+     [
+      1,
+      2
+     ],
+     [
+      4,
+      5
+     ]
+    ]
+   },
+   {
+    "args": [
+     [
+      [
+       8,
+       10
+      ],
+      [
+       1,
+       3
+      ],
+      [
+       2,
+       4
+      ]
+     ]
+    ],
+    "expect": [
+     [
+      1,
+      4
+     ],
+     [
+      8,
+      10
+     ]
+    ]
+   },
+   {
+    "args": [
+     [
+      [
+       1,
+       10
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       4,
+       5
+      ]
+     ]
+    ],
+    "expect": [
+     [
+      1,
+      10
+     ]
+    ]
+   },
+   {
+    "args": [
+     [
+      [
+       -5,
+       -2
+      ],
+      [
+       -2,
+       0
+      ],
+      [
+       3,
+       3
+      ],
+      [
+       1,
+       1
+      ]
+     ]
+    ],
+    "expect": [
+     [
+      -5,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      3,
+      3
+     ]
+    ]
+   }
+  ],
+  "round_money": [
+   {
+    "args": [
+     "2.675"
+    ],
+    "expect": "2.68"
+   },
+   {
+    "args": [
+     "-2.675"
+    ],
+    "expect": "-2.68"
+   },
+   {
+    "args": [
+     "-0.125"
+    ],
+    "expect": "-0.13"
+   },
+   {
+    "args": [
+     "0"
+    ],
+    "expect": "0.00"
+   },
+   {
+    "args": [
+     "-0.004"
+    ],
+    "expect": "0.00"
+   },
+   {
+    "args": [
+     "1.005"
+    ],
+    "expect": "1.01"
+   },
+   {
+    "args": [
+     "3.1"
+    ],
+    "expect": "3.10"
+   },
+   {
+    "args": [
+     "0.994"
+    ],
+    "expect": "0.99"
+   }
+  ],
+  "parse_duration": [
+   {
+    "args": [
+     "1h30m"
+    ],
+    "expect": 5400
+   },
+   {
+    "args": [
+     "2h 5m 10s"
+    ],
+    "expect": 7510
+   },
+   {
+    "args": [
+     "45s"
+    ],
+    "expect": 45
+   },
+   {
+    "args": [
+     "90m"
+    ],
+    "expect": 5400
+   },
+   {
+    "args": [
+     ""
+    ],
+    "raises": "ValueError"
+   },
+   {
+    "args": [
+     "5m 1h"
+    ],
+    "raises": "ValueError"
+   },
+   {
+    "args": [
+     "1h 2h"
+    ],
+    "raises": "ValueError"
+   },
+   {
+    "args": [
+     "30"
+    ],
+    "raises": "ValueError"
+   }
+  ],
+  "roman_to_int": [
+   {
+    "args": [
+     "I"
+    ],
+    "expect": 1
+   },
+   {
+    "args": [
+     "MMMCMXCIX"
+    ],
+    "expect": 3999
+   },
+   {
+    "args": [
+     "MCMXCIV"
+    ],
+    "expect": 1994
+   },
+   {
+    "args": [
+     "MMMM"
+    ],
+    "raises": "ValueError"
+   },
+   {
+    "args": [
+     "IIII"
+    ],
+    "raises": "ValueError"
+   },
+   {
+    "args": [
+     "IC"
+    ],
+    "raises": "ValueError"
+   },
+   {
+    "args": [
+     ""
+    ],
+    "raises": "ValueError"
+   },
+   {
+    "args": [
+     "iv"
+    ],
+    "raises": "ValueError"
+   }
+  ],
+  "wrap": [
+   {
+    "args": [
+     "the quick brown fox",
+     10
+    ],
+    "expect": [
+     "the quick",
+     "brown fox"
+    ]
+   },
+   {
+    "args": [
+     "aa bb cc",
+     5
+    ],
+    "expect": [
+     "aa bb",
+     "cc"
+    ]
+   },
+   {
+    "args": [
+     "aa bb cc",
+     4
+    ],
+    "expect": [
+     "aa",
+     "bb",
+     "cc"
+    ]
+   },
+   {
+    "args": [
+     "abcdefg",
+     3
+    ],
+    "expect": [
+     "abc",
+     "def",
+     "g"
+    ]
+   },
+   {
+    "args": [
+     "abc de",
+     3
+    ],
+    "expect": [
+     "abc",
+     "de"
+    ]
+   },
+   {
+    "args": [
+     "  a \t b\n\nc  ",
+     5
+    ],
+    "expect": [
+     "a b c"
+    ]
+   },
+   {
+    "args": [
+     "   ",
+     4
+    ],
+    "expect": []
+   },
+   {
+    "args": [
+     "a",
+     0
+    ],
+    "raises": "ValueError"
+   }
+  ],
+  "business_days": [
+   {
+    "args": [
+     "2024-03-01",
+     "2024-03-02"
+    ],
+    "expect": 1
+   },
+   {
+    "args": [
+     "2024-03-01",
+     "2024-03-01"
+    ],
+    "expect": 0
+   },
+   {
+    "args": [
+     "2024-03-01",
+     "2024-03-04"
+    ],
+    "expect": 1
+   },
+   {
+    "args": [
+     "2024-03-01",
+     "2024-03-05"
+    ],
+    "expect": 2
+   },
+   {
+    "args": [
+     "2024-03-04",
+     "2024-03-11"
+    ],
+    "expect": 5
+   },
+   {
+    "args": [
+     "2024-03-11",
+     "2024-03-04"
+    ],
+    "expect": -5
+   },
+   {
+    "args": [
+     "2024-03-02",
+     "2024-03-04"
+    ],
+    "expect": 0
+   },
+   {
+    "args": [
+     "2024-01-01",
+     "2025-01-01"
+    ],
+    "expect": 262
+   }
+  ],
+  "normalize_path": [
+   {
+    "args": [
+     "/a//b///c/"
+    ],
+    "expect": "/a/b/c"
+   },
+   {
+    "args": [
+     "/../a"
+    ],
+    "expect": "/a"
+   },
+   {
+    "args": [
+     "../a/../.."
+    ],
+    "expect": "../.."
+   },
+   {
+    "args": [
+     "a/./b/../c/."
+    ],
+    "expect": "a/c"
+   },
+   {
+    "args": [
+     "//a"
+    ],
+    "expect": "/a"
+   },
+   {
+    "args": [
+     "a/.."
+    ],
+    "expect": "."
+   },
+   {
+    "args": [
+     "/a/.."
+    ],
+    "expect": "/"
+   },
+   {
+    "args": [
+     ""
+    ],
+    "expect": "."
+   }
+  ],
+  "luhn_valid": [
+   {
+    "args": [
+     "79927398713"
+    ],
+    "expect": true
+   },
+   {
+    "args": [
+     "79927398710"
+    ],
+    "expect": false
+   },
+   {
+    "args": [
+     "4539 1488 0343 6467"
+    ],
+    "expect": true
+   },
+   {
+    "args": [
+     "0 0"
+    ],
+    "expect": true
+   },
+   {
+    "args": [
+     " 0 "
+    ],
+    "expect": false
+   },
+   {
+    "args": [
+     "   "
+    ],
+    "expect": false
+   },
+   {
+    "args": [
+     "7992739871x"
+    ],
+    "expect": false
+   },
+   {
+    "args": [
+     "\u0660\u0660"
+    ],
+    "expect": false
+   }
+  ],
+  "top_words": [
+   {
+    "args": [
+     "the cat the dog the end",
+     2
+    ],
+    "expect": [
+     [
+      "the",
+      3
+     ],
+     [
+      "cat",
+      1
+     ]
+    ]
+   },
+   {
+    "args": [
+     "Apple apple APPLE banana Banana",
+     2
+    ],
+    "expect": [
+     [
+      "apple",
+      3
+     ],
+     [
+      "banana",
+      2
+     ]
+    ]
+   },
+   {
+    "args": [
+     "don't don't stop",
+     2
+    ],
+    "expect": [
+     [
+      "don't",
+      2
+     ],
+     [
+      "stop",
+      1
+     ]
+    ]
+   },
+   {
+    "args": [
+     "'hello' 'hello world'",
+     5
+    ],
+    "expect": [
+     [
+      "hello",
+      2
+     ],
+     [
+      "world",
+      1
+     ]
+    ]
+   },
+   {
+    "args": [
+     "b a",
+     5
+    ],
+    "expect": [
+     [
+      "a",
+      1
+     ],
+     [
+      "b",
+      1
+     ]
+    ]
+   },
+   {
+    "args": [
+     "zeta alpha mid alpha zeta mid",
+     3
+    ],
+    "expect": [
+     [
+      "alpha",
+      2
+     ],
+     [
+      "mid",
+      2
+     ],
+     [
+      "zeta",
+      2
+     ]
+    ]
+   },
+   {
+    "args": [
+     "well-known rock'n'roll rock'n'roll 42 well",
+     3
+    ],
+    "expect": [
+     [
+      "rock'n'roll",
+      2
+     ],
+     [
+      "well",
+      2
+     ],
+     [
+      "known",
+      1
+     ]
+    ]
+   },
+   {
+    "args": [
+     "",
+     3
+    ],
+    "expect": []
+   }
+  ],
+  "spiral": [
+   {
+    "args": [
+     []
+    ],
+    "expect": []
+   },
+   {
+    "args": [
+     [
+      []
+     ]
+    ],
+    "expect": []
+   },
+   {
+    "args": [
+     [
+      [
+       5
+      ]
+     ]
+    ],
+    "expect": [
+     5
+    ]
+   },
+   {
+    "args": [
+     [
+      [
+       1,
+       2,
+       3
+      ]
+     ]
+    ],
+    "expect": [
+     1,
+     2,
+     3
+    ]
+   },
+   {
+    "args": [
+     [
+      [
+       1
+      ],
+      [
+       2
+      ],
+      [
+       3
+      ]
+     ]
+    ],
+    "expect": [
+     1,
+     2,
+     3
+    ]
+   },
+   {
+    "args": [
+     [
+      [
+       1,
+       2
+      ],
+      [
+       3,
+       4
+      ]
+     ]
+    ],
+    "expect": [
+     1,
+     2,
+     4,
+     3
+    ]
+   },
+   {
+    "args": [
+     [
+      [
+       1,
+       2,
+       3
+      ],
+      [
+       4,
+       5,
+       6
+      ],
+      [
+       7,
+       8,
+       9
+      ]
+     ]
+    ],
+    "expect": [
+     1,
+     2,
+     3,
+     6,
+     9,
+     8,
+     7,
+     4,
+     5
+    ]
+   },
+   {
+    "args": [
+     [
+      [
+       1,
+       2,
+       3,
+       4
+      ],
+      [
+       5,
+       6,
+       7,
+       8
+      ],
+      [
+       9,
+       10,
+       11,
+       12
+      ]
+     ]
+    ],
+    "expect": [
+     1,
+     2,
+     3,
+     4,
+     8,
+     12,
+     11,
+     10,
+     9,
+     5,
+     6,
+     7
+    ]
+   }
+  ],
+  "compare_versions": [
+   {
+    "args": [
+     "1.0",
+     "1"
+    ],
+    "expect": 0
+   },
+   {
+    "args": [
+     "1.01",
+     "1.1"
+    ],
+    "expect": 0
+   },
+   {
+    "args": [
+     "1.10",
+     "1.9"
+    ],
+    "expect": 1
+   },
+   {
+    "args": [
+     "2.0.1",
+     "2.0.2"
+    ],
+    "expect": -1
+   },
+   {
+    "args": [
+     "1",
+     "1.0.1"
+    ],
+    "expect": -1
+   },
+   {
+    "args": [
+     "1.0.0",
+     "1"
+    ],
+    "expect": 0
+   },
+   {
+    "args": [
+     "3.2.1",
+     "3.2.1"
+    ],
+    "expect": 0
+   },
+   {
+    "args": [
+     "2.0",
+     "1.99.99"
+    ],
+    "expect": 1
+   }
+  ],
+  "balanced": [
+   {
+    "args": [
+     "([]{})"
+    ],
+    "expect": true
+   },
+   {
+    "args": [
+     "([)]"
+    ],
+    "expect": false
+   },
+   {
+    "args": [
+     ""
+    ],
+    "expect": true
+   },
+   {
+    "args": [
+     "("
+    ],
+    "expect": false
+   },
+   {
+    "args": [
+     "(\")\")"
+    ],
+    "expect": true
+   },
+   {
+    "args": [
+     "\"a\\\"(\""
+    ],
+    "expect": true
+   },
+   {
+    "args": [
+     "(\"abc)"
+    ],
+    "expect": false
+   },
+   {
+    "args": [
+     "[' \\' ]']"
+    ],
+    "expect": true
+   }
+  ],
+  "running_medians": [
+   {
+    "args": [
+     [
+      1,
+      3
+     ]
+    ],
+    "expect": [
+     1.0,
+     2.0
+    ]
+   },
+   {
+    "args": [
+     [
+      5
+     ]
+    ],
+    "expect": [
+     5.0
+    ]
+   },
+   {
+    "args": [
+     []
+    ],
+    "expect": []
+   },
+   {
+    "args": [
+     [
+      2,
+      1,
+      5,
+      7,
+      2,
+      0,
+      5
+     ]
+    ],
+    "expect": [
+     2.0,
+     1.5,
+     2.0,
+     3.5,
+     2.0,
+     2.0,
+     2.0
+    ]
+   },
+   {
+    "args": [
+     [
+      3,
+      2,
+      1
+     ]
+    ],
+    "expect": [
+     3.0,
+     2.5,
+     2.0
+    ]
+   },
+   {
+    "args": [
+     [
+      -1,
+      -3,
+      -5,
+      -7
+     ]
+    ],
+    "expect": [
+     -1.0,
+     -2.0,
+     -3.0,
+     -4.0
+    ]
+   },
+   {
+    "args": [
+     [
+      1,
+      2,
+      3,
+      4
+     ]
+    ],
+    "expect": [
+     1.0,
+     1.5,
+     2.0,
+     2.5
+    ]
+   },
+   {
+    "args": [
+     [
+      1.5,
+      2.5,
+      0.5
+     ]
+    ],
+    "expect": [
+     1.5,
+     2.0,
+     1.5
+    ]
+   }
+  ],
+  "nth_weekday": [
+   {
+    "args": [
+     2024,
+     11,
+     3,
+     4
+    ],
+    "expect": "2024-11-28"
+   },
+   {
+    "args": [
+     2024,
+     11,
+     3,
+     -1
+    ],
+    "expect": "2024-11-28"
+   },
+   {
+    "args": [
+     2024,
+     11,
+     4,
+     5
+    ],
+    "expect": "2024-11-29"
+   },
+   {
+    "args": [
+     2024,
+     11,
+     3,
+     5
+    ],
+    "expect": null
+   },
+   {
+    "args": [
+     2024,
+     2,
+     3,
+     5
+    ],
+    "expect": "2024-02-29"
+   },
+   {
+    "args": [
+     2023,
+     2,
+     2,
+     5
+    ],
+    "expect": null
+   },
+   {
+    "args": [
+     2023,
+     12,
+     6,
+     -1
+    ],
+    "expect": "2023-12-31"
+   },
+   {
+    "args": [
+     2024,
+     1,
+     0,
+     1
+    ],
+    "expect": "2024-01-01"
+   }
+  ],
+  "dedupe_keep_last": [
+   {
+    "args": [
+     [
+      1,
+      2,
+      1,
+      3,
+      2
+     ]
+    ],
+    "expect": [
+     1,
+     3,
+     2
+    ]
+   },
+   {
+    "args": [
+     []
+    ],
+    "expect": []
+   },
+   {
+    "args": [
+     [
+      5
+     ]
+    ],
+    "expect": [
+     5
+    ]
+   },
+   {
+    "args": [
+     [
+      1,
+      2,
+      3
+     ]
+    ],
+    "expect": [
+     1,
+     2,
+     3
+    ]
+   },
+   {
+    "args": [
+     [
+      4,
+      4,
+      4,
+      4
+     ]
+    ],
+    "expect": [
+     4
+    ]
+   },
+   {
+    "args": [
+     [
+      [
+       1
+      ],
+      [
+       2
+      ],
+      [
+       1
+      ]
+     ]
+    ],
+    "expect": [
+     [
+      2
+     ],
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "args": [
+     [
+      "a",
+      "b",
+      "a",
+      "c",
+      "b",
+      "a"
+     ]
+    ],
+    "expect": [
+     "c",
+     "b",
+     "a"
+    ]
+   },
+   {
+    "args": [
+     [
+      [
+       1,
+       2
+      ],
+      [
+       3
+      ],
+      [
+       1,
+       2
+      ],
+      [
+       3
+      ],
+      [
+       4
+      ]
+     ]
+    ],
+    "expect": [
+     [
+      1,
+      2
+     ],
+     [
+      3
+     ],
+     [
+      4
+     ]
+    ]
+   }
+  ],
+  "number_to_words": [
+   {
+    "args": [
+     0
+    ],
+    "expect": "zero"
+   },
+   {
+    "args": [
+     20
+    ],
+    "expect": "twenty"
+   },
+   {
+    "args": [
+     21
+    ],
+    "expect": "twenty-one"
+   },
+   {
+    "args": [
+     99
+    ],
+    "expect": "ninety-nine"
+   },
+   {
+    "args": [
+     100
+    ],
+    "expect": "one hundred"
+   },
+   {
+    "args": [
+     1005
+    ],
+    "expect": "one thousand five"
+   },
+   {
+    "args": [
+     -999999
+    ],
+    "expect": "minus nine hundred ninety-nine thousand nine hundred ninety-nine"
+   },
+   {
+    "args": [
+     1000000
+    ],
+    "raises": "ValueError"
+   }
+  ],
+  "rle_decode": [
+   {
+    "args": [
+     "3a2b"
+    ],
+    "expect": "aaabb"
+   },
+   {
+    "args": [
+     "a3b"
+    ],
+    "expect": "abbb"
+   },
+   {
+    "args": [
+     "12z"
+    ],
+    "expect": "zzzzzzzzzzzz"
+   },
+   {
+    "args": [
+     "0a"
+    ],
+    "expect": ""
+   },
+   {
+    "args": [
+     ""
+    ],
+    "expect": ""
+   },
+   {
+    "args": [
+     "2a3"
+    ],
+    "raises": "ValueError"
+   },
+   {
+    "args": [
+     "2a-b"
+    ],
+    "raises": "ValueError"
+   },
+   {
+    "args": [
+     "1a0b10c"
+    ],
+    "expect": "accccccccccc"
+   }
+  ],
+  "in_network": [
+   {
+    "args": [
+     "10.1.2.3",
+     "10.0.0.0/8"
+    ],
+    "expect": true
+   },
+   {
+    "args": [
+     "11.0.0.0",
+     "10.0.0.0/8"
+    ],
+    "expect": false
+   },
+   {
+    "args": [
+     "10.255.255.255",
+     "10.9.9.9/8"
+    ],
+    "expect": true
+   },
+   {
+    "args": [
+     "1.2.3.4",
+     "0.0.0.0/0"
+    ],
+    "expect": true
+   },
+   {
+    "args": [
+     "192.168.1.5",
+     "192.168.1.5/32"
+    ],
+    "expect": true
+   },
+   {
+    "args": [
+     "192.168.1.6",
+     "192.168.1.5/32"
+    ],
+    "expect": false
+   },
+   {
+    "args": [
+     "10.0.0.1",
+     "10.0.0.0/33"
+    ],
+    "raises": "ValueError"
+   },
+   {
+    "args": [
+     "10.0.0.256",
+     "10.0.0.0/8"
+    ],
+    "raises": "ValueError"
+   }
+  ],
+  "percentile": [
+   {
+    "args": [
+     [
+      1,
+      2,
+      3,
+      4
+     ],
+     50
+    ],
+    "expect": 2.5
+   },
+   {
+    "args": [
+     [
+      10,
+      20,
+      30
+     ],
+     0
+    ],
+    "expect": 10.0
+   },
+   {
+    "args": [
+     [
+      10,
+      20,
+      30
+     ],
+     100
+    ],
+    "expect": 30.0
+   },
+   {
+    "args": [
+     [
+      4,
+      1,
+      3,
+      2
+     ],
+     25
+    ],
+    "expect": 1.75
+   },
+   {
+    "args": [
+     [
+      7
+     ],
+     40
+    ],
+    "expect": 7.0
+   },
+   {
+    "args": [
+     [
+      1,
+      2,
+      3
+     ],
+     -1
+    ],
+    "raises": "ValueError"
+   },
+   {
+    "args": [
+     [
+      1,
+      2,
+      3
+     ],
+     101
+    ],
+    "raises": "ValueError"
+   },
+   {
+    "args": [
+     [],
+     50
+    ],
+    "raises": "ValueError"
+   }
+  ],
+  "split_csv_line": [
+   {
+    "args": [
+     ""
+    ],
+    "expect": [
+     ""
+    ]
+   },
+   {
+    "args": [
+     "a,b,c"
+    ],
+    "expect": [
+     "a",
+     "b",
+     "c"
+    ]
+   },
+   {
+    "args": [
+     "a,,c"
+    ],
+    "expect": [
+     "a",
+     "",
+     "c"
+    ]
+   },
+   {
+    "args": [
+     " a , b "
+    ],
+    "expect": [
+     " a ",
+     " b "
+    ]
+   },
+   {
+    "args": [
+     "\"a,b\",c"
+    ],
+    "expect": [
+     "a,b",
+     "c"
+    ]
+   },
+   {
+    "args": [
+     "\"say \"\"hi\"\"\",x"
+    ],
+    "expect": [
+     "say \"hi\"",
+     "x"
+    ]
+   },
+   {
+    "args": [
+     "a,"
+    ],
+    "expect": [
+     "a",
+     ""
+    ]
+   },
+   {
+    "args": [
+     "\"\",b"
+    ],
+    "expect": [
+     "",
+     "b"
+    ]
+   }
+  ],
+  "next_palindrome": [
+   {
+    "args": [
+     0
+    ],
+    "expect": 1
+   },
+   {
+    "args": [
+     8
+    ],
+    "expect": 9
+   },
+   {
+    "args": [
+     9
+    ],
+    "expect": 11
+   },
+   {
+    "args": [
+     11
+    ],
+    "expect": 22
+   },
+   {
+    "args": [
+     99
+    ],
+    "expect": 101
+   },
+   {
+    "args": [
+     123
+    ],
+    "expect": 131
+   },
+   {
+    "args": [
+     12921
+    ],
+    "expect": 13031
+   },
+   {
+    "args": [
+     1000000000000000000
+    ],
+    "expect": 1000000000000000001
+   }
+  ],
+  "age_on": [
+   {
+    "args": [
+     "1990-06-15",
+     "2020-06-15"
+    ],
+    "expect": 30
+   },
+   {
+    "args": [
+     "1990-06-15",
+     "2020-06-14"
+    ],
+    "expect": 29
+   },
+   {
+    "args": [
+     "1990-06-15",
+     "1990-06-15"
+    ],
+    "expect": 0
+   },
+   {
+    "args": [
+     "2000-02-29",
+     "2001-02-28"
+    ],
+    "expect": 0
+   },
+   {
+    "args": [
+     "2000-02-29",
+     "2001-03-01"
+    ],
+    "expect": 1
+   },
+   {
+    "args": [
+     "2000-02-29",
+     "2004-02-29"
+    ],
+    "expect": 4
+   },
+   {
+    "args": [
+     "2000-02-29",
+     "2023-02-28"
+    ],
+    "expect": 22
+   },
+   {
+    "args": [
+     "1990-06-15",
+     "1990-06-14"
+    ],
+    "raises": "ValueError"
+   }
+  ],
+  "title_case": [
+   {
+    "args": [
+     "hello world"
+    ],
+    "expect": "Hello World"
+   },
+   {
+    "args": [
+     "the lord of the rings"
+    ],
+    "expect": "The Lord of the Rings"
+   },
+   {
+    "args": [
+     "HELLO wORLD"
+    ],
+    "expect": "Hello World"
+   },
+   {
+    "args": [
+     "war and peace"
+    ],
+    "expect": "War and Peace"
+   },
+   {
+    "args": [
+     "what are you looking at"
+    ],
+    "expect": "What Are You Looking at"
+   },
+   {
+    "args": [
+     "don't stop"
+    ],
+    "expect": "Don't Stop"
+   },
+   {
+    "args": [
+     "of mice and men in the"
+    ],
+    "expect": "Of Mice and Men in The"
+   },
+   {
+    "args": [
+     "a"
+    ],
+    "expect": "A"
+   }
+  ],
+  "flatten": [
+   {
+    "args": [
+     {
+      "a": {
+       "b": 1
+      },
+      "c": [
+       5,
+       {
+        "d": 2
+       }
+      ]
+     }
+    ],
+    "expect": {
+     "a.b": 1,
+     "c.0": 5,
+     "c.1.d": 2
+    }
+   },
+   {
+    "args": [
+     {}
+    ],
+    "expect": {}
+   },
+   {
+    "args": [
+     {
+      "a": {},
+      "b": []
+     }
+    ],
+    "expect": {
+     "a": {},
+     "b": []
+    }
+   },
+   {
+    "args": [
+     {
+      "a": 1
+     }
+    ],
+    "expect": {
+     "a": 1
+    }
+   },
+   {
+    "args": [
+     {
+      "a": [
+       [
+        1,
+        2
+       ],
+       [
+        3
+       ]
+      ]
+     }
+    ],
+    "expect": {
+     "a.0.0": 1,
+     "a.0.1": 2,
+     "a.1.0": 3
+    }
+   },
+   {
+    "args": [
+     {
+      "a": {
+       "b": {
+        "c": {
+         "d": null
+        }
+       }
+      }
+     }
+    ],
+    "expect": {
+     "a.b.c.d": null
+    }
+   },
+   {
+    "args": [
+     {
+      "x": [
+       {},
+       [],
+       0
+      ]
+     }
+    ],
+    "expect": {
+     "x.0": {},
+     "x.1": [],
+     "x.2": 0
+    }
+   },
+   {
+    "args": [
+     {
+      "a": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11
+      ]
+     }
+    ],
+    "expect": {
+     "a.0": 1,
+     "a.1": 2,
+     "a.2": 3,
+     "a.3": 4,
+     "a.4": 5,
+     "a.5": 6,
+     "a.6": 7,
+     "a.7": 8,
+     "a.8": 9,
+     "a.9": 10,
+     "a.10": 11
+    }
+   }
+  ],
+  "evaluate": [
+   {
+    "args": [
+     "-2**2"
+    ],
+    "expect": -4
+   },
+   {
+    "args": [
+     "2**3**2"
+    ],
+    "expect": 512
+   },
+   {
+    "args": [
+     " 7 // -2 "
+    ],
+    "expect": -4
+   },
+   {
+    "args": [
+     "-7 % 3"
+    ],
+    "expect": 2
+   },
+   {
+    "args": [
+     "4 / 2"
+    ],
+    "expect": 2.0
+   },
+   {
+    "args": [
+     "(1 + 2) * 3 - -4"
+    ],
+    "expect": 13
+   },
+   {
+    "args": [
+     "5 % 0"
+    ],
+    "raises": "ZeroDivisionError"
+   },
+   {
+    "args": [
+     "2 + * 3"
+    ],
+    "raises": "ValueError"
+   }
+  ],
+  "split_money": [
+   {
+    "args": [
+     100,
+     [
+      1,
+      1,
+      1
+     ]
+    ],
+    "expect": [
+     34,
+     33,
+     33
+    ]
+   },
+   {
+    "args": [
+     10,
+     [
+      1,
+      2,
+      3
+     ]
+    ],
+    "expect": [
+     2,
+     3,
+     5
+    ]
+   },
+   {
+    "args": [
+     0,
+     [
+      1,
+      2
+     ]
+    ],
+    "expect": [
+     0,
+     0
+    ]
+   },
+   {
+    "args": [
+     -1,
+     [
+      1,
+      2
+     ]
+    ],
+    "raises": "ValueError"
+   },
+   {
+    "args": [
+     10,
+     [
+      1,
+      -1
+     ]
+    ],
+    "raises": "ValueError"
+   },
+   {
+    "args": [
+     10,
+     []
+    ],
+    "raises": "ValueError"
+   },
+   {
+    "args": [
+     10,
+     [
+      0,
+      0
+     ]
+    ],
+    "raises": "ValueError"
+   },
+   {
+    "args": [
+     5,
+     [
+      0,
+      1,
+      1
+     ]
+    ],
+    "expect": [
+     0,
+     3,
+     2
+    ]
+   }
+  ],
+  "parse_query": [
+   {
+    "args": [
+     "a=1&b=two&a=3"
+    ],
+    "expect": {
+     "a": [
+      "1",
+      "3"
+     ],
+     "b": [
+      "two"
+     ]
+    }
+   },
+   {
+    "args": [
+     "?x=1&y=2"
+    ],
+    "expect": {
+     "x": [
+      "1"
+     ],
+     "y": [
+      "2"
+     ]
+    }
+   },
+   {
+    "args": [
+     "a=1&&b=2&"
+    ],
+    "expect": {
+     "a": [
+      "1"
+     ],
+     "b": [
+      "2"
+     ]
+    }
+   },
+   {
+    "args": [
+     "flag&k=v&flag"
+    ],
+    "expect": {
+     "flag": [
+      "",
+      ""
+     ],
+     "k": [
+      "v"
+     ]
+    }
+   },
+   {
+    "args": [
+     "q=hello+world&r=a%20b"
+    ],
+    "expect": {
+     "q": [
+      "hello world"
+     ],
+     "r": [
+      "a b"
+     ]
+    }
+   },
+   {
+    "args": [
+     "na%C3%AFve=caf%C3%A9&%E2%82%AC=%F0%9F%98%80"
+    ],
+    "expect": {
+     "na\u00efve": [
+      "caf\u00e9"
+     ],
+     "\u20ac": [
+      "\ud83d\ude00"
+     ]
+    }
+   },
+   {
+    "args": [
+     ""
+    ],
+    "expect": {}
+   },
+   {
+    "args": [
+     "?"
+    ],
+    "expect": {}
+   }
+  ],
+  "expand_ranges": [
+   {
+    "args": [
+     "1-3,5,7-9"
+    ],
+    "expect": [
+     1,
+     2,
+     3,
+     5,
+     7,
+     8,
+     9
+    ]
+   },
+   {
+    "args": [
+     "-3--1"
+    ],
+    "expect": [
+     -3,
+     -2,
+     -1
+    ]
+   },
+   {
+    "args": [
+     "-2-2"
+    ],
+    "expect": [
+     -2,
+     -1,
+     0,
+     1,
+     2
+    ]
+   },
+   {
+    "args": [
+     " 4 , 2-3 ,3 "
+    ],
+    "expect": [
+     2,
+     3,
+     4
+    ]
+   },
+   {
+    "args": [
+     "5-5,5,-1"
+    ],
+    "expect": [
+     -1,
+     5
+    ]
+   },
+   {
+    "args": [
+     "3-2"
+    ],
+    "raises": "ValueError"
+   },
+   {
+    "args": [
+     "1,,2"
+    ],
+    "raises": "ValueError"
+   },
+   {
+    "args": [
+     "1-a"
+    ],
+    "raises": "ValueError"
+   }
+  ],
+  "to_snake": [
+   {
+    "args": [
+     "camelCase"
+    ],
+    "expect": "camel_case"
+   },
+   {
+    "args": [
+     "PascalCase"
+    ],
+    "expect": "pascal_case"
+   },
+   {
+    "args": [
+     "HTTPServerError"
+    ],
+    "expect": "http_server_error"
+   },
+   {
+    "args": [
+     "getHTTPResponse"
+    ],
+    "expect": "get_http_response"
+   },
+   {
+    "args": [
+     "version2Update"
+    ],
+    "expect": "version2_update"
+   },
+   {
+    "args": [
+     "snake_case"
+    ],
+    "expect": "snake_case"
+   },
+   {
+    "args": [
+     "foo_Bar"
+    ],
+    "expect": "foo_bar"
+   },
+   {
+    "args": [
+     "getHTTP"
+    ],
+    "expect": "get_http"
+   }
+  ],
+  "business_minutes": [
+   {
+    "args": [
+     "2024-03-01T10:00",
+     "2024-03-01T12:30"
+    ],
+    "expect": 150
+   },
+   {
+    "args": [
+     "2024-03-01T08:00",
+     "2024-03-01T10:00"
+    ],
+    "expect": 60
+   },
+   {
+    "args": [
+     "2024-03-01T16:30",
+     "2024-03-01T18:00"
+    ],
+    "expect": 30
+   },
+   {
+    "args": [
+     "2024-03-01T16:30",
+     "2024-03-04T09:30"
+    ],
+    "expect": 60
+   },
+   {
+    "args": [
+     "2024-03-02T10:00",
+     "2024-03-03T15:00"
+    ],
+    "expect": 0
+   },
+   {
+    "args": [
+     "2024-03-01T10:00",
+     "2024-03-01T10:00"
+    ],
+    "expect": 0
+   },
+   {
+    "args": [
+     "2024-03-01T12:00",
+     "2024-03-01T10:00"
+    ],
+    "expect": 0
+   },
+   {
+    "args": [
+     "2024-03-04T08:59",
+     "2024-03-08T17:01"
+    ],
+    "expect": 2400
+   }
+  ],
+  "iso_duration": [
+   {
+    "args": [
+     "P2W"
+    ],
+    "expect": 1209600
+   },
+   {
+    "args": [
+     "P1W2DT3H4M5S"
+    ],
+    "expect": 788645
+   },
+   {
+    "args": [
+     "PT1H30M"
+    ],
+    "expect": 5400
+   },
+   {
+    "args": [
+     "PT45S"
+    ],
+    "expect": 45
+   },
+   {
+    "args": [
+     "P1M"
+    ],
+    "raises": "ValueError"
+   },
+   {
+    "args": [
+     "PT"
+    ],
+    "raises": "ValueError"
+   },
+   {
+    "args": [
+     "P"
+    ],
+    "raises": "ValueError"
+   },
+   {
+    "args": [
+     "PT30M1H"
+    ],
+    "raises": "ValueError"
+   }
+  ],
+  "natural_sort": [
+   {
+    "args": [
+     [
+      "file10",
+      "file2",
+      "file1"
+     ]
+    ],
+    "expect": [
+     "file1",
+     "file2",
+     "file10"
+    ]
+   },
+   {
+    "args": [
+     []
+    ],
+    "expect": []
+   },
+   {
+    "args": [
+     [
+      "b",
+      "A",
+      "a",
+      "B"
+     ]
+    ],
+    "expect": [
+     "A",
+     "a",
+     "b",
+     "B"
+    ]
+   },
+   {
+    "args": [
+     [
+      "x01",
+      "x1",
+      "x001"
+     ]
+    ],
+    "expect": [
+     "x01",
+     "x1",
+     "x001"
+    ]
+   },
+   {
+    "args": [
+     [
+      "ab",
+      "a1"
+     ]
+    ],
+    "expect": [
+     "a1",
+     "ab"
+    ]
+   },
+   {
+    "args": [
+     [
+      "a10b10",
+      "a2b20",
+      "a10b2"
+     ]
+    ],
+    "expect": [
+     "a2b20",
+     "a10b2",
+     "a10b10"
+    ]
+   },
+   {
+    "args": [
+     [
+      "item10",
+      "item7",
+      "item007"
+     ]
+    ],
+    "expect": [
+     "item7",
+     "item007",
+     "item10"
+    ]
+   },
+   {
+    "args": [
+     [
+      "10",
+      "B",
+      "a",
+      "9",
+      "1"
+     ]
+    ],
+    "expect": [
+     "1",
+     "9",
+     "10",
+     "a",
+     "B"
+    ]
+   }
+  ],
+  "semver_compare": [
+   {
+    "args": [
+     "1.0.0",
+     "1.0.0"
+    ],
+    "expect": 0
+   },
+   {
+    "args": [
+     "1.2.3",
+     "1.10.0"
+    ],
+    "expect": -1
+   },
+   {
+    "args": [
+     "2.0.0",
+     "1.99.99"
+    ],
+    "expect": 1
+   },
+   {
+    "args": [
+     "1.0.0-alpha",
+     "1.0.0"
+    ],
+    "expect": -1
+   },
+   {
+    "args": [
+     "1.0.0-alpha.1",
+     "1.0.0-alpha.beta"
+    ],
+    "expect": -1
+   },
+   {
+    "args": [
+     "1.0.0-alpha",
+     "1.0.0-alpha.1"
+    ],
+    "expect": -1
+   },
+   {
+    "args": [
+     "1.0.0-2",
+     "1.0.0-10"
+    ],
+    "expect": -1
+   },
+   {
+    "args": [
+     "1.0.0+build.5",
+     "1.0.0+other"
+    ],
+    "expect": 0
+   }
+  ],
+  "add_months": [
+   {
+    "args": [
+     "2024-01-31",
+     1
+    ],
+    "expect": "2024-02-29"
+   },
+   {
+    "args": [
+     "2023-01-31",
+     1
+    ],
+    "expect": "2023-02-28"
+   },
+   {
+    "args": [
+     "2024-03-15",
+     0
+    ],
+    "expect": "2024-03-15"
+   },
+   {
+    "args": [
+     "2024-03-31",
+     -1
+    ],
+    "expect": "2024-02-29"
+   },
+   {
+    "args": [
+     "2024-11-30",
+     3
+    ],
+    "expect": "2025-02-28"
+   },
+   {
+    "args": [
+     "2024-01-15",
+     -13
+    ],
+    "expect": "2022-12-15"
+   },
+   {
+    "args": [
+     "2024-12-31",
+     12
+    ],
+    "expect": "2025-12-31"
+   },
+   {
+    "args": [
+     "2024-05-31",
+     1
+    ],
+    "expect": "2024-06-30"
+   }
+  ],
+  "unique_prefixes": [
+   {
+    "args": [
+     [
+      "apple",
+      "apply",
+      "bat"
+     ]
+    ],
+    "expect": [
+     "apple",
+     "apply",
+     "b"
+    ]
+   },
+   {
+    "args": [
+     [
+      "a"
+     ]
+    ],
+    "expect": [
+     "a"
+    ]
+   },
+   {
+    "args": [
+     []
+    ],
+    "expect": []
+   },
+   {
+    "args": [
+     [
+      "car",
+      "card",
+      "care"
+     ]
+    ],
+    "expect": [
+     "car",
+     "card",
+     "care"
+    ]
+   },
+   {
+    "args": [
+     [
+      "dog",
+      "cat",
+      "cow"
+     ]
+    ],
+    "expect": [
+     "d",
+     "ca",
+     "co"
+    ]
+   },
+   {
+    "args": [
+     [
+      "zebra",
+      "zoo",
+      "apple"
+     ]
+    ],
+    "expect": [
+     "ze",
+     "zo",
+     "a"
+    ]
+   },
+   {
+    "args": [
+     [
+      "ab",
+      "abc",
+      "abcd"
+     ]
+    ],
+    "expect": [
+     "ab",
+     "abc",
+     "abcd"
+    ]
+   },
+   {
+    "args": [
+     [
+      "b",
+      "a",
+      "ab",
+      "ba"
+     ]
+    ],
+    "expect": [
+     "b",
+     "a",
+     "ab",
+     "ba"
+    ]
+   }
+  ],
+  "b64url_decode": [
+   {
+    "args": [
+     "aGVsbG8"
+    ],
+    "expect": "hello"
+   },
+   {
+    "args": [
+     "aGVsbG8="
+    ],
+    "expect": "hello"
+   },
+   {
+    "args": [
+     "Pz8_"
+    ],
+    "expect": "???"
+   },
+   {
+    "args": [
+     "w6k"
+    ],
+    "expect": "\u00e9"
+   },
+   {
+    "args": [
+     "aGVsb"
+    ],
+    "raises": "ValueError"
+   },
+   {
+    "args": [
+     "ab+c"
+    ],
+    "raises": "ValueError"
+   },
+   {
+    "args": [
+     "ab/c"
+    ],
+    "raises": "ValueError"
+   },
+   {
+    "args": [
+     "_w"
+    ],
+    "raises": "ValueError"
+   }
+  ],
+  "bowling_score": [
+   {
+    "args": [
+     [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    ],
+    "expect": 0
+   },
+   {
+    "args": [
+     [
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10
+     ]
+    ],
+    "expect": 300
+   },
+   {
+    "args": [
+     [
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5
+     ]
+    ],
+    "expect": 150
+   },
+   {
+    "args": [
+     [
+      10,
+      7,
+      3,
+      9,
+      0,
+      10,
+      0,
+      8,
+      8,
+      2,
+      0,
+      6,
+      10,
+      10,
+      10,
+      8,
+      1
+     ]
+    ],
+    "expect": 167
+   },
+   {
+    "args": [
+     [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    ],
+    "raises": "ValueError"
+   },
+   {
+    "args": [
+     [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    ],
+    "raises": "ValueError"
+   },
+   {
+    "args": [
+     [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      11
+     ]
+    ],
+    "raises": "ValueError"
+   },
+   {
+    "args": [
+     [
+      5,
+      6,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    ],
+    "raises": "ValueError"
+   }
+  ],
+  "format_duration": [
+   {
+    "args": [
+     0
+    ],
+    "expect": "now"
+   },
+   {
+    "args": [
+     1
+    ],
+    "expect": "1 second"
+   },
+   {
+    "args": [
+     60
+    ],
+    "expect": "1 minute"
+   },
+   {
+    "args": [
+     3662
+    ],
+    "expect": "1 hour, 1 minute and 2 seconds"
+   },
+   {
+    "args": [
+     86399
+    ],
+    "expect": "23 hours, 59 minutes and 59 seconds"
+   },
+   {
+    "args": [
+     86400
+    ],
+    "expect": "1 day"
+   },
+   {
+    "args": [
+     31536000
+    ],
+    "expect": "1 year"
+   },
+   {
+    "args": [
+     63158401
+    ],
+    "expect": "2 years, 1 day and 1 second"
+   }
+  ]
+ },
+ "when": "2026-12-06 22:34",
+ "prompt": "with boundary probing"
+}
