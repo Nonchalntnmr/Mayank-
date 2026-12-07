@@ -27,6 +27,17 @@ def _store(home: Path) -> Store | None:
         return s
 
 
+def owner(ci, home: Path | None) -> str | None:
+    """The identity the kernel's runs belong to: the one `mayank` runs as, the home's token. None if there is none."""
+    if home is None:
+        return None
+    try:
+        tok = (home / "token").read_text().strip()
+    except OSError:
+        return None
+    return ci.user_for_token(tok) if tok else None
+
+
 def snapshot(home: Path | None, since: int = 0) -> dict:
     agents = [t.spec.card() for t in AGENT_TYPES]
     s = _store(home) if home is not None else None

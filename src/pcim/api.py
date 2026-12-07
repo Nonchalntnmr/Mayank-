@@ -790,7 +790,13 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
         from pathlib import Path as _P
 
         from .kernel import telemetry
-        return telemetry.snapshot(None if ci.store.path == ":memory:" else _P(ci.store.path).parent, since=since)
+        home = None if ci.store.path == ":memory:" else _P(ci.store.path).parent
+        # kernel.db holds the runs of this home's owner (the identity `mayank` runs as, the home's token): their
+        # instructions and answers, decrypted here. Another identity on the same home sees none of it.
+        owner = telemetry.owner(ci, home)
+        if owner is None or uid != owner:
+            return telemetry.snapshot(None, since=since) | {"note": "the kernel's runs belong to this computer's owner"}
+        return telemetry.snapshot(home, since=since)
 
     @app.post("/v1/mayank/beliefs/{bid:path}/confidence")
     def belief_confidence(bid: str, body: BeliefConfidenceIn, uid: str = Depends(user)):

@@ -217,7 +217,8 @@ def cmd_do(args) -> int:
     if args.json:
         print(json.dumps({k: v for k, v in r.items() if k != "state"}, default=str, indent=1))
         return 0 if r["verified"] else 1
-    print(r["answer"] or "(no answer)")
+    from ..textsafe import terminal_safe
+    print(terminal_safe(r["answer"] or "(no answer)"))   # a model's answer may carry escape sequences (a clipboard write, say)
     print(f"\n{r['status']} · {r['cls']} · plan {r['plan']}" + (f" ({r['arm']})" if r.get("arm") else "")
           + f" · {len(r['ran'])} agents · {r['ms']:.0f} ms" + (f" · ${r['cost']:.4f}" if r["cost"] else ""))
     for c in r["checks"]:
