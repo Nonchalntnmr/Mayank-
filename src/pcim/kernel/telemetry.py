@@ -7,7 +7,7 @@ import threading
 from pathlib import Path
 
 from .agents import AGENT_TYPES
-from .core import Store
+from .core import Store, own_key
 from . import decide
 
 _STORES: dict[str, Store] = {}
@@ -26,7 +26,7 @@ def _store(home: Path) -> Store | None:
             _drop(str(db))
             from ..sovereignty.crypto import KeyRing
             ring = KeyRing.load_or_create(home / "master.key", store=home / "pcim.db")
-            s = _STORES[key] = Store(db, ring)
+            s = _STORES[key] = Store(db, ring, lambda: own_key(home))
         return s
 
 
