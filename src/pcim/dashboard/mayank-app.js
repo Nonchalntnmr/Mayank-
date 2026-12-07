@@ -2525,6 +2525,7 @@ function kernelEvent(e) {
     else if (st === "skip") a.state = "skip";
     run.agents.set(e.agent, a);
   } else if (e.kind === "model.call") run.calls++;
+  else if (e.kind === "code.run") (run.code = run.code || []).push({ agent: e.agent, ...d });   // each confined run of written code
   else if (e.kind === "run.done") { run.status = d.status; run.ms = d.ms; run.plan = d.plan; }
   if (!KER.current) KER.current = e.run;
 }
@@ -2551,6 +2552,9 @@ function renderKernel() {
     h += `<div class="instr">${esc((rec && rec.instruction) || run.instruction || "")}</div>`;
     if (rec && rec.answer) h += `<div class="ans">${esc(rec.answer)}</div>`;
     if (rec && rec.checks && rec.checks.length) h += `<div class="note">${rec.checks.map(c => `${c.ok ? "✓" : "✗"} ${esc(c.name)}: ${esc(c.how)}`).join("<br>")}</div>`;
+    if (run.code && run.code.length) h += `<div class="note">` + run.code.map(c => c.ran
+      ? `${esc(c.agent)} ran the code confined (${esc(c.backend || "sandbox")}): ${c.loaded ? `${c.passed}/${c.n} tests passed` : "it did not load"} · ${(+(c.ms || 0)).toFixed(0)} ms`
+      : `${esc(c.agent)} did not run the code: ${esc(c.why || "")}`).join("<br>") + `</div>`;
     const rows = [...run.agents.entries()].filter(([, a]) => a.start != null).sort((x, y) => x[1].start - y[1].start);
     const end = Math.max(run.t0 + 0.001, ...rows.map(([, a]) => a.end || a.start));
     const span = end - run.t0;

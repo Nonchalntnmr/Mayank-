@@ -1,0 +1,346 @@
+{
+ "ran": 14,
+ "writer": "claude-cli:haiku",
+ "tester": "claude-cli:sonnet",
+ "draft_right": 14,
+ "final_right": 14,
+ "fixed": 0,
+ "broken": 0,
+ "tested": 14,
+ "tested_right": 14,
+ "disputed": 0,
+ "disputed_wrong": 0,
+ "other": 0,
+ "tests_written": 112,
+ "tests_wrong": 0,
+ "calls": 28,
+ "draft_calls": 14,
+ "seconds_median": 9.882,
+ "rows": [
+  {
+   "id": "evaluate",
+   "status": "tested",
+   "calls": 2,
+   "ms": 18169,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    15,
+    15
+   ],
+   "final_hidden": [
+    15,
+    15
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "split_money",
+   "status": "tested",
+   "calls": 2,
+   "ms": 10933,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    14,
+    14
+   ],
+   "final_hidden": [
+    14,
+    14
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "parse_query",
+   "status": "tested",
+   "calls": 2,
+   "ms": 7443,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    10,
+    10
+   ],
+   "final_hidden": [
+    10,
+    10
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "expand_ranges",
+   "status": "tested",
+   "calls": 2,
+   "ms": 8008,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    12,
+    12
+   ],
+   "final_hidden": [
+    12,
+    12
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "to_snake",
+   "status": "tested",
+   "calls": 2,
+   "ms": 8917,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    12,
+    12
+   ],
+   "final_hidden": [
+    12,
+    12
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "business_minutes",
+   "status": "tested",
+   "calls": 2,
+   "ms": 10254,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    10,
+    10
+   ],
+   "final_hidden": [
+    10,
+    10
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "iso_duration",
+   "status": "tested",
+   "calls": 2,
+   "ms": 11605,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    14,
+    14
+   ],
+   "final_hidden": [
+    14,
+    14
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "natural_sort",
+   "status": "tested",
+   "calls": 2,
+   "ms": 16832,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    9,
+    9
+   ],
+   "final_hidden": [
+    9,
+    9
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "semver_compare",
+   "status": "tested",
+   "calls": 2,
+   "ms": 9070,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    12,
+    12
+   ],
+   "final_hidden": [
+    12,
+    12
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "add_months",
+   "status": "tested",
+   "calls": 2,
+   "ms": 6419,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    10,
+    10
+   ],
+   "final_hidden": [
+    10,
+    10
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "unique_prefixes",
+   "status": "tested",
+   "calls": 2,
+   "ms": 9510,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    7,
+    7
+   ],
+   "final_hidden": [
+    7,
+    7
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "b64url_decode",
+   "status": "tested",
+   "calls": 2,
+   "ms": 15881,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    10,
+    10
+   ],
+   "final_hidden": [
+    10,
+    10
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "bowling_score",
+   "status": "tested",
+   "calls": 2,
+   "ms": 23562,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    14,
+    14
+   ],
+   "final_hidden": [
+    14,
+    14
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "format_duration",
+   "status": "tested",
+   "calls": 2,
+   "ms": 7876,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    11,
+    11
+   ],
+   "final_hidden": [
+    11,
+    11
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  }
+ ],
+ "when": "2026-12-06 22:01",
+ "seconds": 166,
+ "set": "hard"
+}

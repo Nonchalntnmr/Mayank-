@@ -1,0 +1,579 @@
+{
+ "ran": 24,
+ "writer": "claude-cli:haiku",
+ "tester": "claude-cli:sonnet",
+ "draft_right": 24,
+ "final_right": 24,
+ "fixed": 0,
+ "broken": 0,
+ "tested": 23,
+ "tested_right": 23,
+ "disputed": 1,
+ "disputed_wrong": 0,
+ "other": 0,
+ "tests_written": 192,
+ "tests_wrong": 1,
+ "calls": 49,
+ "draft_calls": 24,
+ "seconds_median": 8.5435,
+ "rows": [
+  {
+   "id": "merge_intervals",
+   "status": "tested",
+   "calls": 2,
+   "ms": 4144,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    8,
+    8
+   ],
+   "final_hidden": [
+    8,
+    8
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "round_money",
+   "status": "tested",
+   "calls": 2,
+   "ms": 8017,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    10,
+    10
+   ],
+   "final_hidden": [
+    10,
+    10
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "parse_duration",
+   "status": "tested",
+   "calls": 2,
+   "ms": 10204,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    12,
+    12
+   ],
+   "final_hidden": [
+    12,
+    12
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "roman_to_int",
+   "status": "tested",
+   "calls": 2,
+   "ms": 6081,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    14,
+    14
+   ],
+   "final_hidden": [
+    14,
+    14
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "wrap",
+   "status": "tested",
+   "calls": 2,
+   "ms": 10152,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    10,
+    10
+   ],
+   "final_hidden": [
+    10,
+    10
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "business_days",
+   "status": "tested",
+   "calls": 2,
+   "ms": 11772,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    9,
+    9
+   ],
+   "final_hidden": [
+    9,
+    9
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "normalize_path",
+   "status": "tested",
+   "calls": 2,
+   "ms": 5150,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    10,
+    10
+   ],
+   "final_hidden": [
+    10,
+    10
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "luhn_valid",
+   "status": "tested",
+   "calls": 2,
+   "ms": 11392,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    11,
+    11
+   ],
+   "final_hidden": [
+    11,
+    11
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "top_words",
+   "status": "tested",
+   "calls": 2,
+   "ms": 9453,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    9,
+    9
+   ],
+   "final_hidden": [
+    9,
+    9
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "spiral",
+   "status": "tested",
+   "calls": 2,
+   "ms": 4957,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    8,
+    8
+   ],
+   "final_hidden": [
+    8,
+    8
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "compare_versions",
+   "status": "tested",
+   "calls": 2,
+   "ms": 4729,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    8,
+    8
+   ],
+   "final_hidden": [
+    8,
+    8
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "balanced",
+   "status": "tested",
+   "calls": 2,
+   "ms": 9483,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    12,
+    12
+   ],
+   "final_hidden": [
+    12,
+    12
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "running_medians",
+   "status": "tested",
+   "calls": 2,
+   "ms": 10433,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    6,
+    6
+   ],
+   "final_hidden": [
+    6,
+    6
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "nth_weekday",
+   "status": "tested",
+   "calls": 2,
+   "ms": 10809,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    8,
+    8
+   ],
+   "final_hidden": [
+    8,
+    8
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "dedupe_keep_last",
+   "status": "tested",
+   "calls": 2,
+   "ms": 6679,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    8,
+    8
+   ],
+   "final_hidden": [
+    8,
+    8
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "number_to_words",
+   "status": "tested",
+   "calls": 2,
+   "ms": 7530,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    14,
+    14
+   ],
+   "final_hidden": [
+    14,
+    14
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "rle_decode",
+   "status": "tested",
+   "calls": 2,
+   "ms": 5999,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    10,
+    10
+   ],
+   "final_hidden": [
+    10,
+    10
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "in_network",
+   "status": "tested",
+   "calls": 2,
+   "ms": 8991,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    10,
+    10
+   ],
+   "final_hidden": [
+    10,
+    10
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "percentile",
+   "status": "tested",
+   "calls": 2,
+   "ms": 9466,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    9,
+    9
+   ],
+   "final_hidden": [
+    9,
+    9
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "split_csv_line",
+   "status": "tested",
+   "calls": 2,
+   "ms": 7928,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    9,
+    9
+   ],
+   "final_hidden": [
+    9,
+    9
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "next_palindrome",
+   "status": "tested",
+   "calls": 2,
+   "ms": 9701,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    11,
+    11
+   ],
+   "final_hidden": [
+    11,
+    11
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "age_on",
+   "status": "tested",
+   "calls": 2,
+   "ms": 8205,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    9,
+    9
+   ],
+   "final_hidden": [
+    9,
+    9
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  },
+  {
+   "id": "title_case",
+   "status": "disputed",
+   "calls": 3,
+   "ms": 8878,
+   "tests": 8,
+   "tests_wrong": 1,
+   "wrong_tests": [
+    "title_case('WHAT TO DO ON monday') expects 'What to do on Monday'"
+   ],
+   "repairs": 2,
+   "draft_hidden": [
+    9,
+    9
+   ],
+   "final_hidden": [
+    9,
+    9
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "The test `title_case('WHAT TO DO ON monday')` expecting `'What to do on Monday'` contradicts the request: \"DO\" is not one of the small words, so it must be capitalised to \"Do\", and the code's output `'What to Do on Monday'` is correct.",
+   "failing": [
+    "title_case('WHAT TO DO ON monday') -> 'What to Do on Monday'"
+   ]
+  },
+  {
+   "id": "flatten",
+   "status": "tested",
+   "calls": 2,
+   "ms": 8209,
+   "tests": 8,
+   "tests_wrong": 0,
+   "wrong_tests": [],
+   "repairs": 0,
+   "draft_hidden": [
+    8,
+    8
+   ],
+   "final_hidden": [
+    8,
+    8
+   ],
+   "draft_ok": true,
+   "final_ok": true,
+   "changed": false,
+   "said": "",
+   "failing": []
+  }
+ ],
+ "when": "2026-12-06 21:51",
+ "seconds": 200
+}

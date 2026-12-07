@@ -4,7 +4,9 @@
   mayank status                this computer, ALTER's identity and models, and what the kernel has learned
   mayank agents                the twenty agents: what each does, needs, gives, may do, and how it has done
   mayank think "..."           read, plan, simulate, critique and choose, without executing anything
-  mayank do "..."              the whole run; local only unless --cloud; ALTER does code work only with --goal
+  mayank do "..."              the whole run; local only unless --cloud; ALTER does code work only with --goal;
+                               asked for a function, a model writes it and a different model writes tests from the
+                               request alone; the code runs against them confined (no files, network or processes)
   mayank simulate "..."        the plans' Monte Carlo, and a what-if on your beliefs when the text is one
   mayank learn                 refit the kernel's policy on held-out outcomes; --rollback N, --policies
   mayank benchmark             the evaluation suite (1,000+ scenarios); --live N adds model runs
@@ -126,6 +128,9 @@ def cmd_status(args) -> int:
     arms = k.models.arms() if k.models else []
     print(f"  models     {', '.join(arms) if arms else 'none'} · used only with --cloud, through ALTER's consent and egress rules")
     print(f"  server     {'running: http://127.0.0.1:%d/mayank' % args.port if _up(args.port) else 'not running (mayank start)'}")
+    from . import confine
+    sb = confine.status()
+    print(f"  sandbox    {sb['backend'] + ' · ' + sb['why'] if sb['ok'] else 'none: ' + sb['why'] + ' (code is written but not run)'}")
     rows = k.store.x("SELECT status, COUNT(*), AVG(ms), AVG(agents) FROM runs GROUP BY status ORDER BY 2 DESC")
     total = sum(r[1] for r in rows)
     print(f"  runs       {total}" + ("".join(f" · {r[0]} {r[1]}" for r in rows) if rows else ""))
@@ -217,10 +222,24 @@ def cmd_do(args) -> int:
           + f" · {len(r['ran'])} agents · {r['ms']:.0f} ms" + (f" · ${r['cost']:.4f}" if r["cost"] else ""))
     for c in r["checks"]:
         print(f"  {'ok ' if c['ok'] else 'NO '} {c['name']}: {c['how']}")
+    code = r.get("code") or {}
+    if code.get("repairs"):
+        print(f"  repaired {code['repairs']} time(s): " + "; ".join(f"{t.get('passed')}/{t.get('n')} passed" for t in code.get("tried", []) if not t.get("kept")))
+    if code.get("kept"):
+        print("  the writer kept its code: it says the failing test(s) contradict the request")
+    ref = code.get("referee") or {}
+    for c in ref.get("aside", []):
+        print(f"  set aside: {c} (a third model, {ref.get('arm')}, worked it out alone and got what the code returns)")
+    for c in ref.get("upheld", []):
+        print(f"  upheld: {c} (the third model agrees with the test)")
+    for f in code.get("failures", [])[:5]:
+        print(f"  still failing: {f['call']} should {'' if f['want'].startswith('raises') else 'return '}{f['want']}; got {f['got']}")
+    if code.get("said"):
+        print(f"  the writer says: {code['said']}")
     for n, why in r["failed"].items():
         print(f"  {n}: {why}")
     print(f"  inspect: mayank show {r['run']}")
-    return 0 if r["verified"] or r["status"] in ("asked", "declined", "corroborated") else 1
+    return 0 if r["verified"] or r["status"] in ("asked", "declined", "corroborated", "tested") else 1
 
 
 def cmd_simulate(args) -> int:
