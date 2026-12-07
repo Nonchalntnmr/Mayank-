@@ -423,6 +423,39 @@ async def schedule(nodes: dict[str, Node], workers: int,
     return results
 
 
+class Attempt:
+    """One run of a node's function, in its own thread. A thread cannot be stopped, so when the scheduler gives up on an
+    attempt (it timed out, or a faster copy won) the attempt is marked abandoned, and the kernel drops whatever it still
+    writes, asks or emits: a retry never overlaps a live attempt's effects, and nothing lands after the run is over."""
+    __slots__ = ("abandoned",)
+
+    def __init__(self):
+        self.abandoned = False
+
+
+_current = threading.local()
+
+
+def current_attempt() -> Attempt | None:
+    return getattr(_current, "attempt", None)
+
+
+def abandoned() -> bool:
+    a = current_attempt()
+    return bool(a is not None and a.abandoned)
+
+
+def in_attempt(fn, attempt: Attempt | None):
+    """fn, run with `attempt` as its thread's attempt (a thread an attempt starts carries it on)."""
+    def run(*args, **kwargs):
+        _current.attempt = attempt
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            _current.attempt = None
+    return run
+
+
 async def _attempts(node: Node, on) -> Result:
     last = Result(False, note="never ran", attempts=0)
     for k in range(node.retries + 1):
@@ -448,10 +481,16 @@ async def _race(node: Node) -> Result:
     """The task, raced against its speculative copies: the first good result wins and the rest are
     cancelled (a copy already inside a model call finishes in its thread, and is ignored)."""
     fns = [node.fn, *node.speculative]
+    atts = [Attempt() for _ in fns]
     if len(fns) == 1:
-        return await asyncio.wait_for(asyncio.to_thread(node.fn), node.timeout_s)
-    tasks = [asyncio.create_task(asyncio.wait_for(asyncio.to_thread(f), node.timeout_s)) for f in fns]
+        try:
+            return await asyncio.wait_for(asyncio.to_thread(in_attempt(node.fn, atts[0])), node.timeout_s)
+        except BaseException:
+            atts[0].abandoned = True   # timed out (or cancelled): whatever its thread still does is dropped
+            raise
+    tasks = [asyncio.create_task(asyncio.wait_for(asyncio.to_thread(in_attempt(f, a)), node.timeout_s)) for f, a in zip(fns, atts)]
     last: Result | None = None
+    winner = None
     try:
         for fut in asyncio.as_completed(tasks):
             try:
@@ -460,13 +499,15 @@ async def _race(node: Node) -> Result:
                 last = Result(False, note=f"{type(e).__name__}: {e}"[:300])
                 continue
             if r.ok:
-                r.out = {**r.out, "_won": tasks.index(next(t for t in tasks if t.done() and not t.cancelled()
-                                                          and t.exception() is None and t.result() is r))}
+                winner = tasks.index(next(t for t in tasks if t.done() and not t.cancelled() and t.exception() is None and t.result() is r))
+                r.out = {**r.out, "_won": winner}
                 return r
             last = r
         return last or Result(False, note="every copy failed")
     finally:
-        for t in tasks:
+        for i, (t, a) in enumerate(zip(tasks, atts)):
+            if i != winner:
+                a.abandoned = True   # the losers: a copy still inside a model call finishes in its thread, and changes nothing
             if not t.done():
                 t.cancel()
 

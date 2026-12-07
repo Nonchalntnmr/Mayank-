@@ -533,3 +533,39 @@ def test_a_models_answer_cannot_drive_the_terminal(tmp_path, monkeypatch, capsys
     cli.main(["do", "anything"])
     out = capsys.readouterr().out
     assert "\x1b" not in out and "fine" in out and "text" in out
+
+
+def test_an_attempt_the_scheduler_gave_up_on_changes_nothing_afterwards():
+    """A thread cannot be stopped. An attempt that times out is marked abandoned, so its late writes, model calls and
+    events are dropped: a retry never overlaps its effects, and nothing lands after the run is over."""
+    from pcim.kernel import core
+    late_seen, quick_seen, done = [], [], threading.Event()
+
+    def slow():
+        time.sleep(0.25)
+        late_seen.append(core.abandoned())        # by now the scheduler has given up on this attempt
+        if len(late_seen) == 2:
+            done.set()
+        return Result(True)
+
+    def quick():
+        quick_seen.append(core.abandoned())
+        return Result(True)
+    out = run_graph({"slow": Node("slow", slow, timeout_s=0.05, retries=1), "quick": Node("quick", quick)}, 2)
+    assert not out["slow"].ok and out["slow"].attempts == 2 and out["quick"].ok
+    assert done.wait(2.0) and late_seen == [True, True] and quick_seen == [False]   # both slow attempts, never the quick one
+
+    models = ScriptedModels({"sim:a": (1.0, 1, 0.0)}, lambda p: "pong")
+    k = kernel(models=models)
+    from pcim.kernel.runtime import RunContext
+    ctx = RunContext(k, "run_z", "x", allow_models=True, allow_goals=False, authorized=False, files_root=None, here=None, workers=2)
+    gone = core.Attempt()
+    gone.abandoned = True
+
+    def late():
+        ctx.put(k.agents["Automation"], {"answer": {"text": "late"}})
+        ctx.emit("agent.done", "Automation")
+        return ctx.ask(k.agents["Automation"], "ping", "sim:a")
+    text, meta = core.in_attempt(late, gone)()
+    assert ctx.get("answer") is None and text is None and "abandoned" in meta["error"] and models.calls == 0
+    assert k.store.events(run="run_z") == []
