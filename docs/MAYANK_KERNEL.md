@@ -160,6 +160,7 @@ never "verified".
 |---|---|
 | verified | an independent computation confirmed it: a second route to the number, the model's reading checked against the request, a schedule replayed |
 | tested | code that passed every test a different model wrote from the request alone (at least three), run confined. Weaker than verified: the tests are a model's reading of the request. |
+| checked | writing that meets every requirement the request states that a program can count or find (word, sentence and item counts, phrases, how it starts and ends), measured exactly. Weaker than verified: nothing judges whether the writing is good. |
 | corroborated | with `--check`, a second, different model, asked separately, gave the same short answer. Weaker than verified: two models can share a mistake. |
 | disputed | the second model disagreed, or code still failed its tests after repair; both sides are shown |
 | answered, unchecked | a well-formed answer nothing could check |
@@ -225,6 +226,29 @@ Each run also has these limits:
 
 `mayank status` shows the sandbox and the probe's result.
 
+## Writing that is checked before it is trusted
+
+A request such as "a product description in under 60 words, mention 'lifetime warranty', no exclamation marks"
+states requirements a program can check exactly. Models are unreliable at them, counts above all. When a request to
+write something states such requirements, the kernel takes the `compose` plan:
+
+1. **Intent** reads the requirements (`kernel/writing.py`): counts of words, sentences, list items, lines and
+   paragraphs; characters; words per item; quoted phrases or hashtags to include or leave out; how the text starts
+   and ends; lower or upper case; no emojis, no digits.
+   - Negations are read the right way round: "no more than 25 words" is a ceiling, "no shorter than 25" a floor.
+   - Open-ended phrasings are not enforced: "a 100-word bio" means about a hundred.
+2. **Automation** has a model write the text, with the requirements listed and how each is counted.
+3. **Verification** measures every requirement.
+4. **Recovery** sends a text that breaks one back, with what was measured and how far off it is ("it has 122
+   characters (remove at least 22)").
+   - Each rewrite asks for three versions; the program measures them and keeps one that passes.
+   - At most two rewrites.
+5. A text that meets every requirement is **checked**; otherwise the broken requirements are shown.
+
+A request to write something with such requirements is writing, whatever its topic words suggest: "draft a
+three-sentence email about the meeting" is not a schedule, and "explain compound interest in 60 to 80 words" is not
+a calculation.
+
 ## Self-improvement, bounded
 
 `mayank learn --improve` follows the loop the directive asks for:
@@ -278,6 +302,13 @@ Model calls share a pool of three (`model_concurrency`). A twelve-part instructi
     - Haiku repaired 24 of 24 caught bugs in one call each.
     - About 4 in 100 such bugs would still pass as tested.
   - A model's own mistakes may differ from planted ones: see RESULTS.md.
+- **Writing: checked means the countable requirements are met, nothing more.** On 24 writing requests:
+  - Haiku asked directly met every stated requirement on 20.
+  - MAYANK met them on 22 with single rewrites, and on 24 with three versions per rewrite.
+  - Every text it called checked met the hidden checks.
+  - The 4 requests where they differ all favour MAYANK, but four is too few to be sure (p = 0.125).
+  - The requirement reader was developed on these requests. On held-out phrasings it first found 26 of 29 and
+    misread one ("no shorter than 25 words" as at most 24), which was then fixed.
 - **"Tested" depends on the tests.** They are a model's reading of the request. A test can be wrong, and code can
   pass tests that miss a case. That is why tested is not verified. The sandbox is the operating system's (Seatbelt on
   macOS, an Apple interface that is deprecated but still in use), probed on each machine, never assumed.

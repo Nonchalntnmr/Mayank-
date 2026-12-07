@@ -591,6 +591,65 @@ def repair_study(workdir: Path, study: dict, tests: dict, writer: str = "claude-
             "calls": sum(x["calls"] for x in rows), "rows": rows}
 
 
+def writing_study(workdir: Path, writer: str = "claude-cli:haiku", tasks: list | None = None, log=print, direct: dict | None = None) -> dict:
+    """Writing that is checked before it is trusted, live. Three texts per request, each scored by the request's hidden
+    checks (written by hand, whatever MAYANK itself read): the writer asked directly (the request, and the same
+    "text only" instruction), MAYANK's first draft (the requirements it read, listed), and MAYANK's final text (after
+    measuring and rewriting). Asking directly against the first draft shows what listing the requirements does; the
+    first draft against the final shows what checking and rewriting do."""
+    from ..engine import PersonalCI
+    from . import writing, writing_tasks
+    from .runtime import AlterModels
+    home = workdir / "writing-home"
+    home.mkdir(parents=True, exist_ok=True)
+    ci = PersonalCI(home)
+    uid = ci.onboard("bench", "", ("claude-cli",))["user_id"]
+    models = AlterModels(ci, uid, only=[writer])
+    if writer not in models.arms():
+        return {"ran": 0, "note": f"{writer} is not available to ALTER here"}
+    k = Kernel(Store(workdir / "writing.db"), ci=ci, uid=uid, models=models, seed=7, audit=False)
+    rows = []
+    for t in tasks or writing_tasks.TASKS:
+        c0 = models.calls
+        if direct and t["id"] in direct:   # the direct answers of an earlier run, kept so only MAYANK's side is asked again
+            raw = direct[t["id"]]
+        else:
+            reply, _ = models.ask(t["request"] + "\n\n" + writing.TEXT_ONLY, writer)
+            raw = writing.clean(reply)
+        c1, t0 = models.calls, time.perf_counter()
+        r = k.run(t["request"], allow_models=True, force={"plan": "compose", "arm": writer})
+        draft = (r["state"].get("answer") or {}).get("text") or ""
+        final = (r.get("answer") or "") if r.get("source") == "compose" else ""
+        g = {name: writing.check(t["checks"], x) for name, x in (("raw", raw), ("draft", draft), ("final", final))}
+        read = writing.requirements(t["request"])
+        row = {"id": t["id"], "status": r["status"], "calls_direct": c1 - c0, "calls_mayank": models.calls - c1,
+               "seconds": round(time.perf_counter() - t0, 1), "read": sum(c in read for c in t["checks"]), "required": len(t["checks"]),
+               **{f"{name}_ok": g[name]["ok"] for name in g}, **{f"{name}_met": g[name]["met"] for name in g},
+               "broken_direct": [x["what"] + " (" + x["got"] + ")" for x in g["raw"]["results"] if not x["ok"]],
+               "broken_final": [x["what"] + " (" + x["got"] + ")" for x in g["final"]["results"] if not x["ok"]],
+               "rewrites": len(((r["state"].get("recovered") or {}).get("tried")) or []), "direct": raw, "final": final}
+        rows.append(row)
+        log(f"  {t['id']:18} direct {g['raw']['met']}/{g['raw']['n']} · draft {g['draft']['met']}/{g['draft']['n']} · "
+            f"final {g['final']['met']}/{g['final']['n']} · {r['status']:10} · rewrites {row['rewrites']}")
+    kinds: dict = {}
+    for t, row in zip(tasks or writing_tasks.TASKS, rows):
+        for c in t["checks"]:
+            kk = kinds.setdefault(c["kind"], {"n": 0, "direct_broken": 0, "final_broken": 0})
+            kk["n"] += 1
+        for name, key in (("raw", "direct_broken"), ("final", "final_broken")):
+            text = row["direct"] if name == "raw" else row["final"]
+            for x in writing.check(t["checks"], text)["results"]:
+                if not x["ok"]:
+                    kinds[x["req"]["kind"]][key] += 1
+    n = len(rows)
+    return {"ran": n, "writer": writer, "direct_ok": sum(x["raw_ok"] for x in rows), "draft_ok": sum(x["draft_ok"] for x in rows),
+            "final_ok": sum(x["final_ok"] for x in rows), "checked": sum(x["status"] == "checked" for x in rows),
+            "checked_but_broken": sum(x["status"] == "checked" and not x["final_ok"] for x in rows),
+            "requirements": sum(x["required"] for x in rows), "read": sum(x["read"] for x in rows),
+            "calls_direct": sum(x["calls_direct"] for x in rows), "calls_mayank": sum(x["calls_mayank"] for x in rows),
+            "seconds_median": statistics.median(x["seconds"] for x in rows) if rows else None, "by_kind": kinds, "rows": rows}
+
+
 def solvers_nums(text):
     from . import solvers
     return solvers.nums(text or "")
@@ -669,7 +728,8 @@ def report(res: dict) -> str:
     else:
         L += ["## Live", "", "Not run. The comparisons above say nothing about real models; `mayank benchmark --live N` runs N."]
     L += ["", "## What this does not show", "", "- Anything about real people: no person was involved.",
-          "- Open-ended writing and research: not measured live.",
+          "- Research: not measured live. Writing: only its countable requirements are measured (experiments/mayank_kernel/live-writing*.json), "
+          "not whether it is good.",
           "- How often the code loop catches a model's own bugs: the writer made none on these problems, so catching was measured "
           "with planted single-point bugs (experiments/mayank_kernel/code-mutation.json); a model's own mistakes may differ.",
           "- That MAYANK beats using a model directly. On the live calculations and the live code it did not: asking the model "

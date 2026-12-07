@@ -32,7 +32,7 @@ from ..sovereignty.crypto import KeyRing
 
 DEFAULT_POLICY = {"weights": {}, "half_life_days": 30, "simulations": 800, "min_p": 0.2, "max_recoveries": 2,
                   "cache_days": 7, "optimize_every": 25, "workers": 8, "model_concurrency": 3,
-                  "run_code": True, "tests": 8, "max_repairs": 2, "case_seconds": 2.0, "code_memory_mb": 512}
+                  "run_code": True, "tests": 8, "max_repairs": 2, "case_seconds": 2.0, "code_memory_mb": 512, "rewrite_versions": 3}
 PERCEPTION = ("Security", "Intent", "Memory")
 EXECUTION = ("Coding", "Tools", "Automation", "Recovery", "Verification", "Learning", "Optimization")
 # what each kind of step is believed to do before the kernel has measured it: Beta(a, b) on success,
@@ -40,7 +40,7 @@ EXECUTION = ("Coding", "Tools", "Automation", "Recovery", "Verification", "Learn
 _STEP_PRIOR = {"solve": (40, 1, 5, 0.4, 0.0), "combine": (60, 1, 1, 0.3, 0.0), "recall": (6, 2, 25, 0.5, 0.0),
                "whatif": (30, 1, 40, 0.5, 0.0), "goal": (5, 5, 600_000, 0.8, 0.5), "ask": (60, 1, 1, 0.2, 0.0),
                "explain": (60, 1, 1, 0.2, 0.0), "cache": (80, 1, 1, 0.3, 0.0), "model": (7, 3, 6000, 0.6, 0.01),
-               "program": (8, 3, 25000, 0.6, 0.03)}
+               "program": (8, 3, 25000, 0.6, 0.03), "compose": (8, 2, 8000, 0.6, 0.01)}
 
 
 class AlterModels:
@@ -303,6 +303,8 @@ class Kernel:
         cls, text = it["cls"], state["instruction"]
         local_kind = cls in ("math", "data", "finance", "science", "schedule")
         fn = cls == "code" and coding.wants_function(text)   # one function to write: no recall, refinement, parts or calculation
+        # writing with requirements a program can check: one text to write, measured afterwards, not parts or a calculation
+        wr = bool(state["constraints"].get("checks")) and not fn and cls not in ("math", "data", "finance", "science", "schedule", "code", "recall", "whatif")
         compound = len(re.findall(r"\?", text)) > 1 or bool(re.search(r";|\bthen\b|\balso\b|\bfinally\b|\blastly\b|^\s*(\d+[.)]|[-*•])", text, re.M | re.I))
         runs_since = self.store.x("SELECT COUNT(*) FROM runs WHERE t > COALESCE((SELECT MAX(t) FROM policies), 0)")[0][0]
         # what each optional agent is believed to add here, before it has been measured. Deliberation (simulation,
@@ -310,11 +312,11 @@ class Kernel:
         # solvers recognise, with no ambiguity, no conflict and no model allowed, has one plan.
         choice_open = (not local_kind) or allow_models or amb["clarify"] or bool(state["constraints"]["conflicts"]) or bool(files_root)
         prior = {
-            "Context": 0.3 if not local_kind and not fn else 0.0, "Prompt": 0.3 if allow_models and not local_kind and not fn else 0.0,
-            "Decomposition": 0.4 if compound and not fn else 0.0, "Research": 0.35 if files_root and not local_kind else 0.0,
+            "Context": 0.3 if not local_kind and not fn else 0.0, "Prompt": 0.3 if allow_models and not local_kind and not fn and not wr else 0.0,
+            "Decomposition": 0.4 if compound and not fn and not wr else 0.0, "Research": 0.35 if files_root and not local_kind else 0.0,
             # with a model allowed, numbers the local reading misses can still be read, computed here and checked: that is
             # what turns an unchecked answer into a verified one, so it is worth a model call's time
-            "Mathematics": 0.6 if local_kind else 0.0 if fn else (0.45 if allow_models and re.search(r"\d", text) else 0.05),
+            "Mathematics": 0.6 if local_kind else 0.0 if (fn or wr) else (0.45 if allow_models and re.search(r"\d", text) else 0.05),
             "Simulation": (0.15 + (0.2 if allow_models or amb["clarify"] else 0.0)) if choice_open else 0.0,
             "Prediction": 0.12 if choice_open else 0.0,
             "Critic": (0.25 + (0.3 if (state["constraints"]["conflicts"] or files_root or amb["clarify"]) else 0.0)) if choice_open else 0.0,
@@ -449,7 +451,7 @@ class Kernel:
             body["code"] = code
         status = "failed" if src == "failed" else ("thought" if mode == "think" else "verified" if verified and src not in ("clarify", "declined") else
                   "asked" if src == "clarify" else "declined" if src == "declined" else "needs a model" if src == "none" else
-                  "tested" if (ver or {}).get("tested") else
+                  "tested" if (ver or {}).get("tested") else "checked" if (ver or {}).get("checked") else
                   "corroborated" if (ver or {}).get("corroborated") else "disputed" if (ver or {}).get("disputed") else
                   "answered, unchecked" if (ver or {}).get("unchecked") else "unverified")
         self.store.finish_run(ctx.run_id, status=status, ok=None if mode == "think" else verified, cls=ctx.cls, ms=round(ms, 2),

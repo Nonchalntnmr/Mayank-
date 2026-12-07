@@ -239,7 +239,7 @@ def cmd_do(args) -> int:
     for n, why in r["failed"].items():
         print(f"  {n}: {why}")
     print(f"  inspect: mayank show {r['run']}")
-    return 0 if r["verified"] or r["status"] in ("asked", "declined", "corroborated", "tested") else 1
+    return 0 if r["verified"] or r["status"] in ("asked", "declined", "corroborated", "tested", "checked") else 1
 
 
 def cmd_simulate(args) -> int:
