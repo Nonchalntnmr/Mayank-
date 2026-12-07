@@ -17,7 +17,7 @@ import math
 import re
 from pathlib import Path
 
-from . import coding, decide, solvers, writing
+from . import coding, decide, grounding, solvers, writing
 from .core import Agent, Budget, Result, Spec, key_of
 
 FAST = Budget(seconds=10.0)
@@ -351,7 +351,7 @@ class Planning(Agent):
     spec = Spec(5, "Planning", "cognition", "Proposes the ways this could be done (a local solver, a model, part by part, "
                 "from memory, a what-if on beliefs, ALTER doing the work, asking first, or declining), each with steps whose "
                 "odds, time and cost come from what the kernel has measured.",
-                needs=("intent", "ambiguity", "objective"), optional=("subtasks", "math", "context", "security", "memory", "constraints"),
+                needs=("intent", "ambiguity", "objective"), optional=("subtasks", "math", "context", "security", "memory", "constraints", "research"),
                 gives=("plans",), budget=FAST, core=True)
 
     def run(self, ctx) -> Result:
@@ -365,6 +365,10 @@ class Planning(Agent):
         # writing whose requirements a program can check (counts, phrases, how it starts and ends): written, then measured
         reqs = (ctx.get("constraints") or {}).get("checks") or []
         checked = bool(reqs) and not fn and cls not in ("math", "data", "finance", "science", "schedule", "code", "recall", "whatif")
+        # a question about files the run was given: answered from them, with quotations a program checks are in them
+        found = (ctx.get("research") or {}).get("passages")
+        cited = (ctx.files_root is not None and found is not None and not fn and not checked
+                 and cls not in ("math", "data", "finance", "science", "schedule", "code", "whatif"))
         if sec.get("blocked"):
             plans.append({"name": "decline", "why": "it would act on the world and this run is not authorised", "stages": [[step("explain", cls)]], "risk": 0.0})
         mem = ctx.get("memory") or {}
@@ -392,7 +396,11 @@ class Planning(Agent):
         if checked:
             plans.append({"name": "compose", "why": f"a model writes it; {len(reqs)} stated requirement(s) are measured by a program; "
                           "what fails goes back for a rewrite", "stages": [[step("compose", cls)]], "risk": 0.1, "needs_model": True})
-        if not tested and not checked:
+        if cited:
+            plans.append({"name": "cite", "why": ("a model answers from the passages of your files it is shown, quoting them; a program "
+                          "checks every quotation is in the file it names") if found else "nothing in your files matches the question: say so, "
+                          "without asking a model", "stages": [[step("cite" if found else "explain", cls)]], "risk": 0.1, "needs_model": bool(found)})
+        if not tested and not checked and not cited:
             plans.append({"name": "model", "why": "ask a model, with the refined instruction" + (" (no confined runner here, so its code "
                           "cannot be tested)" if fn else ""), "stages": [[step("model", cls)]], "risk": 0.15, "needs_model": True})
         con = ctx.get("constraints") or {}
@@ -428,7 +436,8 @@ class Research(Agent):
                 found.append({"path": str(path.relative_to(root)), "score": round(score, 3),
                               "snippet": " ".join(text[max(0, i - 120): i + 240].split())})
         found.sort(key=lambda x: -x["score"])
-        return Result(True, {"research": {"sources": found[:6], "root": str(root), "searched": "local files only; no network"}})
+        top = grounding.retrieve(ctx.get("instruction"), grounding.passages(root), k=6)   # paragraphs, ranked; never a secret file
+        return Result(True, {"research": {"sources": found[:6], "passages": top, "root": str(root), "searched": "local files only; no network"}})
 
 
 def _walk(root: Path, limit: int):
@@ -544,6 +553,7 @@ class Critic(Agent):
             issues.append(f"conflicting aims: {c}")
         texts = [x.get("text", "") for x in (ctx.get("context") or {}).get("items", [])]
         texts += [s.get("snippet", "") for s in (ctx.get("research") or {}).get("sources", [])]
+        texts += [s.get("text", "") for s in (ctx.get("research") or {}).get("passages", [])]
         texts += [f.get("head", "") for f in (ctx.get("files") or {}).get("read", [])]
         hits = [t[:80] for t in texts if _INJECTION.search(t) or _scan(t)]
         if hits:
@@ -743,6 +753,20 @@ def execute(ctx, plan: str, arm: str | None, agent: Agent) -> dict:
     if plan == "goal":
         code = ctx.get("code") or {}
         return {"ok": bool(code.get("started")), "source": "goal", "text": code.get("note", "not started"), "goal": code.get("goal")}
+    if plan == "cite":
+        items = (ctx.get("research") or {}).get("passages") or []
+        if not items:   # nothing in the folder matches: the honest answer needs no model
+            said = {"answer": grounding.NOT_SAID, "quotes": [], "abstained": True}
+            return {"ok": True, "source": "cite", "text": grounding.NOT_SAID, "cited": said, "passages": [], "arm": None,
+                    "note": "no passage in the folder matches the question"}
+        if not ctx.allow_models:
+            note = "Not done: answering from your files needs a model, and this run allows none. Nothing left this computer. Run it with --cloud to allow one."
+            return {"ok": False, "source": "none", "text": note, "note": note}
+        reply, meta = ctx.ask(agent, grounding.answer_prompt(obj["original"], items), arm)
+        res = grounding.parse(reply)
+        return {"ok": bool(reply), "source": "cite", "text": grounding.present(res), "cited": res, "passages": items, "arm": arm,
+                "model": meta.get("model"), "ms": meta.get("latency_ms"), "cost": float(meta.get("cost_usd") or 0.0),
+                "note": "" if reply else meta.get("error", "no answer came back")}
     if plan == "compose":
         if not ctx.allow_models:
             note = "Not done: writing needs a model, and this run allows none. Nothing left this computer. Run it with --cloud to allow one."
@@ -821,6 +845,8 @@ class Recovery(Agent):
             return self._repair(ctx, ctx.get("answer"), ver)
         if ver.get("source") == "compose":
             return self._rewrite(ctx, ctx.get("answer"), ver)
+        if ver.get("source") == "cite":
+            return self._requote(ctx, ctx.get("answer"), ver)
         tried, route = [], ctx.get("route")
         options = []
         m = ctx.get("math") or {}
@@ -920,6 +946,36 @@ class Recovery(Agent):
                                            "note": f"after {len(tried)} rewrite(s) a stated requirement is still not met"}},
                       gain=0.5 if improved else 0.0)
 
+    def _requote(self, ctx, ans: dict, ver: dict) -> Result:
+        """Ask again, from the same passages, with what the program could not find; check again."""
+        if not ctx.allow_models:
+            return Result(True, {"recovered": {"needed": True, "ok": False, "tried": [], "note": "asking again needs a model"}})
+        question = ctx.get("objective")["original"]
+        arm = ans.get("arm") or (ctx.get("route") or {}).get("arm")
+        items = ans.get("passages") or []
+        tried, cur_ver, best = [], ver, (ans, ver)
+        score = lambda v: (bool(v.get("grounded") or v.get("abstained")), sum(r["found"] for r in (v.get("measured") or {}).get("results", [])))
+        for i in range(int(ctx.policy.get("max_repairs", 2))):
+            reply, meta = ctx.ask(self, grounding.rewrite_prompt(question, items, cur_ver.get("measured") or {"results": [], "numbers_ok": True}), arm)
+            if not reply:
+                tried.append({"plan": "requote", "arm": arm, "ok": False, "note": meta.get("error", "no reply")})
+                break
+            res = grounding.parse(reply)
+            new_ans = {**ans, "text": grounding.present(res), "cited": res, "ok": True, "model": meta.get("model"),
+                       "ms": meta.get("latency_ms"), "cost": float(meta.get("cost_usd") or 0.0), "requote": i + 1}
+            new_ver = check_cited(ctx, new_ans)
+            tried.append({"plan": "requote", "arm": arm, "ok": bool(new_ver.get("grounded") or new_ver.get("abstained")),
+                          "abstained": bool(new_ver.get("abstained"))})
+            if score(new_ver) > score(best[1]):
+                best = (new_ans, new_ver)
+            if new_ver.get("grounded") or new_ver.get("abstained"):
+                return Result(True, {"recovered": {"needed": True, "ok": True, "answer": new_ans, "verification": new_ver, "tried": tried}}, gain=1.0)
+            cur_ver = new_ver
+        improved = best[0] is not ans
+        return Result(True, {"recovered": {"needed": True, "ok": False, "improved": improved, "tried": tried,
+                                           **({"answer": best[0], "verification": best[1]} if improved else {}),
+                                           "note": "a quotation still could not be found in the files"}}, gain=0.5 if improved else 0.0)
+
     def _referee(self, ctx, ans: dict, ver: dict) -> dict | None:
         """The code and the tests disagree. A third model works out the disputed calls from the request alone; it sees
         neither the code, nor the tests' expected values, nor the writer's argument. A test is set aside only where
@@ -980,6 +1036,9 @@ class Verification(Agent):
 
     def run(self, ctx) -> Result:
         ans = ctx.get("answer")
+        if ans.get("source") == "cite":
+            v = check_cited(ctx, ans)
+            return Result(True, {"verification": v}, gain=1.0 if v["failed"] else 0.0)
         if ans.get("source") == "compose":
             v = check_writing(ans)
             return Result(True, {"verification": v}, gain=1.0 if v["failed"] else 0.0)
@@ -1009,6 +1068,46 @@ def corroborate(ctx, agent, ans: dict, v: dict) -> dict:
     check = {"name": "a second model, asked separately, agrees" if same else "a second model, asked separately, disagrees",
              "ok": same, "how": f"{second}: {' '.join(text.split())[:120]} ({how})"}
     return {**v, "checks": v["checks"] + [check], "corroborated": same, "disputed": not same, "second": {"arm": second, "text": text[:400]}}
+
+
+def check_cited(ctx, ans: dict) -> dict:
+    """Read each file an answer quotes, again, from the folder (through ALTER's jail: no path outside it, no secret file),
+    and check the quotation is there. All found, and every number in the answer among them, makes it grounded."""
+    res = ans.get("cited") or {}
+    if not ans.get("ok"):
+        return {"ok": False, "grounded": False, "abstained": False, "unchecked": False, "failed": True, "disputed": False, "source": "cite",
+                "checks": [{"name": "has an answer", "ok": False, "how": ans.get("note") or "nothing came back"}], "measured": {"results": []}}
+    if res.get("abstained"):
+        return {"ok": False, "grounded": False, "abstained": True, "unchecked": False, "failed": False, "disputed": False, "source": "cite",
+                "checks": [{"name": "says the files do not say", "ok": True, "how": ans.get("note") or "it found no answer in the passages it was shown"}],
+                "measured": {"results": []}}
+
+    shown = {p["path"] for p in ans.get("passages") or []}
+
+    def read(path: str) -> str | None:   # only a file the model was shown, read again through ALTER's jail
+        from ..governor import PathError, jail
+        rel = path.removeprefix("./")
+        if rel not in shown:
+            return None
+        try:
+            p = jail(ctx.files_root, rel)
+        except (PathError, OSError, ValueError):
+            return None
+        if not p.is_file() or p.suffix.lower() not in grounding._TEXT:
+            return None
+        try:
+            return p.read_text(errors="ignore")[:400_000]
+        except OSError:
+            return None
+    c = grounding.check(res, read)
+    checks = [{"name": f"quotation from {r['path']}", "ok": r["found"], "how": r["why"]} for r in c["results"]] or \
+             [{"name": "quotes the files", "ok": False, "how": "the answer quoted nothing"}]
+    if not c["numbers_ok"]:
+        checks.append({"name": "every number in the answer is in a quotation", "ok": False, "how": "not quoted: " + ", ".join(c["unsupported"])})
+    checks.append({"name": "checked by a program, against the files", "ok": True,
+                   "how": "each quotation looked up in the file it names; whether it means what the answer says is not checked"})
+    return {"ok": False, "grounded": c["ok"], "abstained": False, "unchecked": False, "failed": not c["ok"], "disputed": False,
+            "checks": checks, "source": "cite", "measured": c}
 
 
 def check_writing(ans: dict) -> dict:
@@ -1193,6 +1292,14 @@ class Learning(Agent):
         if route.get("arm") and ans.get("source") in ("model", "parts"):
             ctx.store.update_arm(ctx.arm_context(), route["arm"], bool(ver["ok"]), ans.get("ms"), float(ans.get("cost") or 0.0))
             updated.append(f"model {route['arm']}")
+        if ans.get("source") == "cite":   # an answerer is credited for a first answer whose quotations were all found (or an honest "not said")
+            first = ctx.get("answer") or {}
+            if first.get("arm"):
+                ctx.store.update_arm(ctx.arm_context(), first["arm"], bool(ver.get("grounded") or ver.get("abstained")), first.get("ms"),
+                                     float(first.get("cost") or 0.0))
+                updated.append(f"answerer {first['arm']}")
+            final = (rec.get("verification") if (rec.get("ok") or rec.get("improved")) else None) or ver
+            ok = ok or bool(final.get("grounded") or final.get("abstained"))
         if ans.get("source") == "compose":   # a writer is credited for a first draft that met every stated requirement
             first = ctx.get("answer") or {}
             if first.get("arm"):

@@ -650,6 +650,67 @@ def writing_study(workdir: Path, writer: str = "claude-cli:haiku", tasks: list |
             "seconds_median": statistics.median(x["seconds"] for x in rows) if rows else None, "by_kind": kinds, "rows": rows}
 
 
+def grounded_study(workdir: Path, writer: str = "claude-cli:haiku", questions: list | None = None, log=print) -> dict:
+    """Answers checked against files, live, on a made-up handbook. Each question is put two ways, in the same reply form
+    (an answer, then quotations naming their files): to the model directly with the whole handbook, and to MAYANK,
+    which retrieves passages, asks, and checks every quotation against the files. Scored by the facts a right answer
+    states, or, for questions the handbook does not answer, by saying so; and by how many quotations are not in the
+    files they name."""
+    from ..engine import PersonalCI
+    from . import grounding, grounding_tasks as G
+    from .runtime import AlterModels
+    folder = workdir / "handbook"
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, text in G.CORPUS.items():
+        (folder / name).write_text(text)
+    home = workdir / "grounded-home"
+    home.mkdir(parents=True, exist_ok=True)
+    ci = PersonalCI(home)
+    uid = ci.onboard("bench", "", ("claude-cli",))["user_id"]
+    models = AlterModels(ci, uid, only=[writer])
+    if writer not in models.arms():
+        return {"ran": 0, "note": f"{writer} is not available to ALTER here"}
+    k = Kernel(Store(workdir / "grounded.db"), ci=ci, uid=uid, models=models, seed=7, audit=False)
+    whole = "\n\n".join(f"[{i + 1}] {name}:\n{text}" for i, (name, text) in enumerate(G.CORPUS.items()))
+    read = lambda p: G.CORPUS.get(p.split("/")[-1].strip())
+    rows = []
+    for q in questions or G.QUESTIONS:
+        c0 = models.calls
+        reply, _ = models.ask(grounding.ANSWER_PROMPT.format(question=q["question"], passages=whole, not_said=grounding.NOT_SAID), writer)
+        direct = grounding.parse(reply)
+        dc = grounding.check(direct, read)
+        c1, t0 = models.calls, time.perf_counter()
+        r = k.run(q["question"], allow_models=True, files_root=folder, force={"plan": "cite", "arm": writer})
+        s = r["state"]
+        rec = s.get("recovered") or {}
+        ans = rec.get("answer") if (rec.get("ok") or rec.get("improved")) else s.get("answer")
+        mine = (ans or {}).get("cited") or {}
+        mc = grounding.check(mine, read)
+        retrieved = {p["path"] for p in ((s.get("research") or {}).get("passages") or [])}
+        row = {"question": q["question"], "answerable": q["answerable"], "status": r["status"], "calls_direct": c1 - c0,
+               "calls_mayank": models.calls - c1, "seconds": round(time.perf_counter() - t0, 1),
+               "direct_right": G.right(q, direct), "mayank_right": G.right(q, mine),
+               "direct_quotes": len(dc["results"]), "direct_not_found": sum(not x["found"] for x in dc["results"]),
+               "mayank_quotes": len(mc["results"]), "mayank_not_found": sum(not x["found"] for x in mc["results"]),
+               "retrieved_the_file": (q["file"] in retrieved) if q["file"] else None,
+               "direct_answer": direct["answer"][:300], "mayank_answer": mine.get("answer", "")[:300],
+               "requotes": len(rec.get("tried") or [])}
+        rows.append(row)
+        log(f"  {q['question'][:58]:58} direct {'right' if row['direct_right'] else 'WRONG'} ({row['direct_not_found']}/{row['direct_quotes']} quotes missing) · "
+            f"MAYANK {'right' if row['mayank_right'] else 'WRONG'} {r['status']} ({row['mayank_not_found']}/{row['mayank_quotes']} missing)")
+    ans_rows, un_rows = [x for x in rows if x["answerable"]], [x for x in rows if not x["answerable"]]
+    return {"ran": len(rows), "writer": writer,
+            "direct_right": sum(x["direct_right"] for x in rows), "mayank_right": sum(x["mayank_right"] for x in rows),
+            "answerable": len(ans_rows), "direct_right_answerable": sum(x["direct_right"] for x in ans_rows),
+            "mayank_right_answerable": sum(x["mayank_right"] for x in ans_rows),
+            "unanswerable": len(un_rows), "direct_said_not": sum(x["direct_right"] for x in un_rows), "mayank_said_not": sum(x["mayank_right"] for x in un_rows),
+            "direct_quotes": sum(x["direct_quotes"] for x in rows), "direct_quotes_not_found": sum(x["direct_not_found"] for x in rows),
+            "mayank_quotes": sum(x["mayank_quotes"] for x in rows), "mayank_quotes_not_found": sum(x["mayank_not_found"] for x in rows),
+            "grounded": sum(x["status"] == "grounded" for x in rows), "grounded_but_wrong": sum(x["status"] == "grounded" and not x["mayank_right"] for x in rows),
+            "retrieval_missed": sum(1 for x in ans_rows if x["retrieved_the_file"] is False),
+            "calls_direct": sum(x["calls_direct"] for x in rows), "calls_mayank": sum(x["calls_mayank"] for x in rows), "rows": rows}
+
+
 def solvers_nums(text):
     from . import solvers
     return solvers.nums(text or "")
@@ -728,8 +789,8 @@ def report(res: dict) -> str:
     else:
         L += ["## Live", "", "Not run. The comparisons above say nothing about real models; `mayank benchmark --live N` runs N."]
     L += ["", "## What this does not show", "", "- Anything about real people: no person was involved.",
-          "- Research: not measured live. Writing: only its countable requirements are measured (experiments/mayank_kernel/live-writing*.json), "
-          "not whether it is good.",
+          "- Research beyond the person's own files: not measured. Answers from files: one small made-up handbook "
+          "(experiments/mayank_kernel/live-grounded.json). Writing: only its countable requirements are measured, not whether it is good.",
           "- How often the code loop catches a model's own bugs: the writer made none on these problems, so catching was measured "
           "with planted single-point bugs (experiments/mayank_kernel/code-mutation.json); a model's own mistakes may differ.",
           "- That MAYANK beats using a model directly. On the live calculations and the live code it did not: asking the model "

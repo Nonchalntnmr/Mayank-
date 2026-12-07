@@ -40,7 +40,7 @@ EXECUTION = ("Coding", "Tools", "Automation", "Recovery", "Verification", "Learn
 _STEP_PRIOR = {"solve": (40, 1, 5, 0.4, 0.0), "combine": (60, 1, 1, 0.3, 0.0), "recall": (6, 2, 25, 0.5, 0.0),
                "whatif": (30, 1, 40, 0.5, 0.0), "goal": (5, 5, 600_000, 0.8, 0.5), "ask": (60, 1, 1, 0.2, 0.0),
                "explain": (60, 1, 1, 0.2, 0.0), "cache": (80, 1, 1, 0.3, 0.0), "model": (7, 3, 6000, 0.6, 0.01),
-               "program": (8, 3, 25000, 0.6, 0.03), "compose": (8, 2, 8000, 0.6, 0.01)}
+               "program": (8, 3, 25000, 0.6, 0.03), "compose": (8, 2, 8000, 0.6, 0.01), "cite": (8, 2, 9000, 0.6, 0.01)}
 
 
 class AlterModels:
@@ -451,7 +451,9 @@ class Kernel:
             body["code"] = code
         status = "failed" if src == "failed" else ("thought" if mode == "think" else "verified" if verified and src not in ("clarify", "declined") else
                   "asked" if src == "clarify" else "declined" if src == "declined" else "needs a model" if src == "none" else
+                  "not in the files" if (src == "cite" and (ver or {}).get("abstained")) else
                   "tested" if (ver or {}).get("tested") else "checked" if (ver or {}).get("checked") else
+                  "grounded" if (ver or {}).get("grounded") else
                   "corroborated" if (ver or {}).get("corroborated") else "disputed" if (ver or {}).get("disputed") else
                   "answered, unchecked" if (ver or {}).get("unchecked") else "unverified")
         self.store.finish_run(ctx.run_id, status=status, ok=None if mode == "think" else verified, cls=ctx.cls, ms=round(ms, 2),
