@@ -17,7 +17,7 @@ import math
 import re
 from pathlib import Path
 
-from . import coding, decide, solvers
+from . import coding, decide, solvers, writing
 from .core import Agent, Budget, Result, Spec, key_of
 
 FAST = Budget(seconds=10.0)
@@ -87,6 +87,8 @@ def classify_scores(text: str) -> dict[str, float]:
         scores["math"] += 3
     if coding.wants_function(text):   # "write a function that..." is code, however much of it reads like prose
         scores["code"] += 3
+    elif writing.wants_text(text):   # "draft a three-sentence email about the meeting" is writing, whatever the topic
+        scores["write"] += 3
     if max(scores.values()) == 0:   # no cue for any kind: a plain request, not a toss-up between kinds
         scores["chat"] = 1.5
     return scores
@@ -113,8 +115,11 @@ class Intent(Agent):
         probs = classify(text)
         cls = max(probs, key=probs.get)
         fn = coding.wants_function(text)
+        wt = not fn and writing.wants_text(text)
         if fn:   # a request for a function names its own kind, whatever its description's numbers look like
             cls = "code"
+        elif wt:   # so does a request to write something with checkable requirements, whatever its topic
+            cls = "write"
         t = text.lower()
         evidence = classify_scores(text)
         form = ("number" if cls in ("math", "data", "finance", "science") else "schedule" if cls == "schedule" else
@@ -142,6 +147,8 @@ class Intent(Agent):
                 acts[ACTION_OF.get(c, c)] = acts.get(ACTION_OF.get(c, c), 0.0) + p
         if fn:   # the numbers and clauses in a function's description are its spec, not other readings to choose between
             acts = {"code": 1.0}
+        elif wt:
+            acts = {"write": 1.0}
         top = sorted(acts.values(), reverse=True)[:3]
         if len(top) == 1 and cues:   # one supported reading, worded vaguely: what is it about, or for?
             top = [top[0], 1 - top[0] if top[0] < 1 else 0.5]
@@ -164,6 +171,7 @@ class Intent(Agent):
             else:
                 question = f"Before I act: do you want {_kind(ranked[0])} or {_kind(ranked[1])}? And what would a good result look like?"
         constraints = _constraints(text)
+        constraints["checks"] = [] if fn else writing.requirements(text)   # what a program can check in the result
         if reader and reader.get("conflict"):
             constraints["conflicts"].append(f"as a model reads it: {reader['conflict']}")
         goal = _POLITE.sub("", text).strip()
@@ -171,6 +179,8 @@ class Intent(Agent):
                    "code": (["the function passes tests written from the request alone, run confined"] if coding.wants_function(text)
                             else ["the project's own tests pass after the change"]), "list": ["every item asked for"],
                    "text": ["answers the objective as stated"]}[form] + [f"respects: {c}" for c in constraints["hard"]]
+        if constraints["checks"]:
+            success.append("meets every stated requirement a program can check: " + "; ".join(writing.describe(r) for r in constraints["checks"]))
         return Result(True, {
             "intent": {"cls": cls, "probs": {k: round(v, 4) for k, v in probs.items() if v > 0.01}, "form": form,
                        "numbers": solvers.nums(text)[:12], "words": words[:24], "reader": reader},
@@ -352,6 +362,9 @@ class Planning(Agent):
         # parts; and where code can run confined here, it is answered by tested code rather than by unrun code
         fn = cls == "code" and coding.wants_function(ctx.get("instruction"))
         tested = fn and ctx.can_run_code()
+        # writing whose requirements a program can check (counts, phrases, how it starts and ends): written, then measured
+        reqs = (ctx.get("constraints") or {}).get("checks") or []
+        checked = bool(reqs) and not fn and cls not in ("math", "data", "finance", "science", "schedule", "code", "recall", "whatif")
         if sec.get("blocked"):
             plans.append({"name": "decline", "why": "it would act on the world and this run is not authorised", "stages": [[step("explain", cls)]], "risk": 0.0})
         mem = ctx.get("memory") or {}
@@ -359,9 +372,9 @@ class Planning(Agent):
             plans.append({"name": "cached", "why": "the same instruction was answered and verified before", "stages": [[step("cache", cls)]], "risk": 0.0})
         m = ctx.get("math") or {}
         subs = ctx.get("subtasks") or []
-        if m.get("solved") and len(subs) <= 1 and not fn:
+        if m.get("solved") and len(subs) <= 1 and not fn and not checked:
             plans.append({"name": "local", "why": f"a local solver handles it ({m['method']})", "stages": [[step("solve", cls, ok=m["check"]["ok"])]], "risk": 0.0})
-        if len(subs) > 1 and not fn:
+        if len(subs) > 1 and not fn and not checked:
             stage = [step("solve" if s["local"] else "model", s["cls"]) for s in subs]
             plans.append({"name": "parts", "why": f"{len(subs)} parts, run side by side", "stages": [stage, [step("combine", cls)]],
                           "risk": 0.1, "needs_model": not all(s["local"] for s in subs)})
@@ -376,7 +389,10 @@ class Planning(Agent):
         if cls == "code":
             plans.append({"name": "goal", "why": "ALTER works on the project; it asks before writing and checks with the project's tests",
                           "stages": [[step("goal", cls)]], "risk": 0.4})
-        if not tested:
+        if checked:
+            plans.append({"name": "compose", "why": f"a model writes it; {len(reqs)} stated requirement(s) are measured by a program; "
+                          "what fails goes back for a rewrite", "stages": [[step("compose", cls)]], "risk": 0.1, "needs_model": True})
+        if not tested and not checked:
             plans.append({"name": "model", "why": "ask a model, with the refined instruction" + (" (no confined runner here, so its code "
                           "cannot be tested)" if fn else ""), "stages": [[step("model", cls)]], "risk": 0.15, "needs_model": True})
         con = ctx.get("constraints") or {}
@@ -727,6 +743,15 @@ def execute(ctx, plan: str, arm: str | None, agent: Agent) -> dict:
     if plan == "goal":
         code = ctx.get("code") or {}
         return {"ok": bool(code.get("started")), "source": "goal", "text": code.get("note", "not started"), "goal": code.get("goal")}
+    if plan == "compose":
+        if not ctx.allow_models:
+            note = "Not done: writing needs a model, and this run allows none. Nothing left this computer. Run it with --cloud to allow one."
+            return {"ok": False, "source": "none", "text": note, "note": note}
+        reqs = (ctx.get("constraints") or {}).get("checks") or []
+        reply, meta = ctx.ask(agent, writing.write_prompt(obj["original"], reqs), arm)
+        body = writing.clean(reply)
+        return {"ok": bool(body), "source": "compose", "text": body, "requirements": reqs, "model": meta.get("model"), "arm": arm,
+                "ms": meta.get("latency_ms"), "cost": float(meta.get("cost_usd") or 0.0), "note": "" if body else meta.get("error", "no text came back")}
     if plan == "program":
         code = ctx.get("code") or {}
         if not ctx.allow_models:
@@ -794,6 +819,8 @@ class Recovery(Agent):
             return Result(True, {"recovered": {"needed": False}})
         if ver.get("source") == "program":
             return self._repair(ctx, ctx.get("answer"), ver)
+        if ver.get("source") == "compose":
+            return self._rewrite(ctx, ctx.get("answer"), ver)
         tried, route = [], ctx.get("route")
         options = []
         m = ctx.get("math") or {}
@@ -862,6 +889,37 @@ class Recovery(Agent):
                       gain=0.5 if improved else 0.0)
 
 
+    def _rewrite(self, ctx, ans: dict, ver: dict) -> Result:
+        """Send a text that breaks a stated requirement back to its writer with what was measured; check again."""
+        if not ctx.allow_models:
+            return Result(True, {"recovered": {"needed": True, "ok": False, "tried": [], "note": "a rewrite needs a model"}})
+        request = ctx.get("objective")["original"]
+        arm = ans.get("arm") or (ctx.get("route") or {}).get("arm")
+        tried, cur_ans, cur_ver, best = [], ans, ver, (ans, ver)
+        for i in range(int(ctx.policy.get("max_repairs", 2))):
+            k = int(ctx.policy.get("rewrite_versions", 3))
+            reply, meta = ctx.ask(self, writing.rewrite_prompt(request, cur_ans.get("text") or "", cur_ver["measured"], k), arm)
+            versions = writing.candidates(reply)
+            if not versions:
+                tried.append({"plan": "rewrite", "arm": arm, "ok": False, "note": meta.get("error", "no text came back")})
+                break
+            picked, _ = writing.best(cur_ans.get("requirements") or [], versions)   # a program measures each version; the best is kept
+            new_ans = {**cur_ans, "text": picked, "model": meta.get("model"), "ms": meta.get("latency_ms"),
+                       "cost": float(meta.get("cost_usd") or 0.0), "rewrite": i + 1, "versions": len(versions)}
+            new_ver = check_writing(new_ans)
+            tried.append({"plan": "rewrite", "arm": arm, "ok": new_ver["checked"], "met": new_ver["measured"]["met"], "n": new_ver["measured"]["n"],
+                          "versions": len(versions)})
+            if new_ver["measured"]["met"] > best[1]["measured"]["met"]:
+                best = (new_ans, new_ver)
+            if new_ver["checked"]:
+                return Result(True, {"recovered": {"needed": True, "ok": True, "answer": new_ans, "verification": new_ver, "tried": tried}}, gain=1.0)
+            cur_ans, cur_ver = new_ans, new_ver
+        improved = best[0] is not ans
+        return Result(True, {"recovered": {"needed": True, "ok": False, "improved": improved, "tried": tried,
+                                           **({"answer": best[0], "verification": best[1]} if improved else {}),
+                                           "note": f"after {len(tried)} rewrite(s) a stated requirement is still not met"}},
+                      gain=0.5 if improved else 0.0)
+
     def _referee(self, ctx, ans: dict, ver: dict) -> dict | None:
         """The code and the tests disagree. A third model works out the disputed calls from the request alone; it sees
         neither the code, nor the tests' expected values, nor the writer's argument. A test is set aside only where
@@ -922,6 +980,9 @@ class Verification(Agent):
 
     def run(self, ctx) -> Result:
         ans = ctx.get("answer")
+        if ans.get("source") == "compose":
+            v = check_writing(ans)
+            return Result(True, {"verification": v}, gain=1.0 if v["failed"] else 0.0)
         if ans.get("source") == "program":
             tests, tester, meta = write_tests(ctx, self, ans) if (ans.get("code") or {}).get("entry") else ([], None, {})
             v = check_program(ctx, self, ans, tests, tester)
@@ -948,6 +1009,18 @@ def corroborate(ctx, agent, ans: dict, v: dict) -> dict:
     check = {"name": "a second model, asked separately, agrees" if same else "a second model, asked separately, disagrees",
              "ok": same, "how": f"{second}: {' '.join(text.split())[:120]} ({how})"}
     return {**v, "checks": v["checks"] + [check], "corroborated": same, "disputed": not same, "second": {"arm": second, "text": text[:400]}}
+
+
+def check_writing(ans: dict) -> dict:
+    """Measure a text against the requirements the request states. Meeting them all makes it checked, never verified:
+    nothing here judges whether the writing is any good, only what a program can count."""
+    reqs, text = ans.get("requirements") or [], ans.get("text") or ""
+    res = writing.check(reqs, text)
+    checks = ([{"name": x["what"], "ok": x["ok"], "how": x["got"]} for x in res["results"]] if text else
+              [{"name": "has text", "ok": False, "how": ans.get("note") or "nothing came back"}])
+    met = bool(text) and bool(reqs) and res["ok"]
+    checks.append({"name": "measured by a program", "ok": True, "how": f"{res['met']} of {res['n']} stated requirement(s) met; the writing itself was not judged"})
+    return {"ok": False, "checked": met, "unchecked": False, "failed": not met, "disputed": False, "checks": checks, "source": "compose", "measured": res}
 
 
 def write_tests(ctx, agent, ans: dict) -> tuple[list[dict], str | None, dict]:
@@ -1120,6 +1193,12 @@ class Learning(Agent):
         if route.get("arm") and ans.get("source") in ("model", "parts"):
             ctx.store.update_arm(ctx.arm_context(), route["arm"], bool(ver["ok"]), ans.get("ms"), float(ans.get("cost") or 0.0))
             updated.append(f"model {route['arm']}")
+        if ans.get("source") == "compose":   # a writer is credited for a first draft that met every stated requirement
+            first = ctx.get("answer") or {}
+            if first.get("arm"):
+                ctx.store.update_arm(ctx.arm_context(), first["arm"], bool(ver.get("checked")), first.get("ms"), float(first.get("cost") or 0.0))
+                updated.append(f"writer {first['arm']}")
+            ok = ok or bool(((rec.get("verification") if rec.get("ok") else None) or ver).get("checked"))
         if ans.get("source") == "program":   # a writer is credited for a first draft that passed; a test writer for usable tests
             code = ctx.get("code") or {}
             if code.get("arm"):

@@ -272,10 +272,43 @@ as if it were the writer's draft, with Sonnet's saved tests. Haiku repaired, and
 Rows: live-code-tests.json, code-mutation.json, live-code-repair.json; the boundary batch is in
 live-code-tests-boundary.json and code-mutation-boundary.json.
 
+## Live: writing that is checked before it is trusted
+
+24 writing requests written for this kernel, each stating 1 to 4 requirements a program can check (59 in all), with
+hidden checks written by hand. The hidden checks score every text, whatever MAYANK itself read.
+- **The reader** found all 59, but it was developed on these requests, so that shows coverage, not generalisation.
+- **On fresh phrasings** (held-out v2, never tuned on) it first found 26 of 29 and misread one: "no shorter than 25
+  words" as at most 24. That was then fixed.
+
+| | met every requirement | 95% CI | model calls |
+|---|---|---|---|
+| Haiku asked directly (the request, and the same "text only" instruction) | 20/24 | 64-93% | 24 |
+| MAYANK, run 1: one version per rewrite | 22/24 | 74-98% | 29 |
+| MAYANK, run 2: three versions per rewrite, one kept by the program | **24/24** | 86-100% | 28 |
+
+**Where Haiku alone fell short:** a list item of 9 words (at most 8), a 9-word slogan (at most 8), 121 characters
+(at most 100), and 54 words (exactly 50).
+
+**Listing the requirements helped some first drafts** (the 50-word note and the 8-word slogan came out right), but
+first drafts vary from run to run: 21 of 24 in run 1, 20 in run 2.
+
+**Rewrites.** In run 1, single rewrites fixed one text, but could not bring a six-word story to six words or a
+description under 100 characters; Haiku's rewrite of the description grew it from 121 to 122. Asking each rewrite for
+three versions, and keeping one a program measures as passing, fixed all 4 rewrites in run 2 at the first attempt.
+
+**The label held.** Every text called checked met every hidden check (22 of 22 in run 1, 24 of 24 in run 2).
+
+**Paired.** In run 2, MAYANK met every requirement on 4 requests where Haiku alone did not, and Haiku alone on none
+where MAYANK did not (exact McNemar p = 0.125). That is consistent, but too few to be sure. Run 2 reused run 1's
+direct answers. Median time per request: 1.5 s.
+
+Rows: live-writing.json (run 1), live-writing-v2.json (run 2).
+
 ## What this does not show
 
 - Anything about real people: no person was involved.
-- Open-ended writing and research: not measured live.
+- Research: not measured live. Writing: measured only on requirements a program can count or find, on 24 requests;
+  whether the writing is good is not measured.
 - How often the code loop catches a model's own bugs. The writer made none on these 38 problems, so catching was
   measured with planted single-point bugs (96.4% caught; every caught one given for repair was fixed). A model's own
   mistakes may differ in kind.
