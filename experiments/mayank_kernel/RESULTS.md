@@ -304,11 +304,49 @@ direct answers. Median time per request: 1.5 s.
 
 Rows: live-writing.json (run 1), live-writing-v2.json (run 2).
 
+## Live: answers checked against files
+
+A made-up handbook of six files (an invented studio; no real organisation or figure) and 24 questions:
+- 18 it answers, each with the facts a right answer states;
+- 6 it does not, three of them bait (close to something it does say), whose right answer is that the files do not say.
+
+Both arms used Haiku and the same reply form: an answer, then quotations naming their files.
+- **Direct:** the model was given the whole handbook.
+- **MAYANK:** retrieved the six best passages, asked, and checked every quotation against the files.
+
+| | right | answerable right | said "not in the files" when right to | quotations not in the files | model calls |
+|---|---|---|---|---|---|
+| Haiku with the whole handbook | 24/24 | 18/18 | 6/6 | 0 of 18 | 24 |
+| MAYANK | 22/24 | 18/18 | 4/6 | 0 of 19 | 29 |
+
+**Neither arm invented a quotation,** and both answered every answerable question right. On this small handbook, MAYANK
+did not beat the model given everything. Its two misses:
+
+- **"How large is the annual learning and conference budget?"** Nothing in the handbook matched, so MAYANK had no
+  passage to show, and the run came back empty. Fixed: when no passage matches, the answer is "The files do not say",
+  given without a model. A live recheck of that question gave that, at no model call, which makes MAYANK 23/24.
+- **"How large is the one-time stipend for buying a desk chair?"** (bait). Retrieval surfaced the real $300 home office
+  stipend. MAYANK answered with it, quoted it correctly, and added that the files do not say it is for a desk chair.
+  - The strict rule scores that wrong: the right answer is that the files do not say.
+  - It was marked grounded, since the quotation is real. That is the limit of grounded: a real quotation is not proof
+    that it answers the question.
+
+**Where the files are small enough to give a model whole, MAYANK adds checking, not accuracy.** Its other gains are not
+measured here:
+- only the passages it shows leave the computer, and nothing from a file named like a secret;
+- it works on folders too large to give whole.
+
+The retrieval was tuned on these questions: words are now cut to a common stem, and trailing full stops dropped, after
+two misses.
+
+Rows: live-grounded.json, live-grounded-recheck.json.
+
 ## What this does not show
 
 - Anything about real people: no person was involved.
-- Research: not measured live. Writing: measured only on requirements a program can count or find, on 24 requests;
-  whether the writing is good is not measured.
+- Research beyond the person's own files: not measured. Answers from files: measured on one small made-up handbook,
+  where MAYANK did not beat a model given the whole of it. Writing: measured only on requirements a program can count
+  or find, on 24 requests; whether the writing is good is not measured.
 - How often the code loop catches a model's own bugs. The writer made none on these 38 problems, so catching was
   measured with planted single-point bugs (96.4% caught; every caught one given for repair was fixed). A model's own
   mistakes may differ in kind.

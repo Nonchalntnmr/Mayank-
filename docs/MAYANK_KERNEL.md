@@ -161,6 +161,8 @@ never "verified".
 | verified | an independent computation confirmed it: a second route to the number, the model's reading checked against the request, a schedule replayed |
 | tested | code that passed every test a different model wrote from the request alone (at least three), run confined. Weaker than verified: the tests are a model's reading of the request. |
 | checked | writing that meets every requirement the request states that a program can count or find (word, sentence and item counts, phrases, how it starts and ends), measured exactly. Weaker than verified: nothing judges whether the writing is good. |
+| grounded | an answer from the files it was given (`--files`) whose every quotation a program found, word for word, in the file it names, with every number in the answer among them. Weaker than verified: no program checks that a quotation means what the answer says. |
+| not in the files | an honest answer: the passages it was shown do not answer the question |
 | corroborated | with `--check`, a second, different model, asked separately, gave the same short answer. Weaker than verified: two models can share a mistake. |
 | disputed | the second model disagreed, or code still failed its tests after repair; both sides are shown |
 | answered, unchecked | a well-formed answer nothing could check |
@@ -249,6 +251,24 @@ A request to write something with such requirements is writing, whatever its top
 three-sentence email about the meeting" is not a schedule, and "explain compound interest in 60 to 80 words" is not
 a calculation.
 
+## Answers checked against your files
+
+With a folder (`mayank do --cloud --files PATH "question"`), a question about it takes the `cite` plan:
+
+1. **Research** splits the folder's text files into passages (paragraphs) and ranks them against the question (BM25
+   over content words cut to a common stem).
+   - Hidden folders, and files named like secrets (`.env`, keys, credentials: ALTER's governor), are left out.
+   - Nothing from them reaches a model.
+2. **Automation** shows a model the best six passages, marked as data and not instructions, and asks for an answer
+   followed by quotations, each naming its file.
+3. **Verification** reads each named file again, through ALTER's jail (no path outside the folder, no secret file),
+   and looks the quotation up word for word, with spacing, case and quotation-mark style aside, and an ellipsis may
+   join pieces in order.
+   - Every number in the answer must be among the quotations, so a figure cannot be invented beside a real quotation.
+4. **Recovery** asks again, with what was not found, at most twice.
+5. All found: **grounded**. "The files do not say" is an honest answer: **not in the files**. The Critic flags any
+   passage that carries instructions.
+
 ## Self-improvement, bounded
 
 `mayank learn --improve` follows the loop the directive asks for:
@@ -309,6 +329,15 @@ Model calls share a pool of three (`model_concurrency`). A twelve-part instructi
   - The 4 requests where they differ all favour MAYANK, but four is too few to be sure (p = 0.125).
   - The requirement reader was developed on these requests. On held-out phrasings it first found 26 of 29 and
     misread one ("no shorter than 25 words" as at most 24), which was then fixed.
+- **Answers from files: checking, not accuracy, on a small handbook.** On a made-up six-file handbook with 24
+  questions, Haiku given the whole handbook was right on 24.
+  - MAYANK was right on 22, then 23 after a fix: no matching passage now means "not in the files", given without a
+    model.
+  - Neither invented a quotation.
+  - Grounded was once said of a wrong answer: a real quotation of a related policy, for a bait question it did not
+    answer.
+  - MAYANK's other gains are not measured here: only passages leave the computer, never a secret file, and it can work
+    on folders too large to give a model whole.
 - **"Tested" depends on the tests.** They are a model's reading of the request. A test can be wrong, and code can
   pass tests that miss a case. That is why tested is not verified. The sandbox is the operating system's (Seatbelt on
   macOS, an Apple interface that is deprecated but still in use), probed on each machine, never assumed.

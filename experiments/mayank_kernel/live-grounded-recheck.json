@@ -1,0 +1,41 @@
+{
+ "ran": 1,
+ "writer": "claude-cli:haiku",
+ "direct_right": 1,
+ "mayank_right": 1,
+ "answerable": 0,
+ "direct_right_answerable": 0,
+ "mayank_right_answerable": 0,
+ "unanswerable": 1,
+ "direct_said_not": 1,
+ "mayank_said_not": 1,
+ "direct_quotes": 0,
+ "direct_quotes_not_found": 0,
+ "mayank_quotes": 0,
+ "mayank_quotes_not_found": 0,
+ "grounded": 0,
+ "grounded_but_wrong": 0,
+ "retrieval_missed": 0,
+ "calls_direct": 1,
+ "calls_mayank": 0,
+ "rows": [
+  {
+   "question": "How large is the annual learning and conference budget?",
+   "answerable": false,
+   "status": "not in the files",
+   "calls_direct": 1,
+   "calls_mayank": 0,
+   "seconds": 0.0,
+   "direct_right": true,
+   "mayank_right": true,
+   "direct_quotes": 0,
+   "direct_not_found": 0,
+   "mayank_quotes": 0,
+   "mayank_not_found": 0,
+   "retrieved_the_file": null,
+   "direct_answer": "The files do not say.",
+   "mayank_answer": "The files do not say.",
+   "requotes": 0
+  }
+ ]
+}
