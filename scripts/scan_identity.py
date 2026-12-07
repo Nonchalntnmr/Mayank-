@@ -22,6 +22,8 @@ History mode answers "would pushing this branch publish an identifier?". It scan
 2. Each commit message.
 3. Every blob reachable from HEAD and not from BASE, read whole. This catches content no patch
    view shows.
+4. Each commit's author and committer: pushing publishes them too. A rebase, for one, stamps the
+   committer from the local git identity unless it is given another.
 
 A blob that carries an identifier no more often than BASE's version of the same file does is
 counted as inherited: that exposure is BASE's, and does not fail the scan.
@@ -141,7 +143,7 @@ def scan_history(base: str, head: str = "HEAD") -> int:
             print(f"      {short(sha)} message")
         for path in sorted(b):
             print(f"      blob: {path}")
-        failed |= bool(c or m or b)
+        failed |= bool(c or m or b or meta.get(label, 0))   # an author or committer is published with the commit
     return 1 if failed else 0
 
 

@@ -17,7 +17,7 @@ Last updated: 2026-12-07.
 | Caught bugs are repaired | 24/24 in one call each, none called tested while wrong (`live-code-repair.json`) | live |
 | Writing checked against stated requirements | 24/24 against 20/24 asking directly, p = 0.125 (`live-writing-v2.json`) | live |
 | Answers from files with quotations checked | 23/24 against 24/24 given the whole handbook: checking and privacy, not accuracy (`live-grounded.json`) | live |
-| Code-plan latency, overlapping the test writer with the draft | p50 8.7 s to 5.9 s, faster on 11 of 12 (not yet merged) | live |
+| Code-plan latency, overlapping the test writer with the draft | p50 8.7 s to 5.9 s, faster on 11 of 12 (#107; `live-code-overlap.json`) | live |
 | The sandbox holds | denials probed per machine; escape attempts contained on macOS and on GitHub's macOS and Linux runners | measured |
 
 Not demonstrated: any outcome for a real person. The pilot has not run, so "hours saved" is unmeasured and the gate stays CONDITIONAL.
@@ -53,6 +53,8 @@ An audit of the public demo site (which holds made-up data only) listed missing 
 5. **The in-process harness can be fooled by adversarial code:** it can fake a raised error. Expected values never enter the sandbox, so it can only fake what the code itself does.
 6. **Model selection is split across six paths,** and goals pick the first available model.
 7. **The requirement reader and the intent reader are lexical:** an unrecognised phrasing is not enforced. That is silent, though safe.
+8. **Publishing safeguards depend on a person running them:** the identity scan is a local gate, not a CI check. Until #108 it
+   also passed a commit whose committer was the local identity, which a rebase stamps; it caught one before any push.
 
 Fixed in this cycle, each found by an independent review and reproduced first:
 - the symlink leak in file answers (#102);
@@ -63,13 +65,15 @@ Fixed in this cycle, each found by an independent review and reproduced first:
 - Homebrew listing from the sandbox (#105);
 - the kernel endpoint serving any identity (#106);
 - unsanitised model text in `mayank do` (#106);
-- the goals log race (#103).
+- the goals log race (#103);
+- a double model call when two agents ask the same thing at once (#107);
+- the identity scan passing a committer or author identifier (#108).
+
+All of these are merged.
 
 ## Active experiments
 
-- **Overlapped test writing** (`feat/kernel-overlap`):
-  - median time on the code plan fell from 8.7 s to 5.9 s, live, on 12 problems;
-  - one run made an extra call, through an in-flight dedup race; the fix is to cache before signalling.
+None open. Overlapped test writing shipped in #107: the code plan's median fell from 8.7 s to 5.9 s, live.
 
 ## The 20 highest-leverage improvements
 
@@ -78,7 +82,7 @@ Ranked by capability gain and defensibility against cost, with security and priv
 | # | improvement | gain | cost | evidence today |
 |---|---|---|---|---|
 | 1 | Erase, export and backup cover every store, kernel.db included; erased ids refused | privacy promise kept | M | audit: code reading |
-| 2 | Overlapped test writing, with the dedup race fixed | -32% p50 on code | S | live, 12 problems |
+| 2 | Overlapped test writing, with the dedup race fixed: done (#107) | -32% p50 on code | S | live, 12 problems |
 | 3 | Background MAYANK runs: a durable queue, resume, notification | work continues while away | M-L | goals worker pattern exists |
 | 4 | A public proof page built from the live studies, negatives included | differentiation | S-M | results exist |
 | 5 | Abandoned attempts can no longer write or call a model | reliability | M | review repro |
@@ -100,7 +104,7 @@ Ranked by capability gain and defensibility against cost, with security and priv
 
 ## Next actions
 
-1. Merges waiting for the owner's word: #102 (head acdb25d: b792d26 plus the symlink fix), #103, #104, #105, #106.
-2. Overlapped test writing as a pull request, with the dedup race fixed, after #102.
-3. Erase, export and backup over every store (risk 1).
-4. The proof page as a site pull request with a protected preview; going public waits for "deploy".
+1. Erase, export and backup over every store, kernel.db included; erased ids refused (risk 1).
+2. Abandoned attempts can no longer write or call a model (risk 4).
+3. The proof page as a site pull request with a protected preview; going public waits for "deploy".
+4. Background MAYANK runs (asynchronous work), on the goals worker's pattern.

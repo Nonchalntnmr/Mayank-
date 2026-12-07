@@ -104,3 +104,22 @@ def test_h10_tree_reports_what_main_exposes_and_history_counts_as_inherited(tmp_
     for bad in (["--tree", "--history"], ["--tree", "main", "feat"], ["--tree", "--head", "feat"],
                 ["--tree", "--untracked"], ["--tree", "no-such-ref"]):
         assert _scan(repo, env, *bad).returncode == 2, bad
+
+
+def test_a_commit_whose_committer_is_this_machines_identity_fails_the_history_gate(tmp_path):
+    """Pushing publishes a commit's author and committer. A rebase restamps the committer from the local identity, so a
+    branch clean in content and messages can still publish the person's name: the gate fails on it."""
+    env = _env(tmp_path, {**MARKS, "git user.name": "Fake Person Name"})
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, env, "init", "-q", "-b", "main")
+    _commit(repo, env, {"README.md": "# Calc\n"}, "clean")
+    _git(repo, env, "checkout", "-qb", "feat")
+    _commit(repo, env, {"calc.py": "x = 1\n"}, "clean content, clean message")
+    assert _scan(repo, env, "--history", "main").returncode == 0                 # committer "T": nothing to publish
+    restamped = {**env, "GIT_COMMITTER_NAME": "Fake Person Name"}
+    _git(repo, restamped, "commit", "-q", "--amend", "--no-edit")                 # as a rebase without the project identity does
+    hist = _scan(repo, env, "--history", "main")
+    assert hist.returncode == 1, hist.stdout + hist.stderr
+    assert re.search(r"^  git user\.name +content: 0 commits .* author/committer: 1$", hist.stdout, re.MULTILINE)
+    assert "fake person name" not in hist.stdout.lower()                          # counts, never the value
