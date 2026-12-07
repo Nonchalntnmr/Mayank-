@@ -2,6 +2,7 @@
 running, pausable at a safe point, resumable after an interruption, bounded, and remembered with
 provenance. Driven by the deterministic mock agent: no model is called."""
 
+import contextlib
 import sys
 
 import pytest
@@ -275,3 +276,23 @@ def test_questions_anywhere_in_a_reply_that_changed_nothing_wait_for_the_person(
     assert r.run(start(r, "continue").id).status == "waiting_answer"
     r2, _ = runner(ci, here, [{"text": "add() returns the sum already. Nothing to change."}])
     assert r2.run(start(r2, "check add").id).status == "done"
+
+
+def test_a_workers_status_line_is_written_before_it_lets_go_of_the_goal(tmp_path, monkeypatch):
+    """`then` runs inside the worker lock: whoever sees the goal no longer live finds its line already written."""
+    from pcim import goals as G
+
+    seen = []
+
+    class Store:
+        @contextlib.contextmanager
+        def worker_lock(self, gid, wait_s=0.0):
+            seen.append("locked")
+            yield
+            seen.append("let go")
+
+    runner = G.GoalRunner.__new__(G.GoalRunner)
+    runner.gs = Store()
+    monkeypatch.setattr(runner, "_run_locked", lambda *a: seen.append("ran") or "the goal", raising=False)
+    assert runner.run("goal_x", then=lambda g: seen.append(f"line for {g}")) == "the goal"
+    assert seen == ["locked", "ran", "line for the goal", "let go"]
