@@ -15,6 +15,7 @@ import datetime as dt
 import json
 import math
 import re
+import threading
 from pathlib import Path
 
 from . import coding, decide, grounding, solvers, writing
@@ -684,6 +685,15 @@ class Coding(Agent):
         route = ctx.get("route")
         if route["plan"] == "program":
             request = ctx.get("objective")["original"]
+            sig = coding.request_signature(request)
+            if sig and ctx.policy.get("overlap_tests", True) and (ctx.force or {}).get("tests") is None and ctx.allow_models:
+                # the test writer needs only the request and the signature it names: its call starts now, beside this
+                # draft, as Verification's own call (its budget, its permission); Verification later gets the reply
+                # from the run's cache, or waits for it if it is still on its way
+                tester = pick_tester(ctx, route.get("arm"))
+                prompt = coding.TESTS_PROMPT.format(request=request, signature=sig, n=int(ctx.policy.get("tests", 8)))
+                threading.Thread(target=ctx.ask, args=(ctx.kernel.agents["Verification"], prompt, tester), daemon=True).start()
+                ctx.memo["tests_signature"] = sig
             planted = (ctx.force or {}).get("draft")
             if planted is not None:   # experiments only: a draft given in advance (one with a planted bug, say), labelled as such
                 reply, meta = "```python\n" + planted + "\n```", {"model": "planted draft"}
@@ -1048,7 +1058,8 @@ class Verification(Agent):
                 "agreement makes it corroborated (weaker than verified), disagreement makes it disputed.",
                 needs=("answer", "objective", "constraints"), optional=("math", "intent", "refined", "security", "route", "code"),
                 gives=("verification",), permissions=frozenset({"call_model", "run_confined"}),
-                budget=Budget(seconds=240.0, model_calls=1, usd=0.5, retries=0), uses_model=True, core=True)
+                # two: tests asked for early from the signature the request names, and its own if the code defines another
+                budget=Budget(seconds=240.0, model_calls=2, usd=0.5, retries=0), uses_model=True, core=True)
 
     def run(self, ctx) -> Result:
         ans = ctx.get("answer")
@@ -1144,13 +1155,25 @@ def write_tests(ctx, agent, ans: dict) -> tuple[list[dict], str | None, dict]:
     planted = (ctx.force or {}).get("tests")
     if planted is not None:   # experiments only: tests given in advance (a known-wrong one, say), labelled as such
         return coding.parse_tests("\n".join(json.dumps(c) for c in planted), code["entry"]), "planted tests", {}
-    views = ctx.arm_views("tests")
-    others = [v for v in views if v.key != code.get("arm")] or views
-    tester = (ctx.force or {}).get("tester") or (decide.choose_arm(others, ctx.rng, decide.Weights.of(ctx.policy))[0] if others else None)
-    prompt = coding.TESTS_PROMPT.format(request=ctx.get("objective")["original"], signature=code["entry"]["signature"],
-                                        n=int(ctx.policy.get("tests", 8)))
+    tester = pick_tester(ctx, code.get("arm"))
+    early = ctx.memo.get("tests_signature")   # the signature the request names, if the tests were asked for early
+    sig = early if early and early.startswith(f"def {code['entry']['name']}(") else code["entry"]["signature"]
+    prompt = coding.TESTS_PROMPT.format(request=ctx.get("objective")["original"], signature=sig, n=int(ctx.policy.get("tests", 8)))
     reply, meta = ctx.ask(agent, prompt, tester)
     return coding.parse_tests(reply, code["entry"]), tester, meta
+
+
+def pick_tester(ctx, coder_arm: str | None) -> str | None:
+    """The test writer for this run, chosen once (a different model from the writer where there is one), so an early
+    ask and Verification's own ask are the same request."""
+    with ctx.lock:
+        if "tester" in ctx.memo:
+            return ctx.memo["tester"]
+    views = ctx.arm_views("tests")
+    others = [v for v in views if v.key != coder_arm] or views
+    tester = (ctx.force or {}).get("tester") or (decide.choose_arm(others, ctx.rng, decide.Weights.of(ctx.policy))[0] if others else None)
+    with ctx.lock:
+        return ctx.memo.setdefault("tester", tester)
 
 
 def check_program(ctx, agent, ans: dict, tests: list[dict], tester: str | None) -> dict:

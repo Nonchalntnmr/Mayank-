@@ -407,3 +407,83 @@ def test_confined_code_cannot_list_what_homebrew_has_installed():
         pytest.skip("Homebrew paths are macOS")
     r = confine.run("import os\ndef f(p):\n    return sorted(os.listdir(p))\n", "f", [{"args": ["/opt/homebrew/Cellar"]}])
     assert "raised" in r["results"][0] or r["results"][0].get("value") is None
+
+
+# ------------------------------------------------------------------ overlapping the test writer with the draft
+class Overlap(ScriptedModels):
+    """Scripted models that take a while and record how many calls were in flight at once."""
+
+    def __init__(self, answer):
+        super().__init__({"sim:writer": (1.0, 150, 0.0), "sim:tester": (1.0, 150, 0.0)}, answer, sleep=True)
+        self.live, self.peak = 0, 0
+
+    def ask(self, prompt, arm):
+        with self._lock:
+            self.live += 1
+            self.peak = max(self.peak, self.live)
+        try:
+            return super().ask(prompt, arm)
+        finally:
+            with self._lock:
+                self.live -= 1
+
+
+def test_the_tests_are_written_beside_the_draft_when_the_request_names_the_signature():
+    tests = "\n".join(json.dumps(c) for c in MERGE["hidden"][:6])
+    seen: list[str] = []
+    models = Overlap(lambda p: seen.append(p) or (tests if p.startswith("Write test cases") else fenced(FIXED)))
+    r = kernel(models, runner=stand_in({"sorted(intervals)": merge_right})).run(MERGE["request"], allow_models=True, force=FORCE)
+    assert r["status"] == "tested" and models.calls == 2 and models.peak == 2      # two calls, at the same time; not three
+    tests_prompt = next(p for p in seen if p.startswith("Write test cases"))
+    assert "def merge_intervals(intervals):" in tests_prompt and "sorted(" not in tests_prompt   # still never the code
+
+
+def test_without_a_named_signature_the_tests_wait_for_the_code():
+    request = "Write a Python function that merges overlapping intervals given as [start, end] pairs."
+    tests = "\n".join(json.dumps(c) for c in MERGE["hidden"][:6])
+    models = Overlap(lambda p: tests if p.startswith("Write test cases") else fenced(FIXED))
+    r = kernel(models, runner=stand_in({"sorted(intervals)": merge_right})).run(request, allow_models=True, force=FORCE)
+    assert r["status"] == "tested" and models.calls == 2 and models.peak == 1
+
+
+def test_code_for_a_different_function_than_named_gets_tests_for_what_it_defines():
+    other = "def merge(intervals):\n" + FIXED.split("\n", 1)[1]
+    seen: list[str] = []
+    tests = "\n".join(json.dumps(c) for c in MERGE["hidden"][:6])
+    models = scripted([fenced(other)], MERGE["hidden"][:6], seen)
+    r = kernel(models, runner=stand_in({"sorted(intervals)": merge_right})).run(MERGE["request"], allow_models=True, force=FORCE)
+    asked = [p for p in seen if p.startswith("Write test cases")]
+    assert len(asked) == 2 and "def merge(intervals):" in asked[-1] and r["status"] == "tested"
+
+
+def test_a_reply_already_in_hand_is_not_charged_to_the_budget():
+    from pcim.kernel.runtime import RunContext
+    models = ScriptedModels({"sim:a": (1.0, 1, 0.0)}, lambda p: "pong")
+    k = kernel(models)
+    ctx = RunContext(k, "run_y", "x", allow_models=True, allow_goals=False, authorized=False, files_root=None, here=None, workers=2)
+    v = k.agents["Coding"]                             # one model call in its budget
+    assert ctx.ask(v, "ping", "sim:a")[0] == "pong"
+    assert ctx.ask(v, "ping", "sim:a")[0] == "pong"    # the same request again: from the cache, free
+    assert ctx.ask(v, "another", "sim:a")[0] is None   # a new request: over the budget
+    assert models.calls == 1
+
+
+def test_the_same_request_from_two_agents_at_once_is_one_model_call():
+    """Whoever asks first calls; the other waits and finds the reply kept for it. Before: the waiter could wake before the
+    reply was kept, or look just before it was, and ask again (about one run in eight)."""
+    import threading
+    from pcim.kernel.runtime import RunContext
+    for i in range(150):
+        models = ScriptedModels({"sim:a": (1.0, 1, 0.0)}, lambda p: "pong", sleep=True)
+        k = kernel(models)
+        ctx = RunContext(k, f"run_{i}", "x", allow_models=True, allow_goals=False, authorized=False, files_root=None, here=None, workers=2)
+        go = threading.Barrier(2)
+        out = []
+
+        def ask(agent):
+            go.wait()
+            out.append(ctx.ask(k.agents[agent], "ping", "sim:a")[0])
+        ts = [threading.Thread(target=ask, args=(a,)) for a in ("Verification", "Automation")]
+        [t.start() for t in ts]
+        [t.join() for t in ts]
+        assert out == ["pong", "pong"] and models.calls == 1, (i, models.calls)

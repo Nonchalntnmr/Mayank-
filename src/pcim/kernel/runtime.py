@@ -32,7 +32,8 @@ from ..sovereignty.crypto import KeyRing
 
 DEFAULT_POLICY = {"weights": {}, "half_life_days": 30, "simulations": 800, "min_p": 0.2, "max_recoveries": 2,
                   "cache_days": 7, "optimize_every": 25, "workers": 8, "model_concurrency": 3,
-                  "run_code": True, "tests": 8, "max_repairs": 2, "case_seconds": 2.0, "code_memory_mb": 512, "rewrite_versions": 3}
+                  "run_code": True, "tests": 8, "max_repairs": 2, "case_seconds": 2.0, "code_memory_mb": 512, "rewrite_versions": 3,
+                  "overlap_tests": True}
 PERCEPTION = ("Security", "Intent", "Memory")
 EXECUTION = ("Coding", "Tools", "Automation", "Recovery", "Verification", "Learning", "Optimization")
 # what each kind of step is believed to do before the kernel has measured it: Beta(a, b) on success,
@@ -108,6 +109,7 @@ class RunContext:
         self._inflight: dict[str, threading.Event] = {}
         self.force: dict | None = None
         self.corroborate = False
+        self.memo: dict = {}   # choices made once per run and shared by the agents that need them (the test writer, say)
 
     def get(self, key: str, default=None):
         with self.lock:
@@ -128,20 +130,22 @@ class RunContext:
         name = agent.spec.name
         if "call_model" not in agent.spec.permissions or not self.allow_models:
             return None, {"error": "this run allows no model"}
-        with self.lock:
-            used = self.calls.get(name, 0)
-            if used >= agent.spec.budget.model_calls or self.spent >= agent.spec.budget.usd:
-                return None, {"error": f"{name} has used its budget ({used} calls, ${self.spent:.2f})"}
-            self.calls[name] = used + 1
         key = key_of("ask", arm, " ".join(prompt.split()))
         cached = self.store.cache_get(key, max_age_s=3600)
-        if cached:
+        if cached:   # a reply already in hand is not a new call: no budget is charged for it
             self.emit("model.call", name, arm=arm, cached=True, ms=0, cost=0)
             return cached["text"], {**cached["meta"], "cached": True}
-        with self.lock:   # the same request in flight from another agent: wait for it instead of asking twice
+        with self.lock:   # the same request in flight (asked early, or by another agent): wait for it instead of asking twice
             ev = self._inflight.get(key)
             mine = ev is None
+            if mine and (hit := self.store.cache_get(key, max_age_s=3600)):   # answered between the look above and this lock
+                self.emit("model.call", name, arm=arm, cached=True, ms=0, cost=0)
+                return hit["text"], {**hit["meta"], "cached": True}
             if mine:
+                used = self.calls.get(name, 0)
+                if used >= agent.spec.budget.model_calls or self.spent >= agent.spec.budget.usd:
+                    return None, {"error": f"{name} has used its budget ({used} calls, ${self.spent:.2f})"}
+                self.calls[name] = used + 1
                 ev = self._inflight[key] = threading.Event()
         if not mine:
             ev.wait(timeout=agent.spec.budget.seconds)
@@ -149,12 +153,19 @@ class RunContext:
             if hit:
                 self.emit("model.call", name, arm=arm, deduplicated=True, ms=0, cost=0)
                 return hit["text"], {**hit["meta"], "cached": True}
+            with self.lock:   # the other ask came back empty: this one is a call of its own, within the budget
+                used = self.calls.get(name, 0)
+                if used >= agent.spec.budget.model_calls or self.spent >= agent.spec.budget.usd:
+                    return None, {"error": f"{name} has used its budget ({used} calls, ${self.spent:.2f})"}
+                self.calls[name] = used + 1
         t0 = time.perf_counter()
         waited = time.perf_counter()
         self.kernel.model_slots.acquire()
         waited = (time.perf_counter() - waited) * 1000
         try:
             text, meta = self.kernel.models.ask(prompt, arm)
+            if text:   # kept before anyone waiting is woken, so that they find it instead of asking again
+                self.store.cache_put(key, {"text": text, "meta": meta})
         finally:
             self.kernel.model_slots.release()
             ms = (time.perf_counter() - t0) * 1000
@@ -165,8 +176,6 @@ class RunContext:
         meta.setdefault("latency_ms", ms)
         with self.lock:
             self.spent += float(meta.get("cost_usd") or 0.0)
-        if text:
-            self.store.cache_put(key, {"text": text, "meta": meta})
         self.emit("model.call", name, arm=arm, model=meta.get("model"), ms=round(float(meta.get("latency_ms") or ms), 1),
                   cost=meta.get("cost_usd", 0.0), ok=bool(text), error=meta.get("error"), queued_ms=round(waited, 1))
         return text, meta

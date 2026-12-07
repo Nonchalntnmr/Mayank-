@@ -82,6 +82,24 @@ def wants_function(text: str) -> bool:
     return bool(_ASK_FN.search(t) or (re.search(r"\bpython\b", t) and _ASK_SIG.search(t)))
 
 
+def request_signature(request: str) -> str | None:
+    """The signature a request names ("write a function merge_intervals(intervals) that..."), as a def line, or None.
+    A test writer needs only this and the request, so it can start before any code exists."""
+    for m in re.finditer(r"\b([A-Za-z_][A-Za-z0-9_]*)\(([^()]*)\)", request):
+        name, params = m.group(1), m.group(2).strip()
+        if name in ("print", "len", "range", "str", "int", "list", "dict", "set", "tuple", "float", "round", "sorted", "max", "min", "sum", "abs"):
+            continue
+        try:
+            tree = ast.parse(f"def {name}({params}):\n    pass\n")
+        except SyntaxError:
+            continue
+        fn = tree.body[0]
+        if fn.args.vararg or fn.args.kwarg or not all(isinstance(a, ast.arg) for a in fn.args.args):
+            continue
+        return f"def {name}({params}):"
+    return None
+
+
 def extract_code(reply: str | None) -> str | None:
     """The code in a model's reply: its longest fenced Python block that parses, or the whole reply if it parses."""
     if not reply:

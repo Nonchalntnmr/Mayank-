@@ -341,6 +341,26 @@ two misses.
 
 Rows: live-grounded.json, live-grounded-recheck.json.
 
+## Live: the code plan, with the test writer working beside the writer
+
+The test writer needs only the request and the signature it names, and every benchmark request names one. So its call
+now starts beside the draft, as Verification's own call, instead of after it. Verification later finds the reply waiting
+in the run's cache, or waits for it if it is still on its way.
+
+The first 12 code problems, the same models (Haiku writing, Sonnet testing), each run once:
+
+| | median | mean | faster than its first-study run | model calls | right | tested |
+|---|---|---|---|---|---|---|
+| sequential (the first study) | 8.7 s | 8.0 s | | 24 | 12/12 | 12 |
+| overlapped | **5.9 s** | **5.3 s** | 11 of 12 (sign test p = 0.006) | 25 | 12/12 | 12 |
+
+**Caveats.** The sequential runs were made earlier the same evening, and model latency varies with time, so the pairing
+is by problem, not by moment. The extra call was a race: a second ask could wake before the first ask's reply was cached
+and ask again. That is now fixed (the reply is kept before anyone waiting is woken, and the cache is looked at again
+under the lock), and a test drives two agents at the same request 150 times. The old code fails it at the second try.
+
+Rows: live-code-overlap.json.
+
 ## What this does not show
 
 - Anything about real people: no person was involved.
