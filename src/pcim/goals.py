@@ -272,6 +272,21 @@ class GoalStore:
         return [{"id": r["id"], "kind": r["kind"], "at": r["at"],
                  "text": (self.store.open_json(key, r["payload_ct"], f"{gid}:event") or {}).get("text", "")} for r in rows]
 
+    def all_events(self, uid: str, gid: str) -> list[dict]:
+        """Every event of a goal, read or not (for export). A damaged one is marked "unreadable", not raised."""
+        g = self.get(uid, gid)
+        key = self._key(uid, g.project_id)
+        from cryptography.exceptions import InvalidTag
+        out = []
+        for r in self.store.query("SELECT * FROM goal_events WHERE goal_id=? AND user_id=? ORDER BY id", (gid, uid)):
+            e = {"id": r["id"], "kind": r["kind"], "at": r["at"], "consumed_at": r["consumed_at"]}
+            try:
+                e["text"] = (self.store.open_json(key, r["payload_ct"], f"{gid}:event") or {}).get("text", "")
+            except (InvalidTag, ValueError, TypeError):
+                e["text"], e["unreadable"] = None, True     # a damaged event: marked, the others still come
+            out.append(e)
+        return out
+
     def last_event_id(self, gid: str) -> int:
         """The newest event of a goal, consumed or not: a resume carries it, so a pause given after the
         resume was asked for still wins over a worker that starts late."""

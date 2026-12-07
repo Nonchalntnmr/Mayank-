@@ -830,6 +830,32 @@ class Store:
                 return None
             return row["version"], unseal(self._user_dek(user_id), row["state_ct"], f"{user_id}/{name}/{row['version']}")
 
+    def export_policy_states(self, user_id: str) -> list[dict]:
+        """Every version of every policy state a person has, opened: JSON where it is JSON, base64 where it is not, and
+        "unreadable" where it is damaged."""
+        import base64
+        with self._lock:
+            rows = self._db.execute("SELECT name, version, created_at, parent, note, active, state_ct FROM policy_states "
+                                    "WHERE user_id=? ORDER BY name, version", (user_id,)).fetchall()
+            dek = self._user_dek(user_id) if rows else None
+        from cryptography.exceptions import InvalidTag
+        out = []
+        for r in rows:
+            try:
+                raw = unseal(dek, r["state_ct"], f"{user_id}/{r['name']}/{r['version']}")
+            except InvalidTag:                       # a damaged version: named, never stopping the rest
+                raw = None
+            if raw is None:
+                state, encoding = None, "unreadable"
+            else:
+                try:
+                    state, encoding = json.loads(raw), "json"
+                except (ValueError, UnicodeDecodeError):
+                    state, encoding = base64.b64encode(raw).decode(), "base64"
+            out.append({"name": r["name"], "version": r["version"], "created_at": r["created_at"], "parent": r["parent"],
+                        "note": r["note"], "active": bool(r["active"]), "encoding": encoding, "state": state})
+        return out
+
     def list_policy_versions(self, user_id: str, name: str) -> list[dict]:
         with self._lock:
             return [dict(r) for r in self._db.execute(

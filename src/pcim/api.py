@@ -399,11 +399,13 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
     @app.get("/v1/export")
     def export(uid: str = Depends(user)):
         out = ci.export(uid)
-        out["projects"] = [{"project": project_out(p), "providers": ws.provider_vendors(uid, p.id),
-                            "claims": ledger.list(uid, p.id),
-                            "tasks": [t.public() for t in queue.list(uid, p.id, limit=100_000)],
-                            "disclosures": agent.disclosures(uid, p.id), "exchange": gateway.messages(uid, p.id)}
-                           for p in ws.list_projects(uid)]
+        for entry in out["projects"]:                 # what only the server knows: who may see it, and what each was sent
+            pid = entry["project"]["id"]
+            try:
+                entry["providers"], entry["disclosures"] = ws.provider_vendors(uid, pid), agent.disclosures(uid, pid)
+            except (KeyError, ValueError, TypeError) as e:   # a project that cannot be opened is already named in it
+                entry["providers"], entry["disclosures"] = [], []
+                entry["unreadable"].append({"table": "projects", "id": pid, "error": type(e).__name__, "part": "providers"})
         return out
 
     @app.post("/v1/growth/goals")

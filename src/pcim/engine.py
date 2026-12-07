@@ -765,23 +765,123 @@ class PersonalCI:
         }
 
     def export(self, user_id: str) -> dict:
-        return {
-            "format": "pcim-export/1",
+        """Everything ALTER holds about a person, opened, as portable JSON: every table that holds their rows (a test
+        holds this to Store.USER_TABLES), and, when they are the identity MAYANK runs as, MAYANK's runs from
+        kernel.db. Nobody else's rows are in it. Nothing damaged stops it: a record, a project or a whole section that
+        cannot be read is named under "unreadable", and everything else still goes."""
+        import sqlite3
+
+        from cryptography.exceptions import InvalidTag
+
+        from .workspace import Workspace
+        ws = Workspace(self)
+        unreadable: list[dict] = []
+
+        def section(name: str, read, default=None):
+            try:
+                return read()
+            except (InvalidTag, ValueError, TypeError, KeyError, sqlite3.Error) as e:
+                unreadable.append({"section": name, "error": type(e).__name__})
+                return default
+
+        def project(row) -> dict:
+            """Each project opened on its own, so one whose key is gone costs only itself."""
+            try:
+                return self._export_project(ws, user_id, ws.get_project(user_id, row["id"]))
+            except (InvalidTag, ValueError, TypeError, KeyError, sqlite3.Error) as e:
+                return {"project": {k: row[k] for k in ("id", "created_at", "updated_at", "status")},
+                        "sessions": [], "tasks": [], "claims": [], "exchange": [], "goals": [], "specialist_runs": [],
+                        "unreadable": [{"table": "projects", "id": row["id"], "error": type(e).__name__}]}
+
+        out = {
+            "format": "pcim-export/2",
             "user": self.store.get_user(user_id),
-            "memory": self.memory.export(user_id),
-            "consent": [dataclasses.asdict(g) | {"max_sensitivity": g.max_sensitivity.value}
-                        for g in self.ledger.grants(user_id)],
-            "interactions": self.store.list_interactions(user_id, with_payload=True),
-            "dna": self.dna(user_id),
-            "growth": {"attempts": self.attempts(user_id), "weekly_reviews": self.weekly_snapshots(user_id),
-                       "challenges": self._state_json(user_id, CHALLENGES_STATE, [])[1],
-                       "plans": self._state_json(user_id, "pcim-plans", [])[1]},
-            "mayank": {"beliefs": self._state_json(user_id, "mayank_beliefs", {})[1],
-                       "selfcheck_confidence": self._state_json(user_id, "mayank_test_confidence", [])[1],
-                       "debates": self._state_json(user_id, "mayank_debates", [])[1]},
-            "audit": self.audit.entries(user_id),
+            "memory": section("memory", lambda: self.memory.export(user_id)),
+            "conflicts": section("conflicts", lambda: self.store.list_conflicts(user_id, status=None), []),
+            "consent": section("consent", lambda: [dataclasses.asdict(g) | {"max_sensitivity": g.max_sensitivity.value}
+                                                   for g in self.ledger.grants(user_id)], []),
+            "interactions": section("interactions", lambda: self.store.list_interactions(user_id, with_payload=True), []),
+            "dna": section("dna", lambda: self.dna(user_id)),
+            "growth": section("growth", lambda: {
+                "attempts": self.attempts(user_id), "weekly_reviews": self.weekly_snapshots(user_id),
+                "challenges": self._state_json(user_id, CHALLENGES_STATE, [])[1],
+                "plans": self._state_json(user_id, "pcim-plans", [])[1]}),
+            "skills": section("skills", lambda: self.store.list_skills(user_id), {}),
+            "policy_states": section("policy_states", lambda: self.store.export_policy_states(user_id), []),
+            "mayank": {"beliefs": section("mayank.beliefs", lambda: self._state_json(user_id, "mayank_beliefs", {})[1], {}),
+                       "selfcheck_confidence": section("mayank.selfcheck_confidence",
+                                                       lambda: self._state_json(user_id, "mayank_test_confidence", [])[1], []),
+                       "debates": section("mayank.debates", lambda: self._state_json(user_id, "mayank_debates", [])[1], []),
+                       "runs": section("mayank.runs", lambda: self._export_kernel_runs(user_id), [])},
+            "authorizations": section("authorizations", lambda: ws.all_auths(user_id), []),
+            "projects": [project(r) for r in self.store.query(
+                "SELECT id, created_at, updated_at, status FROM projects WHERE user_id=? ORDER BY updated_at DESC", (user_id,))],
+            "audit": section("audit", lambda: self.audit.entries(user_id), []),
             "audit_head": self.audit.head(),
         }
+        out["unreadable"] = unreadable
+        return out
+
+    def _export_project(self, ws, user_id: str, project) -> dict:
+        """One project, with everything in it that is the person's: sessions, tasks, claims, the exchange's messages,
+        goals with all their events, and specialist runs with every revision and event. A task's undo backup (a file's
+        earlier content, kept for undo) is left out, as the export always did. One damaged record never stops the
+        export: it is named under "unreadable", and everything else still goes."""
+        from cryptography.exceptions import InvalidTag
+
+        from .exchange import ClaimLedger
+        from .goals import GoalStore
+        from .governor import Governor
+        from .run_state import RunStateStore
+        from .tasks import TaskQueue
+        pid, key, q = project.id, ws.project_key(user_id, project.id), self.store.query
+        unreadable: list[dict] = []
+
+        def each(table: str, order: str, read):
+            out = []
+            for r in q(f"SELECT * FROM {table} WHERE user_id=? AND project_id=? ORDER BY {order}", (user_id, pid)):
+                try:
+                    out.append(read(r))
+                except (InvalidTag, ValueError, TypeError, KeyError) as e:
+                    unreadable.append({"table": table, "id": r["id"], "error": type(e).__name__})
+            return out
+
+        tasks, claims, runs_store = TaskQueue(ws, Governor(ws)), ClaimLedger(ws), RunStateStore(self.store)
+
+        def run_with_history(r) -> dict:
+            run, revisions, events = runs_store.get(user_id, pid, r["id"]), [], []
+            while page := runs_store.history(user_id, pid, r["id"], limit=1000,
+                                             after_revision=revisions[-1]["revision"] if revisions else 0):
+                revisions += page
+            while page := runs_store.replay(user_id, pid, r["id"], after_seq=events[-1]["seq"] if events else 0, limit=1000):
+                events += page
+            return run | {"revisions": revisions, "events": events}
+
+        gs = GoalStore(self)
+        goals = [dataclasses.asdict(g) | {"events": gs.all_events(user_id, g.id)} for g in gs.list(user_id, pid, limit=1 << 62)]
+        unreadable += [{"table": "goals", "id": gid, "error": "GoalUnreadable"} for gid in gs.unreadable]
+        unreadable += [{"table": "goal_events", "id": ev["id"], "error": "InvalidTag"}
+                       for g in goals for ev in g["events"] if ev.get("unreadable")]
+        return {
+            "project": dataclasses.asdict(project),
+            "sessions": each("sessions", "created_at", lambda r: {k: r[k] for k in r.keys() if k != "state_ct"}
+                             | {"state": self.store.open_json(key, r["state_ct"], r["id"])}),
+            "tasks": each("tasks", "created_at", lambda r: tasks.get(user_id, r["id"]).public()),
+            "claims": each("claims", "created_at", lambda r: claims.get(user_id, pid, r["id"])),
+            "exchange": each("exchange_messages", "created_at", lambda r: {"id": r["id"], "created_at": r["created_at"],
+                                                                           **self.store.open_json(key, r["payload_ct"], r["id"])}),
+            "goals": goals,
+            "specialist_runs": each("specialist_runs", "rowid", run_with_history),
+            "unreadable": unreadable,
+        }
+
+    def _export_kernel_runs(self, user_id: str) -> list[dict] | None:
+        """MAYANK's runs, when this person is the identity it runs as; None for anyone else (the runs are not theirs)."""
+        if self.store.path == ":memory:":
+            return None
+        from .kernel import telemetry
+        home = Path(self.store.path).parent
+        return telemetry.export_runs(home) if telemetry.owner(self, home) == user_id else None
 
     def erase(self, user_id: str) -> dict:
         """Delete the user and everything about them; destroys every key. The audit log keeps
