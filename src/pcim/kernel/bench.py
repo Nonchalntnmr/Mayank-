@@ -414,6 +414,74 @@ def understanding_study(workdir: Path, arm_key: str = "claude-cli:haiku", seed: 
     return {"ran": len(hard) + len(clear), "arm_key": arm_key, "arms": out}
 
 
+def _final_code(r: dict) -> str | None:
+    s = r["state"]
+    rec = s.get("recovered") or {}
+    ans = rec.get("answer") if (rec.get("ok") or rec.get("improved")) else s.get("answer")
+    return ((ans or {}).get("code") or {}).get("source")
+
+
+def _hidden(t: dict, src: str | None) -> dict:
+    """Score code on a problem's hidden tests, confined. No model ever sees these tests."""
+    from . import coding, confine
+    if not src:
+        return {"passed": 0, "n": len(t["hidden"])}
+    return coding.judge(t["func"], t["hidden"], confine.run(src, t["func"], t["hidden"]))
+
+
+def code_study(workdir: Path, writer: str = "claude-cli:haiku", tester: str = "claude-cli:sonnet", tasks: list | None = None,
+               log=print) -> dict:
+    """Code that is run before it is trusted, live. For each problem MAYANK runs its whole loop (a model writes the function,
+    a different model writes tests from the request alone, the code runs against them confined, failures go back for
+    repair). The hidden tests, which no model sees, then score two things: the writer's first draft (what asking the
+    model directly gives) and MAYANK's final answer. They also score the labels: how often "tested" code is right, how
+    often "disputed" code is wrong, and how often the test writer's own expectations were wrong (its tests are run
+    against the reference solution too)."""
+    from ..engine import PersonalCI
+    from . import code_tasks, coding, confine
+    from .runtime import AlterModels
+    if not confine.status()["ok"]:
+        return {"ran": 0, "note": "no confined runner here: " + confine.status()["why"]}
+    home = workdir / "code-home"
+    home.mkdir(parents=True, exist_ok=True)
+    ci = PersonalCI(home)
+    uid = ci.onboard("bench", "", ("claude-cli",))["user_id"]
+    models = AlterModels(ci, uid, only=[writer, tester])
+    if not {writer, tester} <= set(models.arms()):
+        return {"ran": 0, "note": "the two models are not both available to ALTER here"}
+    k = Kernel(Store(workdir / "code.db"), ci=ci, uid=uid, models=models, seed=7, audit=False)
+    rows = []
+    for t in tasks or code_tasks.TASKS:
+        c0, t0 = models.calls, time.perf_counter()
+        r = k.run(t["request"], allow_models=True, force={"plan": "program", "arm": writer, "tester": tester})
+        ms = (time.perf_counter() - t0) * 1000
+        s = r["state"]
+        draft, final = (s.get("code") or {}).get("source"), _final_code(r)
+        hd, hf = _hidden(t, draft), _hidden(t, final)
+        tests = (s.get("verification") or {}).get("tests") or []
+        ref = coding.judge(t["func"], tests, confine.run(t["reference"], t["func"], tests)) if tests else {"passed": 0, "n": 0, "failures": []}
+        row = {"id": t["id"], "status": r["status"], "calls": models.calls - c0, "ms": round(ms), "tests": len(tests),
+               "tests_wrong": ref["n"] - ref["passed"], "wrong_tests": [f["call"] + " expects " + f["want"] for f in ref.get("failures", [])][:4],
+               "repairs": (r.get("code") or {}).get("repairs", 0), "draft_hidden": [hd["passed"], hd["n"]], "final_hidden": [hf["passed"], hf["n"]],
+               "draft_ok": hd["passed"] == hd["n"], "final_ok": hf["passed"] == hf["n"], "changed": (draft or "") != (final or ""),
+               "said": (r.get("code") or {}).get("said", "")[:300], "failing": [f["call"] + " -> " + f["got"] for f in (r.get("code") or {}).get("failures", [])][:3]}
+        rows.append(row)
+        log(f"  {t['id']:18} {r['status']:20} draft {hd['passed']:2}/{hd['n']:<2} final {hf['passed']:2}/{hf['n']:<2} "
+            f"tests {len(tests)} (wrong {row['tests_wrong']}) repairs {row['repairs']} · {row['calls']} calls · {ms / 1000:.0f} s")
+    n = len(rows)
+    by = lambda st: [x for x in rows if x["status"] == st]
+    return {"ran": n, "writer": writer, "tester": tester,
+            "draft_right": sum(x["draft_ok"] for x in rows), "final_right": sum(x["final_ok"] for x in rows),
+            "fixed": sum(1 for x in rows if not x["draft_ok"] and x["final_ok"]),
+            "broken": sum(1 for x in rows if x["draft_ok"] and not x["final_ok"]),
+            "tested": len(by("tested")), "tested_right": sum(x["final_ok"] for x in by("tested")),
+            "disputed": len(by("disputed")), "disputed_wrong": sum(not x["final_ok"] for x in by("disputed")),
+            "other": n - len(by("tested")) - len(by("disputed")),
+            "tests_written": sum(x["tests"] for x in rows), "tests_wrong": sum(x["tests_wrong"] for x in rows),
+            "calls": sum(x["calls"] for x in rows), "draft_calls": n, "seconds_median": statistics.median(x["ms"] for x in rows) / 1000 if rows else None,
+            "rows": rows}
+
+
 def solvers_nums(text):
     from . import solvers
     return solvers.nums(text or "")
@@ -492,9 +560,11 @@ def report(res: dict) -> str:
     else:
         L += ["## Live", "", "Not run. The comparisons above say nothing about real models; `mayank benchmark --live N` runs N."]
     L += ["", "## What this does not show", "", "- Anything about real people: no person was involved.",
-          "- Anything about open-ended tasks (writing, research, code) beyond the honest offline answer and retrieval checks.",
-          "- That MAYANK beats using a model directly. On the live calculations it did not: plain prompting was as accurate. "
-          "What the kernel adds there is checking, not accuracy.",
+          "- Open-ended writing and research: not measured live.",
+          "- How often the code loop catches a real bug: measured live on 38 well-specified problems the writer got right, "
+          "so it had nothing to catch (experiments/mayank_kernel/live-code*.json).",
+          "- That MAYANK beats using a model directly. On the live calculations and the live code it did not: asking the model "
+          "directly was as accurate. What the kernel adds there is checking, not accuracy.",
           "- Held-out set v2 is no longer untouched for its clarification count: a fix prompted by the first live run (whose "
           "problems use v2's templates) moved its unnecessary questions from 8/77 to 0/77; its success count did not change."]
     return "\n".join(L) + "\n"

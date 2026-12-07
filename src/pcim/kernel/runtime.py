@@ -25,20 +25,22 @@ import time
 import uuid
 from pathlib import Path
 
-from . import decide
+from . import coding, confine, decide
 from .agents import all_agents, content_words
 from .core import Bus, Node, Store, key_of, run_graph
 from ..sovereignty.crypto import KeyRing
 
 DEFAULT_POLICY = {"weights": {}, "half_life_days": 30, "simulations": 800, "min_p": 0.2, "max_recoveries": 2,
-                  "cache_days": 7, "optimize_every": 25, "workers": 8, "model_concurrency": 3}
+                  "cache_days": 7, "optimize_every": 25, "workers": 8, "model_concurrency": 3,
+                  "run_code": True, "tests": 8, "max_repairs": 2, "case_seconds": 2.0, "code_memory_mb": 512}
 PERCEPTION = ("Security", "Intent", "Memory")
 EXECUTION = ("Coding", "Tools", "Automation", "Recovery", "Verification", "Learning", "Optimization")
 # what each kind of step is believed to do before the kernel has measured it: Beta(a, b) on success,
 # a log-normal on milliseconds, and a cost per call
 _STEP_PRIOR = {"solve": (40, 1, 5, 0.4, 0.0), "combine": (60, 1, 1, 0.3, 0.0), "recall": (6, 2, 25, 0.5, 0.0),
                "whatif": (30, 1, 40, 0.5, 0.0), "goal": (5, 5, 600_000, 0.8, 0.5), "ask": (60, 1, 1, 0.2, 0.0),
-               "explain": (60, 1, 1, 0.2, 0.0), "cache": (80, 1, 1, 0.3, 0.0), "model": (7, 3, 6000, 0.6, 0.01)}
+               "explain": (60, 1, 1, 0.2, 0.0), "cache": (80, 1, 1, 0.3, 0.0), "model": (7, 3, 6000, 0.6, 0.01),
+               "program": (8, 3, 25000, 0.6, 0.03)}
 
 
 class AlterModels:
@@ -169,6 +171,23 @@ class RunContext:
                   cost=meta.get("cost_usd", 0.0), ok=bool(text), error=meta.get("error"), queued_ms=round(waited, 1))
         return text, meta
 
+    def can_run_code(self) -> bool:
+        return bool(self.policy.get("run_code", True)) and bool(self.kernel.can_run())
+
+    # code: permission, the policy, then the confined runner (never the host)
+    def run_confined(self, agent, code: str, func: str, cases: list[dict]) -> dict:
+        name = agent.spec.name
+        if "run_confined" not in agent.spec.permissions:
+            return {"ran": False, "why": f"{name} may not run code", "results": []}
+        if not self.policy.get("run_code", True):
+            return {"ran": False, "why": "this policy does not run code", "results": []}
+        r = self.kernel.runner(code, func, cases, case_s=float(self.policy.get("case_seconds", 2.0)),
+                               mem_mb=int(self.policy.get("code_memory_mb", 512)))
+        j = coding.judge(func, cases, r)
+        self.emit("code.run", name, ran=bool(r.get("ran")), backend=r.get("backend"), loaded=r.get("loaded"), passed=j.get("passed"),
+                  n=j.get("n"), ms=r.get("ms"), why=r.get("why") or r.get("error") or r.get("stopped"))
+        return r
+
     def arm_context(self) -> str:
         return self.cls
 
@@ -246,8 +265,10 @@ def _tier_ms(key: str) -> float:
 
 class Kernel:
     def __init__(self, store: Store, *, ci=None, uid: str | None = None, models=None, seed: int | None = None,
-                 audit: bool = True):
+                 audit: bool = True, runner=None, can_run=None):
         self.store, self.bus, self.ci, self.uid, self.models = store, Bus(store), ci, uid, models
+        self.runner = runner or confine.run   # code runs only confined; tests may give a runner that runs nothing
+        self.can_run = can_run or ((lambda: True) if runner else (lambda: confine.status()["ok"]))
         self.agents = all_agents()
         self.rng = random.Random(seed)
         self.audit = audit and ci is not None
@@ -281,6 +302,7 @@ class Kernel:
         it, amb = state["intent"], state["ambiguity"]
         cls, text = it["cls"], state["instruction"]
         local_kind = cls in ("math", "data", "finance", "science", "schedule")
+        fn = cls == "code" and coding.wants_function(text)   # one function to write: no recall, refinement, parts or calculation
         compound = len(re.findall(r"\?", text)) > 1 or bool(re.search(r";|\bthen\b|\balso\b|\bfinally\b|\blastly\b|^\s*(\d+[.)]|[-*•])", text, re.M | re.I))
         runs_since = self.store.x("SELECT COUNT(*) FROM runs WHERE t > COALESCE((SELECT MAX(t) FROM policies), 0)")[0][0]
         # what each optional agent is believed to add here, before it has been measured. Deliberation (simulation,
@@ -288,15 +310,15 @@ class Kernel:
         # solvers recognise, with no ambiguity, no conflict and no model allowed, has one plan.
         choice_open = (not local_kind) or allow_models or amb["clarify"] or bool(state["constraints"]["conflicts"]) or bool(files_root)
         prior = {
-            "Context": 0.3 if not local_kind else 0.0, "Prompt": 0.3 if allow_models and not local_kind else 0.0,
-            "Decomposition": 0.4 if compound else 0.0, "Research": 0.35 if files_root and not local_kind else 0.0,
+            "Context": 0.3 if not local_kind and not fn else 0.0, "Prompt": 0.3 if allow_models and not local_kind and not fn else 0.0,
+            "Decomposition": 0.4 if compound and not fn else 0.0, "Research": 0.35 if files_root and not local_kind else 0.0,
             # with a model allowed, numbers the local reading misses can still be read, computed here and checked: that is
             # what turns an unchecked answer into a verified one, so it is worth a model call's time
-            "Mathematics": 0.6 if local_kind else (0.45 if allow_models and re.search(r"\d", text) else 0.05),
+            "Mathematics": 0.6 if local_kind else 0.0 if fn else (0.45 if allow_models and re.search(r"\d", text) else 0.05),
             "Simulation": (0.15 + (0.2 if allow_models or amb["clarify"] else 0.0)) if choice_open else 0.0,
             "Prediction": 0.12 if choice_open else 0.0,
             "Critic": (0.25 + (0.3 if (state["constraints"]["conflicts"] or files_root or amb["clarify"]) else 0.0)) if choice_open else 0.0,
-            "Coding": 0.6 if cls == "code" and allow_goals else 0.0,
+            "Coding": 0.6 if cls == "code" and (allow_goals or (allow_models and coding.wants_function(text))) else 0.0,
             "Tools": 0.3 if files_root and re.search(r"\.\w{2,4}\b|\blist\b", text) else 0.0,
             "Recovery": 0.25 if allow_models else (0.08 if not local_kind else 0.0),
             "Optimization": 0.5 if runs_since >= int(self.policy["optimize_every"]) else 0.0,
@@ -399,8 +421,9 @@ class Kernel:
     def _finish(self, ctx: RunContext, choice, results: dict, mode: str, ms: float) -> dict:
         s = ctx.state
         rec = s.get("recovered") or {}
-        ans = rec.get("answer") if rec.get("ok") else s.get("answer")
-        ver = rec.get("verification") if rec.get("ok") else s.get("verification")
+        better = rec.get("ok") or rec.get("improved")   # a repair that did not pass everything may still be the best attempt
+        ans = rec.get("answer") if better else s.get("answer")
+        ver = rec.get("verification") if better else s.get("verification")
         verified = bool(ver and ver.get("ok"))
         ran = [n for n, r in results.items() if r.attempts > 0]
         failed = {n: r.note for n, r in results.items() if not r.ok and r.attempts > 0}
@@ -414,8 +437,19 @@ class Kernel:
         if ans is None and failed:
             ans = {"text": "Not done: the run failed before it could act (" + "; ".join(f"{n}: {w}" for n, w in failed.items())[:300] + ").", "source": "failed"}
             src = "failed"
+        code = None
+        if src == "program":   # what the tests found, the repairs tried, and what the writer said about any test it disputes
+            j = (ver or {}).get("judged") or {}
+            tried = rec.get("tried") or []
+            code = {"tests": j.get("n", 0), "passed": j.get("passed", 0), "tester": (ver or {}).get("tester"),
+                    "failures": [{k: f.get(k) for k in ("call", "want", "got")} for f in (j.get("failures") or [])[:8]],
+                    "repairs": sum(1 for t in tried if not t.get("kept")), "kept": any(t.get("kept") for t in tried),
+                    "tried": [{k: v for k, v in t.items() if k != "said"} for t in tried], "referee": (ver or {}).get("referee"),
+                    "said": ((ans or {}).get("code") or {}).get("said") or rec.get("said", ""), "backend": (ver or {}).get("backend")}
+            body["code"] = code
         status = "failed" if src == "failed" else ("thought" if mode == "think" else "verified" if verified and src not in ("clarify", "declined") else
                   "asked" if src == "clarify" else "declined" if src == "declined" else "needs a model" if src == "none" else
+                  "tested" if (ver or {}).get("tested") else
                   "corroborated" if (ver or {}).get("corroborated") else "disputed" if (ver or {}).get("disputed") else
                   "answered, unchecked" if (ver or {}).get("unchecked") else "unverified")
         self.store.finish_run(ctx.run_id, status=status, ok=None if mode == "think" else verified, cls=ctx.cls, ms=round(ms, 2),
@@ -428,5 +462,5 @@ class Kernel:
                 pass
         return {"run": ctx.run_id, "mode": mode, "status": status, "cls": ctx.cls, "plan": route.get("plan"), "arm": route.get("arm"),
                 "answer": (ans or {}).get("text"), "source": (ans or {}).get("source"), "verified": verified,
-                "checks": (ver or {}).get("checks", []), "coalition": choice.selected, "trace": choice.trace, "ran": ran,
+                "checks": (ver or {}).get("checks", []), "code": code, "coalition": choice.selected, "trace": choice.trace, "ran": ran,
                 "failed": failed, "skipped": skipped, "ms": round(ms, 1), "cost": cost, "state": s}

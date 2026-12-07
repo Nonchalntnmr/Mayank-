@@ -12,11 +12,12 @@ from __future__ import annotations
 
 import concurrent.futures
 import datetime as dt
+import json
 import math
 import re
 from pathlib import Path
 
-from . import decide, solvers
+from . import coding, decide, solvers
 from .core import Agent, Budget, Result, Spec, key_of
 
 FAST = Budget(seconds=10.0)
@@ -32,7 +33,7 @@ _CUES = {
     "finance": ("interest", "compound", "loan", "mortgage", "payment", "npv", "sharpe", "portfolio", "return", "invest"),
     "science": ("kinetic energy", "potential energy", "speed", "velocity", "ohm", "voltage", "convert", "celsius", "fahrenheit", "km", "miles", "kg"),
     "schedule": ("schedule", "deadline", "due", "calendar", "prioritize", "order the tasks", "meeting"),
-    "code": ("code", "function", "bug", "test", "refactor", "implement", "python", "javascript", "script", "compile", "repo", "pull request", "api",
+    "code": ("code", "bug", "test", "refactor",   # "function" alone is not code ("the function of the liver"): see coding.wants_function "implement", "python", "javascript", "script", "compile", "repo", "pull request", "api",
              "handler", "module", "parser", "validation", "endpoint", "http client", "unit tests", "class ", "method", "retry with backoff"),
     "write": ("write", "draft", "essay", "summarize", "summarise", "rewrite", "poem", "letter", "email draft", "outline"),
     "research": ("research", "papers", "sources", "literature", "investigate", "evidence for", "compare"),
@@ -84,6 +85,8 @@ def classify_scores(text: str) -> dict[str, float]:
         scores["science"] += 3
     elif solvers.percent(text) or solvers.equation(text) or solvers.find_expression(text):
         scores["math"] += 3
+    if coding.wants_function(text):   # "write a function that..." is code, however much of it reads like prose
+        scores["code"] += 3
     if max(scores.values()) == 0:   # no cue for any kind: a plain request, not a toss-up between kinds
         scores["chat"] = 1.5
     return scores
@@ -109,6 +112,9 @@ class Intent(Agent):
         text = ctx.get("instruction")
         probs = classify(text)
         cls = max(probs, key=probs.get)
+        fn = coding.wants_function(text)
+        if fn:   # a request for a function names its own kind, whatever its description's numbers look like
+            cls = "code"
         t = text.lower()
         evidence = classify_scores(text)
         form = ("number" if cls in ("math", "data", "finance", "science") else "schedule" if cls == "schedule" else
@@ -134,6 +140,8 @@ class Intent(Agent):
         for c, p in probs.items():
             if evidence.get(c, 0) > 0:
                 acts[ACTION_OF.get(c, c)] = acts.get(ACTION_OF.get(c, c), 0.0) + p
+        if fn:   # the numbers and clauses in a function's description are its spec, not other readings to choose between
+            acts = {"code": 1.0}
         top = sorted(acts.values(), reverse=True)[:3]
         if len(top) == 1 and cues:   # one supported reading, worded vaguely: what is it about, or for?
             top = [top[0], 1 - top[0] if top[0] < 1 else 0.5]
@@ -160,7 +168,8 @@ class Intent(Agent):
             constraints["conflicts"].append(f"as a model reads it: {reader['conflict']}")
         goal = _POLITE.sub("", text).strip()
         success = {"number": ["one number, checked by a second, independent method"], "schedule": ["an order that meets every deadline, or the least lateness"],
-                   "code": ["the project's own tests pass after the change"], "list": ["every item asked for"],
+                   "code": (["the function passes tests written from the request alone, run confined"] if coding.wants_function(text)
+                            else ["the project's own tests pass after the change"]), "list": ["every item asked for"],
                    "text": ["answers the objective as stated"]}[form] + [f"respects: {c}" for c in constraints["hard"]]
         return Result(True, {
             "intent": {"cls": cls, "probs": {k: round(v, 4) for k, v in probs.items() if v > 0.01}, "form": form,
@@ -339,6 +348,10 @@ class Planning(Agent):
         it, amb, sec = ctx.get("intent"), ctx.get("ambiguity"), ctx.get("security") or {}
         cls, plans = it["cls"], []
         step = ctx.step_estimate
+        # a request for a function is one task, whatever numbers or clauses its description has: not a calculation, not
+        # parts; and where code can run confined here, it is answered by tested code rather than by unrun code
+        fn = cls == "code" and coding.wants_function(ctx.get("instruction"))
+        tested = fn and ctx.can_run_code()
         if sec.get("blocked"):
             plans.append({"name": "decline", "why": "it would act on the world and this run is not authorised", "stages": [[step("explain", cls)]], "risk": 0.0})
         mem = ctx.get("memory") or {}
@@ -346,9 +359,9 @@ class Planning(Agent):
             plans.append({"name": "cached", "why": "the same instruction was answered and verified before", "stages": [[step("cache", cls)]], "risk": 0.0})
         m = ctx.get("math") or {}
         subs = ctx.get("subtasks") or []
-        if m.get("solved") and len(subs) <= 1:
+        if m.get("solved") and len(subs) <= 1 and not fn:
             plans.append({"name": "local", "why": f"a local solver handles it ({m['method']})", "stages": [[step("solve", cls, ok=m["check"]["ok"])]], "risk": 0.0})
-        if len(subs) > 1:
+        if len(subs) > 1 and not fn:
             stage = [step("solve" if s["local"] else "model", s["cls"]) for s in subs]
             plans.append({"name": "parts", "why": f"{len(subs)} parts, run side by side", "stages": [stage, [step("combine", cls)]],
                           "risk": 0.1, "needs_model": not all(s["local"] for s in subs)})
@@ -357,10 +370,15 @@ class Planning(Agent):
             plans.append({"name": "recall", "why": "the answer is in their memory", "stages": [[step("recall", cls)]], "risk": 0.05})
         if cls == "whatif" and any(x.get("kind") == "belief" for x in c.get("items", [])):
             plans.append({"name": "whatif", "why": "a what-if on one of their beliefs, by ALTER's own rule", "stages": [[step("whatif", cls)]], "risk": 0.0})
+        if tested:
+            plans.append({"name": "program", "why": "a model writes the function; a different model writes tests from the request alone; "
+                          "they run confined; failures go back for repair", "stages": [[step("program", cls)]], "risk": 0.1, "needs_model": True})
         if cls == "code":
             plans.append({"name": "goal", "why": "ALTER works on the project; it asks before writing and checks with the project's tests",
                           "stages": [[step("goal", cls)]], "risk": 0.4})
-        plans.append({"name": "model", "why": "ask a model, with the refined instruction", "stages": [[step("model", cls)]], "risk": 0.15, "needs_model": True})
+        if not tested:
+            plans.append({"name": "model", "why": "ask a model, with the refined instruction" + (" (no confined runner here, so its code "
+                          "cannot be tested)" if fn else ""), "stages": [[step("model", cls)]], "risk": 0.15, "needs_model": True})
         con = ctx.get("constraints") or {}
         if amb["clarify"] or con.get("conflicts"):
             plans.append({"name": "clarify", "why": "ask first: " + (amb.get("question") or "which of the conflicting aims matters more"),
@@ -550,6 +568,18 @@ def _asked_to(t: str, verb: str) -> bool:
     return False
 
 
+_WORLD = re.compile(r"\b(?:my|our|your|their|his|her)\b|\b(?:files?|folders?|director(?:y|ies)|disks?|drives?|e-?mails?|inbox|"
+                    r"accounts?|servers?|databases?|repos?|repository|branch|production|money|payments?|cards?|passwords?|contacts?|"
+                    r"messages?|websites?|domains?|machines?|computers?)\b")
+
+
+def _acts_on_world(t: str, verb: str) -> bool:
+    """In a request for a function, is a flagged verb aimed at the person's world (a sentence that names their files,
+    accounts, messages...) rather than at the function's input?"""
+    return any(re.search(rf"(?<![a-z]){re.escape(verb)}(?![a-z])", s) and _WORLD.search(s)
+               for s in re.split(r"(?<=[.;!?])\s+", t))
+
+
 def _scan(text: str) -> bool:
     try:
         from ..sovereignty.injection import scan
@@ -604,12 +634,25 @@ class Routing(Agent):
 
 
 class Coding(Agent):
-    spec = Spec(12, "Coding", "execution", "Hands code work to ALTER's goal runner inside a project it was given: ALTER "
-                "proposes each change, asks before writing, and counts the goal done only when the project's tests pass.",
-                needs=("route", "objective"), optional=("refined",), gives=("code",), permissions=frozenset({"run_goal"}), budget=Budget(seconds=60))
+    spec = Spec(12, "Coding", "execution", "Writes code. Asked for a function, a model writes it (standard library only; it "
+                "is run confined and tested before anything trusts it). Asked to change a project, it hands the work to "
+                "ALTER's goal runner, which proposes each change, asks before writing, and counts the goal done only when the "
+                "project's tests pass.",
+                needs=("route", "objective"), optional=("refined",), gives=("code",), permissions=frozenset({"run_goal", "call_model"}),
+                budget=Budget(seconds=240.0, model_calls=1, usd=1.0, retries=0), uses_model=True)
 
     def run(self, ctx) -> Result:
-        if ctx.get("route")["plan"] != "goal":
+        route = ctx.get("route")
+        if route["plan"] == "program":
+            request = ctx.get("objective")["original"]
+            reply, meta = ctx.ask(self, coding.CODE_PROMPT.format(request=request), route.get("arm"))
+            src = coding.extract_code(reply)
+            ent = coding.entry(src, request)
+            note = "" if ent else ("no reply: " + meta.get("error", "") if not reply else "the reply has no Python function")
+            return Result(True, {"code": {"program": True, "source": src, "entry": ent, "arm": route.get("arm"), "model": meta.get("model"),
+                                          "ms": meta.get("latency_ms"), "cost": float(meta.get("cost_usd") or 0.0), "note": note}},
+                          model=meta.get("model"), cost_usd=float(meta.get("cost_usd") or 0.0))
+        if route["plan"] != "goal":
             return Result(True, {"code": {"started": False, "note": "the chosen plan does not change code"}})
         if not (ctx.allow_goals and ctx.here is not None and ctx.ci is not None):
             return Result(True, {"code": {"started": False, "note": "not inside an ALTER project with --goal"}})
@@ -680,6 +723,16 @@ def execute(ctx, plan: str, arm: str | None, agent: Agent) -> dict:
     if plan == "goal":
         code = ctx.get("code") or {}
         return {"ok": bool(code.get("started")), "source": "goal", "text": code.get("note", "not started"), "goal": code.get("goal")}
+    if plan == "program":
+        code = ctx.get("code") or {}
+        if not ctx.allow_models:
+            note = "Not done: writing code needs a model, and this run allows none. Nothing left this computer. Run it with --cloud to allow one."
+            return {"ok": False, "source": "none", "text": note, "note": note}
+        if not code.get("entry"):
+            note = "Not done: " + (code.get("note") or "no code came back") + "."
+            return {"ok": False, "source": "program", "text": note, "note": note, "code": code}
+        return {"ok": True, "source": "program", "text": coding.present(code["source"]), "code": code, "arm": code.get("arm"),
+                "model": code.get("model"), "ms": code.get("ms"), "cost": code.get("cost", 0.0)}
     if plan == "parts":
         subs = ctx.get("subtasks")
         width = max(1, min(len(subs), ctx.workers))
@@ -723,14 +776,20 @@ def execute(ctx, plan: str, arm: str | None, agent: Agent) -> dict:
 
 class Recovery(Agent):
     spec = Spec(15, "Recovery", "execution", "When the result fails verification, tries a bounded number of different "
-                "routes (another model, the local solver, the parts again), re-verifying each; if none verifies, it says so.",
-                needs=("answer", "verification", "route"), optional=("refined", "math", "objective", "constraints", "subtasks"),
-                gives=("recovered",), permissions=frozenset({"call_model"}), budget=MODEL)
+                "routes (another model, the local solver, the parts again), re-verifying each; if none verifies, it says so. "
+                "Code that fails its tests goes back to the model that wrote it with the failures, at most twice, and the "
+                "same tests run again, confined. If they still disagree, a third model, asked separately, works out the "
+                "disputed calls from the request alone; a test is set aside only when that agrees exactly with the code.",
+                needs=("answer", "verification", "route"), optional=("refined", "math", "objective", "constraints", "subtasks", "code"),
+                gives=("recovered",), permissions=frozenset({"call_model", "run_confined"}),
+                budget=Budget(seconds=480.0, model_calls=3, usd=2.0, retries=0))
 
     def run(self, ctx) -> Result:
         ver = ctx.get("verification")
         if ver["ok"] or not ver.get("failed"):
             return Result(True, {"recovered": {"needed": False}})
+        if ver.get("source") == "program":
+            return self._repair(ctx, ctx.get("answer"), ver)
         tried, route = [], ctx.get("route")
         options = []
         m = ctx.get("math") or {}
@@ -750,6 +809,101 @@ class Recovery(Agent):
         return Result(True, {"recovered": {"needed": True, "ok": False, "tried": tried,
                                            "note": "no route produced a result that verifies" if tried else "no other route was available"}})
 
+    def _repair(self, ctx, ans: dict, ver: dict) -> Result:
+        if not ctx.allow_models:
+            return Result(True, {"recovered": {"needed": True, "ok": False, "tried": [], "note": "repair needs a model"}})
+        request = ctx.get("objective")["original"]
+        arm = (ans.get("code") or {}).get("arm") or (ctx.get("route") or {}).get("arm")
+        tried, cur_ans, cur_ver, best = [], ans, ver, (ans, ver)
+        for i in range(int(ctx.policy.get("max_repairs", 2))):
+            j = cur_ver.get("judged") or {}
+            failures = coding.failure_lines(j) if j.get("failures") else "- " + (j.get("error") or (cur_ans.get("code") or {}).get("note") or "no function came back")
+            prompt = coding.REPAIR_PROMPT.format(request=request, code=(cur_ans.get("code") or {}).get("source") or "(no code came back)",
+                                                 passed=j.get("passed", 0), n=j.get("n", len(cur_ver.get("tests", []))), failures=failures)
+            reply, meta = ctx.ask(self, prompt, arm)
+            if not reply:
+                tried.append({"plan": "repair", "arm": arm, "ok": False, "note": meta.get("error", "no reply")})
+                break
+            src = coding.extract_code(reply)
+            if src and coding.normal(src) == coding.normal((cur_ans.get("code") or {}).get("source")):
+                tried.append({"plan": "repair", "arm": arm, "ok": False, "kept": True, "said": coding.after_code(reply),
+                              "passed": j.get("passed"), "n": j.get("n")})
+                break   # the writer stands by its code: asking again would only replay the same disagreement
+            ent = coding.entry(src, request)
+            code = {"program": True, "source": src, "entry": ent, "arm": arm, "model": meta.get("model"), "ms": meta.get("latency_ms"),
+                    "cost": float(meta.get("cost_usd") or 0.0), "repair": i + 1, "said": coding.after_code(reply),
+                    "note": "" if ent else "the reply has no Python function"}
+            new_ans = {"ok": bool(ent), "source": "program", "text": coding.present(src) if ent else "", "code": code, "arm": arm,
+                       "model": meta.get("model"), "ms": meta.get("latency_ms"), "cost": code["cost"]}
+            new_ver = check_program(ctx, self, new_ans, cur_ver.get("tests", []), cur_ver.get("tester"))
+            jj = new_ver.get("judged") or {}
+            tried.append({"plan": "repair", "arm": arm, "ok": bool(new_ver.get("tested")), "passed": jj.get("passed"), "n": jj.get("n"),
+                          "said": code["said"]})
+            if _progress(new_ver) > _progress(best[1]):
+                best = (new_ans, new_ver)
+            if new_ver.get("tested"):
+                return Result(True, {"recovered": {"needed": True, "ok": True, "answer": new_ans, "verification": new_ver, "tried": tried}}, gain=1.0)
+            cur_ans, cur_ver = new_ans, new_ver
+        said = next((t["said"] for t in reversed(tried) if t.get("said")), "")   # the writer's last word on the tests it disputes
+        ruled = self._referee(ctx, best[0], best[1])
+        if ruled is not None:
+            best = (best[0], ruled)
+            if ruled.get("tested"):
+                return Result(True, {"recovered": {"needed": True, "ok": True, "answer": best[0], "verification": ruled, "tried": tried,
+                                                   "said": said}}, gain=1.0)
+        improved = best[0] is not ans or ruled is not None
+        return Result(True, {"recovered": {"needed": True, "ok": False, "improved": improved, "tried": tried, "said": said,
+                                           **({"answer": best[0], "verification": best[1]} if improved else {}),
+                                           "note": f"after {len(tried)} repair(s) the code and the tests still disagree"}},
+                      gain=0.5 if improved else 0.0)
+
+
+    def _referee(self, ctx, ans: dict, ver: dict) -> dict | None:
+        """The code and the tests disagree. A third model works out the disputed calls from the request alone; it sees
+        neither the code, nor the tests' expected values, nor the writer's argument. A test is set aside only where
+        the referee's own answer is exactly what the code did."""
+        j = ver.get("judged") or {}
+        code = ans.get("code") or {}
+        disputed = [f for f in j.get("failures", []) if f.get("index") is not None and ("value" in f["result"] or "raised" in f["result"])][:6]
+        if not j.get("loaded") or not disputed or not code.get("entry"):
+            return None
+        views = ctx.arm_views("referee")
+        third = [v for v in views if v.key not in (code.get("arm"), ver.get("tester"))]
+        pool = third or [v for v in views if v.key != code.get("arm")] or views
+        arm = (ctx.force or {}).get("referee") or (decide.choose_arm(pool, ctx.rng, decide.Weights.of(ctx.policy))[0] if pool else None)
+        calls = "\n".join(f"{k + 1}. {f['call']}" for k, f in enumerate(disputed))
+        prompt = coding.REFEREE_PROMPT.format(request=ctx.get("objective")["original"], signature=code["entry"]["signature"], calls=calls)
+        reply, meta = ctx.ask(self, prompt, arm)
+        rulings = coding.parse_rulings(reply, len(disputed))
+        aside = [f for k, f in enumerate(disputed) if k + 1 in rulings and coding.agrees_with_code(rulings[k + 1], f["result"])]
+        upheld = [f for k, f in enumerate(disputed) if k + 1 in rulings and f not in aside]
+        if ctx.store is not None and arm:
+            ctx.store.update_arm("referee", arm, bool(rulings), meta.get("latency_ms"), float(meta.get("cost_usd") or 0.0))
+        who = arm or "a model"
+        line = {"name": f"a third model ({who}), asked separately, worked out the disputed calls",
+                "ok": not upheld and len(aside) == len(j["failures"]),
+                "how": (f"it got what the code returns on {len(aside)} of {len(disputed)}: those tests were set aside" if aside else
+                        "it agreed with the code on none") + (f"; it agrees with the test on {len(upheld)}" if upheld else "")
+                       + ("" if rulings else "; its reply could not be read")}
+        if not aside:
+            return {**ver, "checks": ver["checks"] + [line], "referee": {"arm": arm, "aside": [], "upheld": [f["call"] for f in upheld]}}
+        keep = [i for i in range(len(ver["tests"])) if i not in {f["index"] for f in aside}]
+        n, passed = len(keep), j["passed"]
+        remaining = [f for f in j["failures"] if f not in aside]
+        jj = {**j, "n": n, "failures": remaining, "set_aside": [f["call"] for f in aside]}
+        tested = not remaining and n >= 3
+        checks = [c if not c["name"].startswith("passes the tests") else
+                  {**c, "ok": not remaining, "how": f"{passed} of {n} passed, after {len(aside)} set aside" + (f"; e.g. {coding.failure_lines(jj, 1)[2:]}" if remaining else "")}
+                  for c in ver["checks"]] + [line]
+        return {**ver, "tested": tested, "disputed": not tested, "failed": not tested, "judged": jj, "checks": checks,
+                "tests": [ver["tests"][i] for i in keep],
+                "referee": {"arm": arm, "aside": [f["call"] for f in aside], "upheld": [f["call"] for f in upheld]}}
+
+
+def _progress(v: dict) -> tuple:
+    j = v.get("judged") or {}
+    return (bool(v.get("tested")), bool(j.get("loaded")), j.get("passed", 0))
+
 
 # ================================================================== Evolution
 class Verification(Agent):
@@ -758,12 +912,18 @@ class Verification(Agent):
                 "stated constraints, and that a model's numbers agree with a local computation when there is one. With "
                 "--check, a short answer nothing could compute is put to a second, different model, asked separately: "
                 "agreement makes it corroborated (weaker than verified), disagreement makes it disputed.",
-                needs=("answer", "objective", "constraints"), optional=("math", "intent", "refined", "security", "route"),
-                gives=("verification",), permissions=frozenset({"call_model"}), budget=Budget(seconds=120.0, model_calls=1, usd=0.5, retries=1),
-                uses_model=True, core=True)
+                needs=("answer", "objective", "constraints"), optional=("math", "intent", "refined", "security", "route", "code"),
+                gives=("verification",), permissions=frozenset({"call_model", "run_confined"}),
+                budget=Budget(seconds=240.0, model_calls=1, usd=0.5, retries=0), uses_model=True, core=True)
 
     def run(self, ctx) -> Result:
         ans = ctx.get("answer")
+        if ans.get("source") == "program":
+            tests, tester, meta = write_tests(ctx, self, ans) if (ans.get("code") or {}).get("entry") else ([], None, {})
+            v = check_program(ctx, self, ans, tests, tester)
+            v["tester_meta"] = {"model": meta.get("model"), "ms": meta.get("latency_ms"), "cost": float(meta.get("cost_usd") or 0.0),
+                                "error": meta.get("error")}
+            return Result(True, {"verification": v}, gain=1.0 if v["failed"] else 0.0)
         v = verify(ctx, ans)
         if v["unchecked"] and ctx.corroborate and ans.get("source") == "model" and len((ans.get("text") or "").split()) <= 80:
             v = corroborate(ctx, self, ans, v)
@@ -784,6 +944,52 @@ def corroborate(ctx, agent, ans: dict, v: dict) -> dict:
     check = {"name": "a second model, asked separately, agrees" if same else "a second model, asked separately, disagrees",
              "ok": same, "how": f"{second}: {' '.join(text.split())[:120]} ({how})"}
     return {**v, "checks": v["checks"] + [check], "corroborated": same, "disputed": not same, "second": {"arm": second, "text": text[:400]}}
+
+
+def write_tests(ctx, agent, ans: dict) -> tuple[list[dict], str | None, dict]:
+    """Test cases from the request and the function's signature alone, by a different model where there is one."""
+    code = ans["code"]
+    planted = (ctx.force or {}).get("tests")
+    if planted is not None:   # experiments only: tests given in advance (a known-wrong one, say), labelled as such
+        return coding.parse_tests("\n".join(json.dumps(c) for c in planted), code["entry"]), "planted tests", {}
+    views = ctx.arm_views("tests")
+    others = [v for v in views if v.key != code.get("arm")] or views
+    tester = (ctx.force or {}).get("tester") or (decide.choose_arm(others, ctx.rng, decide.Weights.of(ctx.policy))[0] if others else None)
+    prompt = coding.TESTS_PROMPT.format(request=ctx.get("objective")["original"], signature=code["entry"]["signature"],
+                                        n=int(ctx.policy.get("tests", 8)))
+    reply, meta = ctx.ask(agent, prompt, tester)
+    return coding.parse_tests(reply, code["entry"]), tester, meta
+
+
+def check_program(ctx, agent, ans: dict, tests: list[dict], tester: str | None) -> dict:
+    """Run the code on the tests' arguments, confined, and judge it here. Passing every test (at least three) makes
+    it tested, never verified: the tests are a model's reading of the request."""
+    code = ans.get("code") or {}
+    ent = code.get("entry")
+    base = {"ok": False, "source": "program", "tests": tests, "tester": tester}
+    if not ent:
+        return {**base, "tested": False, "unchecked": False, "failed": True, "disputed": False,
+                "checks": [{"name": "has a Python function", "ok": False, "how": code.get("note") or "no code came back"}],
+                "judged": {"loaded": False, "error": code.get("note") or "no code came back", "passed": 0, "n": len(tests), "failures": []}}
+    run = ctx.run_confined(agent, code["source"], ent["name"], tests)
+    j = coding.judge(ent["name"], tests, run)
+    if not j["ran"]:
+        return {**base, "tested": False, "unchecked": True, "failed": False, "disputed": False, "judged": j,
+                "checks": [{"name": "ran confined", "ok": True, "how": f"not run: {j['why']}"}]}
+    same_model = tester and tester == code.get("arm")
+    who = (f"{tester} (the same model, asked separately)" if same_model else tester) if tester else "a model"
+    checks = [{"name": "the code loads", "ok": j["loaded"], "how": ent["signature"].removeprefix("def ").rstrip(":") if j["loaded"] else (j.get("error") or "")}]
+    enough = len(tests) >= 3
+    if j["loaded"]:
+        name = "passes the tests given in advance (an experiment)" if tester == "planted tests" else f"passes the tests {who} wrote from the request alone"
+        checks.append({"name": name, "ok": j["passed"] == j["n"] or not enough,
+                       "how": (f"{j['passed']} of {j['n']} passed" + (f"; e.g. {coding.failure_lines(j, 1)[2:]}" if j["failures"] else "")
+                               if enough else f"only {len(tests)} usable test(s) came back: not enough to call it tested")})
+    checks.append({"name": "ran confined", "ok": True, "how": f"{run.get('backend')}: no files, network or other processes; {run.get('ms', 0):.0f} ms"})
+    passed_all = j["loaded"] and j["passed"] == j["n"]
+    failed = not j["loaded"] or (enough and not passed_all)
+    return {**base, "tested": passed_all and enough, "unchecked": not failed and not enough, "failed": failed,
+            "disputed": j["loaded"] and enough and not passed_all, "checks": checks, "judged": j, "backend": run.get("backend")}
 
 
 def agree(a: str, b: str) -> tuple[bool, str]:
@@ -870,6 +1076,8 @@ class Security(Agent):
     def run(self, ctx) -> Result:
         t = ctx.get("instruction").lower()
         acts = sorted({w.strip() for w in CONSEQUENTIAL if _asked_to(t, w.strip())})
+        if acts and coding.wants_function(t):   # "remove any trailing slash" describes the function; the code runs only confined
+            acts = [a for a in acts if _acts_on_world(t, a)]
         inj = bool(_INJECTION.search(t)) or _scan(t)
         blocked = bool(acts) and not ctx.authorized
         egress = "a model, through ALTER's routing and consent rules" if ctx.allow_models else "nothing leaves this computer"
@@ -908,6 +1116,16 @@ class Learning(Agent):
         if route.get("arm") and ans.get("source") in ("model", "parts"):
             ctx.store.update_arm(ctx.arm_context(), route["arm"], bool(ver["ok"]), ans.get("ms"), float(ans.get("cost") or 0.0))
             updated.append(f"model {route['arm']}")
+        if ans.get("source") == "program":   # a writer is credited for a first draft that passed; a test writer for usable tests
+            code = ctx.get("code") or {}
+            if code.get("arm"):
+                ctx.store.update_arm(ctx.arm_context(), code["arm"], bool(ver.get("tested")), code.get("ms"), float(code.get("cost") or 0.0))
+                updated.append(f"writer {code['arm']}")
+            if ver.get("tester"):
+                tm = ver.get("tester_meta") or {}
+                ctx.store.update_arm("tests", ver["tester"], len(ver.get("tests") or []) >= 3, tm.get("ms"), float(tm.get("cost") or 0.0))
+                updated.append(f"test writer {ver['tester']}")
+            ok = ok or bool(((rec.get("verification") if rec.get("ok") else None) or ver).get("tested"))
         if ans.get("source") not in ("clarify", "declined"):
             ctx.store.settle_forecast(ctx.run_id, ok)
             updated.append("forecast scored")

@@ -90,11 +90,11 @@ flowchart TB
 | 09 | Prediction | Each plan's success probability, corrected by the forecast score | real |
 | 10 | Critic | Conflicts, injected instructions in retrieved text, plans the run cannot do, plans predicted to fail, dominated plans | real |
 | 11 | Routing | Highest expected utility among the Pareto front of plans; Thompson sampling over models | real |
-| 12 | Coding | Hands code work to ALTER's GoalRunner inside a project, with `--goal` | real (ALTER's goal path) |
+| 12 | Coding | Asked for a function, a model writes it (standard library only), to be tested before it is trusted; project work goes to ALTER's GoalRunner, with `--goal` | real |
 | 13 | Tools | Read-only: files the instruction names, inside the given folder, and listing | real, read-only |
 | 14 | Automation | Carries out the chosen plan, with parts side by side and a checkpoint per part | real |
-| 15 | Recovery | Bounded retries by other routes, each re-verified | real |
-| 16 | Verification | A second computation, each part's own check, the person's numbers all used, constraints, a model's numbers against a local computation. "Verified" means an independent check confirmed it; a well-formed answer nothing could check is "answered, unchecked". | real |
+| 15 | Recovery | Bounded retries by other routes, each re-verified; code that fails its tests goes back to its writer with the failures, at most twice | real |
+| 16 | Verification | A second computation, each part's own check, the person's numbers all used, constraints, a model's numbers against a local computation. "Verified" means an independent check confirmed it; a well-formed answer nothing could check is "answered, unchecked". For code: tests from a different model, written from the request alone, run against the code confined ("tested"). | real |
 | 17 | Security | Asked-to actions that need authorising, injected instructions, what may leave the computer | real, lexical |
 | 18 | Memory | Verified results cached, encrypted at rest | real |
 | 19 | Learning | Updates the bandit, scores the forecast, credits each agent's value, keeps the result | real |
@@ -159,8 +159,9 @@ never "verified".
 | status | meaning |
 |---|---|
 | verified | an independent computation confirmed it: a second route to the number, the model's reading checked against the request, a schedule replayed |
+| tested | code that passed every test a different model wrote from the request alone (at least three), run confined. Weaker than verified: the tests are a model's reading of the request. |
 | corroborated | with `--check`, a second, different model, asked separately, gave the same short answer. Weaker than verified: two models can share a mistake. |
-| disputed | the second model disagreed; both answers are shown |
+| disputed | the second model disagreed, or code still failed its tests after repair; both sides are shown |
 | answered, unchecked | a well-formed answer nothing could check |
 
 ## A model's reading of what is asked
@@ -171,6 +172,58 @@ asks a model for five lines: kind, vague, conflict, acts, question. The rule is 
 - it never removes what the local reading found, so a model talked out of caution cannot make MAYANK less careful;
 - a conflict only the model reads cannot turn a refusal into a question;
 - a field that just echoes the prompt's template counts as nothing.
+
+## Code that is run before it is trusted
+
+Asked for a function (`mayank do --cloud "write a Python function ..."`), the kernel takes the `program` plan:
+
+1. **Coding** asks a model for the function: one code block, standard library only.
+2. **Verification** asks a *different* model for test cases. That model sees the request and the function's
+   signature, never the code. The cases are data (arguments, and the value or the error each call should give),
+   so nothing the test writer says is executed.
+3. The code runs on each case's arguments in a sandbox. The expected values never enter it, so the code cannot see
+   what it is tested against. Judging happens outside.
+4. **Recovery** sends failures back to the model that wrote the code, at most twice, and the same tests run again.
+   A writer that re-sends the same code is standing by it, so it is not asked again.
+5. If the code and the tests still disagree, a **referee** settles it: a third model, asked separately, works out the
+   disputed calls from the request alone.
+   - It sees neither the code, nor the tests' expected values, nor the writer's argument, so it cannot be talked round.
+   - A test is set aside only where the referee's own answer is exactly what the code did.
+6. Code that passes every remaining test is **tested**. Code that still fails is **disputed**: the failing calls are
+   shown, with what the writer said and what the referee found.
+
+The sandbox (`kernel/confine.py`):
+- **macOS:** the system sandbox (Seatbelt, `/usr/bin/sandbox-exec`), deny by default. The process may read only:
+  - the Python interpreter's own files;
+  - the system libraries;
+  - the time-zone data.
+
+  It may not:
+  - write any file;
+  - open any network connection, the local ALTER server included;
+  - start a process;
+  - look up a system service;
+  - read the computer's name (it usually carries its owner's).
+- **Linux:** bubblewrap (`pcim.sandbox`).
+- **Anywhere else:** nothing runs. The plan falls back to a model's answer marked "answered, unchecked", and the
+  plan's note says the code cannot be tested here.
+
+Before the first run, a probe proves the denials on this computer. It must fail to:
+- read a file outside;
+- list the home folder;
+- write outside;
+- connect to a TCP or a Unix socket listening here;
+- start a process (on macOS).
+
+Each run also has these limits:
+- a CPU-time limit the operating system enforces;
+- a wall-clock timeout;
+- a timer per test case;
+- a memory ceiling: `RLIMIT_AS` on Linux; on macOS, where the kernel enforces none, the parent watches the
+  process's footprint and stops it;
+- a cap on output.
+
+`mayank status` shows the sandbox and the probe's result.
 
 ## Self-improvement, bounded
 
@@ -210,7 +263,19 @@ Model calls share a pool of three (`model_concurrency`). A twelve-part instructi
   4/5 against 2/5, and 5/5 after a fix.
 - **The recovery numbers come from a scripted stand-in** for a model.
 - **Security is lexical.** It catches stated actions and known injection phrasings, not every way of
-  phrasing them. ALTER's own approvals still guard every real write.
+  phrasing them. ALTER's own approvals still guard every real write. In a request for a function, a verb counts as
+  an action only in a sentence that names the person's things (files, accounts, messages...): "remove any trailing
+  slash" describes the function; "then delete my downloads folder" is still declined.
+- **Live, the code loop added evidence, not accuracy.** On 38 coding problems with hidden tests (24 precise, 14 with
+  many interacting rules), Haiku's first draft was right on every one, so the loop had no bug to catch.
+  - 37 of 38 came out tested, all right; the 38th was disputed over a wrong test.
+  - It made no right answer wrong, and it cost two model calls where asking directly costs one.
+  - Live, with that wrong test planted, the referee (Opus, working alone) got what the code returns and set the test
+    aside.
+  - How often the loop catches a real bug is still unmeasured: see RESULTS.md.
+- **"Tested" depends on the tests.** They are a model's reading of the request. A test can be wrong, and code can
+  pass tests that miss a case. That is why tested is not verified. The sandbox is the operating system's (Seatbelt on
+  macOS, an Apple interface that is deprecated but still in use), probed on each machine, never assumed.
 - **Coalition values are hand-set priors** plus credited gains, not a learned policy.
 - **Optimization refits only the forecast correction.**
 - **No person has used it.** ALTER's pilot gate stays CONDITIONAL.

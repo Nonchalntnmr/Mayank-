@@ -177,4 +177,58 @@ declined. Two fixes:
 
 A live recheck of the five world-acting requests then declined all five, at one model call each.
 
+## Live: code that is run before it is trusted
+
+38 coding problems written for this kernel, each with hidden tests no model sees:
+- **24 precisely specified problems**, about the details a quick draft gets wrong: touching intervals, rounding halves,
+  a leading "//", quotes inside brackets, February 29th, unhashable values;
+- **14 harder problems** with many interacting rules: an expression evaluator with Python's operator rules, splitting
+  money to the cent, SemVer precedence, month-end arithmetic, business hours across weekends, base64url without
+  padding, bowling's tenth frame.
+
+How the hidden tests were checked:
+- every reference solution passes its own hidden tests, in this process and in the sandbox;
+- the harder set's expected values were also checked by independent methods: Python's own `eval`, a minute-by-minute
+  count, `parse_qs`, a month-by-month walk;
+- writing the first set turned up one wrong expected value of mine (2h 5m 10s is 7510 seconds, not 7505). It was
+  fixed before any model ran.
+
+Haiku wrote the code. Sonnet wrote the tests from the request alone. The code ran in the macOS sandbox.
+
+| set | Haiku's draft right | MAYANK right | tested | tested and right | disputed | tests (wrong) | model calls, direct / MAYANK | median time |
+|---|---|---|---|---|---|---|---|---|
+| 24 precise | 24/24 | 24/24 | 23 | 23 | 1 | 192 (1) | 24 / 49 | 8.5 s |
+| 14 harder | 14/14 | 14/14 | 14 | 14 | 0 | 112 (0) | 14 / 28 | 9.9 s |
+
+**There was no bug to catch.** Haiku's first draft passed every hidden test on all 38 problems. So this measures what
+the loop costs and what its labels mean, not how many bugs it catches:
+- it used two model calls where asking directly uses one;
+- it turned no right answer into a wrong one;
+- every answer it called tested was right (37/37).
+
+**The one dispute was a wrong test.**
+- For `title_case`, Sonnet expected "What to do on Monday", treating "do" as one of the small words. The request's list
+  does not include it.
+- Haiku kept its code and said why, and MAYANK reported "disputed" with both sides shown.
+- That led to two changes: a writer that re-sends the same code is not asked again, and a referee.
+
+**The referee, live.** The same wrong test was planted, with Haiku writing and Opus as referee.
+- Haiku kept its code.
+- Opus was asked separately to work out what `title_case('WHAT TO DO ON monday')` should return. It saw neither the
+  code, nor the test's expected value, nor Haiku's argument.
+- It answered "What to Do on Monday", which is what the code returns. The test was set aside, and the code came out
+  tested (7 of 7, and 9 of 9 hidden) at three model calls.
+- Had the referee agreed with the test, the dispute would have stood.
+
+Rows: live-code.json, live-code-hard.json, live-code-referee.json.
+
 ## What this does not show
+
+- Anything about real people: no person was involved.
+- Open-ended writing and research: not measured live.
+- How often the code loop catches a real bug. Code was measured live on 38 well-specified problems where the writer
+  made no mistake, so the loop had nothing to catch.
+- That MAYANK beats using a model directly. On the live calculations and the live code it did not: asking the model
+  directly was as accurate. What the kernel adds there is checking, not accuracy.
+- Held-out set v2 is no longer untouched for its clarification count. A fix prompted by the first live run (whose
+  problems use v2's templates) moved its unnecessary questions from 8/77 to 0/77; its success count did not change.
