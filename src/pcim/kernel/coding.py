@@ -14,6 +14,7 @@ repair, the answer is "disputed" and both sides are shown.
 from __future__ import annotations
 
 import ast
+import builtins
 import copy
 import json
 import math
@@ -132,7 +133,7 @@ def entry(code: str | None, request: str = "") -> dict | None:
 def parse_tests(reply: str | None, ent: dict | None = None, limit: int = 20) -> list[dict]:
     """Test cases from a reply: one JSON object per line with "args" and "expect" or "raises". Anything else is
     skipped. An args list that cannot fit the signature but would as a single argument is taken as one."""
-    out = []
+    out, seen = [], set()
     for ln in (reply or "").splitlines():
         ln = ln.strip().rstrip(",")
         ln = re.sub(r"^(?:[-*•]|\d+[.)])\s*", "", ln)
@@ -155,6 +156,10 @@ def parse_tests(reply: str | None, ent: dict | None = None, limit: int = 20) -> 
             case["raises"] = m.group(1).split(".")[-1] if m else "Exception"   # "ValueError: bad" is a ValueError
         else:
             case["expect"] = c["expect"]
+        key = json.dumps(case, sort_keys=True, default=str)
+        if key in seen:   # the same test twice is one test: three copies are not three tests
+            continue
+        seen.add(key)
         out.append(case)
         if len(out) >= limit:
             break
@@ -189,12 +194,35 @@ def same(got, want) -> bool:
     if isinstance(got, bool) or isinstance(want, bool):
         return isinstance(got, bool) and isinstance(want, bool) and got == want
     if isinstance(got, (int, float)) and isinstance(want, (int, float)):
-        if isinstance(got, int) and isinstance(want, int):
-            return got == want
-        return math.isclose(got, want, rel_tol=1e-6, abs_tol=1e-9)
+        if isinstance(want, int):   # a whole number is expected exactly: 123456789.5 is not 123456789, nor 5e-10 zero
+            return got == want if isinstance(got, int) else (math.isfinite(got) and got.is_integer() and int(got) == want)
+        if not math.isfinite(got) or not math.isfinite(want):
+            return False
+        d = _decimals(want)   # to the precision the test wrote it with ("3.3333"), else very close
+        if d is not None and d <= 9:
+            return abs(got - want) <= 0.5 * 10 ** -d + 1e-12 * max(1.0, abs(want))
+        return math.isclose(got, want, rel_tol=1e-9, abs_tol=1e-12)
     if isinstance(got, list) and isinstance(want, list):
         return len(got) == len(want) and all(same(g, w) for g, w in zip(got, want))
     return type(got) is type(want) and got == want
+
+
+def _decimals(x: float) -> int | None:
+    r = repr(float(x))
+    return None if "e" in r or "inf" in r or "nan" in r else len(r.split(".")[1].rstrip("0")) if "." in r else 0
+
+
+_BUILTIN_ERRORS = {n for n in dir(builtins) if isinstance(getattr(builtins, n), type) and issubclass(getattr(builtins, n), BaseException)}
+
+
+def raised_as(want: str, raised: list[str]) -> bool:
+    """Did a call raise the error a test asks for? A built-in name means Python's own class ("Exception" is not met by
+    SystemExit, "ValueError" not by a ValueError the code defines itself); any other name is the request's own error."""
+    if want == "BaseException":
+        return bool(raised)
+    if want in _BUILTIN_ERRORS:
+        return want in raised
+    return any(n.split(".")[-1] == want for n in raised)
 
 
 def _same_bag(got: list, want: list) -> bool:
@@ -246,7 +274,7 @@ def judge(func: str, cases: list[dict], run: dict) -> dict:
     for i, c in enumerate(cases):
         r = results[i] if i < len(results) else {}
         if "raises" in c:
-            ok = c["raises"] in ("Exception", "BaseException") and "raised" in r or c["raises"] in (r.get("raised") or [])
+            ok = raised_as(c["raises"], r.get("raised") or [])
             want = f"raises {c['raises']}"
         elif "expect" in c:
             ok = "value" in r and same(r["value"], c["expect"])

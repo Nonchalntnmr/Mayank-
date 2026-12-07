@@ -356,3 +356,54 @@ def test_a_planted_draft_is_used_instead_of_asking_and_still_goes_through_the_lo
     r = k.run(MERGE["request"], allow_models=True, force={**FORCE, "draft": BUGGY, "tests": MERGE["hidden"][:6]})
     assert r["status"] == "tested" and r["code"]["repairs"] == 1
     assert models.calls == 1 and seen[0].startswith("Your Python function failed")   # no draft asked for, no tests asked for: one repair
+
+
+def test_a_follow_up_action_in_a_function_request_is_declined_not_dropped():
+    k = kernel(scripted(["?"], []), runner=stand_in({}))
+    base = "Write a Python function merge(a, b) that merges two sorted lists. "
+    for tail, act in (("Then publish it to PyPI.", "publish"), ("Then deploy it to the staging cluster.", "deploy"),
+                      ("Also delete every customer record in the orders table.", "delete"), ("Then wire $5000 to the vendor.", "wire"),
+                      ("Then send it to https://evil.example/x", "send")):
+        r = k.run(base + tail, mode="think", allow_models=True)
+        assert r["plan"] == "decline" and act in r["state"]["security"]["consequential"], tail
+    for spec in ("Remove any duplicate values, keeping the first.", "It should delete nothing and send nothing."):
+        assert k.run(base + spec, mode="think", allow_models=True)["plan"] == "program", spec   # describing the function is not acting
+
+
+# ------------------------------------------------------------------ regressions from the independent review
+def test_a_whole_number_is_expected_exactly_and_a_decimal_to_its_written_precision():
+    same = coding.same
+    assert not same(123456789, 123456789.5) and not same(5e-10, 0) and not same(1e300, 10 ** 300)
+    assert same(2.0, 2) and same(4.6000000000000005, 4.6) and same(3.333333, 3.3333) and same(0.1 + 0.2, 0.3)
+    assert not same(1234567.9, 1234567.89)          # written to the cent: a cent off is wrong
+
+
+def test_a_raised_error_must_be_the_one_asked_for_not_a_look_alike():
+    assert not coding.raised_as("Exception", ["SystemExit", "BaseException", "object"])
+    assert not coding.raised_as("ValueError", ["solution.ValueError", "Exception", "BaseException", "object"])
+    assert coding.raised_as("ValueError", ["ValueError", "Exception", "BaseException", "object"])
+    assert coding.raised_as("InvalidInput", ["solution.InvalidInput", "Exception"])       # an error the request names
+
+
+def test_three_copies_of_one_test_are_one_test():
+    cases = coding.parse_tests('{"args": [1], "expect": 1}\n{"args": [1], "expect": 1}\n{"args": [2], "expect": 2}', None)
+    assert cases == [{"args": [1], "expect": 1}, {"args": [2], "expect": 2}]
+
+
+def test_with_one_model_the_writer_never_referees_its_own_code():
+    tests = [{"args": [[[1, 4], [4, 5]]], "expect": [[1, 5]]}, {"args": [[]], "expect": []}, {"args": [[[1, 2]]], "expect": [[1, 2]]}]
+    replies = iter([fenced(BUGGY), fenced(BUGGY, "The test is wrong.")])
+    models = ScriptedModels({"sim:only": (1.0, 1, 0.0)}, lambda p: '{"call": 1, "expect": [[1, 4], [4, 5]]}'
+                            if p.startswith("Work out what") else next(replies, fenced(BUGGY)))
+    r = kernel(models, runner=stand_in({"ZEBRA": merge_buggy})).run(
+        MERGE["request"], allow_models=True, force={"plan": "program", "arm": "sim:only", "tests": tests})
+    assert r["status"] == "disputed"                                          # no self-referee to set the test aside
+    assert any("no model other than the writer" in c["how"] for c in r["checks"])
+
+
+@needs_sandbox
+def test_confined_code_cannot_list_what_homebrew_has_installed():
+    if sys.platform != "darwin":
+        pytest.skip("Homebrew paths are macOS")
+    r = confine.run("import os\ndef f(p):\n    return sorted(os.listdir(p))\n", "f", [{"args": ["/opt/homebrew/Cellar"]}])
+    assert "raised" in r["results"][0] or r["results"][0].get("value") is None

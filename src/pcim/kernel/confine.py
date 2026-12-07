@@ -118,7 +118,8 @@ try:
                 r = {"timeout": True}
             except BaseException as e:
                 signal.setitimer(signal.ITIMER_REAL, 0)
-                r = {"raised": [c.__name__ for c in type(e).__mro__], "message": text(e)}
+                r = {"raised": [c.__name__ if c.__module__ == "builtins" else c.__module__ + "." + c.__name__ for c in type(e).__mro__],
+                     "message": text(e)}   # a ValueError the code defines itself is "solution.ValueError", not Python's
             res["results"].append(r)
 except Late:
     res["error"] = "loading the code took longer than %gs" % step
@@ -206,8 +207,12 @@ def interpreter() -> tuple[str, list[str]]:
         exe = str(app)
     roots = {base, os.path.realpath(sys.base_exec_prefix), sys.base_prefix, os.path.dirname(exe)}
     m = re.match(r"^(.*)/Cellar/", exe)
-    if m:   # Homebrew's Python loads libraries from other packages' folders (sqlite, openssl, ...): package files only
-        roots |= {m.group(1) + "/Cellar", m.group(1) + "/opt"}
+    if m:   # Homebrew's Python loads a few libraries from other packages (sqlite, openssl, ...): those packages only, not the
+        # whole Homebrew tree, which would let confined code list everything installed
+        for name in ("sqlite", "openssl@3", "mpdecimal", "xz", "zstd", "libffi", "gdbm", "readline", "bzip2", "libb2", "expat"):
+            for base in (f"{m.group(1)}/Cellar/{name}", f"{m.group(1)}/opt/{name}"):
+                if os.path.exists(base):
+                    roots.add(base)
     return exe, sorted(roots)
 
 

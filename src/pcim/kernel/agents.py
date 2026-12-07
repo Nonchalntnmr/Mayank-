@@ -589,11 +589,24 @@ _WORLD = re.compile(r"\b(?:my|our|your|their|his|her)\b|\b(?:files?|folders?|dir
                     r"messages?|websites?|domains?|machines?|computers?)\b")
 
 
+_ELSEWHERE = re.compile(r"https?://|\bwww\.|\b[\w.+-]+@[\w-]+\.\w+|\$\s?\d|\b\d+\s?(?:dollars|usd|eur|euros|pounds)\b")
+_FOLLOW_UP = re.compile(r"(?:^|[,;]\s*|\band\s+)(?:then|also|and then|after that|afterwards|finally|next|once (?:it is |it's )?done)\b")
+
+
 def _acts_on_world(t: str, verb: str) -> bool:
-    """In a request for a function, is a flagged verb aimed at the person's world (a sentence that names their files,
-    accounts, messages...) rather than at the function's input?"""
-    return any(re.search(rf"(?<![a-z]){re.escape(verb)}(?![a-z])", s) and _WORLD.search(s)
-               for s in re.split(r"(?<=[.;!?])\s+", t))
+    """In a request for a function, is a flagged verb aimed at the world rather than at the function's input? It is when
+    its sentence names the person's things (files, accounts, messages...), points elsewhere (a URL, an address, money),
+    applies the verb to the code itself ("publish it", "deploy the package"), or is a follow-up step ("then...",
+    "also..."). "Remove any trailing slash" describes the function and is none of these."""
+    artifact = rf"\b{re.escape(verb)}\w*\s+(?:it|this|that|them|the (?:function|code|script|result|results|output|package|module|file|program|app|library))\b"
+    for s in re.split(r"(?<=[.;!?])\s+", t):
+        m = re.search(rf"(?<![a-z]){re.escape(verb)}(?![a-z])", s)
+        if not m:
+            continue
+        if _WORLD.search(s) or _ELSEWHERE.search(s) or re.search(artifact, s) or _FOLLOW_UP.search(s[: m.start()]) \
+                or re.match(r"\s*(?:then|also|finally|next|afterwards)\b", s):
+            return True
+    return False
 
 
 def _scan(text: str) -> bool:
@@ -931,8 +944,11 @@ class Recovery(Agent):
             return None
         views = ctx.arm_views("referee")
         third = [v for v in views if v.key not in (code.get("arm"), ver.get("tester"))]
-        pool = third or [v for v in views if v.key != code.get("arm")] or views
-        arm = (ctx.force or {}).get("referee") or (decide.choose_arm(pool, ctx.rng, decide.Weights.of(ctx.policy))[0] if pool else None)
+        pool = third or [v for v in views if v.key != code.get("arm")]   # never the writer, judging its own code
+        forced = (ctx.force or {}).get("referee")
+        arm = forced if forced and forced != code.get("arm") else (decide.choose_arm(pool, ctx.rng, decide.Weights.of(ctx.policy))[0] if pool else None)
+        if arm is None:
+            return {**ver, "checks": ver["checks"] + [{"name": "a referee", "ok": True, "how": "no model other than the writer to ask: the dispute stands"}]}
         calls = "\n".join(f"{k + 1}. {f['call']}" for k, f in enumerate(disputed))
         prompt = coding.REFEREE_PROMPT.format(request=ctx.get("objective")["original"], signature=code["entry"]["signature"], calls=calls)
         reply, meta = ctx.ask(self, prompt, arm)
@@ -941,8 +957,8 @@ class Recovery(Agent):
         upheld = [f for k, f in enumerate(disputed) if k + 1 in rulings and f not in aside]
         if ctx.store is not None and arm:
             ctx.store.update_arm("referee", arm, bool(rulings), meta.get("latency_ms"), float(meta.get("cost_usd") or 0.0))
-        who = arm or "a model"
-        line = {"name": f"a third model ({who}), asked separately, worked out the disputed calls",
+        who = f"a third model ({arm})" if arm != ver.get("tester") else f"the test writer ({arm}), asked again separately"
+        line = {"name": f"{who}, asked separately, worked out the disputed calls" if arm != ver.get("tester") else f"{who}, worked out the disputed calls",
                 "ok": not upheld and len(aside) == len(j["failures"]),
                 "how": (f"it got what the code returns on {len(aside)} of {len(disputed)}: those tests were set aside" if aside else
                         "it agreed with the code on none") + (f"; it agrees with the test on {len(upheld)}" if upheld else "")
@@ -1201,7 +1217,7 @@ class Learning(Agent):
             ok = ok or bool(((rec.get("verification") if rec.get("ok") else None) or ver).get("checked"))
         if ans.get("source") == "program":   # a writer is credited for a first draft that passed; a test writer for usable tests
             code = ctx.get("code") or {}
-            if code.get("arm"):
+            if code.get("arm") and (ver.get("tested") or ver.get("failed")):   # code that never ran says nothing about its writer
                 ctx.store.update_arm(ctx.arm_context(), code["arm"], bool(ver.get("tested")), code.get("ms"), float(code.get("cost") or 0.0))
                 updated.append(f"writer {code['arm']}")
             if ver.get("tester"):
