@@ -279,7 +279,11 @@ class Store:
             return v
 
     def activate_policy(self, version: int) -> None:
+        """Make `version` the active policy; version 0 is the built-in defaults (no stored row)."""
         with self.lock:
+            if version == 0:
+                self.x("UPDATE policies SET active=0")
+                return
             if not self.x("SELECT 1 FROM policies WHERE version=?", (version,)):
                 raise KeyError(f"no policy version {version}")
             self.x("UPDATE policies SET active=0")

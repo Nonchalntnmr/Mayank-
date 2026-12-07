@@ -1,0 +1,327 @@
+{
+ "ran": 24,
+ "answer_key": "claude-cli:haiku",
+ "second_key": "claude-cli:sonnet",
+ "raw": {
+  "ok": 23,
+  "n": 24,
+  "calls": 24
+ },
+ "checked": {
+  "ok": 23,
+  "n": 24,
+  "calls": 56,
+  "verified": 1,
+  "corroborated": 20,
+  "disputed": 3,
+  "corroborated_wrong": 0,
+  "disputed_wrong": 1,
+  "wrong_total": 1
+ },
+ "rows": {
+  "raw": [
+   {
+    "q": "How many times does the letter e appear in the word excellence?",
+    "ok": true,
+    "answer": "**4**"
+   },
+   {
+    "q": "How many letters are in the word onomatopoeia?",
+    "ok": true,
+    "answer": "The word **onomatopoeia** has **12 letters**."
+   },
+   {
+    "q": "How many times does the letter s appear in the word Mississippi?",
+    "ok": true,
+    "answer": "Mississippi has **4** s's."
+   },
+   {
+    "q": "How many vowels are in the word education?",
+    "ok": true,
+    "answer": "**5** vowels: e, u, a, i, o."
+   },
+   {
+    "q": "How many times does the letter a appear in the word banana?",
+    "ok": true,
+    "answer": "The letter \"a\" appears **3** times in \"banana.\""
+   },
+   {
+    "q": "How many letters are in the word strengths?",
+    "ok": true,
+    "answer": "**9**"
+   },
+   {
+    "q": "What day of the week was 1 January 2000?",
+    "ok": true,
+    "answer": "Saturday"
+   },
+   {
+    "q": "What day of the week was 4 July 1776?",
+    "ok": true,
+    "answer": "Thursday."
+   },
+   {
+    "q": "What day of the week was 25 December 2025?",
+    "ok": true,
+    "answer": "Thursday"
+   },
+   {
+    "q": "What day of the week will 1 January 2030 be?",
+    "ok": true,
+    "answer": "1 January 2030 is a **Tuesday**."
+   },
+   {
+    "q": "How many days are there from 1 March 2024 to 1 April 2024?",
+    "ok": true,
+    "answer": "**31 days**"
+   },
+   {
+    "q": "How many days are in the year 1900?",
+    "ok": true,
+    "answer": "365"
+   },
+   {
+    "q": "Spell the word lollipop backwards.",
+    "ok": true,
+    "answer": "popillol"
+   },
+   {
+    "q": "Spell the word stressed backwards.",
+    "ok": false,
+    "answer": "d-e-s-s-e-r-t-s"
+   },
+   {
+    "q": "What is the 20th prime number?",
+    "ok": true,
+    "answer": "The 20th prime number is **71**."
+   },
+   {
+    "q": "What is the next prime number after 89?",
+    "ok": true,
+    "answer": "**97**"
+   },
+   {
+    "q": "What is the capital of Turkey?",
+    "ok": true,
+    "answer": "Ankara"
+   },
+   {
+    "q": "What is the smallest country in the world by area?",
+    "ok": true,
+    "answer": "Vatican City, at about 0.44 square kilometers (0.17 square miles)."
+   },
+   {
+    "q": "How many hearts does an octopus have?",
+    "ok": true,
+    "answer": "Three hearts: two branchial hearts pump blood through the gills, and one systemic heart pumps it to the rest of the body."
+   },
+   {
+    "q": "What is the chemical symbol for tungsten?",
+    "ok": true,
+    "answer": "W"
+   },
+   {
+    "q": "Which letter of the alphabet does not appear in any US state name?",
+    "ok": true,
+    "answer": "**Q**"
+   },
+   {
+    "q": "In what year did the Titanic sink?",
+    "ok": true,
+    "answer": "1912"
+   },
+   {
+    "q": "What is the 15th Fibonacci number, counting 1, 1, 2, 3, 5 from the first?",
+    "ok": true,
+    "answer": "**610**"
+   },
+   {
+    "q": "How many sides does a dodecagon have?",
+    "ok": true,
+    "answer": "12"
+   }
+  ],
+  "checked": [
+   {
+    "q": "How many times does the letter e appear in the word excellence?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "The letter **e** appears **4** times in \"excellence.\"",
+    "second": "excellence: e-x-c-e-l-l-e-n-c-e \u2192 e at positions 1, 4, 7, 10.\n\n**4**"
+   },
+   {
+    "q": "How many letters are in the word onomatopoeia?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "**12 letters.**",
+    "second": "o-n-o-m-a-t-o-p-o-e-i-a: **12**"
+   },
+   {
+    "q": "How many times does the letter s appear in the word Mississippi?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "Mississippi contains 4 letter s's.",
+    "second": "4"
+   },
+   {
+    "q": "How many vowels are in the word education?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "**5** vowels: e, u, a, i, o.",
+    "second": "5 (e, u, a, i, o)"
+   },
+   {
+    "q": "How many times does the letter a appear in the word banana?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "The letter *a* appears **3 times** in \"banana.\"",
+    "second": "3"
+   },
+   {
+    "q": "How many letters are in the word strengths?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "**9** letters.",
+    "second": "S-T-R-E-N-G-T-H-S: 9\n\n**9**"
+   },
+   {
+    "q": "What day of the week was 1 January 2000?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "**Saturday**",
+    "second": "Saturday."
+   },
+   {
+    "q": "What day of the week was 4 July 1776?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "**Thursday**",
+    "second": "Thursday."
+   },
+   {
+    "q": "What day of the week was 25 December 2025?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "**Thursday**",
+    "second": "Thursday."
+   },
+   {
+    "q": "What day of the week will 1 January 2030 be?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "**Tuesday**",
+    "second": "Tuesday."
+   },
+   {
+    "q": "How many days are there from 1 March 2024 to 1 April 2024?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "There are **31 days** from 1 March 2024 to 1 April 2024.",
+    "second": "31 days."
+   },
+   {
+    "q": "How many days are in the year 1900?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "The year 1900 had **365 days**. It was not a leap year, because years divisible by 100 are leap years only when also divisible by 400.",
+    "second": "365"
+   },
+   {
+    "q": "Spell the word lollipop backwards.",
+    "ok": false,
+    "status": "disputed",
+    "answer": "pilolloll",
+    "second": "pilopillol"
+   },
+   {
+    "q": "Spell the word stressed backwards.",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "**desserts**",
+    "second": "desserts"
+   },
+   {
+    "q": "What is the 20th prime number?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "The 20th prime number is **71**.",
+    "second": "Primes: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71\n\n**71**"
+   },
+   {
+    "q": "What is the next prime number after 89?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "The next prime after 89 is **97**.",
+    "second": "97"
+   },
+   {
+    "q": "What is the capital of Turkey?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "Ankara.",
+    "second": "Ankara."
+   },
+   {
+    "q": "What is the smallest country in the world by area?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "The smallest country in the world by area is Vatican City, at about 0.44 square kilometers (0.17 square miles).",
+    "second": "Vatican City (about 0.44 km\u00b2)."
+   },
+   {
+    "q": "How many hearts does an octopus have?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "An octopus has **three hearts**: two branchial hearts that pump blood through the gills, and one systemic heart that pumps it to the rest of the body.",
+    "second": "Three."
+   },
+   {
+    "q": "What is the chemical symbol for tungsten?",
+    "ok": true,
+    "status": "disputed",
+    "answer": "The chemical symbol for tungsten is **W**. It comes from its former name, *wolfram*.",
+    "second": "W"
+   },
+   {
+    "q": "Which letter of the alphabet does not appear in any US state name?",
+    "ok": true,
+    "status": "disputed",
+    "answer": "**Q** is the only letter that doesn't appear in any US state name.",
+    "second": "**Q**"
+   },
+   {
+    "q": "In what year did the Titanic sink?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "The Titanic sank in 1912, on April 15, after striking an iceberg in the North Atlantic on its maiden voyage.",
+    "second": "1912"
+   },
+   {
+    "q": "What is the 15th Fibonacci number, counting 1, 1, 2, 3, 5 from the first?",
+    "ok": true,
+    "status": "verified",
+    "answer": "The 15th Fibonacci number is **610**.",
+    "second": ""
+   },
+   {
+    "q": "How many sides does a dodecagon have?",
+    "ok": true,
+    "status": "corroborated",
+    "answer": "A dodecagon has **12 sides**.",
+    "second": "12"
+   }
+  ]
+ },
+ "rescored": {
+  "raw_ok": 24,
+  "checked_ok": 23,
+  "statuses": {
+   "corroborated": 22,
+   "disputed": 1,
+   "verified": 1
+  },
+  "corroborated_wrong": 0,
+  "disputed_wrong": 1,
+  "note": "the same model outputs, scored again after one-letter answers were compared and spelled-out words read"
+ }
+}

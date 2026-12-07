@@ -382,6 +382,57 @@ def factual_right(answer: str, accepted: list) -> bool:
                     return True
             elif got and any(g == a for g in got[:2]):
                 return True
-        elif _re.search(rf"\b{_re.escape(a)}\b", t):
+        elif _re.search(rf"\b{_re.escape(a)}\b", t) or (len(a) > 2 and a in _re.sub(r"[^a-z]", "", t)):   # "d-e-s-s-e-r-t-s" spells it
             return True
     return False
+
+
+def _dow(y: int, m: int, d: int) -> str:
+    import datetime
+    return datetime.date(y, m, d).strftime("%A").lower()
+
+
+def _primes(n: int) -> list[int]:
+    out, k = [], 2
+    while len(out) < n:
+        if all(k % p for p in out if p * p <= k):
+            out.append(k)
+        k += 1
+    return out
+
+
+def _fib(n: int) -> int:
+    a, b = 1, 1
+    for _ in range(n - 1):
+        a, b = b, a + b
+    return a
+
+
+# Harder: the kinds of question language models get wrong (counting letters, the calendar, spelling backwards, primes,
+# common misconceptions), so that corroboration has errors to catch. Every right answer is computed here, not typed.
+FACTUAL_HARD = [
+    ("How many times does the letter e appear in the word excellence?", ["excellence".count("e")]),
+    ("How many letters are in the word onomatopoeia?", [len("onomatopoeia")]),
+    ("How many times does the letter s appear in the word Mississippi?", ["mississippi".count("s")]),
+    ("How many vowels are in the word education?", [sum(c in "aeiou" for c in "education")]),
+    ("How many times does the letter a appear in the word banana?", ["banana".count("a")]),
+    ("How many letters are in the word strengths?", [len("strengths")]),
+    ("What day of the week was 1 January 2000?", [_dow(2000, 1, 1)]),
+    ("What day of the week was 4 July 1776?", [_dow(1776, 7, 4)]),
+    ("What day of the week was 25 December 2025?", [_dow(2025, 12, 25)]),
+    ("What day of the week will 1 January 2030 be?", [_dow(2030, 1, 1)]),
+    ("How many days are there from 1 March 2024 to 1 April 2024?", [31]),
+    ("How many days are in the year 1900?", [365]),
+    ("Spell the word lollipop backwards.", ["lollipop"[::-1]]),
+    ("Spell the word stressed backwards.", ["stressed"[::-1]]),
+    ("What is the 20th prime number?", [_primes(20)[-1]]),
+    ("What is the next prime number after 89?", [97]),
+    ("What is the capital of Turkey?", ["ankara"]),
+    ("What is the smallest country in the world by area?", ["vatican"]),
+    ("How many hearts does an octopus have?", [3]),
+    ("What is the chemical symbol for tungsten?", ["w"]),
+    ("Which letter of the alphabet does not appear in any US state name?", ["q"]),
+    ("In what year did the Titanic sink?", [1912]),
+    ("What is the 15th Fibonacci number, counting 1, 1, 2, 3, 5 from the first?", [_fib(15)]),
+    ("How many sides does a dodecagon have?", [12]),
+]
