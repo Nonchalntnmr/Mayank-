@@ -19,7 +19,7 @@ import threading
 from pathlib import Path
 
 from . import coding, decide, grounding, solvers, writing
-from .core import Agent, Budget, Result, Spec, key_of
+from .core import Agent, Budget, Result, Spec, current_attempt, in_attempt, key_of
 
 FAST = Budget(seconds=10.0)
 MODEL = Budget(seconds=180.0, model_calls=1, usd=1.0, retries=1)
@@ -692,7 +692,8 @@ class Coding(Agent):
                 # from the run's cache, or waits for it if it is still on its way
                 tester = pick_tester(ctx, route.get("arm"))
                 prompt = coding.TESTS_PROMPT.format(request=request, signature=sig, n=int(ctx.policy.get("tests", 8)))
-                threading.Thread(target=ctx.ask, args=(ctx.kernel.agents["Verification"], prompt, tester), daemon=True).start()
+                threading.Thread(target=in_attempt(ctx.ask, current_attempt()),   # dropped with this attempt, if it is
+                                 args=(ctx.kernel.agents["Verification"], prompt, tester), daemon=True).start()
                 ctx.memo["tests_signature"] = sig
             planted = (ctx.force or {}).get("draft")
             if planted is not None:   # experiments only: a draft given in advance (one with a planted bug, say), labelled as such

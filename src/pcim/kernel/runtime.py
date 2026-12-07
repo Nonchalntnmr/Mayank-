@@ -25,7 +25,7 @@ import time
 import uuid
 from pathlib import Path
 
-from . import coding, confine, decide
+from . import coding, confine, core, decide
 from .agents import all_agents, content_words
 from .core import Bus, Node, Store, key_of, run_graph
 from ..sovereignty.crypto import KeyRing
@@ -116,6 +116,8 @@ class RunContext:
             return self.state.get(key, default)
 
     def put(self, agent, out: dict) -> None:
+        if core.abandoned():   # the scheduler gave up on this attempt: its late result changes nothing
+            return
         extra = set(out) - set(agent.spec.gives)
         if extra:
             raise PermissionError(f"{agent.spec.name} may not write {sorted(extra)}")
@@ -123,6 +125,8 @@ class RunContext:
             self.state.update(out)
 
     def emit(self, kind: str, agent: str | None = None, **data) -> None:
+        if core.abandoned():
+            return
         self.bus.emit(self.run_id, kind, agent, **data)
 
     # models: permission, the run's allowance, the agent's budget, then ALTER
@@ -130,6 +134,8 @@ class RunContext:
         name = agent.spec.name
         if "call_model" not in agent.spec.permissions or not self.allow_models:
             return None, {"error": "this run allows no model"}
+        if core.abandoned():   # never a model call for an attempt the scheduler has given up on
+            return None, {"error": "abandoned: the scheduler gave up on this attempt"}
         key = key_of("ask", arm, " ".join(prompt.split()))
         cached = self.store.cache_get(key, max_age_s=3600)
         if cached:   # a reply already in hand is not a new call: no budget is charged for it
@@ -423,7 +429,7 @@ class Kernel:
             r = agent.run(ctx)
             if r.ok:
                 ctx.put(agent, r.out)
-            if r.gain:
+            if r.gain and not core.abandoned():
                 with ctx.lock:
                     ctx.gains[agent.spec.name] = ctx.gains.get(agent.spec.name, 0.0) + r.gain
             return r
