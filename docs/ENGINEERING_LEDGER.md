@@ -42,9 +42,10 @@ An audit of the public demo site (which holds made-up data only) listed missing 
 
 ## Open risks, ranked
 
-1. **Export and backup miss data:**
-   - backups copy pcim.db only;
-   - an erased id can be registered again.
+1. **Export still misses data; an erased id can be registered again:**
+   - Backups now include `kernel/kernel.db` as well as `pcim.db` (#112).
+   - `engine.export` remains a hand-picked list of memory, consent, interactions, growth, MAYANK state and audit. It leaves out conflicts, skills, projects, sessions, tasks, authorizations, claims, exchange messages, goals and goal events, specialist runs, revisions and events, most policy states, and MAYANK's kernel runs.
+   - An erased id can still be registered again.
 
    Erase itself now covers every table with a person's rows, their goals' files and kernel.db (#109).
 2. **Lost updates in project notes** (#47): concurrent writes are lost.
@@ -82,7 +83,7 @@ Ranked by capability gain and defensibility against cost, with security and priv
 
 | # | improvement | gain | cost | evidence today |
 |---|---|---|---|---|
-| 1 | Erase, export and backup cover every store, kernel.db included; erased ids refused: erase done (#109) | privacy promise kept | M | audit: code reading |
+| 1 | Export every store and refuse erased ids; erase covers user tables (#109), backups include MAYANK's kernel.db (#112) | privacy promise kept | M | audit: code reading |
 | 2 | Overlapped test writing, with the dedup race fixed: done (#107) | -32% p50 on code | S | live, 12 problems |
 | 3 | Background MAYANK runs: a durable queue, resume, notification | work continues while away | M-L | goals worker pattern exists |
 | 4 | A public evidence page built from the live studies, negatives included: built, not yet deployed | differentiation | S-M | results exist |
@@ -106,5 +107,5 @@ Ranked by capability gain and defensibility against cost, with security and priv
 ## Next actions
 
 1. The evidence page: a protected preview first; going public waits for "deploy".
-2. Backups and export over every store; erased ids refused (risk 1).
+2. Export every store; propose the keyed-hash trade-off for refusing erased ids (risk 1).
 3. Background MAYANK runs (asynchronous work), on the goals worker's pattern.
