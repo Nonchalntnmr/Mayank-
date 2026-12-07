@@ -140,6 +140,10 @@ def _model(name: str) -> str:
     return "Claude " + name.split(":")[-1].capitalize()
 
 
+EVIDENCE_FILES = ("live-writing-v2.json", "live-writing.json", "code-mutation.json", "live-code-repair.json", "live-code.json",
+                  "live-code-hard.json", "live-code-overlap.json", "live-grounded.json", "live-grounded-recheck.json")
+
+
 def evidence_numbers(repo: Path) -> dict[str, object]:
     """The evidence page's figures, and the sentences that depend on them, computed from the live result files in
     experiments/mayank_kernel when the site is built: never typed by hand, so the page cannot say more than the files
@@ -147,6 +151,7 @@ def evidence_numbers(repo: Path) -> dict[str, object]:
     d = repo / "experiments" / "mayank_kernel"
 
     def j(name: str) -> dict:
+        assert name in EVIDENCE_FILES, name      # the page links every file a figure comes from
         return json.loads((d / name).read_text())
 
     w, w0, m, r = j("live-writing-v2.json"), j("live-writing.json"), j("code-mutation.json"), j("live-code-repair.json")

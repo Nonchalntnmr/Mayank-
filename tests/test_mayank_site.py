@@ -316,6 +316,10 @@ def test_the_demos_what_if_is_what_alter_itself_would_do(tmp_path, monkeypatch):
         assert words_said in said and k in spine and py[k]["before"] >= 0.5 > py[k]["after"], label[k]
 
 
+sys.path.insert(0, str(REPO / "scripts"))
+import mayank_static  # noqa: E402
+
+
 def _text(page: str) -> str:
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", page)))
 
@@ -333,13 +337,11 @@ def test_the_evidence_page_says_what_the_result_files_say(site):
                  "The change was made after that run, on the same requests", "the pilot has not run"):
         assert said in text, said
     rows = re.findall(r'href="https://github\.com/Nonchalntnmr/Mayank-/blob/main/([^"]+)"', page)
-    assert len(rows) >= 8 and all((REPO / f).is_file() for f in rows), rows    # every link to the rows names a file here
+    assert all((REPO / f).is_file() for f in rows), rows                      # every link names a file in the repository
+    assert set(mayank_static.EVIDENCE_FILES) <= {Path(f).name for f in rows}  # and every file a figure comes from is linked
     assert _meta(page)["og:url"] == f"{URL}/evidence.html"
     assert 'href="/evidence.html"' in (site / "why.html").read_text()
 
-
-sys.path.insert(0, str(REPO / "scripts"))
-import mayank_static  # noqa: E402
 
 
 def test_a_worse_rerun_changes_the_words_on_the_evidence_page_not_only_the_numbers(tmp_path):
@@ -347,8 +349,7 @@ def test_a_worse_rerun_changes_the_words_on_the_evidence_page_not_only_the_numbe
     split is called unlikely to be chance only when it is."""
     d = tmp_path / "experiments" / "mayank_kernel"
     d.mkdir(parents=True)
-    for f in ("live-writing-v2.json", "live-writing.json", "code-mutation.json", "live-code-repair.json", "live-code.json",
-              "live-code-hard.json", "live-code-overlap.json", "live-grounded.json", "live-grounded-recheck.json"):
+    for f in mayank_static.EVIDENCE_FILES:
         shutil.copyfile(EVIDENCE / f, d / f)
 
     def change(name, fn):
