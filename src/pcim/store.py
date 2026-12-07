@@ -380,6 +380,20 @@ class Store:
             raise KeyError(f"unknown user {user_id}")
         return self._dek(row["key_id"])
 
+    # Every table that holds a person's rows, by user_id: this store's own, and those goals.py and run_state.py
+    # create in the same database when they are first used. Erase covers all of them; a test checks that every table
+    # with a user_id column is listed here, so a new one cannot be forgotten.
+    USER_TABLES = ("items", "conflicts", "grants", "interactions", "policy_states", "skills", "projects", "sessions",
+                   "tasks", "authorizations", "claims", "exchange_messages", "goals", "goal_events", "specialist_runs",
+                   "specialist_revisions", "specialist_events", "specialist_leases")
+
+    def user_goal_ids(self, user_id: str) -> list[str]:
+        """The ids of a person's goals (their logs live beside the database), or none if goals were never used."""
+        with self._lock:
+            if not self._db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='goals'").fetchone():
+                return []
+            return [r[0] for r in self._db.execute("SELECT id FROM goals WHERE user_id=?", (user_id,))]
+
     def delete_user(self, user_id: str) -> dict:
         """Erase a user entirely: every row, then every key. Returns counts."""
         with self._lock:
@@ -387,8 +401,10 @@ class Store:
             self._db.execute("BEGIN")
             try:
                 key_ids = [r["id"] for r in self._db.execute("SELECT id FROM keys WHERE user_id=?", (user_id,))]
-                for table in ("items", "conflicts", "grants", "interactions", "policy_states", "skills",
-                              "projects", "sessions", "tasks", "authorizations", "claims", "exchange_messages"):
+                present = {r[0] for r in self._db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+                for table in self.USER_TABLES:
+                    if table not in present:   # goals and specialist runs make their tables when first used
+                        continue
                     cur = self._db.execute(f"DELETE FROM {table} WHERE user_id=?", (user_id,))
                     counts[table] = cur.rowcount
                 self._db.execute("DELETE FROM users WHERE id=?", (user_id,))

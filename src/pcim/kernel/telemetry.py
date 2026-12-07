@@ -11,20 +11,37 @@ from .core import Store
 from . import decide
 
 _STORES: dict[str, Store] = {}
-_LOCK = threading.Lock()
+_LOCK = threading.RLock()   # _store closes a stale view while holding it
 
 
 def _store(home: Path) -> Store | None:
     db = home / "kernel" / "kernel.db"
     if not db.exists():
+        _drop(str(db))
         return None
+    key = f"{db}:{db.stat().st_ino}"   # a kernel.db erased and made again is a new file: never read through the old one
     with _LOCK:
-        s = _STORES.get(str(db))
+        s = _STORES.get(key)
         if s is None:
+            _drop(str(db))
             from ..sovereignty.crypto import KeyRing
             ring = KeyRing.load_or_create(home / "master.key", store=home / "pcim.db")
-            s = _STORES[str(db)] = Store(db, ring)
+            s = _STORES[key] = Store(db, ring)
         return s
+
+
+def _drop(prefix: str) -> None:
+    with _LOCK:
+        for k in [k for k in _STORES if k.startswith(prefix + ":")]:
+            try:
+                _STORES.pop(k).db.close()
+            except Exception:   # closing a view is best effort; the file is what matters
+                pass
+
+
+def forget(home: Path) -> None:
+    """Close this process's view of a home's kernel.db (before it is erased)."""
+    _drop(str(home / "kernel" / "kernel.db"))
 
 
 def owner(ci, home: Path | None) -> str | None:

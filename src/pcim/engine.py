@@ -785,8 +785,37 @@ class PersonalCI:
 
     def erase(self, user_id: str) -> dict:
         """Delete the user and everything about them; destroys every key. The audit log keeps
-        pseudonymous ids of what was erased (no content), as the record of the erasure."""
+        pseudonymous ids of what was erased (no content), as the record of the erasure.
+
+        Beside the database: each of their goals' log, lock and crash files, and, if they are the identity MAYANK's
+        kernel runs as (the home's token), kernel.db, which holds their instructions and answers."""
+        from pathlib import Path as _P
+        home = None if self.store.path == ":memory:" else _P(self.store.path).parent
+        gids = self.store.user_goal_ids(user_id)
+        owns_kernel = False
+        if home is not None:
+            from .kernel import telemetry
+            owns_kernel = telemetry.owner(self, home) == user_id   # read before the token goes with the user
         counts = self.store.delete_user(user_id)
+        if home is not None:
+            files = 0
+            for gid in gids:
+                for suffix in (".log", ".lock", ".crash"):
+                    f = home / "goals" / f"{gid}{suffix}"
+                    if f.exists():
+                        f.unlink()
+                        files += 1
+            counts["goal_files"] = files
+            if owns_kernel:
+                from .kernel import telemetry
+                telemetry.forget(home)   # this process's open view of kernel.db, closed before the file goes
+                removed = 0
+                for name in ("kernel.db", "kernel.db-wal", "kernel.db-shm"):
+                    f = home / "kernel" / name
+                    if f.exists():
+                        f.unlink()
+                        removed += 1
+                counts["kernel_db"] = int(removed > 0)
         self.learner._cache.pop(user_id, None)
         self.memory._index.pop(user_id, None)
         self.audit.append(user_id, "user.erase", **{k: int(v) for k, v in counts.items()})
