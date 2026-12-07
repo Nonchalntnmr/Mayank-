@@ -16,7 +16,7 @@ Last updated: 2026-12-07.
 | Tests written from the request alone catch bugs | 374/388 planted bugs (96.4%) against 362 for an equal number of hidden tests, p = 0.036 (`code-mutation.json`) | live tests, offline scoring |
 | Caught bugs are repaired | 24/24 in one call each, none called tested while wrong (`live-code-repair.json`) | live |
 | Writing checked against stated requirements | 24/24 against 20/24 asking directly, p = 0.125 (`live-writing-v2.json`) | live |
-| Answers from files with quotations checked | 23/24 against 24/24 given the whole handbook: checking and privacy, not accuracy (`live-grounded.json`) | live |
+| Answers from files with quotations checked | 22/24 in the run (23/24 counting one live rerun after a fix) against 24/24 given the whole handbook: checking and privacy, not accuracy (`live-grounded*.json`) | live |
 | Code-plan latency, overlapping the test writer with the draft | p50 8.7 s to 5.9 s, faster on 11 of 12 (#107; `live-code-overlap.json`) | live |
 | The sandbox holds | denials probed per machine; escape attempts contained on macOS and on GitHub's macOS and Linux runners | measured |
 
@@ -36,20 +36,20 @@ An audit of the public demo site (which holds made-up data only) listed missing 
 | adversarial verification | independent tests, a referee, an independent review (this ledger's risks) | exists |
 | scoped permissions, audit trail | approvals, jail, autonomy grants, audit chain | exists; rollback partial |
 | integrations (email, calendar, browser) | model adapters and an MCP server only | missing |
-| an interactive demo, clear differentiation | the site is read-only demo data; live results are in this repository only | missing |
+| an interactive demo, clear differentiation | `evidence.html` puts the live results on the site, built from the result files, losses included; the demo stays read-only | in part: not yet deployed |
 | site performance | 2 FPS reported by an automated browser; not measured on a device | unmeasured |
 | one brand | MAYANK, ALTER and PCIM all appear | to fix |
 
 ## Open risks, ranked
 
-1. **Erase, export and backup miss data:**
-   - `delete_user` leaves goals and specialist rows;
-   - kernel.db survives an erase;
+1. **Export and backup miss data:**
    - backups copy pcim.db only;
    - an erased id can be registered again.
+
+   Erase itself now covers every table with a person's rows, their goals' files and kernel.db (#109).
 2. **Lost updates in project notes** (#47): concurrent writes are lost.
 3. **Model-written code on the host:** under an autonomy grant, ALTER goals' test runs default to no confinement on macOS.
-4. **Timed-out kernel agents keep running:** a retry can overlap the attempt it replaces, so a late write or a second model call is possible.
+4. **Timed-out kernel agents keep running:** a retry can overlap the attempt it replaces, so a late write or a second model call is possible. The fix is in review (#110).
 5. **The in-process harness can be fooled by adversarial code:** it can fake a raised error. Expected values never enter the sandbox, so it can only fake what the code itself does.
 6. **Model selection is split across six paths,** and goals pick the first available model.
 7. **The requirement reader and the intent reader are lexical:** an unrecognised phrasing is not enforced. That is silent, though safe.
@@ -67,7 +67,8 @@ Fixed in this cycle, each found by an independent review and reproduced first:
 - unsanitised model text in `mayank do` (#106);
 - the goals log race (#103);
 - a double model call when two agents ask the same thing at once (#107);
-- the identity scan passing a committer or author identifier (#108).
+- the identity scan passing a committer or author identifier (#108);
+- erase leaving goals, specialist rows and kernel.db behind (#109).
 
 All of these are merged.
 
@@ -81,10 +82,10 @@ Ranked by capability gain and defensibility against cost, with security and priv
 
 | # | improvement | gain | cost | evidence today |
 |---|---|---|---|---|
-| 1 | Erase, export and backup cover every store, kernel.db included; erased ids refused | privacy promise kept | M | audit: code reading |
+| 1 | Erase, export and backup cover every store, kernel.db included; erased ids refused: erase done (#109) | privacy promise kept | M | audit: code reading |
 | 2 | Overlapped test writing, with the dedup race fixed: done (#107) | -32% p50 on code | S | live, 12 problems |
 | 3 | Background MAYANK runs: a durable queue, resume, notification | work continues while away | M-L | goals worker pattern exists |
-| 4 | A public proof page built from the live studies, negatives included | differentiation | S-M | results exist |
+| 4 | A public evidence page built from the live studies, negatives included: built, not yet deployed | differentiation | S-M | results exist |
 | 5 | Abandoned attempts can no longer write or call a model | reliability | M | review repro |
 | 6 | One model-selection service | consistency, cost | M | audit |
 | 7 | Compare-and-swap on project data, plus the 12 drafted tests | no lost notes | S-M | measured 65/200 kept |
@@ -104,7 +105,7 @@ Ranked by capability gain and defensibility against cost, with security and priv
 
 ## Next actions
 
-1. Erase, export and backup over every store, kernel.db included; erased ids refused (risk 1).
-2. Abandoned attempts can no longer write or call a model (risk 4).
-3. The proof page as a site pull request with a protected preview; going public waits for "deploy".
+1. Abandoned attempts can no longer write or call a model (risk 4): #110, waiting for the owner's word.
+2. The evidence page: a protected preview first; going public waits for "deploy".
+3. Backups and export over every store; erased ids refused (risk 1).
 4. Background MAYANK runs (asynchronous work), on the goals worker's pattern.

@@ -9,6 +9,7 @@ it, and writes:
     index.html         the page in static mode: read-only, and it says so, with link previews, a row of
                        links (the guided demo, why, install, source) and the guided demo itself
     why.html           why ALTER exists, what MAYANK shows, what is real here and what is not
+    evidence.html      MAYANK against the model alone, every figure computed from experiments/mayank_kernel
     static/*.js        the renderer, unchanged
     static/og.jpg      the link-preview image; static/demo.mp4, the clip on the why page
                        (both made from a build by scripts/mayank_site/capture.mjs, and kept in the repo)
@@ -25,7 +26,9 @@ import html
 import datetime as dt
 import getpass
 import json
+import math
 import shutil
+import statistics
 import sys
 import tempfile
 import time
@@ -123,6 +126,81 @@ def clip() -> Path | None:
     return next((p for p in (SITE_DIR / "demo.mp4", SITE_DIR / "demo.webm") if p.is_file()), None)
 
 
+def _mcnemar(better: int, worse: int) -> float:
+    """Exact two-sided McNemar test: how often chance alone would split the pairs that differ this unevenly."""
+    n = better + worse
+    return min(1.0, 2 * sum(math.comb(n, i) for i in range(min(better, worse) + 1)) / 2 ** n) if n else 1.0
+
+
+def _chance(p: float) -> str:
+    return f"unlikely to be chance (p = {p:.3f})" if p < 0.05 else f"small enough to be chance (p = {p:.3f})"
+
+
+def _model(name: str) -> str:
+    return "Claude " + name.split(":")[-1].capitalize()
+
+
+def evidence_numbers(repo: Path) -> dict[str, object]:
+    """The evidence page's figures, and the sentences that depend on them, computed from the live result files in
+    experiments/mayank_kernel when the site is built: never typed by hand, so the page cannot say more than the files
+    do, and a worse rerun changes the words as well as the numbers."""
+    d = repo / "experiments" / "mayank_kernel"
+
+    def j(name: str) -> dict:
+        return json.loads((d / name).read_text())
+
+    w, w0, m, r = j("live-writing-v2.json"), j("live-writing.json"), j("code-mutation.json"), j("live-code-repair.json")
+    codes, o, g, again = [j("live-code.json"), j("live-code-hard.json")], j("live-code-overlap.json"), j("live-grounded.json"), j("live-grounded-recheck.json")
+
+    better = sum(1 for x in w["rows"] if x["final_ok"] and not x["raw_ok"])
+    worse = sum(1 for x in w["rows"] if x["raw_ok"] and not x["final_ok"])
+    compare = (f"Of the {better + worse} requests where the two differ, {better} went MAYANK’s way and {worse} the model’s, "
+               f"a split {_chance(_mcnemar(better, worse))}." if better + worse else "The two met every rule on the same requests.")
+    drafts = (f"MAYANK’s own first drafts did no better: {w['draft_ok']} of {w['ran']}. The difference is the counting."
+              if w["draft_ok"] <= w["direct_ok"] else
+              f"MAYANK’s own first drafts met every rule {w['draft_ok']} times of {w['ran']}; counting and rewriting took that to {w['final_ok']}.")
+    misses = [rule for x in w["rows"] if not x["raw_ok"] for rule in x["broken_direct"]]
+    caught_only = sum(1 for x in m["rows"] if x["caught"] and not x["sample_caught"])
+    sample_only = sum(1 for x in m["rows"] if x["sample_caught"] and not x["caught"])
+
+    d_n, d_right, fixed = (sum(c[k] for c in codes) for k in ("ran", "draft_right", "fixed"))
+    repaired = (", so there was nothing to repair" if d_right == d_n else
+                f", and {fixed} of the {d_n - d_right} wrong ones were repaired")
+    before, after = statistics.median(o["baseline_ms"]) / 1000, statistics.median(x["ms"] for x in o["rows"]) / 1000
+    speed = (f"Writing the tests while the code is drafted cut the median time from {before:.1f} s to {after:.1f} s, on {o['ran']} problems."
+             if after < before else
+             f"Writing the tests while the code is drafted did not make it faster: the median went from {before:.1f} s to {after:.1f} s, on {o['ran']} problems.")
+
+    right, direct = g["mayank_right"], g["direct_right"]          # the run's own figures: a later rerun is a note, not the headline
+    rerun = sum(1 for x in again["rows"] if x["mayank_right"])
+    verdict = (f"MAYANK got {direct - right} fewer right. On a handbook small enough to hand a model whole, it adds "
+               "checking and privacy, not accuracy." if right < direct else
+               "A tie. On a handbook small enough to hand a model whole, MAYANK adds checking and privacy, not accuracy."
+               if right == direct else f"MAYANK got {right - direct} more right.")
+    rerun_said = ("" if not rerun else "Asked again, live, after a fix, one of the questions it got wrong came back right."
+                  if rerun == 1 else f"Asked again, live, after a fix, {rerun} of the questions it got wrong came back right.")
+    return {
+        "W_N": w["ran"], "W_DIRECT": w["direct_ok"], "W_MAYANK": w["final_ok"], "W_DRAFTS": drafts,
+        "W_MISSES": "; ".join(html.escape(x) for x in misses) or "nowhere",
+        "W_COMPARE": compare, "W_CB": f"{w['checked_but_broken']} of {w['checked']}",
+        "W_CALLS": f"{w['calls_mayank']} model calls for {w['ran']} requests, against {w0['calls_direct']} for the model alone",
+        "W_EARLIER": (f"An earlier version, with one rewrite where this one has three, met every rule on {w0['final_ok']} of {w0['ran']}. "
+                      "The change was made after that run, on the same requests."),
+        "W_MODELS": f"{_model(w['writer'])} in both" if w0["writer"] == w["writer"] else f"{_model(w0['writer'])} alone, {_model(w['writer'])} through MAYANK",
+        "C_CAUGHT": m["caught"], "C_BUGS": m["bugs"], "C_PCT": f"{m['caught'] / m['bugs']:.1%}", "C_SAMPLE": m["sample_caught"],
+        "C_CHANCE": _chance(_mcnemar(caught_only, sample_only)),
+        "R_FIXED": r["fixed"], "R_N": r["ran"], "R_CALLS": r["calls"], "R_WRONG": f"{r['tested_but_wrong']} of {r['tested']}",
+        "D_N": d_n, "D_RIGHT": d_right, "D_REPAIRED": repaired,
+        "T_RIGHT": sum(c["tested_right"] for c in codes), "T_N": sum(c["tested"] for c in codes),
+        "CODE_CALLS": sum(c["calls"] for c in codes), "SPEED": speed,
+        "C_MODELS": f"{_model(codes[0]['writer'])} writes, {_model(codes[0]['tester'])} writes the tests, {_model(r['referee'])} referees",
+        "G_N": g["ran"], "G_DIRECT": direct, "G_MAYANK": right, "G_VERDICT": verdict, "G_RERUN": rerun_said,
+        "G_GW": f"{g['grounded_but_wrong']} of {g['grounded']}",
+        "G_DQ": f"{g['direct_quotes_not_found']} of {g['direct_quotes']}", "G_MQ": f"{g['mayank_quotes_not_found']} of {g['mayank_quotes']}",
+        "G_MODELS": f"{_model(g['writer'])} in both, {g['calls_mayank']} model calls through MAYANK against {g['calls_direct']}",
+    }
+
+
 def build(out: Path, field: dict, replay: dict, site: str = SITE_URL, credit: str | None = None) -> None:
     if out.exists() and any(out.iterdir()) and not (out / "data" / "field.json").exists():
         raise SystemExit(f"mayank_static: {out} is not empty and is not an earlier build; give an empty folder")
@@ -164,6 +242,13 @@ def build(out: Path, field: dict, replay: dict, site: str = SITE_URL, credit: st
         why = why.replace(f"@@{key}@@", value)
     assert "@@" not in why, "mayank_static: why.html has a placeholder left"
     (out / "why.html").write_text(why)
+    style = (SITE_DIR / "why.html").read_text().split("<style>", 1)[1].split("</style>", 1)[0]
+    evidence = (SITE_DIR / "evidence.html").read_text()
+    for key, value in {**evidence_numbers(REPO), "STYLE": style, "SITE": site, "SOURCE": SOURCE_URL, "VERSION": version,
+                       "CREDIT": f"<span>created by {html.escape(credit)}</span>" if credit else ""}.items():
+        evidence = evidence.replace(f"@@{key}@@", str(value))
+    assert "@@" not in evidence, "mayank_static: evidence.html has a placeholder left"
+    (out / "evidence.html").write_text(evidence)
     media = [SITE_DIR / "og.jpg"] + ([video] if video else [])
     for m in media:
         if m.is_file():

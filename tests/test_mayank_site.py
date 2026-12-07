@@ -2,6 +2,7 @@
 guided demo and its media. Offline: the build uses demonstration data and the hashing embedder."""
 
 import copy
+import html
 import json
 import re
 import shutil
@@ -20,6 +21,7 @@ APP = (DASH / "mayank-app.js").read_text()
 PAGE = (DASH / "mayank.html").read_text()
 VERSION = tomllib.loads((REPO / "pyproject.toml").read_text())["project"]["version"]
 URL = "https://mayank-site-orcin.vercel.app"
+EVIDENCE = REPO / "experiments" / "mayank_kernel"
 
 
 @pytest.fixture(scope="module")
@@ -312,3 +314,72 @@ def test_the_demos_what_if_is_what_alter_itself_would_do(tmp_path, monkeypatch):
              "the talk to the council in March": find("I should present the planting plan to the council")}
     for words_said, k in named.items():
         assert words_said in said and k in spine and py[k]["before"] >= 0.5 > py[k]["after"], label[k]
+
+
+def _text(page: str) -> str:
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", page)))
+
+
+def test_the_evidence_page_says_what_the_result_files_say(site):
+    page = (site / "evidence.html").read_text()
+    assert "@@" not in page
+    text = _text(page)
+    w, m, g = (json.loads((EVIDENCE / f).read_text()) for f in ("live-writing-v2.json", "code-mutation.json", "live-grounded.json"))
+    for said in (f"The model alone {w['direct_ok']} of {w['ran']} met every rule",
+                 f"Through MAYANK {w['final_ok']} of {w['ran']} met every rule",
+                 f"{m['caught']} of {m['bugs']}", f"tests caught {m['sample_caught']}",
+                 f"given the whole handbook {g['direct_right']} of {g['ran']} right",
+                 f"Through MAYANK {g['mayank_right']} of {g['ran']} right",     # the run's own figure: a rerun is only a note
+                 "The change was made after that run, on the same requests", "the pilot has not run"):
+        assert said in text, said
+    rows = re.findall(r'href="https://github\.com/Nonchalntnmr/Mayank-/blob/main/([^"]+)"', page)
+    assert len(rows) >= 8 and all((REPO / f).is_file() for f in rows), rows    # every link to the rows names a file here
+    assert _meta(page)["og:url"] == f"{URL}/evidence.html"
+    assert 'href="/evidence.html"' in (site / "why.html").read_text()
+
+
+sys.path.insert(0, str(REPO / "scripts"))
+import mayank_static  # noqa: E402
+
+
+def test_a_worse_rerun_changes_the_words_on_the_evidence_page_not_only_the_numbers(tmp_path):
+    """The page's sentences are built from the same files as its numbers: a worse result is said in words, and a
+    split is called unlikely to be chance only when it is."""
+    d = tmp_path / "experiments" / "mayank_kernel"
+    d.mkdir(parents=True)
+    for f in ("live-writing-v2.json", "live-writing.json", "code-mutation.json", "live-code-repair.json", "live-code.json",
+              "live-code-hard.json", "live-code-overlap.json", "live-grounded.json", "live-grounded-recheck.json"):
+        shutil.copyfile(EVIDENCE / f, d / f)
+
+    def change(name, fn):
+        data = json.loads((d / name).read_text())
+        fn(data)
+        (d / name).write_text(json.dumps(data))
+
+    def no_better(w):
+        for x in w["rows"]:
+            x["final_ok"] = x["raw_ok"]
+        w["final_ok"], w["checked_but_broken"] = w["direct_ok"], 3
+
+    def slower(o):
+        for x in o["rows"]:
+            x["ms"] = max(o["baseline_ms"]) + 1000
+
+    def tie(g):
+        g["mayank_right"] = g["direct_right"]
+
+    def no_rerun(r):
+        for x in r["rows"]:
+            x["mayank_right"] = False
+
+    for name, fn in (("live-writing-v2.json", no_better), ("live-code-overlap.json", slower), ("live-grounded.json", tie),
+                     ("live-grounded-recheck.json", no_rerun)):
+        change(name, fn)
+    n = mayank_static.evidence_numbers(tmp_path)
+    assert n["W_COMPARE"] == "The two met every rule on the same requests."
+    assert n["W_CB"].startswith("3 of ")
+    assert "did not make it faster" in n["SPEED"] and " cut " not in n["SPEED"]
+    assert n["G_VERDICT"].startswith("A tie.") and n["G_RERUN"] == ""
+    assert mayank_static._mcnemar(4, 0) == 0.125 and mayank_static._mcnemar(0, 0) == 1.0
+    assert mayank_static._chance(0.125).startswith("small enough to be chance")
+    assert mayank_static._chance(mayank_static._mcnemar(20, 8)).startswith("unlikely to be chance")
