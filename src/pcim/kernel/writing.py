@@ -27,6 +27,7 @@ How things are counted, the same for every text:
 from __future__ import annotations
 
 import re
+import unicodedata
 
 _NUM = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
                                    "fifteen sixteen seventeen eighteen nineteen twenty".split())}
@@ -41,7 +42,11 @@ _AT_MOST = r"(?:at most|no more than|not more than|no longer than|not longer tha
 _BELOW = r"(?<!no )(?<!not )(?:under|fewer than|less than|below|shorter than)"
 _AT_LEAST = r"(?:at least|no fewer than|no less than|no shorter than|not shorter than|not under|not below|a minimum of|minimum of)"
 _ABOVE = r"(?<!no )(?<!not )(?:more than|over|longer than)"
-_EMOJI = re.compile("[\U0001F000-\U0001FAFF☀-➿⬀-⯿️‍]")
+_EMOJI = re.compile("[\U0001F000-\U0001FAFF]|[☀-➿⬀-⯿]️|[⌚⌛⏩-⏬⏰⏳◽◾"
+                    "☔☕♈-♓♿⚓⚡⚪⚫⚽⚾⛄⛅⛎⛔⛪⛲"
+                    "⛳⛵⛺⛽✅✊✋✨❌❎❓-❕❗➕-➗➰➿"
+                    "⬛⬜⭐⭕]")   # emoji, not every symbol: a check mark, a star or a heart in plain text is not one
+_TITLES = re.compile(r"(?:^|\s)(?:dr|mr|mrs|ms|prof|sr|jr|st|mt|rev|gen|col|capt|lt|sgt|no|vs)\.$", re.I)
 
 
 def _quotes(text: str) -> list[str]:
@@ -73,8 +78,15 @@ def requirements(request: str) -> list[dict]:
         add({"kind": _UNITS[m.group(2)], "op": "==", "n": _n(m.group(1))})
     for pat, op, d in ((_BELOW, "<=", -1), (_AT_MOST, "<=", 0), (_ABOVE, ">=", 1), (_AT_LEAST, ">=", 0)):
         for m in re.finditer(rf"\b{pat}\s+{N}\s+{_UNIT}\b", lo):
-            if re.search(r"\b(?:each|every)\s+(?:\w+\s+){0,2}$", lo[max(0, m.start() - 40): m.start()]):
-                continue   # "each bullet under 10 words" is about items: read below
+            before = lo[max(0, m.start() - 40): m.start()]
+            if re.search(r"\b(?:each|every)\s+(?:\w+\s+){0,2}$", before) or re.search(r"\bthe\s+$", before):
+                continue   # "each bullet under 10 words" is about items (read below); "the over 50 words rule" is a topic
+            per = re.match(r"\s+(?:per|in each|each|a|for each)\s+(sentence|line|bullet|item|point|paragraph)\b", lo[m.end():])
+            if per and _UNITS[m.group(2)] == "words":   # "five words per sentence" limits each sentence, not the whole text
+                each = {"sentence": "sentence_words", "paragraph": "paragraph_words"}.get(per.group(1), "item_words")
+                if op == "<=":
+                    add({"kind": each, "op": "<=", "n": _n(m.group(1)) + d})
+                continue
             add({"kind": _UNITS[m.group(2)], "op": op, "n": _n(m.group(1)) + d})
     # "in 60 words" is a ceiling; "in two sentences" is a count
     for m in re.finditer(rf"\bin\s+(?:just\s+|only\s+)?{N}\s+(?:short\s+|brief\s+)?{_UNIT}\b", lo):
@@ -86,11 +98,11 @@ def requirements(request: str) -> list[dict]:
     # "a three-sentence email", "two short paragraphs", "3 bullet points", "a six-word story" (short word counts only)
     for m in re.finditer(rf"\b{N}[- ](?:short |brief |concise )?(sentence|paragraph|line|bullet|item)s?\b", lo):
         before = lo[max(0, m.start() - 14): m.start()]
-        if not re.search(r"(?:exactly|between|and|to|than|most|least|under|over|within|in|of)\s+$", before):
+        if not re.search(r"(?:exactly|between|and|to|than|most|least|under|over|within|in|of)\s+$", before) and not _topic(lo, m.start()):
             add({"kind": _UNITS[m.group(2)], "op": "==", "n": _n(m.group(1))})
     for m in re.finditer(rf"\b{N}[- ]word\b", lo):
         before = lo[max(0, m.start() - 14): m.start()]
-        if _n(m.group(1)) <= 12 and not re.search(r"(?:than|most|least|under|over|within|exactly|in)\s+$", before):
+        if _n(m.group(1)) <= 12 and not re.search(r"(?:than|most|least|under|over|within|exactly|in)\s+$", before) and not _topic(lo, m.start()):
             add({"kind": "words", "op": "==", "n": _n(m.group(1))})
     for m in re.finditer(rf"\b(?:numbered|bulleted|bullet)?\s*list\s+of\s+{N}\b", lo):   # "a numbered list of 7 study tips"
         add({"kind": "items", "op": "==", "n": _n(m.group(1))})
@@ -106,23 +118,24 @@ def requirements(request: str) -> list[dict]:
     for m in re.finditer(rf"\b(?:each|every)\s+(?:\w+\s+){{0,2}}?(?:{_BELOW}|{_AT_MOST})\s+{N}\s+words?\b", lo):
         op_below = re.search(_BELOW, m.group(0))
         add({"kind": "item_words", "op": "<=", "n": _n(m.group(m.lastindex)) - (1 if op_below else 0)})
-    # phrases, quoted (the request's own spelling is kept)
-    for m in re.finditer(rf"\b(?:mention|mentions|mentioning|include|includes|including|use|using|contain|contains|containing|feature|featuring|with)"
-                         rf"\s+(?:the\s+)?(?:exact\s+)?(?:word|phrase|term|words|phrases|terms)?\s*{_Q}(?:\s*(?:,|and|or)\s*{_Q})*", t, re.I):
-        if _negated(lo, m.start()) or re.search(r"(?:start|starts|starting|begin|begins|beginning|end|ends|ending)\s+(?:it\s+)?$",
-                                                 lo[max(0, m.start() - 16): m.start()]):
+    # phrases, quoted (the request's own spelling is kept). One rule for wanted and unwanted: what precedes the verb in its
+    # own clause decides, so "doesn't include 'cheap'" leaves it out and "contains 'great' and doesn't contain 'bad'" splits
+    for m in re.finditer(rf"\b(?P<verb>{_VERBS})\s+(?:the\s+|any\s+)?(?:exact\s+)?(?:word|phrase|term|words|phrases|terms|line)?\s*{_Q}"
+                         rf"(?:\s*(?:,|and|or|nor)\s*{_Q})*", t, re.I):
+        verb, before = m.group("verb").lower(), lo[max(0, m.start() - 40): m.start()]
+        if verb == "with" and re.search(r"(?:start|starts|starting|begin|begins|beginning|end|ends|ending)\s+(?:it\s+)?$", before):
             continue   # "starting with 'Hey'" is about where the text starts, read below
+        unwanted = verb in _UNWANTED or bool(re.search(_NEG, _clause(before)))
         for q in _quotes(m.group(0)):
-            add({"kind": "include", "text": q})
-    for m in re.finditer(r"\b(?:include|including|add|with|use|using|contain|containing)\s+((?:the\s+)?(?:hashtags?\s+)?#\w+(?:(?:\s*,\s*|\s+and\s+|\s+)#\w+)*)", t, re.I):
-        if not _negated(lo, m.start()):
-            for tag in re.findall(r"#\w+", m.group(1)):
-                add({"kind": "include", "text": tag})
-    for m in re.finditer(rf"\b(?:don't|do not|never|without|avoid|avoiding|not|leave out|leaving out|omit|omitting|exclude|excluding)\s+"
-                         rf"(?:use|using|mention|mentioning|say|saying|include|including)?\s*"
-                         rf"(?:the\s+)?(?:word|phrase|term|words|phrases|terms)?\s*{_Q}(?:\s*(?:,|and|or|nor)\s*{_Q})*", t, re.I):
+            add({"kind": "exclude" if unwanted else "include", "text": q})
+    for m in re.finditer(rf"\bbut not\s+(?:the\s+)?(?:word|phrase|term)?\s*{_Q}", t, re.I):
         for q in _quotes(m.group(0)):
             add({"kind": "exclude", "text": q})
+    for m in re.finditer(r"\b(?P<verb>include|includes|including|add|with|use|uses|using|contain|contains|containing)\s+"
+                         r"((?:the\s+)?(?:hashtags?\s+)?#\w+(?:(?:\s*,\s*|\s+and\s+|\s+)#\w+)*)", t, re.I):
+        unwanted = bool(re.search(_NEG, _clause(lo[max(0, m.start() - 40): m.start()])))
+        for tag in re.findall(r"#\w+", m.group(2)):
+            add({"kind": "exclude" if unwanted else "include", "text": tag})
     if re.search(r"\b(?:no|without|avoid|don't use|do not use|never use)\s+(?:any\s+)?exclamation\s+(?:marks?|points?)\b", lo):
         add({"kind": "exclude", "text": "!"})
     if re.search(r"\b(?:no|without|avoid|don't use|do not use|never use)\s+(?:any\s+)?emojis?\b", lo):
@@ -156,15 +169,29 @@ def wants_text(text: str) -> bool:
     return bool(_ASK_TEXT.match(text)) and bool(requirements(text))
 
 
-def _negated(lo: str, start: int) -> bool:
-    return bool(re.search(r"(?:don't|do not|never|without|avoid|not|no)\s+$", lo[max(0, start - 12): start]))
+_VERBS = (r"mention|mentions|mentioning|include|includes|including|use|uses|using|contain|contains|containing|feature|features|featuring|"
+          r"say|says|saying|with|avoid|avoids|avoiding|omit|omits|omitting|exclude|excludes|excluding|leave out|leaving out|without")
+_UNWANTED = {"avoid", "avoids", "avoiding", "omit", "omits", "omitting", "exclude", "excludes", "excluding", "leave out", "leaving out", "without"}
+_NEG = r"n't\b|\bnot\b|\bnever\b|\bno\b|\bwithout\b|\bavoid|\bfree (?:of|from)\b"
+
+
+def _topic(lo: str, start: int) -> bool:
+    """A count inside what the text is about ("a summary of the three-line fix", "our 10-word limit policy") is not a rule."""
+    return bool(re.search(r"\b(?:of|about|on|regarding|describing|explaining|our|my|your|their|his|her|its)\s+(?:[\w'-]+\s+){0,2}$",
+                          lo[max(0, start - 40): start]))
+
+
+def _clause(before: str) -> str:
+    """The words before a verb that are in its own clause: a comma, "and", "but" or a full stop starts a new one."""
+    return re.split(r"[,.;:!?]|\band\b|\bbut\b|\bwhile\b|\bthen\b", before)[-1]
 
 
 def describe(r: dict) -> str:
     k = r["kind"]
-    if k in ("words", "sentences", "items", "lines", "paragraphs", "chars", "item_words"):
+    if k in ("words", "sentences", "items", "lines", "paragraphs", "chars", "item_words", "sentence_words", "paragraph_words"):
         unit = {"words": "words", "sentences": "sentences", "items": "list items", "lines": "lines", "paragraphs": "paragraphs",
-                "chars": "characters", "item_words": "words in each item"}[k]
+                "chars": "characters", "item_words": "words in each item", "sentence_words": "words in each sentence",
+                "paragraph_words": "words in each paragraph"}[k]
         word = {"<=": "at most", ">=": "at least", "==": "exactly"}[r["op"]]
         return f"{word} {r['n']} {unit}"
     return {"include": lambda: f'include "{r["text"]}"', "exclude": lambda: f'leave out "{r["text"]}"',
@@ -178,9 +205,15 @@ def words(text: str) -> list[str]:
 
 
 def sentences(text: str) -> list[str]:
+    """Pieces ending in . ! or ?; a title ("Dr.") or a full stop followed by a small letter or a digit ("3 p.m. on") does not end one."""
     flat = " ".join(ln.strip() for ln in text.splitlines())
-    parts = re.split(r"(?<=[.!?])[\"'”’)\]]*\s+", flat.strip())
-    return [p for p in parts if re.search(r"[A-Za-z0-9]", p)]
+    out: list[str] = []
+    for p in re.split(r"(?<=[.!?])[\"'”’)\]]*\s+", flat.strip()):
+        if out and (_TITLES.search(out[-1]) or re.match(r"[a-z0-9]", p)):
+            out[-1] += " " + p
+        else:
+            out.append(p)
+    return [p for p in out if re.search(r"[A-Za-z0-9]", p)]
 
 
 _BULLET = re.compile(r"^\s*(?:[-*•–]|\d+[.)])\s+(\S.*)$")
@@ -204,16 +237,22 @@ def measure(r: dict, text: str) -> tuple[bool, str]:
         ok = n <= r["n"] if r["op"] == "<=" else n >= r["n"] if r["op"] == ">=" else n == r["n"]
         unit = {"chars": "characters", "items": "list items"}.get(k, k)
         return ok, f"{n} {unit}"
-    if k == "item_words":
-        longest = max((len(words(i)) for i in items(text)), default=0)
-        return longest <= r["n"], f"the longest item has {longest} words"
-    low = text.lower()
-    if k == "include":
-        ok = r["text"].lower() in low
-        return ok, "it is there" if ok else "it is missing"
-    if k == "exclude":
-        p = r["text"].lower()
-        hits = len(re.findall(rf"(?<![a-z0-9]){re.escape(p)}(?![a-z0-9])", low)) if re.fullmatch(r"[a-z0-9' -]+", p) else low.count(p)
+    if k in ("item_words", "sentence_words", "paragraph_words"):
+        parts = items(text) if k == "item_words" else sentences(text) if k == "sentence_words" else re.split(r"\n\s*\n", text.strip())
+        longest = max((len(words(i)) for i in parts), default=0)
+        unit = {"item_words": "item", "sentence_words": "sentence", "paragraph_words": "paragraph"}[k]
+        return longest <= r["n"], f"the longest {unit} has {longest} words"
+    low = " ".join(unicodedata.normalize("NFKC", text).lower().split())   # "！" is "!", and a line break is a space
+    if k in ("include", "exclude"):
+        p = " ".join(unicodedata.normalize("NFKC", r["text"]).lower().split())
+        pat = re.escape(p)
+        if re.match(r"\w", p):
+            pat = r"(?<![a-z0-9])" + pat
+        if re.search(r"\w$", p):
+            pat += r"(?![a-z0-9])"   # whole words: "AI" is not in "maintain", "sale" not in "wholesale"
+        hits = len(re.findall(pat, low))
+        if k == "include":
+            return hits > 0, "it is there" if hits else "it is missing"
         return hits == 0, "it is not there" if not hits else f"it appears {hits} time(s)"
     if k == "starts":
         head = text.lstrip(" \t\n\"'“‘*#_").lower()
