@@ -15,6 +15,7 @@ timings are kept plain so they can be measured.
 from __future__ import annotations
 
 import asyncio
+import base64
 import concurrent.futures
 import hashlib
 import json
@@ -25,6 +26,8 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable
+
+from cryptography.exceptions import InvalidTag
 
 from ..sovereignty.crypto import KeyRing, seal, unseal
 
@@ -103,10 +106,22 @@ CREATE TABLE IF NOT EXISTS policies (version INTEGER PRIMARY KEY, t REAL, data T
 """
 
 
+def own_key(home: Path) -> KeyRing | None:
+    """The kernel's own key (kernel/master.key), made only when it ran before ALTER was set up; None otherwise. Read
+    from the file itself: PCIM_MASTER_KEY stands for ALTER's key, never for this one."""
+    path = home / "kernel" / "master.key"
+    if not path.is_file():
+        return None
+    if path.stat().st_mode & 0o077:
+        raise PermissionError(f"{path} is readable by other users; run chmod 600")
+    return KeyRing(base64.urlsafe_b64decode(path.read_bytes().strip()))
+
+
 class Store:
     """kernel.db. One connection shared by the scheduler's threads, guarded by a lock."""
 
-    def __init__(self, path: Path | None, keyring: KeyRing | None = None):
+    def __init__(self, path: Path | None, keyring: KeyRing | None = None,
+                 former: Callable[[], KeyRing | None] | None = None):
         self.path = path
         if path is not None:
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -118,13 +133,25 @@ class Store:
                 self.db.execute("PRAGMA synchronous=NORMAL")
             self.db.executescript(SCHEMA)
         self.ring = keyring or KeyRing.ephemeral()
-        self.dek = self._dek()
+        self.dek = self._dek(former)
 
-    def _dek(self) -> bytes:
+    def _dek(self, former: Callable[[], KeyRing | None] | None = None) -> bytes:
+        """kernel.db's data key. `former` gives the kernel's own key, which wraps it when the kernel ran before ALTER was
+        set up; it is asked for only when the current key fails. The data key is then wrapped again under the current
+        key, once, so ALTER's master key opens kernel.db as it opens pcim.db (and a backup restores with that one key).
+        A read-only view may be the one that does it. The former key file is left where it is."""
         with self.lock:
             row = self.db.execute("SELECT v FROM meta WHERE k='dek'").fetchone()
             if row:
-                return self.ring.unwrap(row[0])
+                try:
+                    return self.ring.unwrap(row[0])
+                except InvalidTag:
+                    ring = former() if former else None
+                    if ring is None:
+                        raise
+                    dek = ring.unwrap(row[0])
+                    self.db.execute("UPDATE meta SET v=? WHERE k='dek'", (self.ring.wrap(dek),))
+                    return dek
             dek, wrapped = self.ring.new_dek()
             self.db.execute("INSERT INTO meta (k, v) VALUES ('dek', ?)", (wrapped,))
             return dek

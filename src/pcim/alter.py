@@ -1023,6 +1023,8 @@ def cmd_backup(argv: list[str]) -> int:
         print(f"alter backup: {e}", file=sys.stderr)
         return 2
     print(f"Backed up {len(m['files'])} file(s) to {dest} (owner-only; MANIFEST.json lists their sha256).")
+    for w in m.get("warnings", []):
+        print(f"Note: {w}.")
     if not a.with_key:
         print(f"master.key was NOT included. Keep {T._home() / 'master.key'} apart (a password manager); restoring "
               "needs it: alter restore <backup> --to <new folder> --key <master.key>")
@@ -1042,8 +1044,12 @@ def cmd_restore(argv: list[str]) -> int:
     except B.BackupError as e:
         print(f"alter restore: {e}", file=sys.stderr)
         return 2
-    print(f"Restored into {r['home']}: audit chain {r['audit_chain']}, {r['memory_rows']} memory row(s). "
+    runs = "" if r.get("kernel_runs") is None else f", {r['kernel_runs']} MAYANK run(s)"
+    print(f"Restored into {r['home']}: audit chain {r['audit_chain']}, {r['memory_rows']} memory row(s){runs}. "
           f"Use it with: export PCIM_HOME={r['home']}")
+    if r.get("kernel_left_out"):
+        print(f"MAYANK's kernel.db was left out: {r['kernel_left_out']}. MAYANK starts a new one; the backup still "
+              "holds it, for a restore with the key it was made under.")
     return 0
 
 
