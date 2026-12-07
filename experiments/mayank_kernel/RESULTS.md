@@ -222,12 +222,63 @@ the loop costs and what its labels mean, not how many bugs it catches:
 
 Rows: live-code.json, live-code-hard.json, live-code-referee.json.
 
+## Live: planted bugs. Do the tests catch them, and is the code repaired?
+
+The writer made no mistakes on these problems, so bugs were planted instead (`kernel/mutation.py`): single-point
+changes to each correct reference solution.
+- **The kinds:** a boundary (`<` for `<=`), an operator, `and` for `or`, a dropped `not`, a number one too high or
+  too low, a validation check that never fires.
+- **Which count:** a change is a real bug only if the problem's hidden tests catch it. Of 443 changes, 388 did,
+  across 36 problems; the rest behave like the reference on every hidden test.
+
+**The tests.** Sonnet wrote 8 per problem, as the kernel asks: from the request and the signature, never the code
+(304 tests, 38 calls). The reference passes all 304, so none was wrong. A test only counts as catching a bug if the
+reference passes it.
+
+| bug | real bugs | caught by Sonnet's tests | caught by 8 random hidden tests |
+|---|---|---|---|
+| a validation check never fires | 12 | 11 | 10 |
+| a boundary | 61 | 58 | 55 |
+| a dropped not | 21 | 21 | 21 |
+| and/or swapped | 18 | 18 | 17 |
+| an operator | 77 | 75 | 72 |
+| one too high or too low | 199 | 191 | 187 |
+| **all** | **388** | **374 (96.4%, 95% CI 94.0-97.8%)** | **362 (93.3%)** |
+
+- **Against a careful person's tests:** Sonnet's tests, written without seeing any code, caught more than an equal
+  number of the problems' own hidden tests drawn at random. On the same bugs, 20 were caught only by Sonnet's and 8
+  only by the sample (exact McNemar p = 0.036). The baseline is if anything favoured: the hidden tests are what define
+  a bug here.
+- **The 14 misses** sit at exact boundaries no test probed. For example, number_to_words's `n >= 20` became `n > 20`,
+  and no test asked for 20.
+
+**Asking for boundary probes did not clearly help.** A second batch was written with an added instruction to probe each
+stated limit at its exact value and on either side.
+- It caught 376, against 374.
+- On the same bugs, 5 were caught only by the new batch and 2 only by the old (p = 0.45), and it wrote 2 wrong tests
+  where the first wrote none.
+- No clear gain, so the prompt was not changed. Both batches' results are kept.
+
+**The repair (live).** For 24 problems, the subtlest caught bug (10 missing checks, 14 boundaries) was handed to MAYANK
+as if it were the writer's draft, with Sonnet's saved tests. Haiku repaired, and Opus stood by as referee.
+- **24 of 24 were fixed**, by the hidden tests (95% CI 86-100%), each in one repair call, and all 24 came out tested.
+- No answer was called tested while still wrong, and the referee was never needed.
+
+**What it means:**
+- For a single-point bug, the loop caught about 96 in 100, and it fixed every caught bug it was given.
+- About 4 in 100 (95% CI 2-6%) would pass as tested while still wrong, which is why tested is not verified.
+- These are planted bugs, not a model's own mistakes, which may differ in kind.
+
+Rows: live-code-tests.json, code-mutation.json, live-code-repair.json; the boundary batch is in
+live-code-tests-boundary.json and code-mutation-boundary.json.
+
 ## What this does not show
 
 - Anything about real people: no person was involved.
 - Open-ended writing and research: not measured live.
-- How often the code loop catches a real bug. Code was measured live on 38 well-specified problems where the writer
-  made no mistake, so the loop had nothing to catch.
+- How often the code loop catches a model's own bugs. The writer made none on these 38 problems, so catching was
+  measured with planted single-point bugs (96.4% caught; every caught one given for repair was fixed). A model's own
+  mistakes may differ in kind.
 - That MAYANK beats using a model directly. On the live calculations and the live code it did not: asking the model
   directly was as accurate. What the kernel adds there is checking, not accuracy.
 - Held-out set v2 is no longer untouched for its clarification count. A fix prompted by the first live run (whose

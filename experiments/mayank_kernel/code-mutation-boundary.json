@@ -1,0 +1,3648 @@
+{
+ "bugs": 388,
+ "caught": 376,
+ "flagged": 376,
+ "sample_caught": 362,
+ "by_kind": {
+  "logic": {
+   "bugs": 18,
+   "caught": 17,
+   "sample_caught": 17
+  },
+  "boundary": {
+   "bugs": 61,
+   "caught": 59,
+   "sample_caught": 55
+  },
+  "off-by-one": {
+   "bugs": 199,
+   "caught": 194,
+   "sample_caught": 187
+  },
+  "guard": {
+   "bugs": 12,
+   "caught": 10,
+   "sample_caught": 10
+  },
+  "operator": {
+   "bugs": 77,
+   "caught": 75,
+   "sample_caught": 72
+  },
+  "not": {
+   "bugs": 21,
+   "caught": 21,
+   "sample_caught": 21
+  }
+ },
+ "tests_written": 304,
+ "tests_wrong": 2,
+ "problems": 36,
+ "missed": [
+  {
+   "id": "compare_versions",
+   "kind": "off-by-one",
+   "what": "0 became -1",
+   "at": "x, y = x + [0] * (n - len(x)), y + [0] * (n - len(y))",
+   "caught": false,
+   "flagged": false,
+   "sample_caught": true
+  },
+  {
+   "id": "running_medians",
+   "kind": "off-by-one",
+   "what": "2 became 3",
+   "at": "out.append(float(s[n // 2]) if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2)",
+   "caught": false,
+   "flagged": false,
+   "sample_caught": true
+  },
+  {
+   "id": "split_csv_line",
+   "kind": "boundary",
+   "what": "< became <=",
+   "at": "if ch == '\"' and i + 1 < len(line) and line[i + 1] == '\"':",
+   "caught": false,
+   "flagged": false,
+   "sample_caught": true
+  },
+  {
+   "id": "split_csv_line",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "if ch == '\"' and i + 1 < len(line) and line[i + 1] == '\"':",
+   "caught": false,
+   "flagged": false,
+   "sample_caught": true
+  },
+  {
+   "id": "evaluate",
+   "kind": "guard",
+   "what": "a check that raises never fires",
+   "at": "if t is None:",
+   "caught": false,
+   "flagged": false,
+   "sample_caught": false
+  },
+  {
+   "id": "semver_compare",
+   "kind": "boundary",
+   "what": "!= became ==",
+   "at": "if x.isdigit() != y.isdigit():",
+   "caught": false,
+   "flagged": false,
+   "sample_caught": false
+  },
+  {
+   "id": "semver_compare",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "return -1 if int(x) < int(y) else 1",
+   "caught": false,
+   "flagged": false,
+   "sample_caught": false
+  },
+  {
+   "id": "semver_compare",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "return -1 if x < y else 1",
+   "caught": false,
+   "flagged": false,
+   "sample_caught": false
+  },
+  {
+   "id": "b64url_decode",
+   "kind": "guard",
+   "what": "a check that raises never fires",
+   "at": "if not re.fullmatch(r\"[A-Za-z0-9_-]*\", body) or len(body) % 4 == 1 or len(s) - len(body) > 2:",
+   "caught": false,
+   "flagged": false,
+   "sample_caught": false
+  },
+  {
+   "id": "b64url_decode",
+   "kind": "logic",
+   "what": "or became and",
+   "at": "if not re.fullmatch(r\"[A-Za-z0-9_-]*\", body) or len(body) % 4 == 1 or len(s) - len(body) > 2:",
+   "caught": false,
+   "flagged": false,
+   "sample_caught": false
+  },
+  {
+   "id": "bowling_score",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "if b1 != 10 and b1 + b2 > 10:",
+   "caught": false,
+   "flagged": false,
+   "sample_caught": false
+  },
+  {
+   "id": "bowling_score",
+   "kind": "off-by-one",
+   "what": "2 became 1",
+   "at": "if i + 2 >= len(rolls):",
+   "caught": false,
+   "flagged": false,
+   "sample_caught": false
+  }
+ ],
+ "rows": [
+  {
+   "id": "merge_intervals",
+   "kind": "logic",
+   "what": "and became or",
+   "at": "if out and s <= out[-1][1]:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "merge_intervals",
+   "kind": "boundary",
+   "what": "<= became <",
+   "at": "if out and s <= out[-1][1]:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "merge_intervals",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "out[-1][1] = max(out[-1][1], e)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "merge_intervals",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "out[-1][1] = max(out[-1][1], e)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "merge_intervals",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "if out and s <= out[-1][1]:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "merge_intervals",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "if out and s <= out[-1][1]:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "merge_intervals",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "out[-1][1] = max(out[-1][1], e)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "merge_intervals",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "out[-1][1] = max(out[-1][1], e)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "merge_intervals",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "out[-1][1] = max(out[-1][1], e)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "merge_intervals",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "if out and s <= out[-1][1]:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "merge_intervals",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "out[-1][1] = max(out[-1][1], e)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "round_money",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "if q == 0:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "round_money",
+   "kind": "off-by-one",
+   "what": "0 became 1",
+   "at": "if q == 0:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": false
+  },
+  {
+   "id": "round_money",
+   "kind": "off-by-one",
+   "what": "0 became -1",
+   "at": "if q == 0:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": false
+  },
+  {
+   "id": "parse_duration",
+   "kind": "guard",
+   "what": "a check that raises never fires",
+   "at": "if not text.strip() or not m or not any(m.groups()) or text != text.strip():",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "parse_duration",
+   "kind": "logic",
+   "what": "or became and",
+   "at": "if not text.strip() or not m or not any(m.groups()) or text != text.strip():",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "parse_duration",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "return h * 3600 + mi * 60 + s",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": false
+  },
+  {
+   "id": "parse_duration",
+   "kind": "not",
+   "what": "a not was dropped",
+   "at": "if not text.strip() or not m or not any(m.groups()) or text != text.strip():",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "parse_duration",
+   "kind": "not",
+   "what": "a not was dropped",
+   "at": "if not text.strip() or not m or not any(m.groups()) or text != text.strip():",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "parse_duration",
+   "kind": "not",
+   "what": "a not was dropped",
+   "at": "if not text.strip() or not m or not any(m.groups()) or text != text.strip():",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "parse_duration",
+   "kind": "boundary",
+   "what": "!= became ==",
+   "at": "if not text.strip() or not m or not any(m.groups()) or text != text.strip():",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "parse_duration",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "return h * 3600 + mi * 60 + s",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "parse_duration",
+   "kind": "off-by-one",
+   "what": "0 became 1",
+   "at": "h, mi, s = (int(g) if g else 0 for g in m.groups())",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "parse_duration",
+   "kind": "off-by-one",
+   "what": "0 became -1",
+   "at": "h, mi, s = (int(g) if g else 0 for g in m.groups())",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "parse_duration",
+   "kind": "operator",
+   "what": "* became +",
+   "at": "return h * 3600 + mi * 60 + s",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "parse_duration",
+   "kind": "operator",
+   "what": "* became +",
+   "at": "return h * 3600 + mi * 60 + s",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "parse_duration",
+   "kind": "off-by-one",
+   "what": "3600 became 3601",
+   "at": "return h * 3600 + mi * 60 + s",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "parse_duration",
+   "kind": "off-by-one",
+   "what": "3600 became 3599",
+   "at": "return h * 3600 + mi * 60 + s",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "parse_duration",
+   "kind": "off-by-one",
+   "what": "60 became 61",
+   "at": "return h * 3600 + mi * 60 + s",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "parse_duration",
+   "kind": "off-by-one",
+   "what": "60 became 59",
+   "at": "return h * 3600 + mi * 60 + s",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "roman_to_int",
+   "kind": "guard",
+   "what": "a check that raises never fires",
+   "at": "if not s or any(ch not in vals for ch in s):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "roman_to_int",
+   "kind": "off-by-one",
+   "what": "0 became -1",
+   "at": "total = 0",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "roman_to_int",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "vals = {\"I\": 1, \"V\": 5, \"X\": 10, \"L\": 50, \"C\": 100, \"D\": 500, \"M\": 1000}",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "roman_to_int",
+   "kind": "off-by-one",
+   "what": "10 became 9",
+   "at": "vals = {\"I\": 1, \"V\": 5, \"X\": 10, \"L\": 50, \"C\": 100, \"D\": 500, \"M\": 1000}",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "roman_to_int",
+   "kind": "off-by-one",
+   "what": "1000 became 999",
+   "at": "vals = {\"I\": 1, \"V\": 5, \"X\": 10, \"L\": 50, \"C\": 100, \"D\": 500, \"M\": 1000}",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "roman_to_int",
+   "kind": "off-by-one",
+   "what": "1000 became 1001",
+   "at": "for v, s in ((1000, \"M\"), (900, \"CM\"), (500, \"D\"), (400, \"CD\"), (100, \"C\"), (90, \"XC\"), (50, \"L\"), (",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "roman_to_int",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "(10, \"X\"), (9, \"IX\"), (5, \"V\"), (4, \"IV\"), (1, \"I\")):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "roman_to_int",
+   "kind": "boundary",
+   "what": "<= became <",
+   "at": "if not 1 <= total <= 3999 or _to_roman(total) != s:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": false
+  },
+  {
+   "id": "roman_to_int",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "total += -v if i + 1 < len(s) and vals[s[i + 1]] > v else v",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "wrap",
+   "kind": "not",
+   "what": "a not was dropped",
+   "at": "if not cur:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "wrap",
+   "kind": "boundary",
+   "what": "<= became <",
+   "at": "elif len(cur) + 1 + len(w) <= width:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "wrap",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "elif len(cur) + 1 + len(w) <= width:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "wrap",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "cur += \" \" + w",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "wrap",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "elif len(cur) + 1 + len(w) <= width:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "wrap",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "elif len(cur) + 1 + len(w) <= width:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "wrap",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "lines.extend(w[i:i + width] for i in range(0, len(w), width))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "wrap",
+   "kind": "off-by-one",
+   "what": "0 became 1",
+   "at": "lines.extend(w[i:i + width] for i in range(0, len(w), width))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "wrap",
+   "kind": "off-by-one",
+   "what": "0 became -1",
+   "at": "lines.extend(w[i:i + width] for i in range(0, len(w), width))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "business_days",
+   "kind": "boundary",
+   "what": "< became <=",
+   "at": "if b < a:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "business_days",
+   "kind": "boundary",
+   "what": "< became <=",
+   "at": "while d < b:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "business_days",
+   "kind": "off-by-one",
+   "what": "0 became 1",
+   "at": "n, d = 0, a",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "business_days",
+   "kind": "off-by-one",
+   "what": "0 became -1",
+   "at": "n, d = 0, a",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "business_days",
+   "kind": "boundary",
+   "what": "< became <=",
+   "at": "n += d.weekday() < 5",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "business_days",
+   "kind": "off-by-one",
+   "what": "5 became 6",
+   "at": "n += d.weekday() < 5",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "business_days",
+   "kind": "off-by-one",
+   "what": "5 became 4",
+   "at": "n += d.weekday() < 5",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "business_days",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "d += timedelta(days=1)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "business_days",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "d += timedelta(days=1)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "normalize_path",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "if seg == \"..\":",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "normalize_path",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "return (\"/\" + s) if absolute else (s or \".\")",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "normalize_path",
+   "kind": "logic",
+   "what": "or became and",
+   "at": "return (\"/\" + s) if absolute else (s or \".\")",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "normalize_path",
+   "kind": "logic",
+   "what": "and became or",
+   "at": "if out and out[-1] != \"..\":",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "normalize_path",
+   "kind": "boundary",
+   "what": "!= became ==",
+   "at": "if out and out[-1] != \"..\":",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "normalize_path",
+   "kind": "not",
+   "what": "a not was dropped",
+   "at": "elif not absolute:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "normalize_path",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "if out and out[-1] != \"..\":",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "normalize_path",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "if out and out[-1] != \"..\":",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": false
+  },
+  {
+   "id": "luhn_valid",
+   "kind": "logic",
+   "what": "or became and",
+   "at": "if len(s) < 2 or any(ch not in \"0123456789\" for ch in s):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "luhn_valid",
+   "kind": "off-by-one",
+   "what": "0 became 1",
+   "at": "total = 0",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "luhn_valid",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "return total % 10 == 0",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "luhn_valid",
+   "kind": "operator",
+   "what": "% became //",
+   "at": "if i % 2:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "luhn_valid",
+   "kind": "off-by-one",
+   "what": "0 became 1",
+   "at": "return total % 10 == 0",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "luhn_valid",
+   "kind": "off-by-one",
+   "what": "2 became 3",
+   "at": "if len(s) < 2 or any(ch not in \"0123456789\" for ch in s):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "luhn_valid",
+   "kind": "off-by-one",
+   "what": "2 became 3",
+   "at": "if i % 2:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "luhn_valid",
+   "kind": "off-by-one",
+   "what": "10 became 11",
+   "at": "return total % 10 == 0",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "luhn_valid",
+   "kind": "operator",
+   "what": "- became +",
+   "at": "d = d * 2 - 9 if d * 2 > 9 else d * 2",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "luhn_valid",
+   "kind": "operator",
+   "what": "* became +",
+   "at": "d = d * 2 - 9 if d * 2 > 9 else d * 2",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "luhn_valid",
+   "kind": "off-by-one",
+   "what": "9 became 10",
+   "at": "d = d * 2 - 9 if d * 2 > 9 else d * 2",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "luhn_valid",
+   "kind": "off-by-one",
+   "what": "2 became 3",
+   "at": "d = d * 2 - 9 if d * 2 > 9 else d * 2",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "luhn_valid",
+   "kind": "off-by-one",
+   "what": "2 became 3",
+   "at": "d = d * 2 - 9 if d * 2 > 9 else d * 2",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "luhn_valid",
+   "kind": "off-by-one",
+   "what": "2 became 3",
+   "at": "d = d * 2 - 9 if d * 2 > 9 else d * 2",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "top_words",
+   "kind": "off-by-one",
+   "what": "0 became 1",
+   "at": "return [[w, n] for w, n in sorted(c.items(), key=lambda x: (-x[1], x[0]))[:k]]",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "top_words",
+   "kind": "off-by-one",
+   "what": "0 became -1",
+   "at": "return [[w, n] for w, n in sorted(c.items(), key=lambda x: (-x[1], x[0]))[:k]]",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "top_words",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "return [[w, n] for w, n in sorted(c.items(), key=lambda x: (-x[1], x[0]))[:k]]",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "top_words",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "return [[w, n] for w, n in sorted(c.items(), key=lambda x: (-x[1], x[0]))[:k]]",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "spiral",
+   "kind": "off-by-one",
+   "what": "0 became 1",
+   "at": "out += m.pop(0)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "spiral",
+   "kind": "off-by-one",
+   "what": "0 became -1",
+   "at": "out += m.pop(0)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "spiral",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "m = [list(r) for r in zip(*m)][::-1] if m else []",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "spiral",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "m = [list(r) for r in zip(*m)][::-1] if m else []",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "compare_versions",
+   "kind": "operator",
+   "what": "- became +",
+   "at": "return (x > y) - (x < y)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "compare_versions",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "x, y = x + [0] * (n - len(x)), y + [0] * (n - len(y))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "compare_versions",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "x, y = x + [0] * (n - len(x)), y + [0] * (n - len(y))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "compare_versions",
+   "kind": "boundary",
+   "what": "> became >=",
+   "at": "return (x > y) - (x < y)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "compare_versions",
+   "kind": "boundary",
+   "what": "< became <=",
+   "at": "return (x > y) - (x < y)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "compare_versions",
+   "kind": "operator",
+   "what": "* became +",
+   "at": "x, y = x + [0] * (n - len(x)), y + [0] * (n - len(y))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "compare_versions",
+   "kind": "operator",
+   "what": "* became +",
+   "at": "x, y = x + [0] * (n - len(x)), y + [0] * (n - len(y))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "compare_versions",
+   "kind": "operator",
+   "what": "- became +",
+   "at": "x, y = x + [0] * (n - len(x)), y + [0] * (n - len(y))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "compare_versions",
+   "kind": "operator",
+   "what": "- became +",
+   "at": "x, y = x + [0] * (n - len(x)), y + [0] * (n - len(y))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "compare_versions",
+   "kind": "off-by-one",
+   "what": "0 became 1",
+   "at": "x, y = x + [0] * (n - len(x)), y + [0] * (n - len(y))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "compare_versions",
+   "kind": "off-by-one",
+   "what": "0 became -1",
+   "at": "x, y = x + [0] * (n - len(x)), y + [0] * (n - len(y))",
+   "caught": false,
+   "flagged": false,
+   "sample_caught": true
+  },
+  {
+   "id": "compare_versions",
+   "kind": "off-by-one",
+   "what": "0 became 1",
+   "at": "x, y = x + [0] * (n - len(x)), y + [0] * (n - len(y))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "compare_versions",
+   "kind": "off-by-one",
+   "what": "0 became -1",
+   "at": "x, y = x + [0] * (n - len(x)), y + [0] * (n - len(y))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "balanced",
+   "kind": "boundary",
+   "what": "< became <=",
+   "at": "while i < len(s):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "balanced",
+   "kind": "logic",
+   "what": "and became or",
+   "at": "return not stack and quote is None",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "balanced",
+   "kind": "off-by-one",
+   "what": "0 became 1",
+   "at": "pairs, stack, quote, i = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}, [], None, 0",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "balanced",
+   "kind": "off-by-one",
+   "what": "0 became -1",
+   "at": "pairs, stack, quote, i = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}, [], None, 0",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "balanced",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "i += 1",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "balanced",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "i += 1",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "balanced",
+   "kind": "not",
+   "what": "a not was dropped",
+   "at": "return not stack and quote is None",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "balanced",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "if ch == \"\\\\\":",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "balanced",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "i += 1",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": false
+  },
+  {
+   "id": "balanced",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "elif ch == quote:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": false
+  },
+  {
+   "id": "balanced",
+   "kind": "logic",
+   "what": "or became and",
+   "at": "if not stack or stack.pop() != pairs[ch]:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "balanced",
+   "kind": "not",
+   "what": "a not was dropped",
+   "at": "if not stack or stack.pop() != pairs[ch]:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "balanced",
+   "kind": "boundary",
+   "what": "!= became ==",
+   "at": "if not stack or stack.pop() != pairs[ch]:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "running_medians",
+   "kind": "operator",
+   "what": "% became //",
+   "at": "out.append(float(s[n // 2]) if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "running_medians",
+   "kind": "off-by-one",
+   "what": "2 became 3",
+   "at": "out.append(float(s[n // 2]) if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "running_medians",
+   "kind": "off-by-one",
+   "what": "2 became 1",
+   "at": "out.append(float(s[n // 2]) if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "running_medians",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "out.append(float(s[n // 2]) if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "running_medians",
+   "kind": "off-by-one",
+   "what": "2 became 3",
+   "at": "out.append(float(s[n // 2]) if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "running_medians",
+   "kind": "off-by-one",
+   "what": "2 became 1",
+   "at": "out.append(float(s[n // 2]) if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "running_medians",
+   "kind": "operator",
+   "what": "// became /",
+   "at": "out.append(float(s[n // 2]) if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "running_medians",
+   "kind": "off-by-one",
+   "what": "2 became 3",
+   "at": "out.append(float(s[n // 2]) if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2)",
+   "caught": false,
+   "flagged": false,
+   "sample_caught": true
+  },
+  {
+   "id": "running_medians",
+   "kind": "operator",
+   "what": "- became +",
+   "at": "out.append(float(s[n // 2]) if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "running_medians",
+   "kind": "operator",
+   "what": "// became /",
+   "at": "out.append(float(s[n // 2]) if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "running_medians",
+   "kind": "operator",
+   "what": "// became /",
+   "at": "out.append(float(s[n // 2]) if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "running_medians",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "out.append(float(s[n // 2]) if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "running_medians",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "out.append(float(s[n // 2]) if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "running_medians",
+   "kind": "off-by-one",
+   "what": "2 became 3",
+   "at": "out.append(float(s[n // 2]) if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "running_medians",
+   "kind": "off-by-one",
+   "what": "2 became 1",
+   "at": "out.append(float(s[n // 2]) if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "running_medians",
+   "kind": "off-by-one",
+   "what": "2 became 3",
+   "at": "out.append(float(s[n // 2]) if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "nth_weekday",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "if n == -1:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "nth_weekday",
+   "kind": "boundary",
+   "what": "<= became <",
+   "at": "return date(year, month, days[n - 1]).isoformat() if 1 <= n <= len(days) else None",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "nth_weekday",
+   "kind": "boundary",
+   "what": "<= became <",
+   "at": "return date(year, month, days[n - 1]).isoformat() if 1 <= n <= len(days) else None",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "nth_weekday",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "days = [d for d in range(1, calendar.monthrange(year, month)[1] + 1) if date(year, month, d).weekday",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "nth_weekday",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "if n == -1:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "nth_weekday",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "return date(year, month, days[n - 1]).isoformat() if 1 <= n <= len(days) else None",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "nth_weekday",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "days = [d for d in range(1, calendar.monthrange(year, month)[1] + 1) if date(year, month, d).weekday",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "nth_weekday",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "days = [d for d in range(1, calendar.monthrange(year, month)[1] + 1) if date(year, month, d).weekday",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "nth_weekday",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "days = [d for d in range(1, calendar.monthrange(year, month)[1] + 1) if date(year, month, d).weekday",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "nth_weekday",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "days = [d for d in range(1, calendar.monthrange(year, month)[1] + 1) if date(year, month, d).weekday",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "nth_weekday",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "days = [d for d in range(1, calendar.monthrange(year, month)[1] + 1) if date(year, month, d).weekday",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "nth_weekday",
+   "kind": "operator",
+   "what": "- became +",
+   "at": "return date(year, month, days[n - 1]).isoformat() if 1 <= n <= len(days) else None",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "nth_weekday",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "return date(year, month, days[-1]).isoformat()",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "nth_weekday",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "return date(year, month, days[-1]).isoformat()",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "nth_weekday",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "return date(year, month, days[n - 1]).isoformat() if 1 <= n <= len(days) else None",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "dedupe_keep_last",
+   "kind": "not",
+   "what": "a not was dropped",
+   "at": "if not any(x == y for y in items[i + 1:]):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "dedupe_keep_last",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "if not any(x == y for y in items[i + 1:]):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "dedupe_keep_last",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "if not any(x == y for y in items[i + 1:]):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "dedupe_keep_last",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "if not any(x == y for y in items[i + 1:]):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "dedupe_keep_last",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "if not any(x == y for y in items[i + 1:]):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "number_to_words",
+   "kind": "guard",
+   "what": "a check that raises never fires",
+   "at": "if not -999999 <= n <= 999999:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "number_to_words",
+   "kind": "boundary",
+   "what": ">= became >",
+   "at": "if n >= 20:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "number_to_words",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "if n == 0:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "number_to_words",
+   "kind": "off-by-one",
+   "what": "100 became 101",
+   "at": "if n >= 100:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "number_to_words",
+   "kind": "off-by-one",
+   "what": "100 became 101",
+   "at": "n %= 100",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "number_to_words",
+   "kind": "off-by-one",
+   "what": "20 became 21",
+   "at": "if n >= 20:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "number_to_words",
+   "kind": "boundary",
+   "what": "<= became <",
+   "at": "if not -999999 <= n <= 999999:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": false
+  },
+  {
+   "id": "number_to_words",
+   "kind": "off-by-one",
+   "what": "0 became -1",
+   "at": "if n == 0:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "number_to_words",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "return \"minus \" + number_to_words(-n)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "number_to_words",
+   "kind": "off-by-one",
+   "what": "1000 became 999",
+   "at": "hi, lo = divmod(n, 1000)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "number_to_words",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "parts.append(TENS[n // 10] + (\"-\" + ONES[n % 10] if n % 10 else \"\"))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "number_to_words",
+   "kind": "operator",
+   "what": "// became /",
+   "at": "parts.append(TENS[n // 10] + (\"-\" + ONES[n % 10] if n % 10 else \"\"))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "number_to_words",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "parts.append(TENS[n // 10] + (\"-\" + ONES[n % 10] if n % 10 else \"\"))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "number_to_words",
+   "kind": "off-by-one",
+   "what": "100 became 99",
+   "at": "parts.append(ONES[n // 100] + \" hundred\")",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": false
+  },
+  {
+   "id": "number_to_words",
+   "kind": "off-by-one",
+   "what": "10 became 11",
+   "at": "parts.append(TENS[n // 10] + (\"-\" + ONES[n % 10] if n % 10 else \"\"))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "number_to_words",
+   "kind": "operator",
+   "what": "% became //",
+   "at": "parts.append(TENS[n // 10] + (\"-\" + ONES[n % 10] if n % 10 else \"\"))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "rle_decode",
+   "kind": "guard",
+   "what": "a check that raises never fires",
+   "at": "if not re.fullmatch(r\"(?:[0-9]*[A-Za-z])*\", s):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "rle_decode",
+   "kind": "not",
+   "what": "a not was dropped",
+   "at": "if not re.fullmatch(r\"(?:[0-9]*[A-Za-z])*\", s):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "rle_decode",
+   "kind": "operator",
+   "what": "* became +",
+   "at": "return \"\".join(ch * (int(n) if n else 1) for n, ch in re.findall(r\"([0-9]*)([A-Za-z])\", s))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "rle_decode",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "return \"\".join(ch * (int(n) if n else 1) for n, ch in re.findall(r\"([0-9]*)([A-Za-z])\", s))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "rle_decode",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "return \"\".join(ch * (int(n) if n else 1) for n, ch in re.findall(r\"([0-9]*)([A-Za-z])\", s))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "percentile",
+   "kind": "guard",
+   "what": "a check that raises never fires",
+   "at": "if not values or not 0 <= p <= 100:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "percentile",
+   "kind": "logic",
+   "what": "or became and",
+   "at": "if not values or not 0 <= p <= 100:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "percentile",
+   "kind": "operator",
+   "what": "* became +",
+   "at": "r = p / 100 * (len(s) - 1)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "percentile",
+   "kind": "not",
+   "what": "a not was dropped",
+   "at": "if not values or not 0 <= p <= 100:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "percentile",
+   "kind": "operator",
+   "what": "- became +",
+   "at": "r = p / 100 * (len(s) - 1)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "percentile",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "return float(s[lo] + (s[hi] - s[lo]) * (r - lo))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "percentile",
+   "kind": "boundary",
+   "what": "<= became <",
+   "at": "if not values or not 0 <= p <= 100:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "percentile",
+   "kind": "boundary",
+   "what": "<= became <",
+   "at": "if not values or not 0 <= p <= 100:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "percentile",
+   "kind": "off-by-one",
+   "what": "100 became 99",
+   "at": "r = p / 100 * (len(s) - 1)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "percentile",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "r = p / 100 * (len(s) - 1)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "percentile",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "r = p / 100 * (len(s) - 1)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "percentile",
+   "kind": "operator",
+   "what": "* became +",
+   "at": "return float(s[lo] + (s[hi] - s[lo]) * (r - lo))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "percentile",
+   "kind": "off-by-one",
+   "what": "100 became 101",
+   "at": "if not values or not 0 <= p <= 100:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": false
+  },
+  {
+   "id": "percentile",
+   "kind": "off-by-one",
+   "what": "100 became 99",
+   "at": "if not values or not 0 <= p <= 100:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "percentile",
+   "kind": "operator",
+   "what": "- became +",
+   "at": "return float(s[lo] + (s[hi] - s[lo]) * (r - lo))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "split_csv_line",
+   "kind": "boundary",
+   "what": "< became <=",
+   "at": "while i < len(line):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "split_csv_line",
+   "kind": "off-by-one",
+   "what": "0 became 1",
+   "at": "fields, cur, i, quoted = [], [], 0, False",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "split_csv_line",
+   "kind": "off-by-one",
+   "what": "0 became -1",
+   "at": "fields, cur, i, quoted = [], [], 0, False",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "split_csv_line",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "i += 1",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "split_csv_line",
+   "kind": "logic",
+   "what": "and became or",
+   "at": "if ch == '\"' and i + 1 < len(line) and line[i + 1] == '\"':",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "split_csv_line",
+   "kind": "logic",
+   "what": "and became or",
+   "at": "elif ch == '\"' and not cur:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "split_csv_line",
+   "kind": "boundary",
+   "what": "< became <=",
+   "at": "if ch == '\"' and i + 1 < len(line) and line[i + 1] == '\"':",
+   "caught": false,
+   "flagged": false,
+   "sample_caught": true
+  },
+  {
+   "id": "split_csv_line",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "if ch == '\"' and i + 1 < len(line) and line[i + 1] == '\"':",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "split_csv_line",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "i += 1",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "split_csv_line",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "elif ch == '\"':",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "split_csv_line",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "elif ch == '\"' and not cur:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "split_csv_line",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "elif ch == \",\":",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "split_csv_line",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "if ch == '\"' and i + 1 < len(line) and line[i + 1] == '\"':",
+   "caught": false,
+   "flagged": false,
+   "sample_caught": true
+  },
+  {
+   "id": "split_csv_line",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "if ch == '\"' and i + 1 < len(line) and line[i + 1] == '\"':",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "split_csv_line",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "if ch == '\"' and i + 1 < len(line) and line[i + 1] == '\"':",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "next_palindrome",
+   "kind": "boundary",
+   "what": ">= became >",
+   "at": "if cand >= n + 1:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "next_palindrome",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "s = str(n + 1)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "next_palindrome",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "half = str(int(half) + 1)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "next_palindrome",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "if cand >= n + 1:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "next_palindrome",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "half = str(int(half) + 1)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "next_palindrome",
+   "kind": "off-by-one",
+   "what": "2 became 3",
+   "at": "if len(half) > (k + 1) // 2:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "next_palindrome",
+   "kind": "off-by-one",
+   "what": "2 became 3",
+   "at": "half = s[: (k + 1) // 2]",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "next_palindrome",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "if len(half) > (k + 1) // 2:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "next_palindrome",
+   "kind": "operator",
+   "what": "// became /",
+   "at": "cand = int(half + half[: k // 2][::-1])",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "next_palindrome",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "cand = int(half + half[: k // 2][::-1])",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "next_palindrome",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "return int(half + half[: k // 2][::-1])",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "next_palindrome",
+   "kind": "off-by-one",
+   "what": "2 became 1",
+   "at": "cand = int(half + half[: k // 2][::-1])",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "age_on",
+   "kind": "guard",
+   "what": "a check that raises never fires",
+   "at": "if d < b:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "age_on",
+   "kind": "boundary",
+   "what": "< became <=",
+   "at": "if d < b:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "age_on",
+   "kind": "operator",
+   "what": "- became +",
+   "at": "years = d.year - b.year",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "age_on",
+   "kind": "operator",
+   "what": "- became +",
+   "at": "return years - ((d.month, d.day) < (bm, bd))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "age_on",
+   "kind": "not",
+   "what": "a not was dropped",
+   "at": "bm, bd = (b.month, b.day) if not (b.month == 2 and b.day == 29 and not calendar.isleap(d.year)) else",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "age_on",
+   "kind": "boundary",
+   "what": "< became <=",
+   "at": "return years - ((d.month, d.day) < (bm, bd))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "age_on",
+   "kind": "logic",
+   "what": "and became or",
+   "at": "bm, bd = (b.month, b.day) if not (b.month == 2 and b.day == 29 and not calendar.isleap(d.year)) else",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "age_on",
+   "kind": "off-by-one",
+   "what": "3 became 4",
+   "at": "bm, bd = (b.month, b.day) if not (b.month == 2 and b.day == 29 and not calendar.isleap(d.year)) else",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "age_on",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "bm, bd = (b.month, b.day) if not (b.month == 2 and b.day == 29 and not calendar.isleap(d.year)) else",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "age_on",
+   "kind": "not",
+   "what": "a not was dropped",
+   "at": "bm, bd = (b.month, b.day) if not (b.month == 2 and b.day == 29 and not calendar.isleap(d.year)) else",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "title_case",
+   "kind": "logic",
+   "what": "and became or",
+   "at": "out.append(lw if lw in SMALL and 0 < i < len(words) - 1 else lw[:1].upper() + lw[1:])",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "title_case",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "out.append(lw if lw in SMALL and 0 < i < len(words) - 1 else lw[:1].upper() + lw[1:])",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "title_case",
+   "kind": "boundary",
+   "what": "< became <=",
+   "at": "out.append(lw if lw in SMALL and 0 < i < len(words) - 1 else lw[:1].upper() + lw[1:])",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "title_case",
+   "kind": "boundary",
+   "what": "< became <=",
+   "at": "out.append(lw if lw in SMALL and 0 < i < len(words) - 1 else lw[:1].upper() + lw[1:])",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "title_case",
+   "kind": "off-by-one",
+   "what": "0 became 1",
+   "at": "out.append(lw if lw in SMALL and 0 < i < len(words) - 1 else lw[:1].upper() + lw[1:])",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "title_case",
+   "kind": "off-by-one",
+   "what": "0 became -1",
+   "at": "out.append(lw if lw in SMALL and 0 < i < len(words) - 1 else lw[:1].upper() + lw[1:])",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "title_case",
+   "kind": "operator",
+   "what": "- became +",
+   "at": "out.append(lw if lw in SMALL and 0 < i < len(words) - 1 else lw[:1].upper() + lw[1:])",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "title_case",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "out.append(lw if lw in SMALL and 0 < i < len(words) - 1 else lw[:1].upper() + lw[1:])",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "title_case",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "out.append(lw if lw in SMALL and 0 < i < len(words) - 1 else lw[:1].upper() + lw[1:])",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "title_case",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "out.append(lw if lw in SMALL and 0 < i < len(words) - 1 else lw[:1].upper() + lw[1:])",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "title_case",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "out.append(lw if lw in SMALL and 0 < i < len(words) - 1 else lw[:1].upper() + lw[1:])",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "title_case",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "out.append(lw if lw in SMALL and 0 < i < len(words) - 1 else lw[:1].upper() + lw[1:])",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "title_case",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "out.append(lw if lw in SMALL and 0 < i < len(words) - 1 else lw[:1].upper() + lw[1:])",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "flatten",
+   "kind": "logic",
+   "what": "or became and",
+   "at": "if items is None or (not items and path):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "flatten",
+   "kind": "logic",
+   "what": "and became or",
+   "at": "if items is None or (not items and path):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "flatten",
+   "kind": "not",
+   "what": "a not was dropped",
+   "at": "if items is None or (not items and path):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "evaluate",
+   "kind": "guard",
+   "what": "a check that raises never fires",
+   "at": "if t is None:",
+   "caught": false,
+   "flagged": false,
+   "sample_caught": false
+  },
+  {
+   "id": "evaluate",
+   "kind": "not",
+   "what": "a not was dropped",
+   "at": "if \"\".join(toks).replace(\" \", \"\") != expr.replace(\" \", \"\") or not toks:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "evaluate",
+   "kind": "off-by-one",
+   "what": "0 became -1",
+   "at": "pos = [0]",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "evaluate",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "pos[0] += 1",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "evaluate",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "if t == \"(\":",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": false
+  },
+  {
+   "id": "evaluate",
+   "kind": "boundary",
+   "what": "< became <=",
+   "at": "return toks[pos[0]] if pos[0] < len(toks) else None",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "evaluate",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "v = v + r if op == \"+\" else v - r",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "evaluate",
+   "kind": "operator",
+   "what": "- became +",
+   "at": "v = v + r if op == \"+\" else v - r",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": false
+  },
+  {
+   "id": "evaluate",
+   "kind": "operator",
+   "what": "* became +",
+   "at": "v = v * r if op == \"*\" else v / r if op == \"/\" else v // r if op == \"//\" else v % r",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "evaluate",
+   "kind": "off-by-one",
+   "what": "0 became 1",
+   "at": "return toks[pos[0]] if pos[0] < len(toks) else None",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "evaluate",
+   "kind": "off-by-one",
+   "what": "0 became 1",
+   "at": "return toks[pos[0]] if pos[0] < len(toks) else None",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "evaluate",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "v = v * r if op == \"*\" else v / r if op == \"/\" else v // r if op == \"//\" else v % r",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "evaluate",
+   "kind": "operator",
+   "what": "// became /",
+   "at": "v = v * r if op == \"*\" else v / r if op == \"/\" else v // r if op == \"//\" else v % r",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": false
+  },
+  {
+   "id": "split_money",
+   "kind": "guard",
+   "what": "a check that raises never fires",
+   "at": "if total < 0 or not weights or any(w < 0 for w in weights) or sum(weights) == 0:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "split_money",
+   "kind": "logic",
+   "what": "or became and",
+   "at": "if total < 0 or not weights or any(w < 0 for w in weights) or sum(weights) == 0:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "split_money",
+   "kind": "operator",
+   "what": "- became +",
+   "at": "left = total - sum(parts)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "split_money",
+   "kind": "boundary",
+   "what": "< became <=",
+   "at": "if total < 0 or not weights or any(w < 0 for w in weights) or sum(weights) == 0:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": false
+  },
+  {
+   "id": "split_money",
+   "kind": "not",
+   "what": "a not was dropped",
+   "at": "if total < 0 or not weights or any(w < 0 for w in weights) or sum(weights) == 0:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "split_money",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "if total < 0 or not weights or any(w < 0 for w in weights) or sum(weights) == 0:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "split_money",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "parts[i] += 1",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "split_money",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "parts[i] += 1",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "split_money",
+   "kind": "off-by-one",
+   "what": "0 became 1",
+   "at": "if total < 0 or not weights or any(w < 0 for w in weights) or sum(weights) == 0:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": false
+  },
+  {
+   "id": "split_money",
+   "kind": "off-by-one",
+   "what": "0 became -1",
+   "at": "if total < 0 or not weights or any(w < 0 for w in weights) or sum(weights) == 0:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": false
+  },
+  {
+   "id": "split_money",
+   "kind": "off-by-one",
+   "what": "0 became 1",
+   "at": "if total < 0 or not weights or any(w < 0 for w in weights) or sum(weights) == 0:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "split_money",
+   "kind": "off-by-one",
+   "what": "0 became -1",
+   "at": "if total < 0 or not weights or any(w < 0 for w in weights) or sum(weights) == 0:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": false
+  },
+  {
+   "id": "split_money",
+   "kind": "operator",
+   "what": "* became +",
+   "at": "shares = [Fraction(total) * w / sum(ws) for w in ws]",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "split_money",
+   "kind": "boundary",
+   "what": "< became <=",
+   "at": "if total < 0 or not weights or any(w < 0 for w in weights) or sum(weights) == 0:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "split_money",
+   "kind": "off-by-one",
+   "what": "0 became 1",
+   "at": "if total < 0 or not weights or any(w < 0 for w in weights) or sum(weights) == 0:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "parse_query",
+   "kind": "not",
+   "what": "a not was dropped",
+   "at": "if not pair:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "parse_query",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "qs = qs[1:]",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "parse_query",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "qs = qs[1:]",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "expand_ranges",
+   "kind": "guard",
+   "what": "a check that raises never fires",
+   "at": "if not m:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "expand_ranges",
+   "kind": "guard",
+   "what": "a check that raises never fires",
+   "at": "if a > b:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "expand_ranges",
+   "kind": "not",
+   "what": "a not was dropped",
+   "at": "if not m:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "expand_ranges",
+   "kind": "boundary",
+   "what": "> became >=",
+   "at": "if a > b:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "expand_ranges",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "a = int(m.group(1))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "expand_ranges",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "a = int(m.group(1))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "expand_ranges",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "out.update(range(a, b + 1))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "expand_ranges",
+   "kind": "off-by-one",
+   "what": "2 became 3",
+   "at": "b = int(m.group(2)) if m.group(2) is not None else a",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "expand_ranges",
+   "kind": "off-by-one",
+   "what": "2 became 1",
+   "at": "b = int(m.group(2)) if m.group(2) is not None else a",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "expand_ranges",
+   "kind": "off-by-one",
+   "what": "2 became 3",
+   "at": "b = int(m.group(2)) if m.group(2) is not None else a",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "expand_ranges",
+   "kind": "off-by-one",
+   "what": "2 became 1",
+   "at": "b = int(m.group(2)) if m.group(2) is not None else a",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "expand_ranges",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "out.update(range(a, b + 1))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "expand_ranges",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "out.update(range(a, b + 1))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "business_minutes",
+   "kind": "boundary",
+   "what": "<= became <",
+   "at": "while day <= b.date():",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "business_minutes",
+   "kind": "off-by-one",
+   "what": "0 became 1",
+   "at": "total, day = 0, a.date()",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "business_minutes",
+   "kind": "off-by-one",
+   "what": "0 became -1",
+   "at": "total, day = 0, a.date()",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "business_minutes",
+   "kind": "boundary",
+   "what": "< became <=",
+   "at": "if day.weekday() < 5:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "business_minutes",
+   "kind": "off-by-one",
+   "what": "5 became 6",
+   "at": "if day.weekday() < 5:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "business_minutes",
+   "kind": "off-by-one",
+   "what": "5 became 4",
+   "at": "if day.weekday() < 5:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "business_minutes",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "day += timedelta(days=1)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "business_minutes",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "day += timedelta(days=1)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "business_minutes",
+   "kind": "operator",
+   "what": "- became +",
+   "at": "total += (hi - lo) // timedelta(minutes=1)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "business_minutes",
+   "kind": "off-by-one",
+   "what": "9 became 10",
+   "at": "lo = max(a, datetime.combine(day, time(9)))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "business_minutes",
+   "kind": "off-by-one",
+   "what": "9 became 8",
+   "at": "lo = max(a, datetime.combine(day, time(9)))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "business_minutes",
+   "kind": "off-by-one",
+   "what": "17 became 18",
+   "at": "hi = min(b, datetime.combine(day, time(17)))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "business_minutes",
+   "kind": "off-by-one",
+   "what": "17 became 16",
+   "at": "hi = min(b, datetime.combine(day, time(17)))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "business_minutes",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "total += (hi - lo) // timedelta(minutes=1)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "iso_duration",
+   "kind": "guard",
+   "what": "a check that raises never fires",
+   "at": "if not m or text == \"P\" or (m.group(3) is not None and m.group(3) == \"T\"):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "iso_duration",
+   "kind": "logic",
+   "what": "or became and",
+   "at": "if not m or text == \"P\" or (m.group(3) is not None and m.group(3) == \"T\"):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "iso_duration",
+   "kind": "not",
+   "what": "a not was dropped",
+   "at": "if not m or text == \"P\" or (m.group(3) is not None and m.group(3) == \"T\"):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "iso_duration",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "if not m or text == \"P\" or (m.group(3) is not None and m.group(3) == \"T\"):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "iso_duration",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "return n(w) * 604800 + n(d) * 86400 + n(h) * 3600 + n(mi) * 60 + n(s)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "iso_duration",
+   "kind": "off-by-one",
+   "what": "0 became 1",
+   "at": "n = lambda g: int(g) if g else 0",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "iso_duration",
+   "kind": "off-by-one",
+   "what": "0 became -1",
+   "at": "n = lambda g: int(g) if g else 0",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "iso_duration",
+   "kind": "operator",
+   "what": "* became +",
+   "at": "return n(w) * 604800 + n(d) * 86400 + n(h) * 3600 + n(mi) * 60 + n(s)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "iso_duration",
+   "kind": "operator",
+   "what": "* became +",
+   "at": "return n(w) * 604800 + n(d) * 86400 + n(h) * 3600 + n(mi) * 60 + n(s)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "iso_duration",
+   "kind": "off-by-one",
+   "what": "60 became 61",
+   "at": "return n(w) * 604800 + n(d) * 86400 + n(h) * 3600 + n(mi) * 60 + n(s)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "iso_duration",
+   "kind": "off-by-one",
+   "what": "3 became 4",
+   "at": "if not m or text == \"P\" or (m.group(3) is not None and m.group(3) == \"T\"):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "iso_duration",
+   "kind": "off-by-one",
+   "what": "3 became 2",
+   "at": "if not m or text == \"P\" or (m.group(3) is not None and m.group(3) == \"T\"):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "iso_duration",
+   "kind": "off-by-one",
+   "what": "3 became 2",
+   "at": "if not m or text == \"P\" or (m.group(3) is not None and m.group(3) == \"T\"):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "iso_duration",
+   "kind": "operator",
+   "what": "* became +",
+   "at": "return n(w) * 604800 + n(d) * 86400 + n(h) * 3600 + n(mi) * 60 + n(s)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "iso_duration",
+   "kind": "off-by-one",
+   "what": "3600 became 3601",
+   "at": "return n(w) * 604800 + n(d) * 86400 + n(h) * 3600 + n(mi) * 60 + n(s)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "iso_duration",
+   "kind": "off-by-one",
+   "what": "86400 became 86401",
+   "at": "return n(w) * 604800 + n(d) * 86400 + n(h) * 3600 + n(mi) * 60 + n(s)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "natural_sort",
+   "kind": "off-by-one",
+   "what": "0 became 1",
+   "at": "key = lambda s: [(0, int(t), \"\") if t.isdigit() else (1, 0, t.casefold()) for t in re.findall(r\"\\d+|",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "natural_sort",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "key = lambda s: [(0, int(t), \"\") if t.isdigit() else (1, 0, t.casefold()) for t in re.findall(r\"\\d+|",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "semver_compare",
+   "kind": "boundary",
+   "what": "!= became ==",
+   "at": "if ca != cb:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "semver_compare",
+   "kind": "operator",
+   "what": "- became +",
+   "at": "return (len(pa) > len(pb)) - (len(pa) < len(pb))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": false
+  },
+  {
+   "id": "semver_compare",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "if x == y:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "semver_compare",
+   "kind": "boundary",
+   "what": "!= became ==",
+   "at": "if x.isdigit() != y.isdigit():",
+   "caught": false,
+   "flagged": false,
+   "sample_caught": false
+  },
+  {
+   "id": "semver_compare",
+   "kind": "off-by-one",
+   "what": "0 became 1",
+   "at": "v = v.split(\"+\", 1)[0]",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "semver_compare",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "return 0 if pa == pb else (1 if not pa else -1)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "semver_compare",
+   "kind": "off-by-one",
+   "what": "0 became -1",
+   "at": "return 0 if pa == pb else (1 if not pa else -1)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "semver_compare",
+   "kind": "not",
+   "what": "a not was dropped",
+   "at": "return 0 if pa == pb else (1 if not pa else -1)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "semver_compare",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "return -1 if int(x) < int(y) else 1",
+   "caught": false,
+   "flagged": false,
+   "sample_caught": false
+  },
+  {
+   "id": "semver_compare",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "return -1 if x < y else 1",
+   "caught": false,
+   "flagged": false,
+   "sample_caught": false
+  },
+  {
+   "id": "semver_compare",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "return 0 if pa == pb else (1 if not pa else -1)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "semver_compare",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "return -1 if int(x) < int(y) else 1",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "add_months",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "y, m = divmod(x.year * 12 + (x.month - 1) + n, 12)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "add_months",
+   "kind": "off-by-one",
+   "what": "12 became 13",
+   "at": "y, m = divmod(x.year * 12 + (x.month - 1) + n, 12)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "add_months",
+   "kind": "off-by-one",
+   "what": "12 became 11",
+   "at": "y, m = divmod(x.year * 12 + (x.month - 1) + n, 12)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "add_months",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "y, m = divmod(x.year * 12 + (x.month - 1) + n, 12)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "add_months",
+   "kind": "operator",
+   "what": "* became +",
+   "at": "y, m = divmod(x.year * 12 + (x.month - 1) + n, 12)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "add_months",
+   "kind": "operator",
+   "what": "- became +",
+   "at": "y, m = divmod(x.year * 12 + (x.month - 1) + n, 12)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "add_months",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "return date(y, m + 1, min(x.day, calendar.monthrange(y, m + 1)[1])).isoformat()",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "add_months",
+   "kind": "off-by-one",
+   "what": "12 became 13",
+   "at": "y, m = divmod(x.year * 12 + (x.month - 1) + n, 12)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "add_months",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "y, m = divmod(x.year * 12 + (x.month - 1) + n, 12)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "add_months",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "y, m = divmod(x.year * 12 + (x.month - 1) + n, 12)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "add_months",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "return date(y, m + 1, min(x.day, calendar.monthrange(y, m + 1)[1])).isoformat()",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "add_months",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "return date(y, m + 1, min(x.day, calendar.monthrange(y, m + 1)[1])).isoformat()",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "add_months",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "return date(y, m + 1, min(x.day, calendar.monthrange(y, m + 1)[1])).isoformat()",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "add_months",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "return date(y, m + 1, min(x.day, calendar.monthrange(y, m + 1)[1])).isoformat()",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "add_months",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "return date(y, m + 1, min(x.day, calendar.monthrange(y, m + 1)[1])).isoformat()",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "add_months",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "return date(y, m + 1, min(x.day, calendar.monthrange(y, m + 1)[1])).isoformat()",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "unique_prefixes",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "for i in range(1, len(w) + 1):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "unique_prefixes",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "for i in range(1, len(w) + 1):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "unique_prefixes",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "for i in range(1, len(w) + 1):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "unique_prefixes",
+   "kind": "not",
+   "what": "a not was dropped",
+   "at": "if not any(o != w and o.startswith(p) for o in words):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "unique_prefixes",
+   "kind": "logic",
+   "what": "and became or",
+   "at": "if not any(o != w and o.startswith(p) for o in words):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "unique_prefixes",
+   "kind": "boundary",
+   "what": "!= became ==",
+   "at": "if not any(o != w and o.startswith(p) for o in words):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "b64url_decode",
+   "kind": "guard",
+   "what": "a check that raises never fires",
+   "at": "if not re.fullmatch(r\"[A-Za-z0-9_-]*\", body) or len(body) % 4 == 1 or len(s) - len(body) > 2:",
+   "caught": false,
+   "flagged": false,
+   "sample_caught": false
+  },
+  {
+   "id": "b64url_decode",
+   "kind": "logic",
+   "what": "or became and",
+   "at": "if not re.fullmatch(r\"[A-Za-z0-9_-]*\", body) or len(body) % 4 == 1 or len(s) - len(body) > 2:",
+   "caught": false,
+   "flagged": false,
+   "sample_caught": false
+  },
+  {
+   "id": "b64url_decode",
+   "kind": "not",
+   "what": "a not was dropped",
+   "at": "if not re.fullmatch(r\"[A-Za-z0-9_-]*\", body) or len(body) % 4 == 1 or len(s) - len(body) > 2:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "b64url_decode",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "if not re.fullmatch(r\"[A-Za-z0-9_-]*\", body) or len(body) % 4 == 1 or len(s) - len(body) > 2:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "b64url_decode",
+   "kind": "operator",
+   "what": "% became //",
+   "at": "if not re.fullmatch(r\"[A-Za-z0-9_-]*\", body) or len(body) % 4 == 1 or len(s) - len(body) > 2:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "b64url_decode",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "if not re.fullmatch(r\"[A-Za-z0-9_-]*\", body) or len(body) % 4 == 1 or len(s) - len(body) > 2:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "b64url_decode",
+   "kind": "off-by-one",
+   "what": "4 became 3",
+   "at": "if not re.fullmatch(r\"[A-Za-z0-9_-]*\", body) or len(body) % 4 == 1 or len(s) - len(body) > 2:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "b64url_decode",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "return base64.urlsafe_b64decode(body + \"=\" * (-len(body) % 4)).decode(\"utf-8\")",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "b64url_decode",
+   "kind": "operator",
+   "what": "* became +",
+   "at": "return base64.urlsafe_b64decode(body + \"=\" * (-len(body) % 4)).decode(\"utf-8\")",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "b64url_decode",
+   "kind": "operator",
+   "what": "% became //",
+   "at": "return base64.urlsafe_b64decode(body + \"=\" * (-len(body) % 4)).decode(\"utf-8\")",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "bowling_score",
+   "kind": "off-by-one",
+   "what": "0 became -1",
+   "at": "total, i = 0, 0",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "bowling_score",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "if rolls[i] == 10:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "bowling_score",
+   "kind": "off-by-one",
+   "what": "10 became 9",
+   "at": "if rolls[i] == 10:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "bowling_score",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "if frame == 9:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "bowling_score",
+   "kind": "boundary",
+   "what": "<= became <",
+   "at": "if any(not 0 <= r <= 10 for r in rolls):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "bowling_score",
+   "kind": "off-by-one",
+   "what": "9 became 10",
+   "at": "if frame == 9:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "bowling_score",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "if rolls[i] + rolls[i + 1] == 10:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "bowling_score",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "total += rolls[i] + rolls[i + 1]",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "bowling_score",
+   "kind": "off-by-one",
+   "what": "2 became 3",
+   "at": "if i + 2 >= len(rolls):",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "bowling_score",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "if b1 != 10 and b1 + b2 > 10:",
+   "caught": false,
+   "flagged": false,
+   "sample_caught": false
+  },
+  {
+   "id": "bowling_score",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "if i + 1 >= len(rolls) or rolls[i] + rolls[i + 1] > 10:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "bowling_score",
+   "kind": "off-by-one",
+   "what": "9 became 10",
+   "at": "if frame == 9:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "bowling_score",
+   "kind": "off-by-one",
+   "what": "2 became 3",
+   "at": "b1, b2 = rolls[i + 1], rolls[i + 2]",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "bowling_score",
+   "kind": "off-by-one",
+   "what": "2 became 1",
+   "at": "if i + 2 >= len(rolls):",
+   "caught": false,
+   "flagged": false,
+   "sample_caught": false
+  },
+  {
+   "id": "bowling_score",
+   "kind": "off-by-one",
+   "what": "2 became 3",
+   "at": "total += 10 + rolls[i + 2]",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "format_duration",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "if seconds == 0:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "format_duration",
+   "kind": "off-by-one",
+   "what": "0 became 1",
+   "at": "if seconds == 0:",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "format_duration",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "return parts[0] if len(parts) == 1 else \", \".join(parts[:-1]) + \" and \" + parts[-1]",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "format_duration",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "return parts[0] if len(parts) == 1 else \", \".join(parts[:-1]) + \" and \" + parts[-1]",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "format_duration",
+   "kind": "off-by-one",
+   "what": "86400 became 86399",
+   "at": "for name, size in ((\"year\", 31536000), (\"day\", 86400), (\"hour\", 3600), (\"minute\", 60), (\"second\", 1)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "format_duration",
+   "kind": "off-by-one",
+   "what": "3600 became 3599",
+   "at": "for name, size in ((\"year\", 31536000), (\"day\", 86400), (\"hour\", 3600), (\"minute\", 60), (\"second\", 1)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "format_duration",
+   "kind": "off-by-one",
+   "what": "60 became 61",
+   "at": "for name, size in ((\"year\", 31536000), (\"day\", 86400), (\"hour\", 3600), (\"minute\", 60), (\"second\", 1)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "format_duration",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "for name, size in ((\"year\", 31536000), (\"day\", 86400), (\"hour\", 3600), (\"minute\", 60), (\"second\", 1)",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "format_duration",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "return parts[0] if len(parts) == 1 else \", \".join(parts[:-1]) + \" and \" + parts[-1]",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "format_duration",
+   "kind": "off-by-one",
+   "what": "1 became 0",
+   "at": "return parts[0] if len(parts) == 1 else \", \".join(parts[:-1]) + \" and \" + parts[-1]",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "format_duration",
+   "kind": "operator",
+   "what": "+ became -",
+   "at": "return parts[0] if len(parts) == 1 else \", \".join(parts[:-1]) + \" and \" + parts[-1]",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "format_duration",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "return parts[0] if len(parts) == 1 else \", \".join(parts[:-1]) + \" and \" + parts[-1]",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "format_duration",
+   "kind": "boundary",
+   "what": "!= became ==",
+   "at": "parts.append(f\"{n} {name}\" + (\"s\" if n != 1 else \"\"))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "format_duration",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "parts.append(f\"{n} {name}\" + (\"s\" if n != 1 else \"\"))",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  },
+  {
+   "id": "format_duration",
+   "kind": "off-by-one",
+   "what": "1 became 2",
+   "at": "return parts[0] if len(parts) == 1 else \", \".join(parts[:-1]) + \" and \" + parts[-1]",
+   "caught": true,
+   "flagged": true,
+   "sample_caught": true
+  }
+ ],
+ "when": "2026-12-06 22:35",
+ "tester": "claude-cli:sonnet",
+ "prompt": "with boundary probing"
+}

@@ -645,7 +645,11 @@ class Coding(Agent):
         route = ctx.get("route")
         if route["plan"] == "program":
             request = ctx.get("objective")["original"]
-            reply, meta = ctx.ask(self, coding.CODE_PROMPT.format(request=request), route.get("arm"))
+            planted = (ctx.force or {}).get("draft")
+            if planted is not None:   # experiments only: a draft given in advance (one with a planted bug, say), labelled as such
+                reply, meta = "```python\n" + planted + "\n```", {"model": "planted draft"}
+            else:
+                reply, meta = ctx.ask(self, coding.CODE_PROMPT.format(request=request), route.get("arm"))
             src = coding.extract_code(reply)
             ent = coding.entry(src, request)
             note = "" if ent else ("no reply: " + meta.get("error", "") if not reply else "the reply has no Python function")

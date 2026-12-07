@@ -272,7 +272,12 @@ Model calls share a pool of three (`model_concurrency`). A twelve-part instructi
   - It made no right answer wrong, and it cost two model calls where asking directly costs one.
   - Live, with that wrong test planted, the referee (Opus, working alone) got what the code returns and set the test
     aside.
-  - How often the loop catches a real bug is still unmeasured: see RESULTS.md.
+  - With planted bugs, single-point changes to correct solutions that the hidden tests catch:
+    - Sonnet's tests, written from the request alone, caught 374 of 388 (96.4%), more than an equal number of the
+      problems' own hidden tests (93.3%, p = 0.036 on the same bugs).
+    - Haiku repaired 24 of 24 caught bugs in one call each.
+    - About 4 in 100 such bugs would still pass as tested.
+  - A model's own mistakes may differ from planted ones: see RESULTS.md.
 - **"Tested" depends on the tests.** They are a model's reading of the request. A test can be wrong, and code can
   pass tests that miss a case. That is why tested is not verified. The sandbox is the operating system's (Seatbelt on
   macOS, an Apple interface that is deprecated but still in use), probed on each machine, never assumed.

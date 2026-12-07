@@ -1,0 +1,423 @@
+{
+ "ran": 24,
+ "writer": "claude-cli:haiku",
+ "referee": "claude-cli:opus",
+ "fixed": 24,
+ "tested": 24,
+ "tested_but_wrong": 0,
+ "disputed": 0,
+ "disputed_and_wrong": 0,
+ "calls": 24,
+ "rows": [
+  {
+   "id": "age_on",
+   "kind": "guard",
+   "what": "a check that raises never fires",
+   "at": "if d < b:",
+   "status": "tested",
+   "fixed": true,
+   "hidden": [
+    9,
+    9
+   ],
+   "calls": 1,
+   "seconds": 4.0,
+   "repairs": 1,
+   "kept": false,
+   "referee": null
+  },
+  {
+   "id": "b64url_decode",
+   "kind": "guard",
+   "what": "a check that raises never fires",
+   "at": "if not re.fullmatch(r\"[A-Za-z0-9_-]*\", body) or len(body) % 4 == 1 or len(s) - len(body) > 2:",
+   "status": "tested",
+   "fixed": true,
+   "hidden": [
+    10,
+    10
+   ],
+   "calls": 1,
+   "seconds": 6.3,
+   "repairs": 1,
+   "kept": false,
+   "referee": null
+  },
+  {
+   "id": "expand_ranges",
+   "kind": "guard",
+   "what": "a check that raises never fires",
+   "at": "if not m:",
+   "status": "tested",
+   "fixed": true,
+   "hidden": [
+    12,
+    12
+   ],
+   "calls": 1,
+   "seconds": 5.3,
+   "repairs": 1,
+   "kept": false,
+   "referee": null
+  },
+  {
+   "id": "iso_duration",
+   "kind": "guard",
+   "what": "a check that raises never fires",
+   "at": "if not m or text == \"P\" or (m.group(3) is not None and m.group(3) == \"T\"):",
+   "status": "tested",
+   "fixed": true,
+   "hidden": [
+    14,
+    14
+   ],
+   "calls": 1,
+   "seconds": 8.0,
+   "repairs": 1,
+   "kept": false,
+   "referee": null
+  },
+  {
+   "id": "number_to_words",
+   "kind": "guard",
+   "what": "a check that raises never fires",
+   "at": "if not -999999 <= n <= 999999:",
+   "status": "tested",
+   "fixed": true,
+   "hidden": [
+    14,
+    14
+   ],
+   "calls": 1,
+   "seconds": 4.5,
+   "repairs": 1,
+   "kept": false,
+   "referee": null
+  },
+  {
+   "id": "parse_duration",
+   "kind": "guard",
+   "what": "a check that raises never fires",
+   "at": "if not text.strip() or not m or not any(m.groups()) or text != text.strip():",
+   "status": "tested",
+   "fixed": true,
+   "hidden": [
+    12,
+    12
+   ],
+   "calls": 1,
+   "seconds": 6.8,
+   "repairs": 1,
+   "kept": false,
+   "referee": null
+  },
+  {
+   "id": "percentile",
+   "kind": "guard",
+   "what": "a check that raises never fires",
+   "at": "if not values or not 0 <= p <= 100:",
+   "status": "tested",
+   "fixed": true,
+   "hidden": [
+    9,
+    9
+   ],
+   "calls": 1,
+   "seconds": 3.0,
+   "repairs": 1,
+   "kept": false,
+   "referee": null
+  },
+  {
+   "id": "rle_decode",
+   "kind": "guard",
+   "what": "a check that raises never fires",
+   "at": "if not re.fullmatch(r\"(?:[0-9]*[A-Za-z])*\", s):",
+   "status": "tested",
+   "fixed": true,
+   "hidden": [
+    10,
+    10
+   ],
+   "calls": 1,
+   "seconds": 7.6,
+   "repairs": 1,
+   "kept": false,
+   "referee": null
+  },
+  {
+   "id": "roman_to_int",
+   "kind": "guard",
+   "what": "a check that raises never fires",
+   "at": "if not s or any(ch not in vals for ch in s):",
+   "status": "tested",
+   "fixed": true,
+   "hidden": [
+    14,
+    14
+   ],
+   "calls": 1,
+   "seconds": 4.7,
+   "repairs": 1,
+   "kept": false,
+   "referee": null
+  },
+  {
+   "id": "split_money",
+   "kind": "guard",
+   "what": "a check that raises never fires",
+   "at": "if total < 0 or not weights or any(w < 0 for w in weights) or sum(weights) == 0:",
+   "status": "tested",
+   "fixed": true,
+   "hidden": [
+    14,
+    14
+   ],
+   "calls": 1,
+   "seconds": 5.8,
+   "repairs": 1,
+   "kept": false,
+   "referee": null
+  },
+  {
+   "id": "balanced",
+   "kind": "boundary",
+   "what": "< became <=",
+   "at": "while i < len(s):",
+   "status": "tested",
+   "fixed": true,
+   "hidden": [
+    12,
+    12
+   ],
+   "calls": 1,
+   "seconds": 4.5,
+   "repairs": 1,
+   "kept": false,
+   "referee": null
+  },
+  {
+   "id": "bowling_score",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "if rolls[i] == 10:",
+   "status": "tested",
+   "fixed": true,
+   "hidden": [
+    14,
+    14
+   ],
+   "calls": 1,
+   "seconds": 24.7,
+   "repairs": 1,
+   "kept": false,
+   "referee": null
+  },
+  {
+   "id": "business_days",
+   "kind": "boundary",
+   "what": "< became <=",
+   "at": "if b < a:",
+   "status": "tested",
+   "fixed": true,
+   "hidden": [
+    9,
+    9
+   ],
+   "calls": 1,
+   "seconds": 2.6,
+   "repairs": 1,
+   "kept": false,
+   "referee": null
+  },
+  {
+   "id": "business_minutes",
+   "kind": "boundary",
+   "what": "<= became <",
+   "at": "while day <= b.date():",
+   "status": "tested",
+   "fixed": true,
+   "hidden": [
+    10,
+    10
+   ],
+   "calls": 1,
+   "seconds": 6.4,
+   "repairs": 1,
+   "kept": false,
+   "referee": null
+  },
+  {
+   "id": "compare_versions",
+   "kind": "boundary",
+   "what": "> became >=",
+   "at": "return (x > y) - (x < y)",
+   "status": "tested",
+   "fixed": true,
+   "hidden": [
+    8,
+    8
+   ],
+   "calls": 1,
+   "seconds": 3.9,
+   "repairs": 1,
+   "kept": false,
+   "referee": null
+  },
+  {
+   "id": "dedupe_keep_last",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "if not any(x == y for y in items[i + 1:]):",
+   "status": "tested",
+   "fixed": true,
+   "hidden": [
+    8,
+    8
+   ],
+   "calls": 1,
+   "seconds": 4.8,
+   "repairs": 1,
+   "kept": false,
+   "referee": null
+  },
+  {
+   "id": "evaluate",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "if t == \"(\":",
+   "status": "tested",
+   "fixed": true,
+   "hidden": [
+    15,
+    15
+   ],
+   "calls": 1,
+   "seconds": 14.7,
+   "repairs": 1,
+   "kept": false,
+   "referee": null
+  },
+  {
+   "id": "format_duration",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "if seconds == 0:",
+   "status": "tested",
+   "fixed": true,
+   "hidden": [
+    11,
+    11
+   ],
+   "calls": 1,
+   "seconds": 3.9,
+   "repairs": 1,
+   "kept": false,
+   "referee": null
+  },
+  {
+   "id": "luhn_valid",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "return total % 10 == 0",
+   "status": "tested",
+   "fixed": true,
+   "hidden": [
+    11,
+    11
+   ],
+   "calls": 1,
+   "seconds": 4.7,
+   "repairs": 1,
+   "kept": false,
+   "referee": null
+  },
+  {
+   "id": "merge_intervals",
+   "kind": "boundary",
+   "what": "<= became <",
+   "at": "if out and s <= out[-1][1]:",
+   "status": "tested",
+   "fixed": true,
+   "hidden": [
+    8,
+    8
+   ],
+   "calls": 1,
+   "seconds": 2.9,
+   "repairs": 1,
+   "kept": false,
+   "referee": null
+  },
+  {
+   "id": "next_palindrome",
+   "kind": "boundary",
+   "what": ">= became >",
+   "at": "if cand >= n + 1:",
+   "status": "tested",
+   "fixed": true,
+   "hidden": [
+    11,
+    11
+   ],
+   "calls": 1,
+   "seconds": 7.5,
+   "repairs": 1,
+   "kept": false,
+   "referee": null
+  },
+  {
+   "id": "normalize_path",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "if seg == \"..\":",
+   "status": "tested",
+   "fixed": true,
+   "hidden": [
+    10,
+    10
+   ],
+   "calls": 1,
+   "seconds": 5.2,
+   "repairs": 1,
+   "kept": false,
+   "referee": null
+  },
+  {
+   "id": "nth_weekday",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "if n == -1:",
+   "status": "tested",
+   "fixed": true,
+   "hidden": [
+    8,
+    8
+   ],
+   "calls": 1,
+   "seconds": 4.1,
+   "repairs": 1,
+   "kept": false,
+   "referee": null
+  },
+  {
+   "id": "round_money",
+   "kind": "boundary",
+   "what": "== became !=",
+   "at": "if q == 0:",
+   "status": "tested",
+   "fixed": true,
+   "hidden": [
+    10,
+    10
+   ],
+   "calls": 1,
+   "seconds": 3.7,
+   "repairs": 1,
+   "kept": false,
+   "referee": null
+  }
+ ],
+ "when": "2026-12-06 22:30",
+ "seconds": 150
+}

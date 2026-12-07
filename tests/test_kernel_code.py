@@ -315,3 +315,44 @@ def _encode(v):
     if isinstance(v, (list, tuple)):
         return [_encode(x) for x in v]
     return v
+
+
+# ------------------------------------------------------------------ planted bugs
+def test_planted_bugs_are_single_point_compilable_and_deterministic():
+    from pcim.kernel import mutation
+    src = "def f(xs, k):\n    if k < 0:\n        raise ValueError(k)\n    return [x + 1 for x in xs if x >= k and not x == 7]\n"
+    ms = mutation.mutants(src, limit=50)
+    assert ms == mutation.mutants(src, limit=50)                       # the same mutants every time
+    kinds = {m["kind"] for m in ms}
+    assert {"boundary", "operator", "logic", "not", "off-by-one", "guard"} <= kinds
+    for m in ms:
+        compile(m["code"], "m", "exec")
+        assert m["code"] != src and m["what"] and m["line"] >= 1
+    guard = next(m for m in ms if m["kind"] == "guard")
+    ns: dict = {}
+    exec(guard["code"], ns)                                            # this test's own code: the check no longer fires
+    assert ns["f"]([1], -1) == [2]                                    # it returns where the original raises
+    assert len(mutation.mutants(src, limit=3)) == 3
+
+
+@needs_sandbox
+def test_a_test_only_counts_as_catching_a_bug_if_the_right_code_passes_it():
+    from pcim.kernel import bench
+    task = {"id": "absdiff", "func": "absdiff", "request": "absdiff(a, b) returns |a - b|",
+            "reference": "def absdiff(a, b):\n    if a < b:\n        return b - a\n    return a - b\n",
+            "hidden": [{"args": [1, 3], "expect": 2}, {"args": [3, 1], "expect": 2}, {"args": [2, 2], "expect": 0}, {"args": [-1, 1], "expect": 2}]}
+    right = [{"args": [5, 1], "expect": 4}]
+    wrong = [{"args": [5, 1], "expect": 99}]                           # fails the reference too: it catches nothing
+    good = bench.mutation_study({"absdiff": right}, tasks=[task])
+    bad = bench.mutation_study({"absdiff": wrong}, tasks=[task])
+    assert good["bugs"] == bad["bugs"] > 0 and good["tests_wrong"] == 0 and bad["tests_wrong"] == 1
+    assert good["caught"] > 0 and bad["caught"] == 0 and bad["flagged"] == bad["bugs"]   # a wrong test flags everything, right or not
+
+
+def test_a_planted_draft_is_used_instead_of_asking_and_still_goes_through_the_loop():
+    seen: list[str] = []
+    models = scripted([fenced(FIXED)], MERGE["hidden"][:6], seen)
+    k = kernel(models, runner=stand_in({"ZEBRA": merge_buggy, "sorted(intervals)": merge_right}))
+    r = k.run(MERGE["request"], allow_models=True, force={**FORCE, "draft": BUGGY, "tests": MERGE["hidden"][:6]})
+    assert r["status"] == "tested" and r["code"]["repairs"] == 1
+    assert models.calls == 1 and seen[0].startswith("Your Python function failed")   # no draft asked for, no tests asked for: one repair
