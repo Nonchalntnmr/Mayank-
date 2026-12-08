@@ -42,12 +42,9 @@ An audit of the public demo site (which holds made-up data only) listed missing 
 
 ## Open risks, ranked
 
-1. **Export still misses data; an erased id can be registered again:**
-   - Backups now include `kernel/kernel.db` as well as `pcim.db` (#112).
-   - `engine.export` remains a hand-picked list of memory, consent, interactions, growth, MAYANK state and audit. It leaves out conflicts, skills, projects, sessions, tasks, authorizations, claims, exchange messages, goals and goal events, specialist runs, revisions and events, most policy states, and MAYANK's kernel runs.
-   - An erased id can still be registered again.
+1. **An erased id can be registered again.** Refusing it means keeping a keyed hash of every erased id, which is itself a trace kept: a trade-off for the owner to decide.
 
-   Erase itself now covers every table with a person's rows, their goals' files and kernel.db (#109).
+   Erase covers every table with a person's rows, their goals' files and kernel.db (#109); backups include kernel.db (#112); the export carries every table with a person's rows, and MAYANK's runs for their owner (#114).
 2. **Lost updates in project notes** (#47): concurrent writes are lost.
 3. **Model-written code on the host:** under an autonomy grant, ALTER goals' test runs default to no confinement on macOS.
 4. **The in-process harness can be fooled by adversarial code:** it can fake a raised error. Expected values never enter the sandbox, so it can only fake what the code itself does.
@@ -69,7 +66,11 @@ Fixed in this cycle, each found by an independent review and reproduced first:
 - a double model call when two agents ask the same thing at once (#107);
 - the identity scan passing a committer or author identifier (#108);
 - erase leaving goals, specialist rows and kernel.db behind (#109);
-- a timed-out kernel agent writing late or calling a model after its run ended (#110).
+- a timed-out kernel agent writing late or calling a model after its run ended (#110);
+- backups without kernel.db, and a wrong key restoring silently (#112);
+- an export that left out most of a person's data (#114).
+
+Found while fixing those, and reproduced first: `mayank` failing on every run once ALTER was set up after it first ran (#112).
 
 All of these are merged.
 
@@ -83,7 +84,7 @@ Ranked by capability gain and defensibility against cost, with security and priv
 
 | # | improvement | gain | cost | evidence today |
 |---|---|---|---|---|
-| 1 | Export every store and refuse erased ids; erase covers user tables (#109), backups include MAYANK's kernel.db (#112) | privacy promise kept | M | audit: code reading |
+| 1 | Refuse erased ids; erase (#109), backup (#112) and export (#114) cover every store: done | privacy promise kept | M | audit: code reading |
 | 2 | Overlapped test writing, with the dedup race fixed: done (#107) | -32% p50 on code | S | live, 12 problems |
 | 3 | Background MAYANK runs: a durable queue, resume, notification | work continues while away | M-L | goals worker pattern exists |
 | 4 | A public evidence page built from the live studies, negatives included: built, not yet deployed | differentiation | S-M | results exist |
@@ -107,5 +108,5 @@ Ranked by capability gain and defensibility against cost, with security and priv
 ## Next actions
 
 1. The evidence page: a protected preview first; going public waits for "deploy".
-2. Export every store; propose the keyed-hash trade-off for refusing erased ids (risk 1).
+2. Propose the keyed-hash trade-off for refusing erased ids (risk 1).
 3. Background MAYANK runs (asynchronous work), on the goals worker's pattern.
