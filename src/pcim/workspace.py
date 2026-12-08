@@ -42,6 +42,9 @@ EXECUTABLE_TOOLS = ("read_file", "list_files", "search_code", "git_status", "rec
                     "run_tests", "write_file")
 
 
+UNCHANGED = object()   # what a Workspace._mutate change returns to write nothing
+
+
 class WorkspaceError(ValueError):
     pass
 
@@ -109,6 +112,20 @@ class Workspace:
                        status=row["status"], created_at=row["created_at"], updated_at=row["updated_at"],
                        constraints=p.get("constraints", []))
 
+    def _mutate(self, user_id: str, project_id: str, change):
+        """Read, change and write a project's payload as one unit, under SQLite's write lock: a concurrent writer, in
+        this process or another, waits its turn instead of being overwritten (eight threads adding notes kept 30 to 39
+        of 200 before). `change` edits the payload in place and returns the caller's result; returning UNCHANGED
+        writes nothing, and raising writes nothing."""
+        with self.store.write_transaction():
+            row = self._row(user_id, project_id)
+            p = self._payload(row)
+            out = change(p)
+            if out is UNCHANGED:
+                return out
+            self._save(row, p)
+            return out
+
     def _save(self, row, payload: dict) -> None:
         now = utcnow().isoformat()
         self.store.execute("UPDATE projects SET payload_ct=?, updated_at=? WHERE id=?",
@@ -143,14 +160,13 @@ class Workspace:
         return [self._to_project(r) for r in rows]
 
     def update_project(self, user_id: str, project_id: str, **fields) -> Project:
-        row = self._row(user_id, project_id)
-        p = self._payload(row)
-        for k in ("name", "objective", "success_criteria"):
-            if k in fields and fields[k] is not None:
-                p[k] = fields[k]
-        if fields.get("constraints") is not None:
-            p["constraints"] = self._clean_constraints(fields["constraints"])
-        self._save(row, p)
+        def change(p):
+            for k in ("name", "objective", "success_criteria"):
+                if k in fields and fields[k] is not None:
+                    p[k] = fields[k]
+            if fields.get("constraints") is not None:
+                p["constraints"] = self._clean_constraints(fields["constraints"])
+        self._mutate(user_id, project_id, change)
         self.audit.append(user_id, "project.update", project=project_id, fields=sorted(fields))
         return self.get_project(user_id, project_id)
 
@@ -166,42 +182,38 @@ class Workspace:
         text = text.strip()[:2000]
         if not text:
             raise WorkspaceError("empty note")
-        row = self._row(user_id, project_id)
-        p = self._payload(row)
         note = {"id": new_id("note"), "kind": kind, "text": text, "source": source,
                 "created_at": utcnow().isoformat(), "resolved_at": None}
         if by:
             note["by"] = {k: str(by[k])[:80] for k in ("provider", "model", "session") if by.get(k)}
         if lineage:
             note["lineage"] = list(dict.fromkeys(lineage))[:200]
-        p.setdefault("notes", []).append(note)
-        self._save(row, p)
+        self._mutate(user_id, project_id, lambda p: p.setdefault("notes", []).append(note))
         self.audit.append(user_id, "project.note", project=project_id, note=note["id"], kind=kind, source=source)
         return note
 
     def resolve_note(self, user_id: str, project_id: str, note_id: str) -> None:
-        row = self._row(user_id, project_id)
-        p = self._payload(row)
-        for n in p.get("notes", []):
-            if n["id"] == note_id:
-                n["resolved_at"] = utcnow().isoformat()
-                self._save(row, p)
-                self.audit.append(user_id, "project.note_resolved", project=project_id, note=note_id)
-                return
-        raise KeyError(note_id)
+        def change(p):
+            for n in p.get("notes", []):
+                if n["id"] == note_id:
+                    n["resolved_at"] = utcnow().isoformat()
+                    return n
+            raise KeyError(note_id)
+        self._mutate(user_id, project_id, change)
+        self.audit.append(user_id, "project.note_resolved", project=project_id, note=note_id)
 
     def release_note(self, user_id: str, project_id: str, note_id: str) -> dict:
         """The person has read a model-written note and lets every authorized vendor see it,
         whatever memory the writing model had been shown."""
-        row = self._row(user_id, project_id)
-        p = self._payload(row)
-        for n in p.get("notes", []):
-            if n["id"] == note_id:
-                n["released_at"] = utcnow().isoformat()
-                self._save(row, p)
-                self.audit.append(user_id, "project.note_release", project=project_id, note=note_id)
-                return n
-        raise KeyError(note_id)
+        def change(p):
+            for n in p.get("notes", []):
+                if n["id"] == note_id:
+                    n["released_at"] = utcnow().isoformat()
+                    return dict(n)
+            raise KeyError(note_id)
+        n = self._mutate(user_id, project_id, change)
+        self.audit.append(user_id, "project.note_release", project=project_id, note=note_id)
+        return n
 
     def delete_project(self, user_id: str, project_id: str) -> dict:
         """Destroys the project key (transcripts, tasks, claims, exchange records) and deletes the
@@ -392,12 +404,15 @@ class Workspace:
 
         A project created before provider access existed has no provider rows at all; it gets
         the onboarding providers once, as audited grants, so nothing changes silently later."""
-        row = self._row(user_id, project_id)
+        self._row(user_id, project_id)                       # KeyError for a project that is not this person's
         active = self.active_auths(user_id, project_id, "provider")
-        payload = self._payload(row) if not active else None
-        if payload is not None and not payload.get("provider_access"):
-            payload["provider_access"] = "backfilled"
-            self._save(row, payload)
+
+        def mark(p):                                          # once only, even with two callers at the same moment
+            if p.get("provider_access"):
+                return UNCHANGED
+            p["provider_access"] = "backfilled"
+            return True
+        if not active and self._mutate(user_id, project_id, mark) is True:
             for v in self._onboarded_vendors(user_id):
                 self.grant_provider(user_id, project_id, v, note="backfilled for a project created before provider access")
             active = self.active_auths(user_id, project_id, "provider")

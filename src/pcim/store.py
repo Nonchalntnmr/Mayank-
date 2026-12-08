@@ -21,6 +21,7 @@ wrapped key does not linger in free pages or the WAL file.
 
 from __future__ import annotations
 
+import contextlib
 import copy
 import datetime as dt
 import json
@@ -890,6 +891,23 @@ class Store:
             return None
         with self._lock:
             return json.loads(unseal(self._dek(key_id), blob, aad))
+
+    @contextlib.contextmanager
+    def write_transaction(self):
+        """One read-modify-write as a unit: this store's lock, and SQLite's write lock (BEGIN IMMEDIATE) taken before
+        the read, so a writer in another thread or process waits its turn instead of being overwritten. Inside a
+        transaction already, it is part of that one."""
+        with self._lock:
+            if self._db.in_transaction:
+                yield
+                return
+            self._db.execute("BEGIN IMMEDIATE")
+            try:
+                yield
+                self._db.execute("COMMIT")
+            except BaseException:
+                self._db.execute("ROLLBACK")
+                raise
 
     def execute(self, sql: str, args: tuple = ()) -> sqlite3.Cursor:
         """Single statement under the store lock (workspace modules own their SQL)."""
