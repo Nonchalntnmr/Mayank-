@@ -16,8 +16,9 @@ def body(name):
 
 
 def reading():
-    m = re.search(r'const READING = ((?:"[^"]*"\s*\+?\s*)+);', APP)
-    return "".join(re.findall(r'"([^"]*)"', m.group(1)))
+    seg = APP[APP.index("const READING = "):]
+    seg = seg[:seg.index(";")]                        # the constant's string pieces, joined (a slice: no nested pattern)
+    return "".join(re.findall(r'"([^"]*)"', seg))
 
 
 def test_size_is_one_function_of_relations_for_every_kind():
