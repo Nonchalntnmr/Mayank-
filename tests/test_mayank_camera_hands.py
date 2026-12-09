@@ -7,6 +7,9 @@ controller each form gives it (formGoal), with synthetic hands in each pose and 
 - a pinch on a record takes it out instead; doubtful detections are ignored; a hand lost for under half a second
   keeps its hold and picks up again from where things are; the hover holds steady in dense places; a changing form
   pauses everything; a recording replays exactly;
+- which hand is which goes by where it was, not the tracker's label: a label swap moves nothing, a second hand coming
+  into view takes nothing over, the holding hand out of view is lost (not let go), one hand reported twice is one hand,
+  and across a whole move of hand-overs the field never jumps;
 - each form's physics: worlds turn, the body turns and is travelled along, diagrams pan like a map and never turn."""
 import shutil
 import subprocess
@@ -190,7 +193,8 @@ for (const pose of ["fist", "pinch"]) {
   assert.equal(c.starts.length, before + 1, "it picks up again");
   assert.ok(Math.abs(last(c).dx) < 0.03, "from where it came back: no jump");
   feed(h, Array.from({ length: 20 }, () => []));                // 0.67 s
-  assert.equal(c.end.length, 2); assert.equal(c.end.at(-1), 0, "a long loss lets go with no spin");
+  assert.equal(c.starts.at(-1).again, true, "picking up again is the same move");
+  assert.deepEqual(c.end, [0], "a long loss lets go, with no spin");
 }
 
 // a doubtful detection is not a hand
@@ -252,7 +256,147 @@ for (const pose of ["fist", "pinch"]) {
   assert.ok(Math.abs(formGoal("network", sweep, BASE, 0.6).theta - BASE.theta) < Math.abs(o.theta - BASE.theta), "hand speed scales it");
   assert.deepEqual(Object.keys(FORM_CONTROL).sort(), ["constellation", "execution", "grid", "human", "hypotheses", "intention", "mastery", "network", "timeline", "you"]);
 }
+// the head: a second's rest calibrates; small shifts are ignored; the reach is bounded; leaning in is z
+{
+  const { headPose, headState } = await import("./hands.mjs");
+  const st = headState(); let t = 0;
+  const at = (x, y, d) => headPose({ t: (t++) / 15, x, y, d }, st);
+  for (let n = 0; n < 15; n++) assert.deepEqual(at(0.5 + noise(0.002), 0.4, 0.1), { x: 0, y: 0, z: 0 });
+  let p; for (let n = 0; n < 20; n++) p = at(0.508, 0.4, 0.1);   // a posture shift of under 1%
+  assert.equal(p.x, 0);
+  for (let n = 0; n < 30; n++) p = at(0.575, 0.4, 0.1);          // 7.5% to the right
+  assert.ok(p.x > 0.3 && p.x < 0.5 && p.y === 0, `head x ${p.x}`);
+  for (let n = 0; n < 30; n++) p = at(0.9, 0.2, 0.1);            // far beyond the reach
+  assert.ok(p.x === 1 && p.y === 1, `bounded ${p.x} ${p.y}`);
+  const st2 = headState(); t = 0;
+  for (let n = 0; n < 15; n++) headPose({ t: (t++) / 15, x: 0.5, y: 0.4, d: 0.1 }, st2);
+  for (let n = 0; n < 30; n++) p = headPose({ t: (t++) / 15, x: 0.5, y: 0.4, d: 0.13 }, st2);   // leaning in
+  assert.ok(p.z > 0.6 && p.x === 0, `lean ${p.z}`);
+}
+
+// frames that stop (a hidden tab) never resume a stale hold: it picks up from where things are
+{
+  const [h, c] = rig();
+  feed(h, Array.from({ length: 8 }, () => one(0.4, 0.5, 1, "fist")));
+  feed(h, Array.from({ length: 10 }, (_, n) => one(0.4 + 0.1 * n / 9, 0.5, 1, "fist")));
+  const starts = c.starts.length; T += 30;                        // a second with no frames at all
+  feed(h, Array.from({ length: 3 }, () => one(0.7, 0.5, 1, "fist")));
+  assert.equal(c.starts.length, starts + 1); assert.ok(Math.abs(last(c).dx) < 0.03, "a stale hold jumped");
+}
+
+// one hand leaving a two-hand hold: the other keeps holding, from where things are, without a snap
+{
+  const [h, c] = rig();
+  feed(h, Array.from({ length: 8 }, () => pair(0.35, 0.65)));
+  feed(h, Array.from({ length: 10 }, (_, n) => pair(0.35 - 0.05 * n / 9, 0.65 + 0.05 * n / 9)));
+  feed(h, Array.from({ length: 10 }, () => [{ label: "Right", lm: hand(0.7, 0.5, 1, "fist") }]));
+  assert.equal(c.starts.at(-1).n, 1, "the remaining hand did not take over");
+  assert.ok(Math.abs(last(c).dx) < 0.03 && c.end.every(s => s === 0), "the hand-over snapped or spun");
+}
+// Which hand is which goes by where each hand was a moment ago, not by the tracker's left/right label (it swaps them,
+// for closed hands especially). And the app's side: a hold that picks up again (a hand-over, a re-anchor) carries on
+// from where the last hold put the field (`again`), so across everything below the field never jumps.
+function world(form = "constellation") {
+  const [h, c] = rig();
+  const cam = { theta: 0.5, phi: 1.3, radius: 4, target: [0, 0, 0] };
+  let base = null, goal = null; const path = [];
+  h.h.holdStart = info => { c.starts.push(info); const from = info.again && goal ? goal : cam;
+                            base = { ...from, target: [...from.target], W: 1200, H: 800 }; goal = { ...from, target: [...from.target] }; };
+  h.h.holdTo = m => { c.to.push(m); if (base) { goal = formGoal(form, m, base); path.push(goal); } };
+  h.h.holdEnd = s => { c.end.push(s); base = null; };
+  const jump = () => Math.max(0, ...path.map((g, i) => i ? Math.max(Math.abs(g.theta - path[i - 1].theta),
+                                                                  Math.abs(Math.log(g.radius / path[i - 1].radius))) : 0));
+  return [h, c, path, jump];
+}
+const H = (label, x, pose = "fist", y = 0.5, s = 1) => ({ label, lm: hand(x, y, s, pose) });
+
+// the tracker exchanging the labels of two holding hands moves nothing: no spin, no zoom
+{
+  const [h, c, path, jump] = world();
+  feed(h, Array.from({ length: 8 }, () => [H("Left", 0.35), H("Right", 0.65)]));
+  feed(h, Array.from({ length: 8 }, () => [H("Right", 0.35), H("Left", 0.65)]));
+  assert.ok(c.to.every(m => Math.abs(m.rot) < 0.05 && Math.abs(m.sep) < 0.05), "a label swap moved the world");
+  assert.ok(jump() < 0.05, `a label swap jumped ${jump()}`);
+}
+// one holding hand the tracker relabels: no jump, and the field keeps following it
+{
+  const [h, c, path, jump] = world();
+  feed(h, Array.from({ length: 8 }, () => [H("Right", 0.4)]));
+  feed(h, Array.from({ length: 10 }, (_, n) => [H("Right", 0.4 + 0.1 * n / 9)]));
+  const at = path.at(-1).theta;
+  feed(h, Array.from({ length: 10 }, (_, n) => [H("Left", 0.5 + 0.1 * n / 9)]));
+  feed(h, Array.from({ length: 6 }, () => [H("Left", 0.6)]));
+  assert.ok(jump() < 0.1, `a relabel jumped ${jump()}`);
+  assert.ok(at - path.at(-1).theta > 0.2, `it stopped following: ${at - path.at(-1).theta}`);
+  assert.equal(c.end.length, 0);
+}
+// a second hand coming into view, open, neither ends a one-hand hold nor moves it
+{
+  const [h, c, path, jump] = world();
+  feed(h, Array.from({ length: 8 }, () => [H("Left", 0.3)]));
+  feed(h, Array.from({ length: 10 }, (_, n) => [H("Left", 0.3 + 0.1 * n / 9)]));
+  feed(h, Array.from({ length: 10 }, () => [H("Left", 0.4)]));               // at rest, then
+  const at = path.at(-1).theta;
+  feed(h, Array.from({ length: 12 }, () => [H("Left", 0.4), H("Right", 0.75, "open")]));
+  assert.equal(c.end.length, 0, "a hand coming into view ended the hold");
+  assert.ok(Math.abs(path.at(-1).theta - at) < 0.03 && jump() < 0.1, `a hand coming into view moved the field ${jump()}`);
+}
+// the holding hand leaving while the other stays in view: nothing moves; it waits half a second, then lets go still
+{
+  const [h, c, path, jump] = world();
+  feed(h, Array.from({ length: 8 }, () => [H("Right", 0.6), H("Left", 0.25, "open")]));
+  feed(h, Array.from({ length: 10 }, (_, n) => [H("Right", 0.6 + 0.05 * n / 9), H("Left", 0.25, "open")]));
+  feed(h, Array.from({ length: 10 }, () => [H("Right", 0.65), H("Left", 0.25, "open")]));   // at rest, then
+  const at = path.at(-1).theta;
+  feed(h, Array.from({ length: 6 }, () => [H("Left", 0.25, "open")]));
+  assert.equal(c.end.length, 0, "a short loss let go");
+  feed(h, Array.from({ length: 20 }, () => [H("Left", 0.25, "open")]));
+  assert.deepEqual(c.end, [0], "it did not let go, or let go spinning");
+  assert.ok(Math.abs(path.at(-1).theta - at) < 0.03 && jump() < 0.1, `the other hand moved the field ${jump()}`);
+}
+// one hand the tracker reports twice is one hand, never two holding the world
+{
+  const [h, c] = rig();
+  feed(h, Array.from({ length: 12 }, () => [H("Right", 0.5), { ...H("Left", 0.505), score: 0.7 }]));
+  assert.ok(c.starts.length === 1 && c.starts[0].n === 1, `a double detection held with two hands: ${JSON.stringify(c.starts)}`);
+}
+// one move, many hand-overs: one hand, a second joins, one lets go, lost and back; the field never jumps, and U
+// (the app's history, pushed on a hold that is not `again`) undoes the whole move at once
+{
+  const [h, c, path, jump] = world();
+  feed(h, Array.from({ length: 8 }, () => [H("Right", 0.6)]));
+  feed(h, Array.from({ length: 10 }, (_, n) => [H("Right", 0.6 + 0.05 * n / 9)]));
+  feed(h, Array.from({ length: 8 }, () => [H("Right", 0.65), H("Left", 0.35)]));
+  feed(h, Array.from({ length: 12 }, (_, n) => [H("Right", 0.65 + 0.05 * n / 11), H("Left", 0.35 - 0.05 * n / 11)]));
+  feed(h, Array.from({ length: 10 }, () => [H("Right", 0.7), H("Left", 0.3, "open")]));
+  feed(h, Array.from({ length: 5 }, () => []));
+  feed(h, Array.from({ length: 10 }, (_, n) => [H("Right", 0.72 + 0.05 * n / 9)]));
+  assert.ok(c.starts.length >= 4 && c.starts[0].again === false && c.starts.slice(1).every(s => s.again === true),
+            `hand-overs: ${JSON.stringify(c.starts.map(s => [s.n, s.again]))}`);
+  assert.deepEqual(c.end, [], "a hand-over let go");
+  assert.ok(jump() < 0.1, `the field jumped ${jump()} across hand-overs`);
+}
 console.log("camera hands ok");
+"""
+
+GL_SCRIPT = r"""
+import assert from "node:assert/strict";
+import { offAxis, perspective, lookAt, project, mul } from "./gl.mjs";
+const eye = [0, 0.5, 4], target = [0, 0, 0], asp = 16 / 9;
+const plain = offAxis(eye, target, { x: 0, y: 0, z: 0 }, 0.62, asp, 0.02, 60);
+const P = perspective(0.62, asp, 0.02, 60), V = lookAt(eye, target);
+for (let i = 0; i < 16; i++) { assert.ok(Math.abs(plain.proj[i] - P[i]) < 1e-5, `proj ${i}`); assert.ok(Math.abs(plain.view[i] - V[i]) < 1e-5, `view ${i}`); }
+const ndc = (o, p) => project(mul(o.proj, o.view), ...p);
+const right = offAxis(eye, target, { x: 0.8, y: 0, z: 0 }, 0.62, asp, 0.02, 60);
+const t0 = ndc(plain, target), t1 = ndc(right, target);
+assert.ok(Math.abs(t0[0] - t1[0]) < 1e-5 && Math.abs(t0[1] - t1[1]) < 1e-5, "the window plane moved on screen");
+const near = [0, 0.25, 2], far = [0, -0.5, -4];
+assert.ok(ndc(right, near)[0] < ndc(plain, near)[0], "what is nearer slides against the head");
+assert.ok(ndc(right, far)[0] > ndc(plain, far)[0], "what is further slides with it");
+const lean = offAxis(eye, target, { x: 0, y: 0, z: 1 }, 0.62, asp, 0.02, 60);
+assert.ok(Math.abs(ndc(lean, [0.5, 0, 0])[0] - ndc(plain, [0.5, 0, 0])[0]) < 1e-5, "leaning keeps the window plane in place");
+assert.ok(Math.abs(ndc(lean, near)[0]) <= Math.abs(ndc(plain, near)[0]) + 1e-9, "and draws what is in front of it nearer");
+console.log("head view ok");
 """
 
 
@@ -263,6 +407,15 @@ def test_the_hand_engine_and_each_forms_controller(tmp_path):
     r = subprocess.run(["node", str(tmp_path / "t.mjs")], capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stdout + r.stderr
     assert "camera hands ok" in r.stdout
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_head_view_moves_the_eye_and_keeps_the_window_plane_on_the_screen(tmp_path):
+    shutil.copy(DASH / "mayank-gl.js", tmp_path / "gl.mjs")
+    (tmp_path / "t.mjs").write_text(GL_SCRIPT)
+    r = subprocess.run(["node", str(tmp_path / "t.mjs")], capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "head view ok" in r.stdout
 
 
 def test_the_tour_the_help_and_the_app_agree_on_the_gestures():
@@ -277,3 +430,13 @@ def test_the_tour_the_help_and_the_app_agree_on_the_gestures():
     assert "if (CAM.goal) easeCamera(dt);" in app                  # the camera follows smoothly
     assert 'id="handspeed"' in html and "mayank.handSpeed" in app  # each person can slow it down
     assert 'id="handrec"' in html and 'id="camdiag"' in html       # record real hands; see the engine's numbers
+    assert 'id="headbtn"' in html and "finds where your" in html and "headWanted()" in app   # head view: opt-in, said
+    assert 'e.key === "u" || e.key === "U") undoHandMove()' in app                          # U undoes a hand move
+    assert "precision" in app and "cinematic" in app                                          # the three profiles
+    cam = app[app.index("function camRender("):app.index("function screenToWorldAtDepth(")]
+    assert "BONES" not in cam and "one small luminous point per hand" in cam                  # a cursor, not a skeleton
+    assert 'addEventListener("visibilitychange"' in app                                      # a hidden tab lets go
+    hooks = app[app.index("holdStart: ({ n, at, again })"):app.index("gain: () => 1,")]
+    assert "again && CAM.goal ? CAM.goal : c" in hooks and "if (again) return;" in hooks   # a hand-over carries on; U undoes all
+    assert "if (spin) { CAM.goal = null;" in hooks and "CAM.settle" in hooks               # a let-go settles where it was put
+    assert "if (!CAM.base && (off < 1e-3 || performance.now() > CAM.settle)) CAM.goal = null;" in app

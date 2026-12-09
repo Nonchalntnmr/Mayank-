@@ -653,12 +653,20 @@ function buildChrome() {
   };
   $("#handsbtn").onclick = () => setHands(!XR.hands);
   $("#tourbtn").onclick = startTour;
-  const speedLabel = () => { $("#handspeed").textContent = `hand speed: ${handSpeed()}`; };
-  $("#handspeed").onclick = () => {             // gentle, normal, quick, round again
+  const speedLabel = () => { $("#handspeed").textContent = `hands: ${handSpeed()}`; };
+  $("#handspeed").onclick = () => {             // precision, natural, cinematic, round again
     const order = Object.keys(HAND_SPEED), next = order[(order.indexOf(handSpeed()) + 1) % order.length];
     localSet("mayank.handSpeed", next); speedLabel(); toast(`Camera hands: ${next}`, 1800);
   };
   speedLabel();
+  const headLabel = () => { $("#headbtn").textContent = `head view: ${headWanted() ? "on" : "off"}`; };
+  $("#headbtn").onclick = async () => {         // head-coupled perspective: needs the camera; off at once
+    const on = !headWanted(); localSet("mayank.headParallax", on ? "on" : "off"); headLabel();
+    if (!on) { await CAM.hands.setHead(false); toast("Head view off", 1800); return; }
+    if (!CAM.hands.on) { toggleCamera(); return; }            // consent first; it turns on with the camera
+    await CAM.hands.setHead(true); toast("Head view on: sit as you normally do for a second while it finds your rest", 3600);
+  };
+  headLabel();
   $("#handrec").onclick = () => {               // record what the tracker sees, to replay exactly later
     if (!CAM.hands.on) { toast("Turn camera hands on first (C)", 2400); return; }
     if (!CAM.hands.rec) { CAM.hands.record(true); $("#handrec").textContent = "stop recording"; toast("Recording hands: move as you normally would", 2600); return; }
@@ -1132,6 +1140,7 @@ const touches = new Map();
 let pinch = 0;
 canvas.addEventListener("pointerdown", e => {
   XR.down = true;
+  if (!CAM.base) CAM.goal = null;          // the mouse takes over from a field still settling after a hand let go
   if (R.immersive) {                       // pinch: select what the ray is on, and hold it to pull it
     if (S.hovered >= 0) {
       select(S.hovered);
@@ -1203,7 +1212,7 @@ canvas.addEventListener("pointerup", e => {
   drag = null;
 });
 canvas.addEventListener("dblclick", e => { const h = R.pick(e.clientX, e.clientY, 16); if (h >= 0) select(h, { fly: true }); });
-canvas.addEventListener("wheel", e => { e.preventDefault(); R.camera.touch(); R.camera.radius *= Math.exp(e.deltaY * 0.0011); }, { passive: false });
+canvas.addEventListener("wheel", e => { e.preventDefault(); if (!CAM.base) CAM.goal = null; R.camera.touch(); R.camera.radius *= Math.exp(e.deltaY * 0.0011); }, { passive: false });
 
 // ------------------------------------------------------------------ command line: search and commands
 const q = $("#q"), out = $("#cmdout");
@@ -1371,7 +1380,7 @@ function help() {
   el.innerHTML = `<button class="x" id="help-close" aria-label="Close help (Esc)">×</button><span class="caps">help</span><h2>Talk to it, or type</h2>
     <div class="cols"><div>
       <h3>Talk</h3><dl>${k("K", "start or end a spoken conversation")}${k("V", "speak one search or question")}${k("/ :", "type instead: search, end with ? to ask, : for commands")}${k("Esc", "stop talking, close this")}</dl>
-      <h3>Move</h3><dl>${k("drag", "turn")}${k("right-drag", "move")}${k("wheel", "zoom")}${k("R", "reset view")}${k("[ ]", "point size")}${k("L", "light")}</dl>
+      <h3>Move</h3><dl>${k("drag", "turn")}${k("right-drag", "move")}${k("wheel", "zoom")}${k("R", "reset view")}${k("U", "undo a hand move")}${k("[ ]", "point size")}${k("L", "light")}</dl>
     </div><div>
       <h3>Forms</h3><dl>${k("1 – 9, 0", "switch form")}${k("Z", "time-lapse")}${k("B", "calibration")}</dl>
       <h3>Records</h3><dl>${k("click", "inspect")}${k("⌘ click", "path to a second record")}${k("I E P", "isolate, expand, put back")}${k("T", "test a skill (select it first)")}</dl>
@@ -1415,6 +1424,7 @@ document.addEventListener("keydown", e => {
   else if (e.key === "c" || e.key === "C") toggleCamera();
   else if (e.key === "h" || e.key === "H") startTour();
   else if (e.key === "b" || e.key === "B") toggleCalibration();
+  else if (e.key === "u" || e.key === "U") undoHandMove();
   else if (e.key === "x" || e.key === "X") setImmersive(!R.immersive);
   else if ((e.key === "m" || e.key === "M") && R.immersive) { R.showRoom = !R.showRoom; xrCaption(""); }
   else if (R.immersive && e.key.startsWith("Arrow")) {
@@ -1943,7 +1953,7 @@ function browserLighting(text, sent) {
 }
 
 // ------------------------------------------------------------------ camera hands (real, local)
-const CAM = { hands: null, base: null, goal: null };
+const CAM = { hands: null, base: null, goal: null, history: [], settle: 0 };
 function camPreview(video) {
   const box = $("#campreview");
   box.innerHTML = "";
@@ -1959,17 +1969,26 @@ function camRender(hands, pinched) {
     (hands || []).forEach((lm, h) => { g.fillStyle = pinched?.[h] ? "#86c9cf" : "#e6c29c"; lm.forEach(([x, y]) => g.fillRect(x * c.width - 1.5, y * c.height - 1.5, 3, 3)); });
   }
   if (!hands) { R.clearHands(); return; }
-  const B = viewerBasis(), bones = [], bc = [], joints = [], jc = [];
+  // In the field, not a skeleton: one small luminous point per hand where the hand acts (the fingertip when it
+  // points, between finger and thumb when it pinches, the palm when it holds), brighter while it holds.
+  const B = viewerBasis(), joints = [], jc = [];
+  const place = ([x, y, z]) => {
+    const D = 0.6 - z * 0.9, nx = x * 2 - 1, ny = 1 - y * 2, cx = nx * tanHalf() * aspectNow() * D, cy = ny * tanHalf() * D;
+    return B.eye.map((e, i) => e + B.r[i] * cx + B.u[i] * cy + B.f[i] * D);
+  };
   for (const [h, lm] of hands.entries()) {
-    const J = lm.map(([x, y, z]) => {
-      const D = 0.6 - z * 0.9, nx = x * 2 - 1, ny = 1 - y * 2;
-      const cx = nx * tanHalf() * aspectNow() * D, cy = ny * tanHalf() * D;
-      return B.eye.map((e, i) => e + B.r[i] * cx + B.u[i] * cy + B.f[i] * D);
-    });
-    const col = pinched?.[h] ? [0.53, 0.86, 0.9] : [0.97, 0.84, 0.7];
-    for (const [a, b] of BONES) { bones.push(...J[a], ...J[b]); bc.push(...col, 0.8, ...col, 0.8); }
-    J.forEach(p => { joints.push(...p); jc.push(...col, 0.95); });
+    const size = Math.hypot(lm[0][0] - lm[9][0], lm[0][1] - lm[9][1]) || 1e-6;
+    const pinchK = Math.hypot(lm[4][0] - lm[8][0], lm[4][1] - lm[8][1]) / size, held = !!pinched?.[h];
+    const avg = ids => ids.reduce((s, i) => s.map((v, k) => v + lm[i][k] / ids.length), [0, 0, 0]);
+    const at = pinchK < 0.35 ? avg([4, 8]) : held ? avg([0, 5, 9, 13, 17]) : lm[8];
+    const col = held ? [0.53, 0.86, 0.9] : [0.97, 0.84, 0.7];
+    joints.push(...place(at)); jc.push(...col, held ? 1 : 0.75);
+    if (pinchK < 0.7) {                          // closing on a pinch: thumb and finger show it, fading in
+      const a2 = Math.max(0, Math.min(1, (0.7 - pinchK) / 0.35)) * 0.6;
+      joints.push(...place(lm[4]), ...place(lm[8])); jc.push(...col, a2, ...col, a2);
+    }
   }
+  const bones = [], bc = [];
   R.setHands(new Float32Array(bones), new Float32Array(bc), new Float32Array(joints), new Float32Array(jc));
 }
 function screenToWorldAtDepth(px, py, i) {
@@ -1980,12 +1999,32 @@ function screenToWorldAtDepth(px, py, i) {
   return B.eye.map((e, k) => e + d[k] * dist);
 }
 // How far the field moves for a hand's move: a person's own choice, kept in this browser.
-const HAND_SPEED = { gentle: { gain: 0.6 }, normal: { gain: 1 }, quick: { gain: 1.5 } };
-const handSpeed = () => { const v = localGet("mayank.handSpeed", "normal"); return HAND_SPEED[v] ? v : "normal"; };
+// Three profiles: precision for one record among many, natural for every day, cinematic for sweeping the whole field.
+const HAND_SPEED = { precision: { gain: 0.55 }, natural: { gain: 1 }, cinematic: { gain: 1.6 } };
+const OLD_SPEED = { gentle: "precision", normal: "natural", quick: "cinematic" };   // the names hand speed had
+const handSpeed = () => { const v = localGet("mayank.handSpeed", "natural"); return HAND_SPEED[v] ? v : OLD_SPEED[v] || "natural"; };
+// Head-coupled perspective: on or off (kept in this browser), and where the head says the view's eye should be.
+const HEAD = { goal: { x: 0, y: 0, z: 0 } };
+const headWanted = () => localGet("mayank.headParallax", "off") === "on";
+function easeHead(dt) {                         // the head's eye eases in and out; off, it returns to rest
+  const p = R.parallax, g = HEAD.goal, k = 1 - Math.exp(-dt / 0.08);
+  p.x += (g.x - p.x) * k; p.y += (g.y - p.y) * k; p.z += (g.z - p.z) * k;
+  if (Math.abs(p.x) + Math.abs(p.y) + Math.abs(p.z) < 1e-4 && !g.x && !g.y && !g.z) p.x = p.y = p.z = 0;
+}
+// U: back to where the view was before the last move made by hand, in this form.
+function undoHandMove() {
+  const h = CAM.history.pop();
+  if (!h) { toast("Nothing to undo: no move made by hand yet", 2200); return; }
+  if (h.form !== S.form) { CAM.history.length = 0; toast("The last hand move was in another form", 2200); return; }
+  CAM.goal = CAM.base = null; R.camera.frame(h.theta, h.phi, h.radius, h.target, 600);
+}
 function easeCamera(dt) {                       // a twentieth of a second behind the hand, never a jump
   const c = R.camera, g = CAM.goal, k = 1 - Math.exp(-dt / 0.05);
   c.theta += (g.theta - c.theta) * k; c.phi += (g.phi - c.phi) * k; c.radius += (g.radius - c.radius) * k;
   c.target = c.target.map((v, i) => v + (g.target[i] - v) * k); c.vt = c.vp = 0; c.touch();
+  const off = Math.abs(g.theta - c.theta) + Math.abs(g.phi - c.phi) + Math.abs(Math.log(g.radius / c.radius))
+            + c.target.reduce((s, v, i) => s + Math.abs(g.target[i] - v), 0);
+  if (!CAM.base && (off < 1e-3 || performance.now() > CAM.settle)) CAM.goal = null;   // let go, and settled
 }
 // The world point under a screen position, on the plane through the camera's target that faces it.
 function pointOnTargetPlane(px, py) {
@@ -2013,16 +2052,27 @@ CAM.hands = new CameraHands({
   nextForm: dir => setForm(FORMS[(FORMS.indexOf(S.form) + dir + FORMS.length) % FORMS.length]),
   // A hand holding the field: where the camera was when it closed, and where the hand now says it should be. The frame
   // loop eases toward that (easeCamera), so the field follows the hand smoothly and never jumps.
-  holdStart: ({ n, at }) => {
-    const c = R.camera, W = canvas.clientWidth, H = canvas.clientHeight;
-    CAM.base = { theta: c.theta, phi: c.phi, radius: c.radius, target: [...c.target], W, H,
+  // A hold that carries on (again: a hand-over, or a hand back after a moment out of view) starts from where the last
+  // one put the field, not from where the easing has got to, so the move goes on without a jump; U undoes all of it.
+  holdStart: ({ n, at, again }) => {
+    const c = R.camera, W = canvas.clientWidth, H = canvas.clientHeight, from = again && CAM.goal ? CAM.goal : c;
+    CAM.base = { theta: from.theta, phi: from.phi, radius: from.radius, target: [...from.target], W, H,
                  pivot: n === 2 ? pointOnTargetPlane(at[0] * W, at[1] * H) : null };   // two hands: move in toward them
-    CAM.goal = { theta: c.theta, phi: c.phi, radius: c.radius, target: [...c.target] }; c.vt = c.vp = 0; c.touch();
+    CAM.goal = { theta: from.theta, phi: from.phi, radius: from.radius, target: [...from.target] }; c.vt = c.vp = 0; c.touch();
+    if (again) return;
+    CAM.history.push({ theta: c.theta, phi: c.phi, radius: c.radius, target: [...c.target], form: S.form });   // for U
+    if (CAM.history.length > 30) CAM.history.shift();
   },
   holdTo: m => { if (CAM.base) CAM.goal = formGoal(S.form, m, CAM.base, HAND_SPEED[handSpeed()].gain); },
-  holdEnd: spin => { CAM.goal = CAM.base = null; if (spin) { R.camera.vt = spin; R.camera.touch(); } },
+  // Letting go: a flick turns on a little; otherwise the field settles where the hand left it (easeCamera), rather
+  // than stopping short of it.
+  holdEnd: spin => {
+    CAM.base = null; CAM.settle = performance.now() + 400;
+    if (spin) { CAM.goal = null; R.camera.vt = spin; R.camera.touch(); }
+  },
   gain: () => 1,                                  // the speed is applied by the form's controller, in holdTo
   diag: d => camDiag(d),
+  head: p => { HEAD.goal = p; },
   caption: text => { const el = $("#camcap"); el.textContent = text; },
   render: camRender, preview: camPreview,
 });
@@ -2031,11 +2081,12 @@ function toggleCamera() {
   $("#camconsent").classList.add("show");
 }
 $("#cam-no").onclick = () => $("#camconsent").classList.remove("show");
+document.addEventListener("visibilitychange", () => { if (document.hidden && CAM.hands?.on) CAM.hands.suspend(0.6); });
 $("#cam-yes").onclick = async () => {
   $("#camconsent").classList.remove("show"); $("#cambtn").classList.add("on");
   if (XR.hands) setHands(false);
   $("#camcap").textContent = "starting the camera…";
-  try { await CAM.hands.start(); $("#camcap").textContent = "camera on · show a hand"; }
+  try { CAM.hands.headOn = headWanted(); await CAM.hands.start(); $("#camcap").textContent = "camera on · show a hand"; }
   catch (err) { CAM.hands.stop(); $("#cambtn").classList.remove("on"); toast(`Camera hands: ${err.message || err}`, 7000); }
 };
 
@@ -2876,6 +2927,7 @@ function frame(now) {
     tickPropagation(now);
     drawGhosts(now);
     if (CAM.goal) easeCamera(dt);
+    easeHead(dt);
     R.draw(now / 1000, dt);
     if (R.immersive) { labelsEl.innerHTML = ""; LAB.html = ""; } else renderLabels();
   }
@@ -3464,7 +3516,8 @@ window.__mayank = {
   setHands, setImmersive, startTour,
   get timelapse() { return TL.on ? { u: TL.u, now: TL.now, shown: TL.tnum.filter(x => x == null || x <= TL.now).length, playing: TL.playing } : null; },
   timelapseTo: u => setTimelapse(u), toggleTimelapse, toggleTalk, startDebate, startAmbition,
-  camera: { inject: f => CAM.hands.process(f), get gestures() { return CAM.hands.gestures.slice(); }, get status() { return CAM.hands.status; } },
+  camera: { inject: f => CAM.hands.process(f), get gestures() { return CAM.hands.gestures.slice(); }, get status() { return CAM.hands.status; },
+            get view() { const c = R.camera; return { theta: c.theta, phi: c.phi, radius: c.radius, target: [...c.target] }; } },
   get talk() { return { on: TALK.on, phase: TALK.phase, armed: !!(TALK.cur && TALK.cur.barge && !TALK.cur.dead), adopted: !!(TALK.cur && TALK.cur.adopted) }; },
   get mic() { return { open: !!MIC.stream, level: S.micLevel, error: MIC.error, live: $("#micstate").classList.contains("show") }; },
   get cognitive() { return S.cog || null; },

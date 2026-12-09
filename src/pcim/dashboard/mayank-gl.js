@@ -429,6 +429,26 @@ export function lookAt(eye, target, up = [0, 1, 0]) {
   return new Float32Array([xx, yx, zx, 0, xy, yy, zy, 0, xz, yz, zz, 0,
     -(xx * eye[0] + xy * eye[1] + xz * eye[2]), -(yx * eye[0] + yy * eye[1] + yz * eye[2]), -(zx * eye[0] + zy * eye[1] + zz * eye[2]), 1]);
 }
+export function frustum(l, r, b, t, near, far) {
+  const nf = 1 / (near - far);
+  return new Float32Array([2 * near / (r - l), 0, 0, 0, 0, 2 * near / (t - b), 0, 0,
+    (r + l) / (r - l), (t + b) / (t - b), (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0]);
+}
+// Head-coupled perspective: the screen as a window. The eye moves with the viewer's head, the view keeps its
+// direction, and the frustum skews so the plane through the target stays exactly where it was on the screen: what
+// is nearer than it slides against the head, what is further slides with it. head: { x, y, z } in -1..1, from the
+// head tracker (z: leaning in); 0 is the plain symmetric view.
+export const HEAD_REACH = { x: 0.35, y: 0.3, z: 0.15 };   // share of the window's half-width, half-height and distance
+export function offAxis(eye, target, head, fovy, aspect, near, far) {
+  const f0 = target.map((v, i) => v - eye[i]), D = Math.hypot(...f0), f = f0.map(v => v / D);
+  let r = [-f[2], 0, f[0]]; const rn = Math.hypot(...r) || 1; r = r.map(v => v / rn);       // right of the view, level
+  const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+  const hh = D * Math.tan(fovy / 2), hw = hh * aspect;
+  const hx = head.x * hw * HEAD_REACH.x, hy = head.y * hh * HEAD_REACH.y, hz = head.z * D * HEAD_REACH.z;
+  const e = eye.map((v, i) => v + r[i] * hx + u[i] * hy + f[i] * hz), d = D - hz, k = near / d;
+  return { eye: e, view: lookAt(e, e.map((v, i) => v + f[i])),
+           proj: frustum((-hw - hx) * k, (hw - hx) * k, (-hh - hy) * k, (hh - hy) * k, near, far) };
+}
 export function project(m, x, y, z) { // m = proj*view (column-major)
   const cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13];
   const cw = m[3] * x + m[7] * y + m[11] * z + m[15];
@@ -490,6 +510,7 @@ export class Renderer {
     this.lens = compile(gl, VS_BG, FS_LENS);
     this.handLines = null; this.handPts = null; this.room = null;
     this.immersive = false; this.showRoom = true; this.head = { yaw: 0, pitch: -0.06 };
+    this.parallax = { x: 0, y: 0, z: 0 };   // the viewer's head, for head-coupled perspective (offAxis)
     this.viewer = [0, 0.7, 2.45]; this.ipd = 0.064;
     this.state = gl.createTexture();
     this.layers = {}; this.lines = null; this.floor = null;
@@ -674,9 +695,14 @@ export class Renderer {
   }
 
   matrices() {
-    const c = this.canvas, aspect = c.width / Math.max(1, c.height);
-    this.proj = perspective(0.62, aspect, 0.02, 60);
-    this.view = lookAt(this.camera.eye(), this.camera.target);
+    const c = this.canvas, aspect = c.width / Math.max(1, c.height), h = this.parallax;
+    if (h && (h.x || h.y || h.z) && !this.immersive) {          // the viewer's head moves the window's eye
+      const o = offAxis(this.camera.eye(), this.camera.target, h, 0.62, aspect, 0.02, 60);
+      this.proj = o.proj; this.view = o.view;
+    } else {
+      this.proj = perspective(0.62, aspect, 0.02, 60);
+      this.view = lookAt(this.camera.eye(), this.camera.target);
+    }
     this.pv = mul(this.proj, this.view);
     return this.pv;
   }

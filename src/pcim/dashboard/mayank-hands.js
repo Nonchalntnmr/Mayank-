@@ -8,12 +8,37 @@
 // the hand has gone since it closed (never by frame-to-frame noise), through the form's own physics: worlds turn,
 // the body turns and is travelled along, diagrams pan like a map. Two holding hands hold the world between them:
 // apart moves in toward them, together steps back, turning rotates, moving both pans. A pinch on a record takes it
-// out, as before. Detections the tracker doubts are ignored; a hand lost for half a second keeps its hold and
-// picks up again without a jump. Every landmark goes through a One-Euro filter first (Casiez et al., 2012).
+// out, as before. Detections the tracker doubts are ignored; which hand is which goes by where each hand was, not by
+// the tracker's left/right label; a hold is its own hand's, and a hand lost for half a second keeps its hold and picks
+// up again without a jump. Every landmark goes through a One-Euro filter first (Casiez et al., 2012).
 
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 const MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
 const TIPS = [4, 8, 12, 16, 20], PIPS = [2, 6, 10, 14, 18];
+const FACE_MODEL = "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite";
+
+// ---------------------------------------------------------------- head-coupled perspective
+// Where the viewer's head is, from the eyes the face detector finds: x and y (the midpoint between the eyes, in the
+// mirrored image) and d (the distance between them, larger when leaning in). The resting position is the mean of the
+// first second, and drifts slowly after, so an ordinary change of posture is absorbed; small movements are ignored,
+// and the result is bounded to -1..1 (renderer: offAxis). Pure, for tests; st holds the filters and the calibration.
+const HEAD_CAL = 15, HEAD_DEAD = { x: 0.015, y: 0.015, z: 0.04 }, HEAD_FULL = { x: 0.15, y: 0.12, z: 0.25 }, HEAD_DRIFT = 30;
+export const headState = () => ({ neutral: null, n: 0, t: null, f: [new OneEuro(0.6, 2), new OneEuro(0.6, 2), new OneEuro(0.6, 2)] });
+export function headPose(obs, st, gain = 1) {
+  const x = st.f[0].filter(obs.x, obs.t), y = st.f[1].filter(obs.y, obs.t), d = st.f[2].filter(obs.d, obs.t);
+  const dt = st.t === null ? 0 : Math.max(0, obs.t - st.t); st.t = obs.t;
+  if (st.n < HEAD_CAL) {                                       // calibrating: the mean resting position
+    const N = st.n++, m = st.neutral || { x, y, d };
+    st.neutral = { x: (m.x * N + x) / (N + 1), y: (m.y * N + y) / (N + 1), d: (m.d * N + d) / (N + 1) };
+    return { x: 0, y: 0, z: 0 };
+  }
+  const k = Math.min(1, dt / HEAD_DRIFT), q = st.neutral;    // the resting position follows posture, slowly
+  st.neutral = { x: q.x + (x - q.x) * k, y: q.y + (y - q.y) * k, d: q.d + (d - q.d) * k };
+  const clamp = v => Math.max(-1, Math.min(1, v));
+  return { x: clamp(dz(x - q.x, HEAD_DEAD.x) / HEAD_FULL.x * gain), y: clamp(-dz(y - q.y, HEAD_DEAD.y) / HEAD_FULL.y * gain),
+           z: clamp(dz(Math.log(d / q.d), HEAD_DEAD.z) / HEAD_FULL.z * gain) };
+}
+
 
 // One-Euro filter: a low-pass whose cutoff rises with speed, so slow jitter is smoothed away and fast motion
 // is not delayed. Cutoffs in Hz; landmark speed in image widths per second.
@@ -79,9 +104,10 @@ export function formGoal(form, m, base, g = 1) {
   return { theta, phi: Math.max(0.15, Math.min(Math.PI - 0.15, phi)), radius: Math.max(0.35, Math.min(9, radius)), target };
 }
 const palm = lm => [0, 5, 9, 13, 17].reduce((a, i) => [a[0] + lm[i][0] / 5, a[1] + lm[i][1] / 5], [0, 0]);
-const wrap = a => (a > Math.PI ? a - 2 * Math.PI : a < -Math.PI ? a + 2 * Math.PI : a);
 
 const d2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const half = a => a - Math.PI * Math.round(a / Math.PI);   // an angle between two hands, folded to ±90°: a line has no arrow
+const sepOf = (a, b) => Math.max(0.05, d2(a.palm, b.palm)); // hands touching are not a zero to divide by
 const d3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], (a[2] - b[2]) * 0.5);
 
 // What a hand is doing, from its landmarks alone (x, y in 0..1 of the mirrored image; z relative depth).
@@ -102,9 +128,10 @@ export class CameraHands {
   constructor(hooks) {
     this.h = hooks; this.on = false; this.status = "off";
     this.hand = {}; this.grab = null; this.cool = 0; this.calm = 0; this.lastT = 0;
-    this.seen = 0; this.frames = 0; this.gestures = []; this.smooth = {}; this.hold = null; this.run = 0; this.runOf = 0;
+    this.seen = 0; this.frames = 0; this.gestures = []; this.smooth = {}; this.hold = null; this.run = 0; this.runOf = ""; this.tracks = {};
     this.openFor = 0; this.lostAt = null; this.reanchor = false; this.suspendUntil = 0; this.pinchWorld = {};
     this.hov = { i: -1, cand: -1, run: 0, unseen: 0 }; this.rec = null; this.diag = { state: "off" }; this.palmTrail = [];
+    this.headOn = false; this.headSt = headState(); this.headSeen = null; this.headPose = { x: 0, y: 0, z: 0 }; this.face = null;
   }
 
   async start() {
@@ -120,12 +147,19 @@ export class CameraHands {
     this.tracker = await vision.HandLandmarker.createFromOptions(files, {
       baseOptions: { modelAssetPath: MODEL, delegate: "GPU" }, runningMode: "VIDEO", numHands: 2,
     });
+    this._vision = vision; this._files = files;
+    if (this.headOn) await this.loadFace();
     this.on = true; this.status = "watching for hands";
     const loop = () => {
       if (!this.on) return;
       if (this.video.readyState >= 2 && this.video.currentTime !== this._vt) {
         this._vt = this.video.currentTime;
         const r = this.tracker.detectForVideo(this.video, performance.now());
+        if (this.face && this.headOn && this.frames % 2 === 0) {       // the head, every other frame
+          const fd = this.face.detectForVideo(this.video, performance.now()), e = fd.detections?.[0]?.keypoints;
+          this.processHead(e && e.length >= 2 ? { t: performance.now() / 1000, x: 1 - (e[0].x + e[1].x) / 2, y: (e[0].y + e[1].y) / 2,
+                                                  d: Math.hypot(e[0].x - e[1].x, e[0].y - e[1].y) } : { t: performance.now() / 1000, none: true });
+        }
         this.process({ t: performance.now() / 1000, hands: (r.landmarks || []).map((lm, k) => ({
           label: ((r.handedness || r.handednesses || [])[k] || [{}])[0].categoryName || "Right",
           score: ((r.handedness || r.handednesses || [])[k] || [{}])[0].score ?? 1,
@@ -143,7 +177,9 @@ export class CameraHands {
     if (this.stream) this.stream.getTracks().forEach(t => t.stop());
     if (this.tracker) this.tracker.close();
     this.endHold(0, false);
-    this.stream = this.tracker = null; this.grab = null; this.smooth = {};
+    if (this.face) this.face.close();
+    this.stream = this.tracker = this.face = null; this.grab = null; this.smooth = {}; this.tracks = {};
+    this.headSt = headState(); this.headPose = { x: 0, y: 0, z: 0 }; if (this.h.head) this.h.head(this.headPose);
     this.h.preview(null); this.h.render(null);
   }
 
@@ -155,14 +191,29 @@ export class CameraHands {
     return lm.map((p, i) => p.map((v, j) => f.k[i][j].filter(v, t)));
   }
 
+  // Which hand is which, by where each was a moment ago. The tracker's left/right label only names a hand not seen
+  // before, and breaks ties: it swaps the labels now and then, closed hands above all, and a swap must never swap the
+  // hands. Two detections of one hand (the tracker does that too) are one hand, the surer kept.
+  identify(hands, t) {
+    for (const k of Object.keys(this.tracks)) if (t - this.tracks[k].t > LOST_GRACE) delete this.tracks[k];
+    const sure = hands.slice().sort((a, b) => (b.score ?? 1) - (a.score ?? 1));
+    const ds = sure.filter((x, i) => !sure.slice(0, i).some(y => d2(x.lm[0], y.lm[0]) < 0.04)).slice(0, 2);
+    const cost = (x, k) => (this.tracks[k] ? d2(x.lm[0], this.tracks[k].w) : 0.3) + (x.label === k ? 0 : 0.02);
+    const ways = ds.length === 2 ? [["Right", "Left"], ["Left", "Right"]] : ds.length ? [["Right"], ["Left"]] : [[]];
+    const best = ways.reduce((b, w) => { const c = w.reduce((s, k, i) => s + cost(ds[i], k), 0); return c < b.c ? { w, c } : b; },
+                             { w: ways[0], c: Infinity }).w;
+    return ds.map((x, i) => { this.tracks[best[i]] = { w: x.lm[0], t }; return { ...x, label: best[i] }; });
+  }
+
   // One frame of tracked hands -> what MAYANK draws and does. Called by the camera loop, by a replay, or by tests.
   process(frame) {
     const t = frame.t ?? performance.now() / 1000, dt = Math.max(1 / 120, Math.min(0.2, t - (this.lastT || t - 1 / 30)));
+    if (this.hold && this.lastT && t - this.lastT > LOST_GRACE) this.reanchor = true;   // frames stopped: never a stale hold
     this.lastT = t; this.frames++;
     if (this.rec) this.rec.push({ t, hands: (frame.hands || []).map(({ label, score, lm }) => ({ label, score, lm })) });
     // Only confident detections are hands. Motion from the smoothed landmarks; the pose from the raw ones, where a
     // glitch lasts one frame and the debounce below absorbs it (smoothing would smear it over several).
-    const hands = (frame.hands || []).filter(x => (x.score ?? 1) >= MIN_SCORE)
+    const hands = this.identify((frame.hands || []).filter(x => (x.score ?? 1) >= MIN_SCORE), t)
       .map(x => ({ ...x, raw: x.lm, lm: this.smoothed(x.label, x.lm, t) }));
     if (hands.length) this.seen++;
     const holding = x => this.hand[x.label]?.pinched || (this.hold && this.hand[x.label]?.fist);   // a hand that holds lights up
@@ -179,7 +230,6 @@ export class CameraHands {
       this.h.caption(this.hold ? "hand lost · bring it back to keep holding" : "camera on · show a hand");
       this.report(); return;
     }
-    if (this.lostAt !== null) { this.lostAt = null; this.reanchor = true; }   // back: hold on from where things are now
     if (t < this.suspendUntil) {                        // the form is changing: hands are seen, nothing is moved
       this.endHold(t, false); this.diag.state = "form changing"; this.h.caption("changing form…"); this.report(); return;
     }
@@ -213,17 +263,29 @@ export class CameraHands {
     if (this.grab) this.release();
 
     // Holding: a closed hand, or a pinch on empty space; two of them hold the world between them. Counted only once
-    // the pose has held for a few frames, so a flicker never jerks the field.
+    // the pose has held for a few frames, so a flicker never jerks the field. A hold belongs to its own hand (or both):
+    // another hand coming into view changes nothing, the holding hand out of view is lost (not let go), and when the
+    // holding changes hands it carries on from where the field is, never measured from the wrong hand.
     const holds = x => x && (x.fist || (x.pinched && this.pinchWorld[x.label]));
     if (other && other.pinched && this.pinchWorld[other.label] === undefined && !this.grab) this.pinchWorld[other.label] = true;
-    const now = holds(p) && holds(other) ? 2 : holds(p) ? 1 : 0;
-    this.run = now === this.runOf ? this.run + 1 : 1; this.runOf = now;
-    const held = this.run >= (this.hold && now < this.hold.n ? STEADY_END : STEADY) ? now : this.hold ? this.hold.n : 0;
-    if (held && (!this.hold || this.hold.n !== held || this.reanchor)) this.startHold(held, p, other, t);
+    const R = by.Right, L = by.Left, own = k => (k === "both" ? (R && L ? [R, L] : null) : by[k] ? [by[k], null] : null);
+    const key = holds(R) && holds(L) ? "both" : holds(R) ? "Right" : holds(L) ? "Left" : "";
+    this.run = key === this.runOf ? this.run + 1 : 1; this.runOf = key;
+    const cur = this.hold ? this.hold.key : "";
+    let held = this.run >= (this.hold && key !== "both" ? STEADY_END : STEADY) ? key : cur;
+    if (!held && cur && !own(cur)) held = cur;           // out of view is not letting go
+    if (held && !own(held)) {                            // the holding hand out of view: wait for it, then let go still
+      if (this.lostAt === null) this.lostAt = t;
+      if (t - this.lostAt <= LOST_GRACE) {
+        this.diag.state = "holding, a hand out of view"; this.h.caption("hand out of view · bring it back to keep holding");
+        this.report(); return;
+      }
+      this.endHold(t, false); this.lostAt = null; held = "";
+    } else if (this.lostAt !== null) { this.lostAt = null; this.reanchor = true; }   // back: on from where things are now
+    if (held && (held !== cur || this.reanchor)) { this.startHold(held, ...own(held), t); this.reanchor = false; }
     else if (!held && this.hold) this.endHold(t, true);
-    this.reanchor = false;
     if (this.hold) {
-      this.moveHold(p, other, t);
+      this.moveHold(...own(held), t);
       this.diag.state = this.hold.n === 2 ? "holding with two hands" : "holding";
       this.h.caption(this.hold.n === 2 ? "two hands: apart to move in · together to step back · turn to rotate · move to pan"
                                        : "holding: move to turn or pan · push or pull to zoom · open to let go");
@@ -260,19 +322,21 @@ export class CameraHands {
 
   gain() { return (this.h.gain && this.h.gain()) || 1; }
 
-  startHold(n, p, other, t) {
-    this.endHold(t, false, true);
-    const at = n === 2 ? midOf(p, other) : p.palm;
-    this.h.holdStart({ n, at });
-    this.hold = n === 1 ? { n, palm: p.palm, size: p.size, sizeN: 1, t, v: 0, last: 0 }
-                        : { n, d: d2(p.palm, other.palm), a: angleOf(p, other), m: midOf(p, other), t, v: 0, last: 0 };
+  // A hold begins, or carries on with other hands (`again`: a hand-over, or picking up after a loss), from where the
+  // field is: the app starts the new hold where the last one put the field, so the move goes on without a jump.
+  startHold(key, a, b, t) {
+    const again = !!this.hold, was = again && this.hold.n, n = key === "both" ? 2 : 1;
+    this.hold = null;
+    this.h.holdStart({ n, at: n === 2 ? midOf(a, b) : a.palm, again });
+    this.hold = n === 1 ? { key, n, palm: a.palm, size: a.size, sizeN: 1, t, v: 0, last: 0 }
+                        : { key, n, d: sepOf(a, b), a: angleOf(a, b), turned: 0, m: midOf(a, b), t, v: 0, last: 0 };
     this.palmTrail = [];
-    this.fire(n === 1 ? "grab" : "two hands", () => {});
+    if (!again || was !== n) this.fire(n === 1 ? "grab" : "two hands", () => {});
   }
 
   // What the hands did since the hold began, dead zones applied; the form's controller (formGoal) turns it into a
   // camera, so a grab is exact: noise never builds up, and moving back brings the view back.
-  moveHold(p, other, t) {
+  moveHold(p, other, t) {   // p, other: the hold's own hands (right, then left, for two)
     const H = this.hold, m = { n: H.n, dx: 0, dy: 0, push: 0, sep: 0, rot: 0, mx: 0, my: 0 };
     if (H.n === 1) {
       m.dx = dz(p.palm[0] - H.palm[0], DEAD); m.dy = dz(p.palm[1] - H.palm[1], DEAD);
@@ -280,9 +344,10 @@ export class CameraHands {
       else m.push = dz(Math.log(p.size / H.size), PUSH_DEAD);
       this.palmTrail.push(p.palm); if (this.palmTrail.length > 30) this.palmTrail.shift();
     } else {
-      const mid = midOf(p, other);
-      m.sep = dz(Math.log(d2(p.palm, other.palm) / H.d), WHEEL_DEAD);
-      m.rot = dz(wrap(angleOf(p, other) - H.a), WHEEL_DEAD);
+      const mid = midOf(p, other), ang = angleOf(p, other);
+      H.turned += half(ang - H.a); H.a = ang;          // the turn so far, unwrapped: hands passing each other never spin it
+      m.sep = dz(Math.log(sepOf(p, other) / H.d), WHEEL_DEAD);
+      m.rot = dz(H.turned, WHEEL_DEAD);
       m.mx = dz(mid[0] - H.m[0], DEAD); m.my = dz(mid[1] - H.m[1], DEAD);
     }
     const step = Math.max(1e-3, t - H.t), turn = H.n === 1 ? -m.dx * TURN : m.rot * WHEEL_TURN;
@@ -320,6 +385,34 @@ export class CameraHands {
   // Record what the tracker saw, frame by frame, to replay later exactly (tests, tuning on real hands).
   record(on) { if (on) { this.rec = []; return null; } const out = { format: "mayank-hands/1", frames: this.rec || [] }; this.rec = null; return out; }
   replay(recording) { for (const f of recording.frames || []) this.process(f); }
+
+  // Head-coupled perspective on or off (it needs the camera on); off brings the view back to rest.
+  async setHead(on) {
+    this.headOn = on; this.headSt = headState(); this.headSeen = null;
+    if (!on) { this.headPose = { x: 0, y: 0, z: 0 }; if (this.h.head) this.h.head(this.headPose); return; }
+    if (this.on && !this.face) await this.loadFace();
+  }
+  async loadFace() {
+    if (!this._vision) return;
+    this.face = await this._vision.FaceDetector.createFromOptions(this._files, {
+      baseOptions: { modelAssetPath: FACE_MODEL, delegate: "GPU" }, runningMode: "VIDEO", minDetectionConfidence: 0.5 });
+  }
+  // One head observation (or none). A face lost keeps the view where it is for half a second, then lets it relax.
+  processHead(o) {
+    if (!this.headOn) return;
+    if (o.none) {
+      if (this.headSeen !== null && o.t - this.headSeen > LOST_GRACE) {
+        this.headPose = { x: this.headPose.x * 0.9, y: this.headPose.y * 0.9, z: this.headPose.z * 0.9 };
+        if (this.h.head) this.h.head(this.headPose);
+      }
+      return;
+    }
+    this.headSeen = o.t;
+    this.headPose = headPose(o, this.headSt, (this.h.headGain && this.h.headGain()) || 1);
+    this.diag.head = this.headPose;
+    if (this.h.head) this.h.head(this.headPose);
+  }
+  recentreHead() { this.headSt = headState(); }
 
   release() { if (this.grab) { this.grab = null; this.fire("release", () => {}); } }
   fire(name, fn) { this.gestures.push(name); if (this.gestures.length > 50) this.gestures.shift(); fn(); }
