@@ -45,11 +45,11 @@ An audit of the public demo site (which holds made-up data only) listed missing 
 1. **An erased id can be registered again.** Refusing it means keeping a keyed hash of every erased id, which is itself a trace kept: a trade-off for the owner to decide.
 
    Erase covers every table with a person's rows, their goals' files and kernel.db (#109); backups include kernel.db (#112); the export carries every table with a person's rows, and MAYANK's runs for their owner (#114).
-2. **Lost updates in project notes** (#47): concurrent writes are lost.
-3. **Model-written code on the host:** under an autonomy grant, ALTER goals' test runs default to no confinement on macOS.
-4. **The in-process harness can be fooled by adversarial code:** it can fake a raised error. Expected values never enter the sandbox, so it can only fake what the code itself does.
-5. **Model selection is split across six paths,** and goals pick the first available model.
-6. **The requirement reader and the intent reader are lexical:** an unrecognised phrasing is not enforced. That is silent, though safe.
+2. **Model-written code on the host:** under an autonomy grant, ALTER goals' test runs default to no confinement on macOS.
+3. **The in-process harness can be fooled by adversarial code:** it can fake a raised error. Expected values never enter the sandbox, so it can only fake what the code itself does.
+4. **Model selection is split across six paths,** and goals pick the first available model.
+5. **The requirement reader and the intent reader are lexical:** an unrecognised phrasing is not enforced. That is silent, though safe.
+6. **Runs in another process:** restart recovery cannot tell a run that died from one still alive in another process, and `cancel` cannot reach the latter; a finished run's outcome is recorded either way (#117). Both need a liveness signal for runs.
 7. **Publishing safeguards depend on a person running them:** the identity scan is a local gate, not a CI check. Until #108 it
    also passed a commit whose committer was the local identity, which a rebase stamps; it caught one before any push.
 
@@ -68,9 +68,12 @@ Fixed in this cycle, each found by an independent review and reproduced first:
 - erase leaving goals, specialist rows and kernel.db behind (#109);
 - a timed-out kernel agent writing late or calling a model after its run ended (#110);
 - backups without kernel.db, and a wrong key restoring silently (#112);
-- an export that left out most of a person's data (#114).
+- an export that left out most of a person's data (#114);
+- concurrent project-note and claim writes losing updates (#116), measured afresh: the ledger's earlier "65/200, #47" had no results file and pointed at an unrelated PR.
 
-Found while fixing those, and reproduced first: `mayank` failing on every run once ALTER was set up after it first ran (#112).
+Found while fixing those, and reproduced first:
+- `mayank` failing on every run once ALTER was set up after it first ran (#112);
+- a denied or cancelled task still starting, a double approval running twice, and a one-use grant over-used (#117), with five more holes an independent review then found in the first fix.
 
 All of these are merged.
 
@@ -90,7 +93,7 @@ Ranked by capability gain and defensibility against cost, with security and priv
 | 4 | A public evidence page built from the live studies, negatives included: built, not yet deployed | differentiation | S-M | results exist |
 | 5 | Abandoned attempts can no longer write or call a model: done (#110) | reliability | M | review repro |
 | 6 | One model-selection service | consistency, cost | M | audit |
-| 7 | Compare-and-swap on project data, plus the 12 drafted tests | no lost notes | S-M | measured 65/200 kept |
+| 7 | Compare-and-swap on project data and claims: done (#116) | no lost notes | S-M | 30-39 of 200 kept before, 200 after |
 | 8 | The sandbox required for unapproved test runs (Seatbelt for goals) | host safety | L | audit |
 | 9 | Record and replay of model calls: every failure a regression case | compounding, zero-cost regressions | M | design |
 | 10 | Per-plan p50/p95/p99 and calls per success in `mayank status` and the panel | observability | S | baselines computed |
