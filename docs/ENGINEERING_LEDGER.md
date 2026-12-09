@@ -49,8 +49,7 @@ An audit of the public demo site (which holds made-up data only) listed missing 
 3. **The in-process harness can be fooled by adversarial code:** it can fake a raised error. Expected values never enter the sandbox, so it can only fake what the code itself does.
 4. **Model selection is split across six paths,** and goals pick the first available model.
 5. **The requirement reader and the intent reader are lexical:** an unrecognised phrasing is not enforced. That is silent, though safe.
-6. **Runs in another process:** restart recovery cannot tell a run that died from one still alive in another process, and `cancel` cannot reach the latter; a finished run's outcome is recorded either way (#117). Both need a liveness signal for runs.
-7. **Publishing safeguards depend on a person running them:** the identity scan is a local gate, not a CI check. Until #108 it
+6. **Publishing safeguards depend on a person running them:** the identity scan is a local gate, not a CI check. Until #108 it
    also passed a commit whose committer was the local identity, which a rebase stamps; it caught one before any push.
 
 Fixed in this cycle, each found by an independent review and reproduced first:
@@ -74,6 +73,7 @@ Fixed in this cycle, each found by an independent review and reproduced first:
 Found while fixing those, and reproduced first:
 - `mayank` failing on every run once ALTER was set up after it first ran (#112);
 - a denied or cancelled task still starting, a double approval running twice, and a one-use grant over-used (#117), with five more holes an independent review then found in the first fix.
+- a cancel that could not reach a test run in another process (#122), which #117's review found. Restart recovery already left a test run alone while its project lock was held, and other tools finish in milliseconds, with their true outcome recorded (#117).
 
 All of these are merged.
 
