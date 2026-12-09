@@ -9,6 +9,7 @@
 //   PLAYWRIGHT_CORE=/path/to/node_modules/playwright-core node scripts/mayank_gauntlet.mjs --page http://127.0.0.1:8899
 //                                                              and the in-page tests, on a build from scripts/mayank_static.py
 //   --json   the same as JSON      --jitter 0.003   the tracker's noise      --seconds 60   how long the still tests last
+//   --tune '{"smooth":0.2}'        the engine with a person's settings (the "tune hands" panel's), on the same trajectories
 //
 // Copyright The ALTER authors. Synthetic hands and demonstration data only: nothing here reads a person's records.
 import { readFileSync } from "node:fs";
@@ -18,12 +19,12 @@ import { createRequire } from "node:module";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const load = f => import("data:text/javascript;base64," + readFileSync(join(ROOT, "src/pcim/dashboard", f)).toString("base64"));
-const { CameraHands, formGoal, FORM_CONTROL, FOLLOW } = await load("mayank-hands.js");
+const { CameraHands, formGoal, FORM_CONTROL } = await load("mayank-hands.js");
 const { Camera } = await load("mayank-gl.js");
 
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
 const JSON_OUT = args.includes("--json"), JIT = Number(opt("--jitter") ?? 0.003), SECS = Number(opt("--seconds") ?? 60);
-const PAGE = opt("--page"), REC = opt("--recording");
+const PAGE = opt("--page"), REC = opt("--recording"), TUNED = opt("--tune") ? JSON.parse(opt("--tune")) : null;
 
 // ------------------------------------------------------------------ synthetic hands, as MediaPipe reports them
 // (the same source runs in the page, for the in-page tests)
@@ -91,10 +92,11 @@ function world({ form = "constellation", W = 1280, H = 800, gain = 1, q = null }
     holdEnd: spin => { S.ends.push(spin); S.base = null; S.settle = S.t + 0.4; if (FORM_CONTROL[form] === "flat") spin = 0;
                        if (spin) { S.goal = null; cam.vt = spin; } },
   });
+  if (TUNED) h.setTune(TUNED);
   const draw = dt => {                                   // one frame of the page: easeCamera, then the camera's own update
     const g = S.goal;
     if (g) {
-      const e = 1 - Math.exp(-dt / FOLLOW);
+      const e = 1 - Math.exp(-dt / h.follow);
       cam.theta += (g.theta - cam.theta) * e; cam.phi += (g.phi - cam.phi) * e; cam.radius += (g.radius - cam.radius) * e;
       cam.target = cam.target.map((v, i) => v + (g.target[i] - v) * e); cam.vt = cam.vp = 0;
       const off = Math.abs(g.theta - cam.theta) + Math.abs(g.phi - cam.phi) + Math.abs(Math.log(g.radius / cam.radius))
@@ -321,9 +323,9 @@ const ratchet = (S, grabs, a, b, j) => {
     if (k63 < 0 && f >= 0.63) k63 = k + 1;
     if (k90 < 0 && f >= 0.9) k90 = k + 1;
   }
-  const ms63 = k63 * 1000 / 30, ms90 = k90 * 1000 / 30;
+  const ms = k => (k < 0 ? "not reached in 2 s" : k * 1000 / 30), ms63 = ms(k63), ms90 = ms(k90);
   add("22a", "latency from a hand's move to the camera: the engine and the easing only", "engine",
-      { "63% of a step, ms": ms63, "90% of a step, ms": ms90 }, "< 50 ms motion to photon", ms90 < 50,
+      { "63% of a step, ms": ms63, "90% of a step, ms": ms90 }, "< 50 ms motion to photon", k90 > 0 && k90 * 1000 / 30 < 50,
       "counted in 30 Hz tracker frames; the camera's capture, the tracker and the display add to it");
 }
 // section 22: drift of what the hand holds: during a controlled move, and once it has stopped
@@ -455,7 +457,7 @@ if (PAGE) {
   });
   await pageTest("P02", "in the page: a record taken out and moved slowly across the screen stays on the fingers", async page => {
     const r = await page.evaluate(async () => {
-      const { M, H, feed, at, ids, onScreen } = window.__T, W = innerWidth;
+      const { M, H, feed, at, ids, onScreen, G } = window.__T, W = innerWidth; G.reseed(2);
       const [id, p] = window.__T.isolated(await ids(), 0.15, 0.45, 0.25, 0.75)[0];
       let [cx, cy] = at("point", p[0], p[1]);
       await feed(10, () => [H("Right", cx, cy, "point")]);
@@ -550,7 +552,7 @@ if (PAGE) {
   });
   await pageTest("P14", "in the page: a record held while the representation changes", async page => {
     const r = await page.evaluate(async () => {
-      const { M, H, feed, at, ids, onScreen } = window.__T;
+      const { M, H, feed, at, ids, onScreen, G } = window.__T; G.reseed(14);
       const [id, p] = window.__T.isolated(await ids(), 0.25, 0.6, 0.25, 0.75)[0];
       let [cx, cy] = at("point", p[0], p[1]); await feed(10, () => [H("Right", cx, cy, "point")]);
       [cx, cy] = at("pinch", p[0], p[1]); await feed(8, () => [H("Right", cx, cy, "pinch")]);
@@ -605,6 +607,29 @@ if (PAGE) {
     return { figures: { "fps": dist(r.fps), "draw ms": dist(r.ms.filter(x => x != null)) }, target: "", pass: null,
              note: "headless software rendering: says nothing about the reference hardware's 60/120 FPS" };
   });
+  await pageTest("P20", "in the page: a person's tuning takes effect, is kept across a reload, and resets", async page => {
+    const sweep = async () => page.evaluate(async () => {
+      const { M, H, feed } = window.__T, v0 = M.camera.view;
+      await feed(8, () => [H("Right", 0.35, 0.5, "fist", 0)]); await feed(30, k => [H("Right", 0.35 + 0.2 * k / 29, 0.5, "fist", 0)]);
+      await feed(25, () => [H("Right", 0.55, 0.5, "fist", 0)]); const v1 = M.camera.view;
+      await feed(8, () => [H("Right", 0.55, 0.5, "open", 0)]); await feed(10, () => []);
+      return v1.theta - v0.theta;
+    });
+    const plain = await sweep();
+    await page.click("#morebtn"); await page.click("#tunebtn");
+    await page.$eval('#tune-sliders input[data-k="turn"]', el => { el.value = "2"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+    await page.$eval('#tune-sliders input[data-k="smooth"]', el => { el.value = "0.2"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+    const tuned = await sweep(), seen = await page.evaluate(() => window.__mayank.camera.tune);
+    await page.reload({ waitUntil: "load" }); await page.waitForFunction(() => window.__mayank && window.__mayank.ready, null, { timeout: 45000 });
+    const kept = await page.evaluate(() => window.__mayank.camera.tune);
+    await page.click("#morebtn"); await page.click("#tunebtn"); await page.click("#tune-reset");
+    const reset = await page.evaluate(() => window.__mayank.camera.tune);
+    const ratio = tuned / plain;
+    return { figures: { "turn at 1x, rad": plain, "turn at 2x, rad": tuned, "ratio": ratio, "kept after a reload": `turn ${kept.gains.turn}, smoothing ${kept.engine.smooth}, follow ${kept.follow} s`,
+                        "after reset": `turn ${reset.gains.turn}, smoothing ${reset.engine.smooth}, follow ${reset.follow} s` },
+             target: "twice the turn; kept; reset to 1 and 0.5", pass: Math.abs(ratio - 2) < 0.05 && kept.gains.turn === 2 && kept.engine.smooth === 0.2
+               && seen.follow < 0.035 && reset.gains.turn === 1 && reset.engine.smooth === 0.5 && reset.follow === 0.035 };
+  });
   await pageTest("P22", "in the page: every record and the selection kept through all ten representations", async page => {
     const r = await page.evaluate(async () => {
       const { M, ids } = window.__T, all = await ids(), sel = all[5];
@@ -621,9 +646,10 @@ if (PAGE) {
 // ------------------------------------------------------------------ out
 const fmt = v => typeof v === "number" ? (Number.isInteger(v) ? String(v) : v !== 0 && Math.abs(v) < 1e-3 ? v.toExponential(1) : v.toFixed(Math.abs(v) < 10 ? 3 : 1))
   : v && typeof v === "object" && "p50" in v ? `p50 ${fmt(v.p50)} · p95 ${fmt(v.p95)} · p99 ${fmt(v.p99)} · max ${fmt(v.max)}` : String(v);
-if (JSON_OUT) console.log(JSON.stringify({ jitter: JIT, seconds: SECS, tests: R }, null, 1));
+if (JSON_OUT) console.log(JSON.stringify({ jitter: JIT, seconds: SECS, tune: TUNED, tests: R }, null, 1));
 else {
-  console.log(`MAYANK interaction gauntlet · synthetic hands with ${JIT} of the image of jitter per landmark, 30 Hz\n`);
+  console.log(`MAYANK interaction gauntlet · synthetic hands with ${JIT} of the image of jitter per landmark, 30 Hz`
+              + `${TUNED ? ` · tuned ${JSON.stringify(TUNED)}` : ""}\n`);
   for (const t of R) {
     const mark = t.pass === true ? "PASS" : t.pass === false ? "MISS" : t.kind === "person" ? "needs a person" : "figures";
     console.log(`${t.id.padEnd(5)}${mark.padEnd(15)}${t.name}`);

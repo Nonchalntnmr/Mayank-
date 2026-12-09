@@ -345,6 +345,18 @@ pre.trace.err { color: var(--rose); }
 #camconsent { z-index: 6; padding: 24px 26px; }
 #camconsent p { color: var(--ink2); } #camconsent .note { color: var(--ink3); font-size: var(--t-small); }
 #camconsent h3 { margin: 6px 0 8px; } #camconsent .acts { display: flex; gap: 8px; margin-top: 14px; }
+#tune { position: fixed; right: 18px; top: 72px; width: min(300px, calc(100vw - 36px)); max-height: calc(100vh - 160px); overflow: auto;
+  padding: 16px 18px; display: none; z-index: 5; }
+#tune.show { display: grid; gap: 10px; animation: rise .25s var(--ease); }
+#tune h3 { margin: 2px 0 2px; } #tune .x { position: absolute; right: 10px; top: 8px; }
+#tune .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+#tune .row button { padding: 3px 10px; font-size: var(--t-small); }
+#tune .row button.on, #tune .row button[aria-pressed="true"] { color: #1a120c; background: var(--copper); border-color: var(--copper); }
+#tune .row span { color: var(--ink3); font-size: var(--t-small); }
+#tune label.tn { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: var(--t-small); color: var(--ink2); }
+#tune label.tn input { grid-column: 1 / -1; width: 100%; accent-color: var(--copper); }
+#tune label.tn output { color: var(--ink3); font-variant-numeric: tabular-nums; }
+#tune .note { color: var(--ink3); font-size: var(--t-small); margin: 0; }
 #help { width: min(680px, calc(100vw - 32px)); max-height: 86vh; overflow: auto; background: rgba(15, 13, 12, 0.94); }
 #help h2 { margin: 4px 36px 16px 0; font-size: 18px; }
 #help .cols { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 32px; }
@@ -584,7 +596,7 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
       <button id="smaller" title="smaller points ([)" aria-keyshortcuts="[" data-k="[">smaller</button><button id="larger" title="larger points (])" aria-keyshortcuts="]" data-k="]">larger</button></div></div>
     <div class="grp"><span class="caps">hands and headset</span><div class="row">
       <button id="cambtn" title="camera hands (C)" aria-keyshortcuts="C" data-k="C">camera hands</button><button id="handsbtn" title="simulated hands (G)" aria-keyshortcuts="G" data-k="G">hands</button>
-      <button id="tourbtn" title="watch the gestures (H)" aria-keyshortcuts="H" data-k="H">gesture tour</button><button id="handspeed" title="precision, natural or cinematic: how far the field moves for a hand's move">hands: natural</button><button id="headbtn" title="head-coupled perspective: the screen as a window that moves with your head">head view: off</button><button id="handrec" title="record what the tracker sees (hand positions only, no video), to replay exactly">record hands</button><button id="vrbtn" title="simulated headset view (X)" aria-keyshortcuts="X" data-k="X">headset preview</button></div></div>
+      <button id="tourbtn" title="watch the gestures (H)" aria-keyshortcuts="H" data-k="H">gesture tour</button><button id="handspeed" title="precision, natural or cinematic: how far the field moves for a hand's move">hands: natural</button><button id="headbtn" title="head-coupled perspective: the screen as a window that moves with your head">head view: off</button><button id="tunebtn" title="tune camera hands: sensitivity, smoothing, pinch, the leading hand" aria-controls="tune" aria-expanded="false">tune hands</button><button id="handrec" title="record what the tracker sees (hand positions only, no video), to replay exactly">record hands</button><button id="vrbtn" title="simulated headset view (X)" aria-keyshortcuts="X" data-k="X">headset preview</button></div></div>
     <div class="grp" id="voicegrp" hidden><span class="caps">voice</span><div class="row">
       <select id="voicesel" aria-label="MAYANK's voice"></select><button id="voicehear" title="hear this voice">hear it</button></div></div>
     <div class="mono" id="perfline"></div>
@@ -641,6 +653,17 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
   open hand swipe to change form · both palms held to put back.
   C turns it off.</p>
   <div class="acts"><button class="primary" id="cam-yes">turn the camera on</button><button id="cam-no">not now</button></div>
+</div>
+<div class="panel" id="tune" role="dialog" aria-label="Tune camera hands">
+  <button class="x" id="tune-close" aria-label="Close tuning">×</button>
+  <span class="caps">camera hands</span><h3>Tune your hands</h3>
+  <div class="row" id="tune-profile" role="group" aria-label="profile"><button data-p="precision">precision</button><button data-p="natural">natural</button><button data-p="cinematic">cinematic</button></div>
+  <div id="tune-sliders"></div>
+  <div class="row" id="tune-hand" role="group" aria-label="the hand that points"><span>points with</span><button data-h="Right">right hand</button><button data-h="Left">left hand</button></div>
+  <div class="row"><button id="tune-spin" aria-pressed="true">spin on letting go</button><button id="tune-lens" aria-pressed="true">lens where records crowd</button></div>
+  <div class="row"><button id="tune-reset">reset all</button></div>
+  <p class="note">Kept in this browser. The defaults are the settings the gauntlet measures; quicker smoothing follows sooner
+  and holds less still.</p>
 </div>
 <aside class="panel" id="debate" aria-live="polite"></aside>
 <div class="panel" id="help" role="dialog" aria-label="Help and shortcuts"></div>
