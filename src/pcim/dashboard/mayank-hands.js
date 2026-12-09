@@ -76,6 +76,8 @@ const WHEEL_DEAD = 0.04, WHEEL_ZOOM = 1.0, WHEEL_TURN = 1.0;   // 4% apart or 2.
 const STEADY = 3, STEADY_END = 4;   // frames a pose must hold to start a grab (a tenth of a second), and to end one
 const SPIN = 0.25, SPIN_MAX = 0.03;   // share of the last turning speed kept as spin on letting go; its cap, per frame
 const SWIPE_V = 2.2, SWIPE_OPEN = 0.3; // a swipe: this fast (image widths per second), from a hand open and resting this long (s)
+const DWELL_R = 14, DWELL_T = 0.3;    // a pointing fingertip resting within 14 px for 0.3 s asks for a lens where it points
+const LENS_MARGIN = 40, LENS_LET = 0.3;   // the lens closes past its edge and 40 px more, or with the hand open 0.3 s
 const dz = (v, z) => Math.sign(v) * Math.max(0, Math.abs(v) - z);
 const midOf = (a, b) => [(a.palm[0] + b.palm[0]) / 2, (a.palm[1] + b.palm[1]) / 2];
 const angleOf = (a, b) => Math.atan2(a.palm[1] - b.palm[1], a.palm[0] - b.palm[0]);
@@ -202,7 +204,7 @@ export class CameraHands {
     cancelAnimationFrame(this._raf);
     if (this.stream) this.stream.getTracks().forEach(t => t.stop());
     if (this.tracker) this.tracker.close();
-    this.endHold(0, false);
+    this.endHold(0, false); this.closeLens();
     if (this.face) this.face.close();
     this.stream = this.tracker = this.face = null; this.grab = null; this.smooth = {}; this.tracks = {};
     this.headSt = headState(); this.headPose = { x: 0, y: 0, z: 0 }; if (this.h.head) this.h.head(this.headPose);
@@ -262,6 +264,7 @@ export class CameraHands {
 
     if (!hands.length) {                                // out of frame or occluded: a hold waits a moment, then lets go
       this.release();
+      if (this.lens) { this.lensGoneAt ??= t; if (t - this.lensGoneAt > LOST_GRACE) this.closeLens(); }
       if (this.hold && this.lostAt === null) this.lostAt = t;
       if (this.hold && t - this.lostAt > LOST_GRACE) { this.endHold(t, false); this.lostAt = null; }
       if (!this.hold) this.lostAt = null;
@@ -269,6 +272,7 @@ export class CameraHands {
       this.h.caption(this.hold ? "hand lost · bring it back to keep holding" : "camera on · show a hand");
       this.report(); return;
     }
+    this.lensGoneAt = null;
     if (t < this.suspendUntil) {                        // the form is changing: hands are seen, nothing is moved
       this.endHold(t, false); this.diag.state = this.suspendWhy || "form changing"; this.h.caption(this.suspendWhy || "changing form…"); this.report(); return;
     }
@@ -361,13 +365,36 @@ export class CameraHands {
       if (this.calm > 1.2 && t > this.cool) { this.cool = t + 2; this.calm = 0; this.fire("palms", () => { this.h.select(-1); this.h.putBack(); }); }
     } else this.calm = 0;
 
+    this.lensWatch(p, px, py, t, dt);
     this.hover(this.h.pick(px, py));
-    this.diag.state = p.point ? "pointing" : p.open ? "open hand" : "hand";
+    this.diag.state = this.lens ? "pointing, lens open" : p.point ? "pointing" : p.open ? "open hand" : "hand";
     if (!(p.open && Math.abs(p.vx) > SWIPE_V))
       this.h.caption(p.point ? "pointing: pinch to take it out · pinch empty space or close your hand to hold the field"
                              : "open hand: swipe to change form · close it, or pinch, to hold the field · both palms to put back");
     this.report();
   }
+
+  // The lens: where records crowd too close to point at one, a pointing finger that rests a moment asks the page to
+  // open them out where it points (the page says no where nothing crowds, and is not asked again until the finger
+  // moves on). It stays while the finger points or pinches inside it, and closes when the hand opens, leaves, holds the
+  // field, or moves past its edge.
+  lensWatch(p, px, py, t, dt) {
+    const L = this.lens;
+    if (L) {
+      L.idle = p.point || p.pinched ? 0 : (L.idle || 0) + dt;
+      if (Math.hypot(px - L.x, py - L.y) > L.r + LENS_MARGIN || L.idle > LENS_LET) this.closeLens();
+      return;
+    }
+    if (!p.point) { this.dwell = null; return; }
+    const D = this.dwell;
+    if (!D || Math.hypot(px - D.x, py - D.y) > DWELL_R) { this.dwell = { x: px, y: py, t0: t, asked: false }; return; }
+    if (!D.asked && t - D.t0 >= DWELL_T) {
+      D.asked = true;
+      const r = this.h.lens && this.h.lens(px, py);
+      if (r) { this.lens = { x: px, y: py, r: r.r }; this.fire("lens", () => {}); }
+    }
+  }
+  closeLens() { if (!this.lens) return; this.lens = null; this.dwell = null; if (this.h.lensClose) this.h.lensClose(); }
 
   // The record under the finger, held steady: a new one takes over only after a few frames, and one the finger
   // slips off is kept a moment, so dense regions do not flicker between neighbours.
@@ -385,6 +412,7 @@ export class CameraHands {
   // field is: the app starts the new hold where the last one put the field, so the move goes on without a jump.
   startHold(key, a, b, t) {
     const again = !!this.hold, was = again && this.hold.n, n = key === "both" ? 2 : 1;
+    if (!again) this.closeLens();
     this.hold = null;
     this.h.holdStart({ n, at: n === 2 ? midOf(a, b) : a.palm, again });
     // The reference is where the hand is, from the unsmoothed landmarks, averaged over the hold's first frames while it
@@ -462,7 +490,7 @@ export class CameraHands {
 
   // The form is changing, or the mouse has taken over: let go now, and move nothing for a moment.
   suspend(seconds, why = "changing form…") {
-    this.endHold(this.lastT, false); this.suspendUntil = Math.max(this.suspendUntil, (this.lastT || 0) + seconds); this.suspendWhy = why;
+    this.endHold(this.lastT, false); this.closeLens(); this.suspendUntil = Math.max(this.suspendUntil, (this.lastT || 0) + seconds); this.suspendWhy = why;
   }
 
   // How steady a resting held hand is (pixels, along the wider screen side) and the state, for the diagnostics.

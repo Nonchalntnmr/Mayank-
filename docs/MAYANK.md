@@ -401,6 +401,9 @@ Gestures:
 - with two hands closed or pinched, the field is held between them: apart to move in, together to step
   back, turn to rotate, move both to pan;
 - swipe an open hand to change form, and hold both palms open to put everything back;
+- where records crowd too close to point at one, rest a pointing finger on them: they open out like a
+  lens (a fisheye around the finger, about 16 px apart at its centre). Point at one and pinch to take it.
+  Open your hand or move away, and they go back where they were;
 - `U` undoes the last move made by hand.
 
 How it behaves:
@@ -422,11 +425,8 @@ How it behaves:
 engine, fed synthetic hands with the tracker's jitter. With `--recording file.json` it replays a
 recording through the engine. With `--page` and playwright-core it also runs the in-page tests on a
 static build. It reports the median, p95 and p99 for each test, and every target it misses. At this
-writing it misses two:
-- the latency from a hand's move to the camera: 100 ms to 63% of a step and 200 ms to 90%, against a
-  50 ms motion-to-photon target, before the camera, tracker and display add theirs;
-- picking one record inside the densest clusters, which needs a lens or an exploded view that is not
-  built.
+writing it misses one: the latency from a hand's move to the camera, 100 ms to 63% of a step and 200 ms
+to 90%. The target is 50 ms motion to photon, before the camera, tracker and display add theirs.
 
 **Two models debate (`:debate <claim>`).** Two models take opposite sides of a claim, citing your
 records. The server picks them: Sonnet argues for, Opus against and Haiku judges, through the Claude CLI

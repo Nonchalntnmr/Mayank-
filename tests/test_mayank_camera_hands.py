@@ -15,6 +15,8 @@ controller each form gives it (formGoal), with synthetic hands in each pose and 
   hand moves on the screen, on any screen; two hands zoom and turn about the point between them, up to the zoom limits;
 - a hold's reference is where the hand is (the unsmoothed landmarks, settled over its first frames), not where the
   smoothing had got to, so a hand that closes as it arrives measures a later move exactly, with one hand or two;
+- the lens: a pointing finger that rests asks for one where it points, once per resting place; pointing or pinching a
+  record inside keeps it; an open hand, moving away, or holding the field closes it;
 - each form's physics: worlds turn, the body turns and is travelled along, diagrams pan like a map and never turn."""
 import shutil
 import subprocess
@@ -462,6 +464,33 @@ for (const [dy, hidden] of [[0.12, 0], [0, 4]]) {
     }
   }
 }
+// The lens: a pointing finger that rests a moment asks for one where it points (the page opens it only where records
+// crowd); it stays while the finger points or pinches there, and closes when the hand opens, leaves, or moves away.
+{
+  const [h, c] = rig({ pick: 7 });                     // records under the finger, as in a lens
+  const opened = [], closed = [];
+  h.h.lens = (x, y) => { opened.push([x, y]); return { r: 120 }; }; h.h.lensClose = () => closed.push(1);
+  feed(h, Array.from({ length: 6 }, (_, n) => one(0.3 + 0.02 * n, 0.5, 1, "point", 0.002)));
+  assert.equal(opened.length, 0, "a moving finger opened a lens");
+  feed(h, Array.from({ length: 14 }, () => one(0.4, 0.5, 1, "point", 0.002)));
+  assert.equal(opened.length, 1, `a resting finger asked for ${opened.length} lenses`);
+  assert.ok(Math.abs(opened[0][0] - (0.4 - 0.03) * 1200) < 6 && Math.abs(opened[0][1] - (0.5 - 0.1) * 800) < 6, `the lens is not at the fingertip: ${opened[0]}`);
+  feed(h, Array.from({ length: 20 }, (_, n) => one(0.4 + 0.04 * n / 19, 0.5, 1, n < 10 ? "point" : "pinch", 0.002)));
+  assert.deepEqual(closed, [], "pointing and pinching inside the lens closed it");
+  assert.deepEqual(c.select, [7], "the pinch inside the lens did not take the record");
+  feed(h, Array.from({ length: 15 }, () => one(0.44, 0.5, 1, "open", 0.002)));
+  assert.equal(closed.length, 1, "an open hand did not close the lens");
+  feed(h, Array.from({ length: 14 }, () => one(0.6, 0.5, 1, "point", 0.002)));
+  feed(h, Array.from({ length: 10 }, (_, n) => one(0.6 + 0.03 * n, 0.5, 1, "point", 0.002)));
+  assert.equal(closed.length, 2, "moving well away did not close it");
+  const [h3, c3] = rig(); let shut = 0; h3.h.lens = () => ({ r: 120 }); h3.h.lensClose = () => shut++;   // pinching empty space
+  feed(h3, Array.from({ length: 14 }, () => one(0.4, 0.5, 1, "point", 0.002)));
+  feed(h3, Array.from({ length: 10 }, () => one(0.4, 0.5, 1, "pinch", 0.002)));
+  assert.ok(c3.starts.length === 1 && shut === 1, "holding the field did not close the lens (the camera moves under it)");
+  const [h2] = rig(); let asked = 0; h2.h.lens = () => { asked++; return null; };   // the page found nothing crowded there
+  feed(h2, Array.from({ length: 40 }, () => one(0.4, 0.5, 1, "point", 0.002)));
+  assert.equal(asked, 1, "a refused lens was asked for again and again");
+}
 console.log("camera hands ok");
 """
 
@@ -529,3 +558,7 @@ def test_the_tour_the_help_and_the_app_agree_on_the_gestures():
     assert "now / 1000 - (CAM.hands.lastT || -1e9) < 2) R.camera.idleSince = now;" in app   # hands tracked: never turns by itself
     assert "function mouseTakesOver()" in app and 'suspend(0.5, "the mouse has it")' in app           # the mouse takes over at once
     assert app.count("mouseTakesOver();") >= 3                                                       # click, drag and wheel
+    lens = app[app.index("function lensOpen("):app.index("function lensClose(")]
+    assert "if (gap >= LENS_GAP) return null;" in lens and "(k * u) / ((k - 1) * u + 1)" in lens   # only where records crowd; a fisheye
+    assert "lens: (x, y) => lensOpen(x, y), lensClose: () => lensClose()," in app                   # the engine asks; the page decides
+    assert "lensClose(false);" in app and "LENS.on = null;" in app and "CAM.goal = CAM.base = null; lensClose();" in app

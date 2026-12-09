@@ -495,27 +495,35 @@ if (PAGE) {
     return { figures: { "records": r.n, "taken out": r.out, "still out after both palms": r.back, "largest distance from home": e },
              target: "10 out, all back, distance < 1e-3", pass: r.n === 10 && r.out === 10 && r.back === 0 && e < 1e-3 };
   });
-  await pageTest("P10", "in the page: picking one record inside the densest clusters", async page => {
+  await pageTest("P10", "in the page: picking one record inside the densest clusters (through the lens)", async page => {
     const r = await page.evaluate(async () => {
       const { M, H, feed, at, ids, onScreen, G } = window.__T; G.reseed(10);
-      const all = onScreen(await ids());
+      const every = await ids(), all = onScreen(every), W = innerWidth, Hh = innerHeight, R1 = 0.16 * Math.max(W, Hh);
       const dens = all.map(([id, p]) => [id, p, all.filter(([, q]) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 20).length]).sort((a, b) => b[2] - a[2]);
       const picks = [];
       for (const d of dens) if (picks.every(([, q]) => Math.hypot(q[0] - d[1][0], q[1] - d[1][1]) > 80)) { picks.push(d); if (picks.length === 5) break; }
-      const res = [];
+      const home = new Map(every.map(id => [id, M.worldOf(id)])), res = [];
       for (const [id, p, n] of picks) {
-        M.select(null); const [cx, cy] = at("point", p[0], p[1]);
-        await feed(10, () => [H("Right", cx, cy, "point")]);
-        const hov = M.xr.hovered; const [px, py] = at("pinch", p[0], p[1]);
-        await feed(4, () => [H("Right", px, py, "pinch")]); await feed(6, () => [H("Right", px, py, "open")]); await feed(6, () => []);
-        res.push({ n, hovered: hov === id, selected: M.selected === id });
+        M.select(null);
+        let [cx, cy] = at("point", p[0], p[1]);
+        await feed(14, () => [H("Right", cx, cy, "point")]);                   // the finger rests: where records crowd, a lens
+        const lens = M.lens; await new Promise(res2 => setTimeout(res2, 450));
+        const q = M.screenOf(id); [cx, cy] = at("point", q[0], q[1]);          // aim again, at where the record is drawn now
+        await feed(12, () => [H("Right", cx, cy, "point")]);
+        const hov = M.xr.hovered, [px, py] = at("pinch", q[0], q[1]);
+        await feed(4, () => [H("Right", px, py, "pinch")]); await feed(12, () => [H("Right", px, py, "open")]); await feed(6, () => []);
+        res.push({ n, lens: lens ? +lens.k.toFixed(1) : 0, hovered: hov === id, selected: M.selected === id, closed: !M.lens });
         await feed(45, () => [H("Left", 0.3, 0.5, "open"), H("Right", 0.7, 0.5, "open")]); await feed(5, () => []);   // both palms: put back
       }
-      return res;
+      await new Promise(res2 => setTimeout(res2, 2200));
+      const moved = Math.max(...every.map(id => { const a = home.get(id), b = M.worldOf(id); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }));
+      return { res, moved };
     });
-    const hit = r.filter(x => x.selected).length;
-    return { figures: { "clusters (records within 20 px)": r.map(x => x.n).join(", "), "pointed at the right one": r.filter(x => x.hovered).length,
-                        "took the right one": `${hit} of ${r.length}` }, target: "all", pass: hit === r.length };
+    const hit = r.res.filter(x => x.selected).length;
+    return { figures: { "clusters (records within 20 px)": r.res.map(x => x.n).join(", "), "lens opened, k": r.res.map(x => x.lens).join(", "),
+                        "pointed at the right one": r.res.filter(x => x.hovered).length, "took the right one": `${hit} of ${r.res.length}`,
+                        "lens closed after": r.res.filter(x => x.closed).length, "largest distance from home after, all records": r.moved },
+             target: "all taken; every record back home (< 1e-3)", pass: hit === r.res.length && r.moved < 1e-3 };
   });
   await pageTest("P11", "in the page: a diagram panned and let go mid-move is never turned", async page => {
     const r = await page.evaluate(async () => {

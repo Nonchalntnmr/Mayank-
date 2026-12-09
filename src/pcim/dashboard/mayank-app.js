@@ -323,6 +323,7 @@ const FORM_NOTE = {
 
 function setForm(form, { frame = true } = {}) {
   if (CAM.hands && CAM.hands.on && form !== S.form) CAM.hands.suspend(1.4);   // a held field lets go; the new form settles
+  if (form !== S.form) lensClose(false);           // the new form's move starts from where everything is drawn
   if (form !== S.form) CAM.goal = CAM.base = null;
   if (!FORMS.includes(form) || !S.model) return;
   if (TRY.on && form !== "hypotheses") tryRestore(false);   // a visitor's what-if lives on the landscape
@@ -942,7 +943,7 @@ function expand() {
 }
 
 function putBack() {
-  S.pulled.clear(); pulledUi();
+  S.pulled.clear(); pulledUi(); LENS.on = null;
   const cur = R.currentPositions("entities"), t = formPositions(S.form);
   R.updateTargets("entities", cur, t.ent.slice()); R.updateTargets("substrate", R.currentPositions("substrate"), t.sub.slice());
   R.startMorph(1600); buildLines();
@@ -2000,7 +2001,43 @@ function easeHead(dt) {                         // the head's eye eases in and o
 // The mouse takes over at once: a hand that holds the field lets go, and hands wait while the mouse is in use.
 function mouseTakesOver() {
   if (CAM.hands && (CAM.hands.on || CAM.hands.hold)) CAM.hands.suspend(0.5, "the mouse has it");
-  CAM.goal = CAM.base = null;
+  CAM.goal = CAM.base = null; lensClose();
+}
+// The lens: progressive selection where records crowd too close to point at one. A finger resting on them (camera
+// hands) opens them out like a magnifier: a fisheye on the screen around the finger, k times apart at its centre and
+// not at all at its edge, so neighbours there end up LENS_GAP pixels apart, no record passes another and nothing outside
+// moves; each keeps its depth. Pointing then finds one, and a pinch takes it as anywhere else. Closing, they go back to
+// where they were. Only where they are drawn changes, for a moment: records, relations and layout are untouched.
+const LENS_GAP = 16, LENS = { on: null };
+function lensOpen(px, py) {
+  if (LENS.on || R.morphing || !S.model || R.immersive) return null;
+  const W = canvas.clientWidth, H = canvas.clientHeight, R0 = 0.04 * Math.max(W, H), R1 = 0.16 * Math.max(W, H), shown = [];
+  for (let i = 0; i < S.model.entities.length; i++) {
+    if (S.pulled.has(i) || visibility(i) <= 0.1) continue;
+    const [sx, sy, w] = R.toScreen(R.entityPos(i));
+    if (w > 0 && Math.hypot(sx - px, sy - py) < R1) shown.push([i, sx, sy]);
+  }
+  const near = shown.filter(([, x, y]) => Math.hypot(x - px, y - py) < R0);
+  if (near.length < 4) return null;
+  const gaps = near.map(([i, x, y]) => Math.min(...near.filter(([j]) => j !== i).map(([, a, b]) => Math.hypot(a - x, b - y)))).sort((a, b) => a - b);
+  const gap = gaps[gaps.length >> 1];
+  if (gap >= LENS_GAP) return null;                                        // not crowded: pointing works as it is
+  const k = Math.max(1.5, Math.min(6, LENS_GAP / Math.max(gap, 0.5)));
+  const cur = R.currentPositions("entities"), to = R.layers.entities.cpu.to.slice(), home = new Map();
+  for (const [i, x, y] of shown) {
+    const r = Math.hypot(x - px, y - py), u = r / R1, s = r > 1e-6 ? R1 * (k * u) / ((k - 1) * u + 1) / r : k;
+    home.set(i, to.slice(i * 3, i * 3 + 3));
+    to.set(screenToWorldAtDepth(px + (x - px) * s, py + (y - py) * s, i), i * 3);
+  }
+  R.updateTargets("entities", cur, to); R.startMorph(280); buildLines();
+  LENS.on = { home, k, x: px, y: py, n: near.length };
+  return { r: R1 };
+}
+function lensClose(morph = true) {
+  const L = LENS.on; LENS.on = null; if (!L || !morph || !S.model) return;
+  const cur = R.currentPositions("entities"), to = R.layers.entities.cpu.to.slice();
+  for (const [i, p] of L.home) if (!S.pulled.has(i)) to.set(p, i * 3);   // a record taken out of the lens stays out
+  R.updateTargets("entities", cur, to); R.startMorph(280); buildLines();
 }
 // U: back to where the view was before the last move made by hand, in this form.
 function undoHandMove() {
@@ -2073,6 +2110,7 @@ CAM.hands = new CameraHands({
   gain: () => 1,                                  // the speed is applied by the form's controller, in holdTo
   diag: d => camDiag(d),
   head: p => { HEAD.goal = p; },
+  lens: (x, y) => lensOpen(x, y), lensClose: () => lensClose(),
   caption: text => { const el = $("#camcap"); el.textContent = text; },
   render: camRender, preview: camPreview,
 });
@@ -3537,6 +3575,7 @@ window.__mayank = {
     lit: run ? [...run.agents.entries()].filter(([, a]) => a.state === "done").map(([n]) => n) : [], runs: (KER.data && KER.data.runs || []).length } : { open: false }; },
   get reducedMotion() { return REDUCED.matches; },
   get highlighted() { return [...S.search.keys()].map(i => S.model.entities[i].id); },
+  get lens() { return LENS.on ? { k: LENS.on.k, n: LENS.on.n, x: LENS.on.x, y: LENS.on.y } : null; },
   get xr() { return { hands: XR.hands, immersive: R.immersive, room: R.showRoom, tour: XR.tour ? TOUR[tourStep((performance.now() - XR.tour.t0) / 1000)].cap : null,
                       handJoints: R.handPts ? R.handPts.count : 0, hovered: S.hovered >= 0 ? S.model.entities[S.hovered].id : null }; },
   setHands, setImmersive, startTour,
