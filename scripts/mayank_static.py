@@ -267,16 +267,34 @@ def build(out: Path, field: dict, replay: dict, site: str = SITE_URL, credit: st
             check(f.read_text(), "/nonexistent-home")
 
 
+def private_demo(field: dict, replay: dict, dash: Path = DASH) -> None:
+    """The app's private demonstration (mayank.html, ?private=1): the same made-up records as the public site, shipped
+    with ALTER, so a person can show MAYANK on their own computer without anything of theirs on screen."""
+    if field.get("demo") != len(field["entities"]):
+        raise SystemExit("mayank_static: refusing a private demonstration with a record that is not demonstration data")
+    (dash / "demo-field.json").write_text(json.dumps(field, separators=(",", ":")))
+    (dash / "demo-replay.json").write_text(json.dumps(replay, separators=(",", ":")))
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--out", required=True, type=Path)
+    ap.add_argument("--out", type=Path, help="the site's folder (required unless --private-demo)")
+    ap.add_argument("--private-demo", action="store_true",
+                    help="write the app's private demonstration (src/pcim/dashboard/demo-field.json, demo-replay.json) instead")
     ap.add_argument("--steps", type=int, default=36, help="governed actions to record for the replay")
     ap.add_argument("--pause", type=float, default=0.8, help="seconds between recorded actions")
     ap.add_argument("--site-url", default=SITE_URL, help="where the site will be published (for link previews)")
     ap.add_argument("--credit", help="who made it, shown as \"created by ...\" on the page and on why.html "
                                      "(given at build time, so it is never written into the repository)")
     a = ap.parse_args(argv)
+    if not a.out and not a.private_demo:
+        ap.error("give --out, or --private-demo")
     field, replay = record(a.steps, a.pause)
+    if a.private_demo:
+        private_demo(field, replay)
+        print(f"wrote the private demonstration: {len(field['entities'])} records, {len(field['links'])} relations "
+              f"(all demonstration data)")
+        return 0
     build(a.out.expanduser().resolve(), field, replay, a.site_url, a.credit)
     print(f"built {a.out}: {len(field['entities'])} records, {len(field['links'])} relations, "
           f"{len(replay['events'])} recorded events (all demonstration data)")

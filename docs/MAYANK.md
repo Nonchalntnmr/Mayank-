@@ -387,6 +387,13 @@ headphones that can still happen, and the help panel says so.
   own indicator as well; the browser's tab indicator is separate from this one.
 - *The static snapshot* cannot ask a model or talk, so it offers typing only.
 
+**A private demonstration.** To show MAYANK to someone without your own records on screen, choose
+"private demonstration" under *more*, or open `/mayank?private=1`. The page then runs on made-up records shipped
+with ALTER, exactly as the public demonstration does, and asks your ALTER for nothing (it does not even keep your
+token while it runs). A green banner says so; its "end" brings your own records back. The snapshot is rebuilt with
+`scripts/mayank_static.py --private-demo`, which refuses any record that is not demonstration data, and any data
+that names this machine.
+
 **Camera hands (`C`).** Real hand tracking from the computer's camera, using Google's MediaPipe
 HandLandmarker in the browser:
 - The video is processed on the machine and never uploaded or recorded. The page asks before it turns
