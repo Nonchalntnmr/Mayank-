@@ -257,7 +257,8 @@ body.typing-first #typewrap { width: 230px; }
   color: var(--ink3); font-size: var(--t-data); white-space: nowrap; }
 #inspector .why .wl { color: var(--ink2); line-height: 1.5; margin: 3px 0; }
 #inspector .why .wl[data-k="judged"] { color: var(--ink3); }
-#legend .solid-dashed { grid-column: 1 / -1; color: var(--ink3); font-size: var(--t-data); margin-top: 6px; }
+#legend .solid-dashed, #legend .reading { grid-column: 1 / -1; max-width: min(330px, calc(50vw - 274px));   /* wraps clear of the talk dock */
+  color: var(--ink3); font-size: var(--t-data); margin-top: 6px; }
 #inspector .rel i { width: 6px; height: 6px; border-radius: 50%; flex: none; }
 #inspector .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
 #inspector textarea { width: 100%; min-height: 72px; background: rgba(0, 0, 0, 0.3); color: var(--ink); border: 1px solid var(--line);
