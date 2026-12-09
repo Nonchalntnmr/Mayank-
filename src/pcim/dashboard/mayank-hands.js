@@ -63,11 +63,21 @@ const TILT = 0.5 * Math.PI;     // radians per image height
 const DEAD = 0.015;             // image fractions ignored around where the hand closed: it can rest without the field drifting
 const PUSH_DEAD = 0.2;          // ±20% change in hand size ignored: its estimate wobbles as a hand tilts and turns
 const PUSH_ZOOM = 1.0;          // then: a hand half as near again zooms in by about a fifth
-const SETTLE = 6;               // frames whose mean hand size is the grab's reference (a fifth of a second)
-const WHEEL_DEAD = 0.06, WHEEL_ZOOM = 1.0, WHEEL_TURN = 1.0;   // hands twice as far apart: the structure twice as large
+const SETTLE = 6;               // frames whose mean hand position and size is the grab's reference (a fifth of a second)
+const SMOOTH = [0.8, 5];        // the landmarks' One-Euro filter: cutoff at rest (Hz), and how fast it opens up with speed
+const SLOP = 0.0008, SIZE_SLOP = 0.01;   // a hand at rest within this much of the image (or log size) moves nothing...
+const REST_V = 0.2;             // ...at rest: the slop fades out as the hand moves, gone at this speed (image widths a second)
+const REST_T = 0.25, GLIDE = 0.25;    // resting this long (s), the held point glides (a quarter of the slop a frame) to where
+                                      // the hand rests: the mean of its unsmoothed positions since it came to rest. Resting:
+const REST_SLOW = 0.03, REST_NEAR = 4; // slower than this (image widths a second), and still within 4 slops of that mean
+export const FOLLOW = 0.035;    // seconds the camera eases behind the hand (the page's easeCamera): smooth between the
+                                // tracker's frames at 30 Hz, and no more behind than that (the gauntlet's latency figures)
+const WHEEL_DEAD = 0.04, WHEEL_ZOOM = 1.0, WHEEL_TURN = 1.0;   // 4% apart or 2.3° turned ignored; twice as far apart, twice as large
 const STEADY = 3, STEADY_END = 4;   // frames a pose must hold to start a grab (a tenth of a second), and to end one
 const SPIN = 0.25, SPIN_MAX = 0.03;   // share of the last turning speed kept as spin on letting go; its cap, per frame
 const SWIPE_V = 2.2, SWIPE_OPEN = 0.3; // a swipe: this fast (image widths per second), from a hand open and resting this long (s)
+const DWELL_R = 14, DWELL_T = 0.3;    // a pointing fingertip resting within 14 px for 0.3 s asks for a lens where it points
+const LENS_MARGIN = 40, LENS_LET = 0.3;   // the lens closes past its edge and 40 px more, or with the hand open 0.3 s
 const dz = (v, z) => Math.sign(v) * Math.max(0, Math.abs(v) - z);
 const midOf = (a, b) => [(a.palm[0] + b.palm[0]) / 2, (a.palm[1] + b.palm[1]) / 2];
 const angleOf = (a, b) => Math.atan2(a.palm[1] - b.palm[1], a.palm[0] - b.palm[0]);
@@ -122,6 +132,9 @@ const d2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 // by the zone. Monotonic, and a function of where the hand is: moving back still brings the field back.
 const dzc = (v, d, c = 4 * d) => { const a = Math.abs(v); return a <= d ? 0 : Math.sign(v) * (a - d * Math.exp(-(a - d) / c)); };
 const half = a => a - Math.PI * Math.round(a / Math.PI);   // an angle between two hands, folded to ±90°: a line has no arrow
+// slop: a held value follows only once it is more than e away (continuous; e = 0 follows exactly)
+const slip = (q, v, e) => { const d = Math.hypot(v[0] - q[0], v[1] - q[1]); return d <= e ? q : [v[0] - (v[0] - q[0]) * e / d, v[1] - (v[1] - q[1]) * e / d]; };
+const slip1 = (q, v, e) => (Math.abs(v - q) <= e ? q : v - Math.sign(v - q) * e);
 const sepOf = (a, b) => Math.max(0.05, d2(a.palm, b.palm)); // hands touching are not a zero to divide by
 const d3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], (a[2] - b[2]) * 0.5);
 
@@ -191,7 +204,7 @@ export class CameraHands {
     cancelAnimationFrame(this._raf);
     if (this.stream) this.stream.getTracks().forEach(t => t.stop());
     if (this.tracker) this.tracker.close();
-    this.endHold(0, false);
+    this.endHold(0, false); this.closeLens();
     if (this.face) this.face.close();
     this.stream = this.tracker = this.face = null; this.grab = null; this.smooth = {}; this.tracks = {};
     this.headSt = headState(); this.headPose = { x: 0, y: 0, z: 0 }; if (this.h.head) this.h.head(this.headPose);
@@ -202,30 +215,33 @@ export class CameraHands {
   // now: carried over, the filter would still be catching up after a hold has picked up again, and move the field.
   smoothed(label, lm, t) {
     let f = this.smooth[label];
-    if (!f || t - f.t > 0.1) f = this.smooth[label] = { t, k: lm.map(() => [new OneEuro(0.8, 5), new OneEuro(0.8, 5), new OneEuro(0.8, 5)]) };
+    if (!f || t - f.t > 0.1) f = this.smooth[label] = { t, k: lm.map(() => [new OneEuro(...SMOOTH), new OneEuro(...SMOOTH), new OneEuro(...SMOOTH)]) };
     f.t = t;
     return lm.map((p, i) => p.map((v, j) => f.k[i][j].filter(v, t)));
   }
 
-  // Which hand is which, by where each was heading a moment ago (its wrist, carried on at its own speed), so hands
-  // crossing, or one passing in front of the other, keep who they are; in a tie, the hand seen most recently wins.
-  // The tracker's left/right label only names a hand not seen before and breaks what is left of a tie: it swaps the
-  // labels now and then, closed hands above all, and a swap must never swap the hands. Two detections of one hand (the
-  // tracker does that too) are one hand, the surer kept.
+  // Which hand is which, by where each was heading a moment ago (its wrist, carried on at its own speed) and what it
+  // was doing (a hand does not go from open to closed in a frame), so hands crossing, or one passing in front of the
+  // other, keep who they are; in a tie, the hand seen most recently wins. The tracker's left/right label only names a
+  // hand not seen before and breaks what is left of a tie: it swaps the labels now and then, closed hands above all,
+  // and a swap must never swap the hands. Two detections of one hand (the tracker does that too: the same place, the
+  // same pose) are one hand, the surer kept.
   identify(hands, t) {
     for (const k of Object.keys(this.tracks)) if (t - this.tracks[k].t > LOST_GRACE) delete this.tracks[k];
-    const sure = hands.slice().sort((a, b) => (b.score ?? 1) - (a.score ?? 1));
-    const ds = sure.filter((x, i) => !sure.slice(0, i).some(y => d2(x.lm[0], y.lm[0]) < 0.04)).slice(0, 2);
+    const poseOf = lm => { const f = features(lm); return f.pinch < 0.28 ? "pinch" : f.fist ? "fist" : f.open ? "open" : f.point ? "point" : "other"; };
+    const sure = hands.slice().sort((a, b) => (b.score ?? 1) - (a.score ?? 1)).map(x => ({ x, pose: poseOf(x.lm) }));
+    const ds = sure.filter((d, i) => !sure.slice(0, i).some(e => e.pose === d.pose && d2(d.x.lm[0], e.x.lm[0]) < 0.04)).slice(0, 2);
     const ahead = k => { const r = this.tracks[k], h = Math.min(t - r.t, 0.2); return [r.w[0] + r.v[0] * h, r.w[1] + r.v[1] * h]; };
     // a hand seen just now is likelier than one hidden a while (the hidden one is behind it, or gone)
-    const cost = (x, k) => (this.tracks[k] ? d2(x.lm[0], ahead(k)) + 0.3 * (t - this.tracks[k].t) : 0.3) + (x.label === k ? 0 : 0.005);
+    const cost = (d, k) => { const r = this.tracks[k];
+      return (r ? d2(d.x.lm[0], ahead(k)) + 0.3 * (t - r.t) + (r.pose === d.pose ? 0 : 0.02) : 0.3) + (d.x.label === k ? 0 : 0.005); };
     const ways = ds.length === 2 ? [["Right", "Left"], ["Left", "Right"]] : ds.length ? [["Right"], ["Left"]] : [[]];
     const best = ways.reduce((b, w) => { const c = w.reduce((s, k, i) => s + cost(ds[i], k), 0); return c < b.c ? { w, c } : b; },
                              { w: ways[0], c: Infinity }).w;
-    return ds.map((x, i) => {
+    return ds.map(({ x, pose }, i) => {
       const k = best[i], r = this.tracks[k], w = x.lm[0], dt = r ? Math.max(1 / 120, t - r.t) : 0;
       const v = r ? [0.5 * r.v[0] + 0.5 * (w[0] - r.w[0]) / dt, 0.5 * r.v[1] + 0.5 * (w[1] - r.w[1]) / dt] : [0, 0];
-      this.tracks[k] = { w, v, t };
+      this.tracks[k] = { w, v, t, pose };
       return { ...x, label: k };
     });
   }
@@ -248,6 +264,7 @@ export class CameraHands {
 
     if (!hands.length) {                                // out of frame or occluded: a hold waits a moment, then lets go
       this.release();
+      if (this.lens) { this.lensGoneAt ??= t; if (t - this.lensGoneAt > LOST_GRACE) this.closeLens(); }
       if (this.hold && this.lostAt === null) this.lostAt = t;
       if (this.hold && t - this.lostAt > LOST_GRACE) { this.endHold(t, false); this.lostAt = null; }
       if (!this.hold) this.lostAt = null;
@@ -255,17 +272,38 @@ export class CameraHands {
       this.h.caption(this.hold ? "hand lost · bring it back to keep holding" : "camera on · show a hand");
       this.report(); return;
     }
+    this.lensGoneAt = null;
     if (t < this.suspendUntil) {                        // the form is changing: hands are seen, nothing is moved
-      this.endHold(t, false); this.diag.state = "form changing"; this.h.caption("changing form…"); this.report(); return;
+      this.endHold(t, false); this.diag.state = this.suspendWhy || "form changing"; this.h.caption(this.suspendWhy || "changing form…"); this.report(); return;
     }
     const W = this.h.size();
     const by = {};
     for (const x of hands) {
-      const r = features(x.raw), f = { ...features(x.lm), fist: r.fist, open: r.open, point: r.point, pinch: r.pinch };
+      const r = features(x.raw), f = { ...features(x.lm), fist: r.fist, open: r.open, point: r.point, pinch: r.pinch, raw: r };
       const prev = this.hand[x.label] || {};
       const pinched = prev.pinched ? f.pinch < 0.42 : f.pinch < 0.28;          // hysteresis: no flicker at the edge
       const vx = prev.wrist ? (f.wrist[0] - prev.wrist[0]) / dt : 0;
-      this.hand[x.label] = { ...f, pinched, vx: (prev.vx || 0) * 0.6 + vx * 0.4, label: x.label };
+      // Where the hand holds: the smoothed palm, through a little slop while the hand rests, so a hand at rest after a
+      // move is still (a diagram is held one to one: the tracker's jitter would pass straight through). The slop fades
+      // as the hand moves, so a move is followed exactly; continuous throughout, so it never jumps.
+      const sp = prev.palm ? Math.hypot(f.palm[0] - prev.palm[0], f.palm[1] - prev.palm[1]) / dt : 0;
+      const sz = prev.size ? Math.abs(Math.log(f.size / prev.size)) / dt : 0;          // pushing or pulling: size changing
+      const sv = (prev.sv ?? 0) * 0.7 + sp * 0.3, svz = (prev.svz ?? 0) * 0.7 + sz * 0.3;
+      const rest = Math.max(0, 1 - Math.max(sv / REST_V, svz / (10 * REST_V)));
+      const ls = Math.log(f.size), rl = Math.log(r.size);
+      let hp = prev.hp ? slip(prev.hp, f.palm, SLOP * rest) : f.palm, hs = prev.hs == null ? ls : slip1(prev.hs, ls, SIZE_SLOP * rest);
+      // resting a while, the held point goes to where the hand rests (unbiased: the smoothing's tail does not count) and
+      // stays: the mean of the unsmoothed positions since it came to rest, which only steadies as it goes on
+      const q = prev.rs, near = !q || q.n < 3 || (Math.hypot(f.palm[0] - q.p[0] / q.n, f.palm[1] - q.p[1] / q.n) < REST_NEAR * SLOP
+                                                  && Math.abs(ls - q.l / q.n) < REST_NEAR * SIZE_SLOP);
+      const rs = sv < REST_SLOW && svz < 10 * REST_SLOW && near
+        ? (q ? { t0: q.t0, n: q.n + 1, p: [q.p[0] + r.palm[0], q.p[1] + r.palm[1]], l: q.l + rl } : { t0: t, n: 1, p: [...r.palm], l: rl }) : null;
+      if (rs && t - rs.t0 > REST_T && prev.hp) {
+        const at = [rs.p[0] / rs.n, rs.p[1] / rs.n], g = SLOP * GLIDE, d = Math.hypot(at[0] - prev.hp[0], at[1] - prev.hp[1]);
+        hp = d <= g ? at : [prev.hp[0] + (at[0] - prev.hp[0]) * g / d, prev.hp[1] + (at[1] - prev.hp[1]) * g / d];
+        const ml = rs.l / rs.n, gl = SIZE_SLOP * GLIDE; hs = Math.abs(ml - prev.hs) <= gl ? ml : prev.hs + Math.sign(ml - prev.hs) * gl;
+      }
+      this.hand[x.label] = { ...f, hp, hs, sv, svz, rest, rs, pinched, vx: (prev.vx || 0) * 0.6 + vx * 0.4, label: x.label };
       by[x.label] = this.hand[x.label];
       if (!pinched) delete this.pinchWorld[x.label];
     }
@@ -327,13 +365,36 @@ export class CameraHands {
       if (this.calm > 1.2 && t > this.cool) { this.cool = t + 2; this.calm = 0; this.fire("palms", () => { this.h.select(-1); this.h.putBack(); }); }
     } else this.calm = 0;
 
+    this.lensWatch(p, px, py, t, dt);
     this.hover(this.h.pick(px, py));
-    this.diag.state = p.point ? "pointing" : p.open ? "open hand" : "hand";
+    this.diag.state = this.lens ? "pointing, lens open" : p.point ? "pointing" : p.open ? "open hand" : "hand";
     if (!(p.open && Math.abs(p.vx) > SWIPE_V))
       this.h.caption(p.point ? "pointing: pinch to take it out · pinch empty space or close your hand to hold the field"
                              : "open hand: swipe to change form · close it, or pinch, to hold the field · both palms to put back");
     this.report();
   }
+
+  // The lens: where records crowd too close to point at one, a pointing finger that rests a moment asks the page to
+  // open them out where it points (the page says no where nothing crowds, and is not asked again until the finger
+  // moves on). It stays while the finger points or pinches inside it, and closes when the hand opens, leaves, holds the
+  // field, or moves past its edge.
+  lensWatch(p, px, py, t, dt) {
+    const L = this.lens;
+    if (L) {
+      L.idle = p.point || p.pinched ? 0 : (L.idle || 0) + dt;
+      if (Math.hypot(px - L.x, py - L.y) > L.r + LENS_MARGIN || L.idle > LENS_LET) this.closeLens();
+      return;
+    }
+    if (!p.point) { this.dwell = null; return; }
+    const D = this.dwell;
+    if (!D || Math.hypot(px - D.x, py - D.y) > DWELL_R) { this.dwell = { x: px, y: py, t0: t, asked: false }; return; }
+    if (!D.asked && t - D.t0 >= DWELL_T) {
+      D.asked = true;
+      const r = this.h.lens && this.h.lens(px, py);
+      if (r) { this.lens = { x: px, y: py, r: r.r }; this.fire("lens", () => {}); }
+    }
+  }
+  closeLens() { if (!this.lens) return; this.lens = null; this.dwell = null; if (this.h.lensClose) this.h.lensClose(); }
 
   // The record under the finger, held steady: a new one takes over only after a few frames, and one the finger
   // slips off is kept a moment, so dense regions do not flicker between neighbours.
@@ -351,10 +412,19 @@ export class CameraHands {
   // field is: the app starts the new hold where the last one put the field, so the move goes on without a jump.
   startHold(key, a, b, t) {
     const again = !!this.hold, was = again && this.hold.n, n = key === "both" ? 2 : 1;
+    if (!again) this.closeLens();
     this.hold = null;
     this.h.holdStart({ n, at: n === 2 ? midOf(a, b) : a.palm, again });
-    this.hold = n === 1 ? { key, n, palm: a.palm, size: a.size, sizeN: 1, t, v: 0, last: 0 }
-                        : { key, n, d: sepOf(a, b), a: angleOf(a, b), turned: 0, m: midOf(a, b), t, v: 0, last: 0 };
+    // The reference is where the hand is, from the unsmoothed landmarks, averaged over the hold's first frames while it
+    // rests inside the dead zone: the smoothed position lags a hand that closes as it arrives, and a reference taken
+    // from it would put every later move off by that lag.
+    if (n === 1) this.hold = { key, n, palm: a.raw.palm, sum: [...a.raw.palm], k: 1, size: a.raw.size, t, v: 0, last: 0 };
+    else {
+      const ang = angleOf({ palm: a.hp }, { palm: b.hp });
+      this.hold = { key, n, t, v: 0, last: 0, k: 1, a: ang, first: ang, turned: 0,
+                    logd: Math.log(sepOf(a.raw, b.raw)), m: midOf(a.raw, b.raw), rel: half(angleOf(a.raw, b.raw) - ang) };
+      this.hold.sum = { logd: this.hold.logd, m: [...this.hold.m], rel: this.hold.rel };
+    }
     this.palmTrail = [];
     if (!again || was !== n) this.fire(n === 1 ? "grab" : "two hands", () => {});
   }
@@ -364,15 +434,31 @@ export class CameraHands {
   moveHold(p, other, t) {   // p, other: the hold's own hands (right, then left, for two)
     const H = this.hold, m = { n: H.n, dx: 0, dy: 0, push: 0, sep: 0, rot: 0, mx: 0, my: 0 };
     if (H.n === 1) {
-      m.dx = dzc(p.palm[0] - H.palm[0], DEAD); m.dy = dzc(p.palm[1] - H.palm[1], DEAD);
-      if (H.sizeN < SETTLE) { H.size = (H.size * H.sizeN + p.size) / (H.sizeN + 1); H.sizeN++; }   // the reference settles first
-      else m.push = dz(Math.log(p.size / H.size), PUSH_DEAD);
+      if (H.k < SETTLE) {                                // the reference settles while the hand rests inside the dead zone
+        if (Math.abs(p.hp[0] - H.palm[0]) < DEAD && Math.abs(p.hp[1] - H.palm[1]) < DEAD) {
+          H.sum = [H.sum[0] + p.raw.palm[0], H.sum[1] + p.raw.palm[1]]; H.size = (H.size * H.k + p.raw.size) / (H.k + 1); H.k++;
+          H.palm = [H.sum[0] / H.k, H.sum[1] / H.k];
+        } else H.k = SETTLE;
+      }
+      m.dx = dzc(p.hp[0] - H.palm[0], DEAD); m.dy = dzc(p.hp[1] - H.palm[1], DEAD);
+      if (H.k >= SETTLE) m.push = dz(p.hs - Math.log(H.size), PUSH_DEAD);
       this.palmTrail.push(p.palm); if (this.palmTrail.length > 30) this.palmTrail.shift();
     } else {
-      const mid = midOf(p, other), ang = angleOf(p, other);
+      const A = { palm: p.hp }, B = { palm: other.hp }, ang = angleOf(A, B);   // where each hand holds
+      const mid = midOf(A, B); H.hl = Math.log(sepOf(A, B));
       H.turned += half(ang - H.a); H.a = ang;          // the turn so far, unwrapped: hands passing each other never spin it
-      m.sep = dzc(Math.log(sepOf(p, other) / H.d), WHEEL_DEAD);
-      m.rot = dzc(H.turned, WHEEL_DEAD);
+      if (H.k < SETTLE) {                                // the reference settles while both rest inside the dead zones
+        const still = Math.abs(H.hl - H.logd) < WHEEL_DEAD && Math.abs(H.turned - H.rel) < WHEEL_DEAD
+                    && Math.abs(mid[0] - H.m[0]) < DEAD && Math.abs(mid[1] - H.m[1]) < DEAD;
+        if (still) {
+          const S = H.sum, rm = midOf(p.raw, other.raw);
+          S.logd += Math.log(sepOf(p.raw, other.raw)); S.m = [S.m[0] + rm[0], S.m[1] + rm[1]];
+          S.rel += H.turned + half(angleOf(p.raw, other.raw) - ang); H.k++;
+          H.logd = S.logd / H.k; H.m = [S.m[0] / H.k, S.m[1] / H.k]; H.rel = S.rel / H.k;
+        } else H.k = SETTLE;
+      }
+      m.sep = dzc(H.hl - H.logd, WHEEL_DEAD, 3 * WHEEL_DEAD);
+      m.rot = dzc(H.turned - H.rel, WHEEL_DEAD, 3 * WHEEL_DEAD);
       m.mx = dzc(mid[0] - H.m[0], DEAD); m.my = dzc(mid[1] - H.m[1], DEAD);
     }
     const step = Math.max(1e-3, t - H.t), turn = H.n === 1 ? -m.dx * TURN : m.rot * WHEEL_TURN;
@@ -384,6 +470,7 @@ export class CameraHands {
 
   endHold(t, letGo, quiet = false) {
     if (!this.hold) return;
+    if (letGo) this.settleHold(t);
     const H = this.hold; this.hold = null;
     const spin = letGo && H.n === 1 ? Math.max(-SPIN_MAX, Math.min(SPIN_MAX, H.v * SPIN / 60)) : 0;
     this.h.holdEnd(spin);
@@ -393,8 +480,18 @@ export class CameraHands {
     if (letGo) this.fire("let go", () => {});
   }
 
-  // The form is changing: let go now, and move nothing until the new form has settled.
-  suspend(seconds) { this.endHold(this.lastT, false); this.suspendUntil = (this.lastT || 0) + seconds; }
+  // Letting go: the last measure from where the hands came to rest (the mean of their unsmoothed positions), so no
+  // slop or smoothing is left in where the field stays, and the same move back undoes it exactly.
+  settleHold(t) {
+    const H = this.hold, at = x => (x && x.rs && x.rs.n >= 3 ? { ...x, hp: [x.rs.p[0] / x.rs.n, x.rs.p[1] / x.rs.n], hs: x.rs.l / x.rs.n } : x);
+    const [a, b] = H.key === "both" ? [this.hand.Right, this.hand.Left] : [this.hand[H.key], null];
+    if (a && (H.n === 1 || b)) this.moveHold(at(a), at(b), t);
+  }
+
+  // The form is changing, or the mouse has taken over: let go now, and move nothing for a moment.
+  suspend(seconds, why = "changing form…") {
+    this.endHold(this.lastT, false); this.closeLens(); this.suspendUntil = Math.max(this.suspendUntil, (this.lastT || 0) + seconds); this.suspendWhy = why;
+  }
 
   // How steady a resting held hand is (pixels, along the wider screen side) and the state, for the diagnostics.
   report() {

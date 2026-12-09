@@ -395,14 +395,38 @@ HandLandmarker in the browser:
 - MediaPipe's 21 landmarks per hand are the same layout as MAYANK's hand model.
 
 Gestures:
-- point at a record, then pinch to select it;
-- keep pinching and move to pull it out, then open your hand to leave it;
-- with two hands pinching, pull apart to spread or bring together to put back;
-- swipe an open hand to change form;
-- twist a fist to turn the field;
-- hold both palms open to put everything back.
+- point at a record, then pinch to take it out; move to pull it, and open your hand to leave it;
+- close a hand, or pinch empty space, to hold the field: move to turn it (in a diagram, to move it
+  like a map; in the body, to turn it and travel along it), push or pull to zoom, open to let go;
+- with two hands closed or pinched, the field is held between them: apart to move in, together to step
+  back, turn to rotate, move both to pan;
+- swipe an open hand to change form, and hold both palms open to put everything back;
+- where records crowd too close to point at one, rest a pointing finger on them: they open out like a
+  lens (a fisheye around the finger, about 16 px apart at its centre). Point at one and pinch to take it.
+  Open your hand or move away, and they go back where they were;
+- `U` undoes the last move made by hand.
 
-Pinch detection uses hysteresis so it doesn't flicker, and swipes have a cooldown.
+How it behaves:
+- A hold is measured from where it began, not frame by frame. A resting hand moves nothing, moving back
+  brings the field back, and a pan moves what was under the hand exactly as far as the hand moves on
+  the screen.
+- Which hand is which goes by where each hand was heading and what it was doing, not by the tracker's
+  left/right label, which it sometimes swaps.
+- A hand out of view for under half a second keeps its hold and picks up again from where things are.
+  Handing a hold from one hand to two, or back, never jumps.
+- With camera hands on, nothing moves unless a hand moves it (there is no idle turn), and the mouse
+  takes over at once.
+- Three profiles (precision, natural, cinematic) set how far the field moves for a hand's move.
+- Head view is opt-in: the same camera finds where your eyes are, and the view moves with your head,
+  as if the screen were a window.
+- "Record hands" saves what the tracker saw (positions only, no video) so it can be replayed exactly.
+
+`scripts/mayank_gauntlet.mjs` runs the spatial brief's tests that need no person on the real hand
+engine, fed synthetic hands with the tracker's jitter. With `--recording file.json` it replays a
+recording through the engine. With `--page` and playwright-core it also runs the in-page tests on a
+static build. It reports the median, p95 and p99 for each test, and every target it misses. At this
+writing it misses one: the latency from a hand's move to the camera, 100 ms to 63% of a step and 200 ms
+to 90%. The target is 50 ms motion to photon, before the camera, tracker and display add theirs.
 
 **Two models debate (`:debate <claim>`).** Two models take opposite sides of a claim, citing your
 records. The server picks them: Sonnet argues for, Opus against and Haiku judges, through the Claude CLI
@@ -429,12 +453,12 @@ Each turn is a model call.
 **Hands and a headset, simulated.** These show how MAYANK would be operated by gesture and in a
 headset. No camera or headset is read, and the page says so on screen the whole time.
 - **Simulated hands (`G`).** `mayank-xr.js` has a kinematic hand model with 21 joints, the layout
-  hand-tracking APIs use, and poses for point, pinch, open, fist and twist. The right hand follows
+  hand-tracking APIs use, and poses for point, pinch, open and fist. The right hand follows
   the cursor, points when it is over a record and pinches on click.
 - **Gesture tour (`H`).** A scripted pair of hands performs each gesture: point, pinch to select,
-  pinch and pull a record out, open the hand to leave it there, spread two hands to fan out its
-  neighbours, swipe to the next form, twist to turn the field, and put palms down to put everything
-  back.
+  pinch and pull a record out, open the hand to leave it there, move two hands apart to move into the
+  structure, swipe to the next form, close a hand and move it to turn the field and push to zoom, and
+  put palms down to put everything back.
 
   The gestures are not animations of results. They call the same select, pull-out, expand, form and
   put-back actions as the mouse.
@@ -612,8 +636,9 @@ These parts of the brief are not implemented. Nothing on the page pretends other
 - **A real headset.** The headset view is a simulation. A real WebXR session is not built; the renderer
   already draws per eye, which a session would reuse.
 - **Camera hands with a real hand in front of a camera.** The gesture logic was tested with synthetic
-  landmark frames. The full pipeline (camera, tracker download, tracking) was tested with Chrome's
-  fake camera, which shows no hands. How well it tracks a real hand has to be judged on a real camera.
+  landmark frames, and its figures come from them. The full pipeline (camera, tracker download,
+  tracking) was tested with Chrome's fake camera, which shows no hands. How well it tracks a real hand
+  has to be judged on a real camera, and measured on recordings with the gauntlet's `--recording`.
 - **Voice and talk on real hardware.** Both were tested with a stand-in speech recognizer and
   synthesizer, because a headless browser has no microphone. The microphone level was tested with
   Chrome's fake audio device (a real `getUserMedia` stream and `AnalyserNode`). Barge-in was tested

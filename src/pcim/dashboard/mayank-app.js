@@ -4,7 +4,7 @@ import { Renderer, cognitiveState } from "/static/mayank-gl.js";
 import { FORMS, ENTITY_FORMS, linkFade, sampleBody, assignParents, substrateFor, lookFor, zoneLabelData, layoutLabels, semanticClusters, makeCurves, formLinks, relGroup, EDGE_GROUPS, MASTERY, rng, hash01, isPeak, peakP, whatIf, loadBearing } from "/static/mayank-forms.js";
 import { generatorFor, difficultyFor, check as checkAnswer, ANSWER_HINT } from "/static/mayank-learn.js";
 import { POSES, blendPose, handJoints, BONES, toWorld, roomLines, TOUR } from "/static/mayank-xr.js";
-import { CameraHands, formGoal } from "/static/mayank-hands.js";
+import { CameraHands, formGoal, FORM_CONTROL, FOLLOW } from "/static/mayank-hands.js";
 
 const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -323,6 +323,7 @@ const FORM_NOTE = {
 
 function setForm(form, { frame = true } = {}) {
   if (CAM.hands && CAM.hands.on && form !== S.form) CAM.hands.suspend(1.4);   // a held field lets go; the new form settles
+  if (form !== S.form) lensClose(false);           // the new form's move starts from where everything is drawn
   if (form !== S.form) CAM.goal = CAM.base = null;
   if (!FORMS.includes(form) || !S.model) return;
   if (TRY.on && form !== "hypotheses") tryRestore(false);   // a visitor's what-if lives on the landscape
@@ -957,7 +958,7 @@ function expand() {
 }
 
 function putBack() {
-  S.pulled.clear(); pulledUi();
+  S.pulled.clear(); pulledUi(); LENS.on = null;
   const cur = R.currentPositions("entities"), t = formPositions(S.form);
   R.updateTargets("entities", cur, t.ent.slice()); R.updateTargets("substrate", R.currentPositions("substrate"), t.sub.slice());
   R.startMorph(1600); buildLines();
@@ -1140,7 +1141,7 @@ const touches = new Map();
 let pinch = 0;
 canvas.addEventListener("pointerdown", e => {
   XR.down = true;
-  if (!CAM.base) CAM.goal = null;          // the mouse takes over from a field still settling after a hand let go
+  mouseTakesOver();
   if (R.immersive) {                       // pinch: select what the ray is on, and hold it to pull it
     if (S.hovered >= 0) {
       select(S.hovered);
@@ -1177,6 +1178,7 @@ canvas.addEventListener("pointermove", e => {
   }
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
   if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+  mouseTakesOver();
   R.camera.touch();
   if (drag.hit >= 0 && drag.button === 0 && drag.moved) { // pull the record out of the field
     canvas.classList.add("grabbing");
@@ -1212,7 +1214,7 @@ canvas.addEventListener("pointerup", e => {
   drag = null;
 });
 canvas.addEventListener("dblclick", e => { const h = R.pick(e.clientX, e.clientY, 16); if (h >= 0) select(h, { fly: true }); });
-canvas.addEventListener("wheel", e => { e.preventDefault(); if (!CAM.base) CAM.goal = null; R.camera.touch(); R.camera.radius *= Math.exp(e.deltaY * 0.0011); }, { passive: false });
+canvas.addEventListener("wheel", e => { e.preventDefault(); mouseTakesOver(); R.camera.touch(); R.camera.radius *= Math.exp(e.deltaY * 0.0011); }, { passive: false });
 
 // ------------------------------------------------------------------ command line: search and commands
 const q = $("#q"), out = $("#cmdout");
@@ -2011,6 +2013,47 @@ function easeHead(dt) {                         // the head's eye eases in and o
   p.x += (g.x - p.x) * k; p.y += (g.y - p.y) * k; p.z += (g.z - p.z) * k;
   if (Math.abs(p.x) + Math.abs(p.y) + Math.abs(p.z) < 1e-4 && !g.x && !g.y && !g.z) p.x = p.y = p.z = 0;
 }
+// The mouse takes over at once: a hand that holds the field lets go, and hands wait while the mouse is in use.
+function mouseTakesOver() {
+  if (CAM.hands && (CAM.hands.on || CAM.hands.hold)) CAM.hands.suspend(0.5, "the mouse has it");
+  CAM.goal = CAM.base = null; lensClose();
+}
+// The lens: progressive selection where records crowd too close to point at one. A finger resting on them (camera
+// hands) opens them out like a magnifier: a fisheye on the screen around the finger, k times apart at its centre and
+// not at all at its edge, so neighbours there end up LENS_GAP pixels apart, no record passes another and nothing outside
+// moves; each keeps its depth. Pointing then finds one, and a pinch takes it as anywhere else. Closing, they go back to
+// where they were. Only where they are drawn changes, for a moment: records, relations and layout are untouched.
+const LENS_GAP = 16, LENS = { on: null };
+function lensOpen(px, py) {
+  if (LENS.on || R.morphing || !S.model || R.immersive) return null;
+  const W = canvas.clientWidth, H = canvas.clientHeight, R0 = 0.04 * Math.max(W, H), R1 = 0.16 * Math.max(W, H), shown = [];
+  for (let i = 0; i < S.model.entities.length; i++) {
+    if (S.pulled.has(i) || visibility(i) <= 0.1) continue;
+    const [sx, sy, w] = R.toScreen(R.entityPos(i));
+    if (w > 0 && Math.hypot(sx - px, sy - py) < R1) shown.push([i, sx, sy]);
+  }
+  const near = shown.filter(([, x, y]) => Math.hypot(x - px, y - py) < R0);
+  if (near.length < 4) return null;
+  const gaps = near.map(([i, x, y]) => Math.min(...near.filter(([j]) => j !== i).map(([, a, b]) => Math.hypot(a - x, b - y)))).sort((a, b) => a - b);
+  const gap = gaps[gaps.length >> 1];
+  if (gap >= LENS_GAP) return null;                                        // not crowded: pointing works as it is
+  const k = Math.max(1.5, Math.min(6, LENS_GAP / Math.max(gap, 0.5)));
+  const cur = R.currentPositions("entities"), to = R.layers.entities.cpu.to.slice(), home = new Map();
+  for (const [i, x, y] of shown) {
+    const r = Math.hypot(x - px, y - py), u = r / R1, s = r > 1e-6 ? R1 * (k * u) / ((k - 1) * u + 1) / r : k;
+    home.set(i, to.slice(i * 3, i * 3 + 3));
+    to.set(screenToWorldAtDepth(px + (x - px) * s, py + (y - py) * s, i), i * 3);
+  }
+  R.updateTargets("entities", cur, to); R.startMorph(280); buildLines();
+  LENS.on = { home, k, x: px, y: py, n: near.length };
+  return { r: R1 };
+}
+function lensClose(morph = true) {
+  const L = LENS.on; LENS.on = null; if (!L || !morph || !S.model) return;
+  const cur = R.currentPositions("entities"), to = R.layers.entities.cpu.to.slice();
+  for (const [i, p] of L.home) if (!S.pulled.has(i)) to.set(p, i * 3);   // a record taken out of the lens stays out
+  R.updateTargets("entities", cur, to); R.startMorph(280); buildLines();
+}
 // U: back to where the view was before the last move made by hand, in this form.
 function undoHandMove() {
   const h = CAM.history.pop();
@@ -2018,8 +2061,8 @@ function undoHandMove() {
   if (h.form !== S.form) { CAM.history.length = 0; toast("The last hand move was in another form", 2200); return; }
   CAM.goal = CAM.base = null; R.camera.frame(h.theta, h.phi, h.radius, h.target, 600);
 }
-function easeCamera(dt) {                       // a twentieth of a second behind the hand, never a jump
-  const c = R.camera, g = CAM.goal, k = 1 - Math.exp(-dt / 0.05);
+function easeCamera(dt) {                       // a moment behind the hand (FOLLOW), never a jump
+  const c = R.camera, g = CAM.goal, k = 1 - Math.exp(-dt / FOLLOW);
   c.theta += (g.theta - c.theta) * k; c.phi += (g.phi - c.phi) * k; c.radius += (g.radius - c.radius) * k;
   c.target = c.target.map((v, i) => v + (g.target[i] - v) * k); c.vt = c.vp = 0; c.touch();
   const off = Math.abs(g.theta - c.theta) + Math.abs(g.phi - c.phi) + Math.abs(Math.log(g.radius / c.radius))
@@ -2076,11 +2119,13 @@ CAM.hands = new CameraHands({
   // than stopping short of it.
   holdEnd: spin => {
     CAM.base = null; CAM.settle = performance.now() + 400;
+    if (FORM_CONTROL[S.form] === "flat") spin = 0;    // a diagram is panned, never turned: no turning spin on letting go
     if (spin) { CAM.goal = null; R.camera.vt = spin; R.camera.touch(); }
   },
   gain: () => 1,                                  // the speed is applied by the form's controller, in holdTo
   diag: d => camDiag(d),
   head: p => { HEAD.goal = p; },
+  lens: (x, y) => lensOpen(x, y), lensClose: () => lensClose(),
   caption: text => { const el = $("#camcap"); el.textContent = text; },
   render: camRender, preview: camPreview,
 });
@@ -2932,6 +2977,8 @@ function frame(now) {
     if (any || R.morphing) updateState();
     tickTimelapse(dt);
     if (!CAM.hands.on) updateHands(now, dt);
+    if (CAM.hands.on || now / 1000 - (CAM.hands.lastT || -1e9) < 2) R.camera.idleSince = now;   // hands being tracked: no
+                                                // idle turn; nothing moves unless a hand moves it
     tickPropagation(now);
     drawGhosts(now);
     if (CAM.goal) easeCamera(dt);
@@ -3519,6 +3566,7 @@ window.__mayank = {
     lit: run ? [...run.agents.entries()].filter(([, a]) => a.state === "done").map(([n]) => n) : [], runs: (KER.data && KER.data.runs || []).length } : { open: false }; },
   get reducedMotion() { return REDUCED.matches; },
   get highlighted() { return [...S.search.keys()].map(i => S.model.entities[i].id); },
+  get lens() { return LENS.on ? { k: LENS.on.k, n: LENS.on.n, x: LENS.on.x, y: LENS.on.y } : null; },
   get xr() { return { hands: XR.hands, immersive: R.immersive, room: R.showRoom, tour: XR.tour ? TOUR[tourStep((performance.now() - XR.tour.t0) / 1000)].cap : null,
                       handJoints: R.handPts ? R.handPts.count : 0, hovered: S.hovered >= 0 ? S.model.entities[S.hovered].id : null }; },
   setHands, setImmersive, startTour,
