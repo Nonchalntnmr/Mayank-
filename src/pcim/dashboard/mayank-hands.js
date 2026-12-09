@@ -4,10 +4,12 @@
 // camera hands on. MediaPipe's 21 landmarks per hand are the same layout as MAYANK's hand model, so
 // the gestures are the ones the tour shows, now driven by your hands.
 //
-// Motion is direct: close a hand and the field is in it. Move it to turn the field, push or pull to zoom,
-// let go and it keeps spinning; with both hands closed, apart or together zooms, turning them like a wheel
-// turns it, and moving both pans. Every landmark goes through a One-Euro filter first (Casiez et al., 2012):
-// still when the hand is still, with almost no lag when it moves fast.
+// One hand engine, a controller per form. Close a hand, or pinch empty space, and the field is held: moved by how far
+// the hand has gone since it closed (never by frame-to-frame noise), through the form's own physics: worlds turn,
+// the body turns and is travelled along, diagrams pan like a map. Two holding hands hold the world between them:
+// apart moves in toward them, together steps back, turning rotates, moving both pans. A pinch on a record takes it
+// out, as before. Detections the tracker doubts are ignored; a hand lost for half a second keeps its hold and
+// picks up again without a jump. Every landmark goes through a One-Euro filter first (Casiez et al., 2012).
 
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 const MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
@@ -44,6 +46,38 @@ const SWIPE_V = 2.2, SWIPE_OPEN = 0.3; // a swipe: this fast (image widths per s
 const dz = (v, z) => Math.sign(v) * Math.max(0, Math.abs(v) - z);
 const midOf = (a, b) => [(a.palm[0] + b.palm[0]) / 2, (a.palm[1] + b.palm[1]) / 2];
 const angleOf = (a, b) => Math.atan2(a.palm[1] - b.palm[1], a.palm[0] - b.palm[0]);
+const MIN_SCORE = 0.55;         // a detection the tracker is less sure of than this is not a hand
+const LOST_GRACE = 0.5;         // seconds a held hand may vanish (out of frame, occluded) and still be holding
+const HOVER_STEADY = 3, HOVER_KEEP = 6;   // frames a new target must hold to take over; frames an old one is kept unseen
+
+// ---------------------------------------------------------------- one hand engine, a controller per form
+// The engine says what the hands did since a hold began (m: image fractions, log ratios, radians, dead zones
+// applied); each form's controller says what the camera does with that. Orbit forms are worlds to turn; the body is
+// turned and travelled along; the flat forms are diagrams, panned like a map and never turned edge-on.
+export const FORM_CONTROL = { constellation: "orbit", network: "orbit", hypotheses: "orbit", mastery: "orbit", human: "body",
+                              timeline: "flat", grid: "flat", execution: "flat", intention: "flat", you: "flat" };
+
+// The camera a form asks for. base: the camera when the hold began ({ theta, phi, radius, target, W, H }, and for
+// two hands the world point between them, pivot); g: the person's hand speed.
+export function formGoal(form, m, base, g = 1) {
+  const kind = FORM_CONTROL[form] || "orbit", k = base.radius * 0.0012;     // the mouse's pan: world units per pixel
+  const right = [Math.cos(base.theta), 0, -Math.sin(base.theta)];
+  let theta = base.theta, phi = base.phi, radius = base.radius, target = [...base.target];
+  const pan = (px, py) => { target = [target[0] - right[0] * px * k, target[1] + py * k, target[2] - right[2] * px * k]; };
+  if (m.n === 1) {
+    if (kind === "orbit") { theta -= m.dx * TURN * g; phi -= m.dy * TILT * g; }
+    else if (kind === "body") { theta -= m.dx * TURN * g; pan(0, m.dy * base.H * g); }     // around it, and along it
+    else pan(m.dx * base.W * g, m.dy * base.H * g);                                          // a diagram follows the hand
+    radius *= Math.exp(-m.push * PUSH_ZOOM * g);
+  } else {
+    const s = Math.exp(-m.sep * WHEEL_ZOOM * g);                                             // apart: in, toward the hands
+    radius *= s;
+    if (base.pivot) target = target.map((v, i) => base.pivot[i] + (v - base.pivot[i]) * s);
+    if (kind !== "flat") theta += m.rot * WHEEL_TURN * g;
+    pan(m.mx * base.W * g, m.my * base.H * g);
+  }
+  return { theta, phi: Math.max(0.15, Math.min(Math.PI - 0.15, phi)), radius: Math.max(0.35, Math.min(9, radius)), target };
+}
 const palm = lm => [0, 5, 9, 13, 17].reduce((a, i) => [a[0] + lm[i][0] / 5, a[1] + lm[i][1] / 5], [0, 0]);
 const wrap = a => (a > Math.PI ? a - 2 * Math.PI : a < -Math.PI ? a + 2 * Math.PI : a);
 
@@ -67,9 +101,10 @@ export function features(lm) {
 export class CameraHands {
   constructor(hooks) {
     this.h = hooks; this.on = false; this.status = "off";
-    this.hand = {}; this.grab = null; this.spread = null; this.cool = 0; this.calm = 0; this.lastT = 0;
+    this.hand = {}; this.grab = null; this.cool = 0; this.calm = 0; this.lastT = 0;
     this.seen = 0; this.frames = 0; this.gestures = []; this.smooth = {}; this.hold = null; this.run = 0; this.runOf = 0;
-    this.openFor = 0;
+    this.openFor = 0; this.lostAt = null; this.reanchor = false; this.suspendUntil = 0; this.pinchWorld = {};
+    this.hov = { i: -1, cand: -1, run: 0, unseen: 0 }; this.rec = null; this.diag = { state: "off" }; this.palmTrail = [];
   }
 
   async start() {
@@ -93,6 +128,7 @@ export class CameraHands {
         const r = this.tracker.detectForVideo(this.video, performance.now());
         this.process({ t: performance.now() / 1000, hands: (r.landmarks || []).map((lm, k) => ({
           label: ((r.handedness || r.handednesses || [])[k] || [{}])[0].categoryName || "Right",
+          score: ((r.handedness || r.handednesses || [])[k] || [{}])[0].score ?? 1,
           lm: lm.map(p => [1 - p.x, p.y, p.z]),     // mirrored, like a mirror: your right hand on the right
         })) });
       }
@@ -107,7 +143,7 @@ export class CameraHands {
     if (this.stream) this.stream.getTracks().forEach(t => t.stop());
     if (this.tracker) this.tracker.close();
     this.endHold(0, false);
-    this.stream = this.tracker = null; this.grab = this.spread = null; this.smooth = {};
+    this.stream = this.tracker = null; this.grab = null; this.smooth = {};
     this.h.preview(null); this.h.render(null);
   }
 
@@ -119,17 +155,34 @@ export class CameraHands {
     return lm.map((p, i) => p.map((v, j) => f.k[i][j].filter(v, t)));
   }
 
-  // One frame of tracked hands -> what MAYANK draws and does. Called by the camera loop, or by tests.
+  // One frame of tracked hands -> what MAYANK draws and does. Called by the camera loop, by a replay, or by tests.
   process(frame) {
     const t = frame.t ?? performance.now() / 1000, dt = Math.max(1 / 120, Math.min(0.2, t - (this.lastT || t - 1 / 30)));
     this.lastT = t; this.frames++;
-    // Motion from the smoothed landmarks; the pose from the raw ones, where a glitch lasts one frame and the debounce
-    // below absorbs it (smoothing would smear it over several).
-    const hands = (frame.hands || []).map(x => ({ ...x, raw: x.lm, lm: this.smoothed(x.label, x.lm, t) }));
+    if (this.rec) this.rec.push({ t, hands: (frame.hands || []).map(({ label, score, lm }) => ({ label, score, lm })) });
+    // Only confident detections are hands. Motion from the smoothed landmarks; the pose from the raw ones, where a
+    // glitch lasts one frame and the debounce below absorbs it (smoothing would smear it over several).
+    const hands = (frame.hands || []).filter(x => (x.score ?? 1) >= MIN_SCORE)
+      .map(x => ({ ...x, raw: x.lm, lm: this.smoothed(x.label, x.lm, t) }));
     if (hands.length) this.seen++;
     const holding = x => this.hand[x.label]?.pinched || (this.hold && this.hand[x.label]?.fist);   // a hand that holds lights up
     this.h.render(hands.length ? hands.map(x => x.lm) : null, hands.map(holding));
-    if (!hands.length) { this.release(); this.endHold(t, false); this.run = 0; this.h.caption("camera on · show a hand"); return; }
+    this.diag = { ...this.diag, t, hands: hands.length, conf: hands.length ? Math.min(...hands.map(x => x.score ?? 1)) : 0,
+                  fps: 0.9 * (this.diag.fps || 30) + 0.1 / dt };
+
+    if (!hands.length) {                                // out of frame or occluded: a hold waits a moment, then lets go
+      this.release();
+      if (this.hold && this.lostAt === null) this.lostAt = t;
+      if (this.hold && t - this.lostAt > LOST_GRACE) { this.endHold(t, false); this.lostAt = null; }
+      if (!this.hold) this.lostAt = null;
+      this.run = 0; this.diag.state = this.hold ? "lost, waiting" : "no hand";
+      this.h.caption(this.hold ? "hand lost · bring it back to keep holding" : "camera on · show a hand");
+      this.report(); return;
+    }
+    if (this.lostAt !== null) { this.lostAt = null; this.reanchor = true; }   // back: hold on from where things are now
+    if (t < this.suspendUntil) {                        // the form is changing: hands are seen, nothing is moved
+      this.endHold(t, false); this.diag.state = "form changing"; this.h.caption("changing form…"); this.report(); return;
+    }
     const W = this.h.size();
     const by = {};
     for (const x of hands) {
@@ -137,46 +190,44 @@ export class CameraHands {
       const prev = this.hand[x.label] || {};
       const pinched = prev.pinched ? f.pinch < 0.42 : f.pinch < 0.28;          // hysteresis: no flicker at the edge
       const vx = prev.wrist ? (f.wrist[0] - prev.wrist[0]) / dt : 0;
-      this.hand[x.label] = { ...f, pinched, vx: (prev.vx || 0) * 0.6 + vx * 0.4 };
+      this.hand[x.label] = { ...f, pinched, vx: (prev.vx || 0) * 0.6 + vx * 0.4, label: x.label };
       by[x.label] = this.hand[x.label];
+      if (!pinched) delete this.pinchWorld[x.label];
     }
     const p = by.Right || by.Left, other = by.Right && by.Left ? by.Left : null;
     const px = p.tip[0] * W[0], py = p.tip[1] * W[1];
 
-    // two hands pinching: spread them apart to fan out what the selection touches, together to put back
-    if (other && p.pinched && other.pinched) {
-      this.endHold(t, false);
-      const d = d2(p.mid, other.mid);
-      if (!this.spread) this.spread = { d0: d, done: false };
-      else if (!this.spread.done && d > this.spread.d0 * 1.35) { this.spread.done = true; this.fire("spread", () => this.h.expand()); }
-      else if (!this.spread.done && d < this.spread.d0 * 0.7) { this.spread.done = true; this.fire("together", () => this.h.putBack()); }
-      this.h.caption("two hands: apart to spread, together to put back");
-      return;
+    // A pinch on a record takes that record out (put back later); a pinch on empty space holds the world, as a
+    // closed hand does. Decided once, when the pinch begins.
+    if (p.pinched && !this.grab && this.pinchWorld[p.label] === undefined) {
+      const i = this.hov.i >= 0 ? this.hov.i : this.h.pick(px, py);
+      if (i >= 0 && !(other && other.pinched)) { this.grab = { i }; this.fire("pinch", () => this.h.select(i)); }
+      else this.pinchWorld[p.label] = true;
     }
-    this.spread = null;
-
-    if (p.pinched) {
+    if (this.grab && p.pinched && !(other && (other.pinched || other.fist))) {
       this.endHold(t, false);
-      if (!this.grab) {
-        const i = this.h.hovered() >= 0 ? this.h.hovered() : this.h.pick(px, py);
-        if (i >= 0) { this.grab = { i }; this.fire("pinch", () => this.h.select(i)); }
-      } else this.h.pullTo(this.grab.i, p.mid[0] * W[0], p.mid[1] * W[1]);
-      this.h.caption(this.grab ? "pinch held: move to pull it out, open to leave it" : "pinch: point at a record first");
-      return;
+      this.h.pullTo(this.grab.i, p.mid[0] * W[0], p.mid[1] * W[1]);
+      this.diag.state = "pulling a record"; this.h.caption("pinch held: move to pull it out, open to leave it");
+      this.report(); return;
     }
     if (this.grab) this.release();
 
-    // Closed hands: how many, counted only once the pose has held for a few frames, so a flicker never jerks the field.
-    const now = other && p.fist && other.fist ? 2 : p.fist ? 1 : 0;
+    // Holding: a closed hand, or a pinch on empty space; two of them hold the world between them. Counted only once
+    // the pose has held for a few frames, so a flicker never jerks the field.
+    const holds = x => x && (x.fist || (x.pinched && this.pinchWorld[x.label]));
+    if (other && other.pinched && this.pinchWorld[other.label] === undefined && !this.grab) this.pinchWorld[other.label] = true;
+    const now = holds(p) && holds(other) ? 2 : holds(p) ? 1 : 0;
     this.run = now === this.runOf ? this.run + 1 : 1; this.runOf = now;
     const held = this.run >= (this.hold && now < this.hold.n ? STEADY_END : STEADY) ? now : this.hold ? this.hold.n : 0;
-    if (held && (!this.hold || this.hold.n !== held)) this.startHold(held, p, other, t);   // one hand to two: from here
+    if (held && (!this.hold || this.hold.n !== held || this.reanchor)) this.startHold(held, p, other, t);
     else if (!held && this.hold) this.endHold(t, true);
+    this.reanchor = false;
     if (this.hold) {
-      this.moveHold(p, other, W, t);
-      this.h.caption(this.hold.n === 2 ? "both hands closed: apart to zoom in · turn them like a wheel · move both to pan"
-                                       : "hand closed: move to turn the field · push or pull to zoom · open to let go");
-      return;
+      this.moveHold(p, other, t);
+      this.diag.state = this.hold.n === 2 ? "holding with two hands" : "holding";
+      this.h.caption(this.hold.n === 2 ? "two hands: apart to move in · together to step back · turn to rotate · move to pan"
+                                       : "holding: move to turn or pan · push or pull to zoom · open to let go");
+      this.report(); return;
     }
 
     this.openFor = !p.open ? 0 : Math.abs(p.vx) < 0.6 ? this.openFor + dt : this.openFor;   // open and resting: a swipe's start
@@ -189,52 +240,86 @@ export class CameraHands {
       if (this.calm > 1.2 && t > this.cool) { this.cool = t + 2; this.calm = 0; this.fire("palms", () => { this.h.select(-1); this.h.putBack(); }); }
     } else this.calm = 0;
 
-    const i = this.h.pick(px, py);
-    this.h.hover(i);
+    this.hover(this.h.pick(px, py));
+    this.diag.state = p.point ? "pointing" : p.open ? "open hand" : "hand";
     if (!(p.open && Math.abs(p.vx) > SWIPE_V))
-      this.h.caption(p.point ? "pointing: pinch to select · close your hand to hold the field" : "open hand: swipe to change form · close it to hold the field · both palms to put back");
+      this.h.caption(p.point ? "pointing: pinch to take it out · pinch empty space or close your hand to hold the field"
+                             : "open hand: swipe to change form · close it, or pinch, to hold the field · both palms to put back");
+    this.report();
+  }
+
+  // The record under the finger, held steady: a new one takes over only after a few frames, and one the finger
+  // slips off is kept a moment, so dense regions do not flicker between neighbours.
+  hover(c) {
+    const H = this.hov;
+    if (c === H.i) { H.unseen = 0; H.run = 0; return; }
+    if (c < 0) { if (H.i >= 0 && ++H.unseen > HOVER_KEEP) { H.i = -1; this.h.hover(-1); } return; }
+    H.run = c === H.cand ? H.run + 1 : 1; H.cand = c;
+    if (H.i < 0 || H.run >= HOVER_STEADY) { H.i = c; H.run = 0; H.unseen = 0; this.h.hover(c); }
   }
 
   gain() { return (this.h.gain && this.h.gain()) || 1; }
 
   startHold(n, p, other, t) {
-    this.endHold(t, false);
-    this.h.holdStart();
-    this.hold = n === 1 ? { n, palm: p.palm, size: p.size, sizeN: 1, turn: 0, t, v: 0 }
-                        : { n, d: d2(p.palm, other.palm), a: angleOf(p, other), m: midOf(p, other), turn: 0, t, v: 0 };
-    this.fire(n === 1 ? "grab" : "wheel", () => {});
+    this.endHold(t, false, true);
+    const at = n === 2 ? midOf(p, other) : p.palm;
+    this.h.holdStart({ n, at });
+    this.hold = n === 1 ? { n, palm: p.palm, size: p.size, sizeN: 1, t, v: 0, last: 0 }
+                        : { n, d: d2(p.palm, other.palm), a: angleOf(p, other), m: midOf(p, other), t, v: 0, last: 0 };
+    this.palmTrail = [];
+    this.fire(n === 1 ? "grab" : "two hands", () => {});
   }
 
-  // Where the field should be, measured from where the grab began; the camera eases toward it.
-  moveHold(p, other, W, t) {
-    const H = this.hold, g = this.gain();
-    let turn = 0, tilt = 0, zoom = 1, pan = [0, 0];
+  // What the hands did since the hold began, dead zones applied; the form's controller (formGoal) turns it into a
+  // camera, so a grab is exact: noise never builds up, and moving back brings the view back.
+  moveHold(p, other, t) {
+    const H = this.hold, m = { n: H.n, dx: 0, dy: 0, push: 0, sep: 0, rot: 0, mx: 0, my: 0 };
     if (H.n === 1) {
-      turn = -dz(p.palm[0] - H.palm[0], DEAD) * TURN * g;
-      tilt = -dz(p.palm[1] - H.palm[1], DEAD) * TILT * g;
+      m.dx = dz(p.palm[0] - H.palm[0], DEAD); m.dy = dz(p.palm[1] - H.palm[1], DEAD);
       if (H.sizeN < SETTLE) { H.size = (H.size * H.sizeN + p.size) / (H.sizeN + 1); H.sizeN++; }   // the reference settles first
-      else zoom = Math.exp(-dz(Math.log(p.size / H.size), PUSH_DEAD) * PUSH_ZOOM * g);
+      else m.push = dz(Math.log(p.size / H.size), PUSH_DEAD);
+      this.palmTrail.push(p.palm); if (this.palmTrail.length > 30) this.palmTrail.shift();
     } else {
-      const d = d2(p.palm, other.palm), m = midOf(p, other);
-      zoom = Math.exp(-dz(Math.log(d / H.d), WHEEL_DEAD) * WHEEL_ZOOM * g);
-      turn = dz(wrap(angleOf(p, other) - H.a), WHEEL_DEAD) * WHEEL_TURN * g;
-      pan = [dz(m[0] - H.m[0], DEAD) * W[0] * g, dz(m[1] - H.m[1], DEAD) * W[1] * g];
+      const mid = midOf(p, other);
+      m.sep = dz(Math.log(d2(p.palm, other.palm) / H.d), WHEEL_DEAD);
+      m.rot = dz(wrap(angleOf(p, other) - H.a), WHEEL_DEAD);
+      m.mx = dz(mid[0] - H.m[0], DEAD); m.my = dz(mid[1] - H.m[1], DEAD);
     }
-    const step = Math.max(1e-3, t - H.t);
-    H.v = 0.7 * H.v + 0.3 * (turn - H.turn) / step;   // turning speed (rad/s), smoothed: a little of it is kept on letting go
-    H.turn = turn; H.t = t;
-    this.h.holdTo({ turn, tilt, zoom, pan });
+    const step = Math.max(1e-3, t - H.t), turn = H.n === 1 ? -m.dx * TURN : m.rot * WHEEL_TURN;
+    H.v = 0.7 * H.v + 0.3 * (turn - H.last) / step;   // turning speed (rad/s), smoothed: a little is kept on letting go
+    H.last = turn; H.t = t;
+    this.diag.measure = m;
+    this.h.holdTo(m);
   }
 
-  endHold(t, letGo) {
+  endHold(t, letGo, quiet = false) {
     if (!this.hold) return;
     const H = this.hold; this.hold = null;
     const spin = letGo && H.n === 1 ? Math.max(-SPIN_MAX, Math.min(SPIN_MAX, H.v * SPIN / 60)) : 0;
     this.h.holdEnd(spin);
+    if (quiet) return;
     this.cool = Math.max(this.cool, t + 0.6);         // the hand opening after a grab is not a swipe
     this.openFor = 0;
     if (letGo) this.fire("let go", () => {});
   }
+
+  // The form is changing: let go now, and move nothing until the new form has settled.
+  suspend(seconds) { this.endHold(this.lastT, false); this.suspendUntil = (this.lastT || 0) + seconds; }
+
+  // How steady a resting held hand is (pixels, along the wider screen side) and the state, for the diagnostics.
+  report() {
+    const tr = this.palmTrail;
+    if (tr.length >= 10) {
+      const mx = tr.reduce((s, q) => s + q[0], 0) / tr.length, my = tr.reduce((s, q) => s + q[1], 0) / tr.length;
+      const sd = Math.sqrt(tr.reduce((s, q) => s + (q[0] - mx) ** 2 + (q[1] - my) ** 2, 0) / tr.length);
+      this.diag.jitter = sd * Math.max(...this.h.size());
+    }
+    if (this.h.diag) this.h.diag(this.diag);
+  }
+
+  // Record what the tracker saw, frame by frame, to replay later exactly (tests, tuning on real hands).
+  record(on) { if (on) { this.rec = []; return null; } const out = { format: "mayank-hands/1", frames: this.rec || [] }; this.rec = null; return out; }
+  replay(recording) { for (const f of recording.frames || []) this.process(f); }
 
   release() { if (this.grab) { this.grab = null; this.fire("release", () => {}); } }
   fire(name, fn) { this.gestures.push(name); if (this.gestures.length > 50) this.gestures.shift(); fn(); }

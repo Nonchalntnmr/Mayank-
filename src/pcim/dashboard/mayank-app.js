@@ -4,7 +4,7 @@ import { Renderer, cognitiveState } from "/static/mayank-gl.js";
 import { FORMS, ENTITY_FORMS, linkFade, sampleBody, assignParents, substrateFor, lookFor, zoneLabelData, layoutLabels, semanticClusters, makeCurves, formLinks, relGroup, EDGE_GROUPS, MASTERY, rng, hash01, isPeak, peakP, whatIf, loadBearing } from "/static/mayank-forms.js";
 import { generatorFor, difficultyFor, check as checkAnswer, ANSWER_HINT } from "/static/mayank-learn.js";
 import { POSES, blendPose, handJoints, BONES, toWorld, roomLines, TOUR } from "/static/mayank-xr.js";
-import { CameraHands } from "/static/mayank-hands.js";
+import { CameraHands, formGoal } from "/static/mayank-hands.js";
 
 const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -322,6 +322,8 @@ const FORM_NOTE = {
 };
 
 function setForm(form, { frame = true } = {}) {
+  if (CAM.hands && CAM.hands.on && form !== S.form) CAM.hands.suspend(1.4);   // a held field lets go; the new form settles
+  if (form !== S.form) CAM.goal = CAM.base = null;
   if (!FORMS.includes(form) || !S.model) return;
   if (TRY.on && form !== "hypotheses") tryRestore(false);   // a visitor's what-if lives on the landscape
   if (PROP.run) finishPropagation();
@@ -643,6 +645,16 @@ function buildChrome() {
     localSet("mayank.handSpeed", next); speedLabel(); toast(`Camera hands: ${next}`, 1800);
   };
   speedLabel();
+  $("#handrec").onclick = () => {               // record what the tracker sees, to replay exactly later
+    if (!CAM.hands.on) { toast("Turn camera hands on first (C)", 2400); return; }
+    if (!CAM.hands.rec) { CAM.hands.record(true); $("#handrec").textContent = "stop recording"; toast("Recording hands: move as you normally would", 2600); return; }
+    const out = CAM.hands.record(false), n = out.frames.length;
+    $("#handrec").textContent = "record hands";
+    const url = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: "application/json" }));
+    const link = document.createElement("a"); link.href = url; link.download = `mayank-hands-${Date.now()}.json`; link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast(`Saved ${n} frames to your downloads: hand positions only, no video`, 4200);
+  };
   $("#vrbtn").onclick = () => setImmersive(!R.immersive);
   $("#tlbtn").onclick = toggleTimelapse; $("#talkbtn").onclick = toggleTalk; $("#cambtn").onclick = toggleCamera;
   $("#agentsbtn").onclick = () => toggleKernel();
@@ -1033,10 +1045,11 @@ function runTour(now) {
     XR.aim.right = anchorForScreen(sp[0] / canvas.clientWidth, sp[1] / canvas.clientHeight, lerpN(0.6, 0.5, k2));
   } else if (st.act === "release") {
     XR.aim.right = [XR.anchor.right[0] + 0.03, XR.anchor.right[1] - 0.02, XR.anchor.right[2]];
-  } else if (st.act === "spread") {
+  } else if (st.act === "spread") {                 // two hands drawn apart: the camera moves in, toward them
     const k2 = ease((t - st.at - 0.4) / 1.6);
     XR.aim.right = [lerpN(0.04, 0.2, k2), -0.06, -0.55]; XR.aim.left = [lerpN(-0.04, -0.2, k2), -0.06, -0.55];
-    if (t > st.at + 1.0) once("spread", () => { select(T.target); expand(); });
+    T.spreadR ??= R.camera.radius;                  // from where the camera is when the step begins: no jump
+    R.camera.radius = T.spreadR * (1 - 0.32 * k2);
   } else if (st.act === "swipe") {
     const k2 = ease((t - st.at) / 1.6);
     XR.aim.right = [lerpN(0.26, -0.22, k2), -0.03, -0.55]; XR.roll = -0.9 * Math.sin(k2 * Math.PI) * 0.3;
@@ -1044,7 +1057,8 @@ function runTour(now) {
   } else if (st.act === "grab") {                   // the closed hand moves across and the field turns with it,
     const k2 = ease((t - st.at) / 1.8), push = Math.sin(k2 * Math.PI);   // pushed toward you on the way: a zoom in and out
     XR.aim.right = [lerpN(0.16, -0.1, k2), -0.05, -0.55 + 0.08 * push]; XR.roll = 0;
-    R.camera.theta = T.theta + 1.1 * k2; R.camera.radius = T.radius * (1 - 0.22 * push);
+    T.grabAt ??= { theta: R.camera.theta, radius: R.camera.radius };   // from where the swipe's new form left it
+    R.camera.theta = T.grabAt.theta + 1.1 * k2; R.camera.radius = T.grabAt.radius * (1 - 0.22 * push);
   } else if (st.act === "reset") {
     const k2 = ease((t - st.at) / 1.4);
     XR.roll = 0; XR.aim.right = [0.18, lerpN(-0.04, -0.16, k2), -0.55]; XR.aim.left = [-0.18, lerpN(-0.04, -0.16, k2), -0.55];
@@ -1953,10 +1967,24 @@ function screenToWorldAtDepth(px, py, i) {
 // How far the field moves for a hand's move: a person's own choice, kept in this browser.
 const HAND_SPEED = { gentle: { gain: 0.6 }, normal: { gain: 1 }, quick: { gain: 1.5 } };
 const handSpeed = () => { const v = localGet("mayank.handSpeed", "normal"); return HAND_SPEED[v] ? v : "normal"; };
-function easeCamera(dt) {                       // a tenth of a second behind the hand, never a jump
-  const c = R.camera, g = CAM.goal, k = 1 - Math.exp(-dt / 0.1);
+function easeCamera(dt) {                       // a twentieth of a second behind the hand, never a jump
+  const c = R.camera, g = CAM.goal, k = 1 - Math.exp(-dt / 0.05);
   c.theta += (g.theta - c.theta) * k; c.phi += (g.phi - c.phi) * k; c.radius += (g.radius - c.radius) * k;
   c.target = c.target.map((v, i) => v + (g.target[i] - v) * k); c.vt = c.vp = 0; c.touch();
+}
+// The world point under a screen position, on the plane through the camera's target that faces it.
+function pointOnTargetPlane(px, py) {
+  const B = viewerBasis(), c = R.camera, nx = px / canvas.clientWidth * 2 - 1, ny = 1 - py / canvas.clientHeight * 2;
+  const d = B.f.map((f, k) => f + B.r[k] * nx * tanHalf() * aspectNow() + B.u[k] * ny * tanHalf());
+  const depth = c.target.reduce((s, v, k) => s + (v - B.eye[k]) * B.f[k], 0), along = d.reduce((s, v, k) => s + v * B.f[k], 0);
+  return B.eye.map((e, k) => e + d[k] * depth / along);
+}
+// What the hand engine sees, under the camera preview: its state, how sure the tracker is, how still a resting hand
+// is, and the tracker's frame rate. Numbers to tune by, not decoration.
+function camDiag(d) {
+  const el = $("#camdiag"); if (!el) return;
+  el.textContent = `${d.state} · ${d.hands} hand${d.hands === 1 ? "" : "s"}${d.hands ? ` · ${Math.round(100 * d.conf)}% sure` : ""}`
+    + `${d.jitter != null && d.state === "holding" ? ` · rest ${d.jitter.toFixed(1)} px` : ""} · ${Math.round(d.fps || 0)} fps`;
 }
 CAM.hands = new CameraHands({
   size: () => [canvas.clientWidth, canvas.clientHeight],
@@ -1970,20 +1998,16 @@ CAM.hands = new CameraHands({
   nextForm: dir => setForm(FORMS[(FORMS.indexOf(S.form) + dir + FORMS.length) % FORMS.length]),
   // A hand holding the field: where the camera was when it closed, and where the hand now says it should be. The frame
   // loop eases toward that (easeCamera), so the field follows the hand smoothly and never jumps.
-  holdStart: () => {
-    const c = R.camera;
-    CAM.base = { theta: c.theta, phi: c.phi, radius: c.radius, target: [...c.target] };
-    CAM.goal = { ...CAM.base, target: [...c.target] }; c.vt = c.vp = 0; c.touch();
+  holdStart: ({ n, at }) => {
+    const c = R.camera, W = canvas.clientWidth, H = canvas.clientHeight;
+    CAM.base = { theta: c.theta, phi: c.phi, radius: c.radius, target: [...c.target], W, H,
+                 pivot: n === 2 ? pointOnTargetPlane(at[0] * W, at[1] * H) : null };   // two hands: move in toward them
+    CAM.goal = { theta: c.theta, phi: c.phi, radius: c.radius, target: [...c.target] }; c.vt = c.vp = 0; c.touch();
   },
-  holdTo: ({ turn = 0, tilt = 0, zoom = 1, pan = [0, 0] }) => {
-    const b = CAM.base; if (!b) return;
-    const k = b.radius * 0.0012, right = [Math.cos(b.theta), 0, -Math.sin(b.theta)];
-    CAM.goal = { theta: b.theta + turn, phi: Math.max(0.15, Math.min(Math.PI - 0.15, b.phi + tilt)),
-                 radius: Math.max(0.35, Math.min(9, b.radius * zoom)),
-                 target: [b.target[0] - right[0] * pan[0] * k, b.target[1] + pan[1] * k, b.target[2] - right[2] * pan[0] * k] };
-  },
+  holdTo: m => { if (CAM.base) CAM.goal = formGoal(S.form, m, CAM.base, HAND_SPEED[handSpeed()].gain); },
   holdEnd: spin => { CAM.goal = CAM.base = null; if (spin) { R.camera.vt = spin; R.camera.touch(); } },
-  gain: () => HAND_SPEED[handSpeed()].gain,
+  gain: () => 1,                                  // the speed is applied by the form's controller, in holdTo
+  diag: d => camDiag(d),
   caption: text => { const el = $("#camcap"); el.textContent = text; },
   render: camRender, preview: camPreview,
 });
