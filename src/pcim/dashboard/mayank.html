@@ -311,6 +311,9 @@ body.typing-first #typewrap { width: 230px; }
 #demo { position: fixed; left: 50%; top: 24px; transform: translateX(-50%); padding: 7px 16px; border-radius: 999px;
   border: 1px solid rgba(214, 147, 95, 0.55); color: var(--copper); font-size: var(--t-label); font-weight: 500; letter-spacing: .18em;
   text-transform: uppercase; display: none; background: rgba(15, 13, 12, 0.7); white-space: nowrap; }
+#demo.private { pointer-events: auto; color: #e8f1ea; border-color: rgba(127, 200, 160, .55); background: rgba(20, 40, 30, .72); }
+#demo.private button { margin-left: 6px; padding: 1px 9px; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit;
+  background: none; border: 1px solid rgba(127, 200, 160, .55); border-radius: 999px; cursor: pointer; }
 #putback { position: fixed; left: 50%; top: 62px; transform: translateX(-50%); display: none; }
 
 #gate { position: fixed; inset: 0; display: none; place-items: center; background: radial-gradient(circle at 50% 45%, #140d09, #050403 60%); }
@@ -597,6 +600,8 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
     <div class="grp"><span class="caps">hands and headset</span><div class="row">
       <button id="cambtn" title="camera hands (C)" aria-keyshortcuts="C" data-k="C">camera hands</button><button id="handsbtn" title="simulated hands (G)" aria-keyshortcuts="G" data-k="G">hands</button>
       <button id="tourbtn" title="watch the gestures (H)" aria-keyshortcuts="H" data-k="H">gesture tour</button><button id="handspeed" title="precision, natural or cinematic: how far the field moves for a hand's move">hands: natural</button><button id="headbtn" title="head-coupled perspective: the screen as a window that moves with your head">head view: off</button><button id="tunebtn" title="tune camera hands: sensitivity, smoothing, pinch, the leading hand" aria-controls="tune" aria-expanded="false">tune hands</button><button id="handrec" title="record what the tracker sees (hand positions only, no video), to replay exactly">record hands</button><button id="vrbtn" title="simulated headset view (X)" aria-keyshortcuts="X" data-k="X">headset preview</button></div></div>
+    <div class="grp" id="privgrp"><span class="caps">showing it to someone</span><div class="row">
+      <button id="privbtn" title="show MAYANK on made-up records: nothing of yours on screen, and nothing asked of your ALTER">private demonstration</button></div></div>
     <div class="grp" id="voicegrp" hidden><span class="caps">voice</span><div class="row">
       <select id="voicesel" aria-label="MAYANK's voice"></select><button id="voicehear" title="hear this voice">hear it</button></div></div>
     <div class="mono" id="perfline"></div>
@@ -683,6 +688,18 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
 <div id="fatal"></div>
 </main>
 
+<script>
+// A private demonstration (?private=1, or "private demonstration" in more): the page runs on the made-up records
+// shipped with ALTER, exactly as the public demonstration does, and asks this computer's ALTER for nothing at all, so
+// none of the person's own records can be on screen. ?private=0, or "end" on its banner, brings their own back.
+// A real static build sets its own MAYANK_STATIC after this, and that one wins.
+(() => { try {
+  const q = new URLSearchParams(location.search).get("private");
+  if (q === "1") sessionStorage.setItem("mayank.private", "on"); else if (q === "0") sessionStorage.removeItem("mayank.private");
+  if (sessionStorage.getItem("mayank.private") === "on")
+    window.MAYANK_STATIC = { field: "/static/demo-field.json", replay: "/static/demo-replay.json", links: {}, private: true };
+} catch (_) {} })();
+</script>
 <script type="module" src="/static/mayank-app.js"></script>
 </body>
 </html>

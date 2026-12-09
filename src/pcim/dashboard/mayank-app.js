@@ -11,7 +11,9 @@ const params = new URLSearchParams(location.search);
 const STATIC = window.MAYANK_STATIC || null;   // a shared snapshot: demonstration data, no ALTER behind it
 const SMALL = matchMedia("(max-width: 800px)").matches;
 const N_SUB = Math.max(4000, Math.min(160000, +params.get("points") || (SMALL ? 26000 : 42000)));
-const READONLY = "This is a read-only snapshot of demonstration data. With ALTER running (pcim serve), this is where you would act.";
+const PRIVATE = !!(STATIC && STATIC.private);  // the app's private demonstration: made-up records, ALTER never asked
+const READONLY = PRIVATE ? "This is a private demonstration on made-up records: nothing here reaches your ALTER. End it on the banner to come back to your own."
+  : "This is a read-only snapshot of demonstration data. With ALTER running (pcim serve), this is where you would act.";
 const BELIEF_KINDS = new Set(["hypothesis", "assumption", "claim", "debate"]);   // records that can hold your belief
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
 const pct = p => p == null ? "—" : `${+(p * 100).toFixed(1)}%`;
@@ -25,6 +27,7 @@ try {
   if (c) { handoffCode = decodeURIComponent(c[1]); history.replaceState(null, "", location.pathname + location.search); }   // alter mayank
   token = sessionStorage.getItem("pcim_token") || "";
 } catch (_) {}
+if (PRIVATE) token = "";                          // not even held: nothing in a private demonstration may reach the store
 
 let staticField = null;
 async function staticApi(path, method) {
@@ -628,9 +631,15 @@ function counts() {
   const bad = f.sources.filter(s => s.error);
   if (bad.length) toast(`Could not read: ${bad.map(s => `${s.name} (${s.error})`).join("; ")}. The server log has the details.`, 9000);
   const demo = $("#demo");
-  if (STATIC) { demo.style.display = "block"; demo.textContent = SMALL ? "Demo · made-up data · read-only" : "Demonstration snapshot · made-up data · read-only"; }
+  if (PRIVATE) {
+    demo.style.display = "block"; demo.classList.add("private"); demo.setAttribute("role", "status");
+    demo.innerHTML = `${SMALL ? "Private demo · made-up records" : "Private demonstration · made-up records · nothing of yours is shown or sent"} · <button id="privend" title="back to your own records">end</button>`;
+    $("#privend").onclick = () => { try { sessionStorage.removeItem("mayank.private"); } catch (_) {} location.replace(location.pathname + "?private=0"); };
+  } else if (STATIC) { demo.style.display = "block"; demo.textContent = SMALL ? "Demo · made-up data · read-only" : "Demonstration snapshot · made-up data · read-only"; }
   else if (f.demo) { demo.style.display = "block"; demo.textContent = SMALL ? `Demonstration data · ${f.demo} of ${f.entities.length} are demo` : `Demonstration data · ${f.demo} of ${f.entities.length} records are demo (scripts/mayank_demo.py)`; }
   else demo.style.display = "none";
+  $("#privgrp").hidden = !!STATIC;                // only the app has records of its own to keep off the screen
+  $("#privbtn").onclick = () => { try { sessionStorage.setItem("mayank.private", "on"); } catch (_) {} location.replace(location.pathname + "?private=1"); };
 }
 function buildChrome() {
   setLegend(localGet("mayank.legend", "closed") === "open", false);
