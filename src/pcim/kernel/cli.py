@@ -139,6 +139,9 @@ def cmd_status(args) -> int:
     pairs = k.store.forecasts()
     b = decide.brier(pairs)
     print(f"  forecasts  {len(pairs)} scored" + (f" · Brier {b:.4f} (0 is perfect; always saying 50% scores 0.25)" if b is not None else ""))
+    recs = k.store.plan_records()
+    if recs:
+        print("             ended verified, by plan: " + " · ".join(f"{p} {ok}/{ok + no}" for p, (ok, no) in recs.items()))
     v, _ = k.store.policy()
     print(f"  policy     version {v or 'default'}" + (f" of {len(k.store.policies())}" if v else ""))
     for a in k.store.arms()[:8]:

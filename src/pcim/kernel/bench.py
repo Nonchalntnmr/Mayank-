@@ -109,7 +109,11 @@ def run_arm(scen: list[dict], arm: str, seed: int, workdir: Path, policy: dict |
                      "first_ok": scenarios.check(s, {**r, "answer": first.get("text"), "verified": True})[0] if s["expect"]["kind"] in ("value", "recovered") else None,
                      "first_verified": (st.get("verification") or {}).get("ok"),
                      "recovered": bool((st.get("recovered") or {}).get("ok")), "retries": sum(1 for e in ev if e["kind"] == "agent.retry"),
-                     "preserved": (st.get("refined") or {}).get("preserved"), "forecast": (st.get("route") or {}).get("p")})
+                     "preserved": (st.get("refined") or {}).get("preserved"),
+                     # the forecast the kernel recorded, of a verified end; the route's own p is the chance of running
+                     "forecast": (((st.get("prediction") or {}).get("verified") or {}).get(r["plan"])
+                                  if ((st.get("prediction") or {}).get("verified") or {}).get(r["plan"]) is not None
+                                  else (st.get("route") or {}).get("p"))})
     return rows
 
 
