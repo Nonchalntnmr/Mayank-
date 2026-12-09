@@ -13,6 +13,8 @@ controller each form gives it (formGoal), with synthetic hands in each pose and 
   the field never jumps;
 - direct manipulation: past the dead zone a move is followed exactly; a pan moves what was under the hand as far as the
   hand moves on the screen, on any screen; two hands zoom and turn about the point between them, up to the zoom limits;
+- a hold's reference is where the hand is (the unsmoothed landmarks, settled over its first frames), not where the
+  smoothing had got to, so a hand that closes as it arrives measures a later move exactly, with one hand or two;
 - each form's physics: worlds turn, the body turns and is travelled along, diagrams pan like a map and never turn."""
 import shutil
 import subprocess
@@ -408,6 +410,24 @@ for (const [dy, hidden] of [[0.12, 0], [0, 4]]) {
   assert.ok(jump() < 0.1, `crossing (dy ${dy}, hidden ${hidden}) jumped ${jump()}`);
   assert.ok(path.at(-1).theta - 0.5 > 1.2, `the field stopped following the closed hand: ${path.at(-1).theta - 0.5}`);
 }
+// A hand that closes the moment it arrives: the hold's reference is where the hand is, not where the smoothing had
+// got to, so once it rests the measure is nothing, and a later move is measured exactly. Two hands the same.
+{
+  const [h, c] = rig();
+  feed(h, Array.from({ length: 10 }, (_, n) => one(0.3 + 0.2 * n / 9, 0.5, 1, "open", 0)));
+  feed(h, Array.from({ length: 40 }, () => one(0.5, 0.5, 1, "fist", 0)));
+  assert.ok(Math.abs(last(c).dx) < 1e-6, `at rest, the reference left a measure of ${last(c).dx}`);
+  feed(h, Array.from({ length: 20 }, (_, n) => one(0.5 + 0.2 * n / 19, 0.5, 1, "fist", 0)));
+  feed(h, Array.from({ length: 40 }, () => one(0.7, 0.5, 1, "fist", 0)));
+  assert.ok(Math.abs(last(c).dx - 0.2) < 1e-3, `a 0.2 move measured ${last(c).dx}`);
+  const [h2, c2] = rig();
+  const two = (l, r, pose) => [{ label: "Left", lm: hand(l, 0.5, 1, pose, 0) }, { label: "Right", lm: hand(r, 0.5, 1, pose, 0) }];
+  feed(h2, Array.from({ length: 10 }, (_, n) => two(0.3 + 0.1 * n / 9, 0.7 - 0.1 * n / 9, "open")));
+  feed(h2, Array.from({ length: 40 }, () => two(0.4, 0.6, "fist")));
+  feed(h2, Array.from({ length: 20 }, (_, n) => two(0.4 - 0.1 * n / 19, 0.6 + 0.1 * n / 19, "fist")));
+  feed(h2, Array.from({ length: 40 }, () => two(0.3, 0.7, "fist")));
+  assert.ok(Math.abs(last(c2).sep - Math.log(2)) < 2e-3, `hands twice as far apart measured ${last(c2).sep}, not ${Math.log(2)}`);
+}
 // Direct manipulation, as if the structure were held: with the natural profile, what is on the target plane moves
 // exactly as far as the hand does on the screen, on any screen; with two hands, the point between them stays between
 // them while they zoom, turn and move it, up to the zoom's limits.
@@ -506,3 +526,6 @@ def test_the_tour_the_help_and_the_app_agree_on_the_gestures():
     assert "again && CAM.goal ? CAM.goal : c" in hooks and "if (again) return;" in hooks   # a hand-over carries on; U undoes all
     assert "if (spin) { CAM.goal = null;" in hooks and "CAM.settle" in hooks               # a let-go settles where it was put
     assert "if (!CAM.base && (off < 1e-3 || performance.now() > CAM.settle)) CAM.goal = null;" in app
+    assert "now / 1000 - (CAM.hands.lastT || -1e9) < 2) R.camera.idleSince = now;" in app   # hands tracked: never turns by itself
+    assert "function mouseTakesOver()" in app and 'suspend(0.5, "the mouse has it")' in app           # the mouse takes over at once
+    assert app.count("mouseTakesOver();") >= 3                                                       # click, drag and wheel
