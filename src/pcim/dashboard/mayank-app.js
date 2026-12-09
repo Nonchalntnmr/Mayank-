@@ -304,7 +304,7 @@ function frameFor(form) {
 const FORM_NOTE = {
   human: () => "Head: memory, skills and hypotheses. Torso: projects, goals, plans and decisions. Arms: runs, agents and tasks. Legs: claims, evidence and requests. Within each part, records that mean similar things sit together.",
   constellation: () => `Position is meaning: each record's text, embedded by this store's own embedder (${S.field.embedder}) and projected to three dimensions. Near means similar. Each glow is a group of records that sit close together, named by the kinds it holds.`,
-  network: () => `Every filament is a relation ALTER recorded (${S.model.links.length}), coloured by what kind of relation it is: supports and evidence, contradicts, derived from and depends on, or part of, informed and linked. Packets run along the supporting and derived ones, in the direction the support or derivation flows.`,
+  network: () => `Every filament is a relation between two records (${S.model.links.length}): solid where ALTER recorded it, dashed where it is a model's suggestion or ALTER's own check found it; coloured by what kind of relation it is: supports and evidence, contradicts, derived from and depends on, or part of, informed and linked. Packets run along the supporting and derived ones, in the direction the support or derivation flows.`,
   timeline: () => "Time runs left to right, oldest at the left and now at the right; one lane per kind. Each tick is a real date. Spacing blends real time with order, so records written in one sitting stay readable. A lane glows where its records fall. Records with no recorded time wait at the far left.",
   grid: () => "The whole record as a table: a row for each kind, a column for each status. Each point is one record, in the cell its kind and status put it in, oldest first. A cell's shading deepens with how many records it holds.",
   execution: () => "Read left to right: what each goal was given (its sources) and its project, then the goal or run, then the agents and every tool call made for it, then the claims those calls support. Packets run left to right along each recorded relation. A cyan pulse is waiting for your approval.",
@@ -389,9 +389,9 @@ function buildLines() {
     cFrom(l, nseg, pf); cTo(l, nseg, pt);
     const col = EDGE_GROUPS[relGroup(l.rel)].color, aT = alphaIn(S.form, l), aF = prev === S.form ? aT : alphaIn(prev, l);
     for (let j = 0; j < nseg; j++) for (let e = 0; e < 2; e++) {
-      const v = (k * nseg + j) * 2 + e, q = (j + e) * 3;
+      const v = (k * nseg + j) * 2 + e, q = (j + e) * 3, gap = l.how && j % 2 === 1;   // not a recorded fact: dashed
       f.set(pf.subarray(q, q + 3), v * 3); t.set(pt.subarray(q, q + 3), v * 3);
-      c.set([col[0], col[1], col[2], aT], v * 4); af[v] = aF;
+      c.set([col[0], col[1], col[2], gap ? 0 : aT], v * 4); af[v] = gap ? 0 : aF;
     }
   });
   R.setLines(f, t, c, af);
@@ -608,7 +608,10 @@ function legend() {
   $("#legend").innerHTML = m.kindList.map(k => {
     const c = css(entityColor({ kind: k, status: "", weight: 1 }, S.palette));
     return `<button data-kind="${k}" class="${S.hiddenKinds.has(k) ? "off" : ""}" title="show or hide"><i style="background:${c}"></i>${esc(KIND_NAME[k] || k)} <span class="n">${counts[k]}</span></button>`;
-  }).join("");
+  }).join("") + (() => {                                  // what a line is: a recorded fact, or not
+    const n = m.links.filter(l => l.how).length;
+    return `<div class="solid-dashed">Lines: solid, a relation ALTER recorded; dashed, a model's suggestion or ALTER's own check (${n} of ${m.links.length}).</div>`;
+  })();
   $("#legend").querySelectorAll("button").forEach(b => b.onclick = () => {
     const k = b.dataset.kind; S.hiddenKinds.has(k) ? S.hiddenKinds.delete(k) : S.hiddenKinds.add(k);
     legend(); updateState();
@@ -739,9 +742,67 @@ function foundations(i, depth = 4) {
   return { nodes, tree };
 }
 
-function rel(i, name) {
-  const e = S.model.entities[i], c = css(entityColor(e, S.palette));
-  return `<div class="rel" data-i="${i}"><span class="rn">${esc(name)}</span><i style="background:${c}"></i><span>${esc(trunc(e.label, 64))}</span></div>`;
+function rel(i, name, how = null) {
+  const e = S.model.entities[i], c = css(entityColor(e, S.palette)), tag = how ? `<span class="how">${esc(HOW_WORDS[how] || how)}</span>` : "";
+  return `<div class="rel${how ? " judged" : ""}" data-i="${i}"><span class="rn">${esc(name)}</span><i style="background:${c}"></i><span>${esc(trunc(e.label, 64))}</span>${tag}</div>`;
+}
+// Relations in plain words, outgoing and incoming; and what one is when it is not a recorded fact
+const REL_PLAIN = {
+  part_of: ["part of", "has as a part"], contradicts: ["argues against", "argued against by"], supports: ["supports", "supported by"],
+  informed: ["informed", "informed by"], links_to: ["links to", "linked from"], tests: ["tests", "tested by"],
+  follows: ["comes after", "comes before"], rests_on: ["rests on", "holds up"], ran_for: ["ran for", "had run for it"],
+  evidence: ["evidence for", "evidence"], depends_on: ["depends on", "needed by"], serves: ["serves", "served by"],
+  served_by: ["answered by", "answered"], used: ["used", "used by"], produced: ["produced", "produced by"],
+  supersedes: ["replaces", "replaced by"], derived_from: ["derived from", "source of"], revises: ["revises", "revised by"],
+  interrogates: ["examines", "examined by"], debates: ["debates", "debated in"],
+};
+const relPhrase = (r, incoming = false) => (REL_PLAIN[r] || [r.replace(/_/g, " "), `← ${r.replace(/_/g, " ")}`])[incoming ? 1 : 0];
+const HOW_WORDS = { inferred: "a model's suggestion", detected: "found by ALTER's check" };
+// Why a record is here, in plain words, from what is recorded about it: where it came from, where it sits in this form
+// and why, why it stands out now, what holds it up, and which of its relations are not recorded facts.
+const REGION_HOLDS = { head: "memory, skills and hypotheses", torso: "projects, goals, plans and decisions",
+                       arms: "runs, agents and tasks", legs: "claims, evidence and requests" };
+function originOf(e) {
+  const s = (e.source || "").trim(), m = e.meta || {};
+  if (s === "user" || s === "stated by the person") return "You recorded this.";
+  if (s === "vault") return `From your notes folder${m.path ? ` (${m.path})` : ""}.`;
+  if (s === "git") return "From the project's git history.";
+  if (s === "third eye") return "A source a run cited as evidence.";
+  if (/^demo\b/.test(s)) return "Made up for this demonstration; no model was called.";
+  if (/^mock:/.test(s)) return "Written by a stand-in agent, a test double rather than a real model.";
+  if (s) return `Written by a model (${s}): a model's work, not a recorded fact.`;
+  return "Recorded by ALTER as it worked.";
+}
+function placeOf(e) {
+  const k = (KIND_NAME[e.kind] || e.kind).toLowerCase();
+  return ({
+    human: () => (REGION_HOLDS[e.region] ? `In the ${e.region} of the figure, with ${REGION_HOLDS[e.region]}.` : "In the figure, by its kind."),
+    constellation: () => "Near records that mean similar things: its place comes from what its text means.",
+    network: () => "Pulled toward the records it is related to.",
+    timeline: () => (e.t ? `At ${new Date(e.t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}, in the lane of its kind.` : "In the lane of its kind; it has no date."),
+    grid: () => `In the ${k} row${e.status ? `, ${e.status} column` : ""}.`,
+    execution: () => "In the chain of what was given, what ran, and what came of it.",
+    hypotheses: () => (e.meta?.belief?.effective != null ? `Its height is how sure you are: ${Math.round(100 * e.meta.belief.effective)}%.` : "Placed by the claim it relates to."),
+    mastery: () => (e.kind === "skill" ? "Its height is how much of it is learned, from unassisted checks only." : "Placed by the skill it relates to."),
+    intention: () => "On the way to the outcome it serves, one recorded relation per step.",
+    you: () => "On the spoke of what it says about you.",
+  }[S.form] || (() => ""))();
+}
+function whyHere(i) {
+  const m = S.model, e = m.entities[i], lines = [];
+  lines.push(["came from", `${originOf(e)}${e.t ? ` ${when(e.t).replace(/^./, c => c.toUpperCase())}.` : ""}`]);
+  const place = placeOf(e); if (place) lines.push(["sits", place]);
+  const now = [];
+  if (S.search.has(i)) now.push($("#intent").classList.contains("show") ? "it is close to your thought" : "it is close to your search");
+  if (TRY.on && TRY.on.P.idx.includes(i)) now.push("the what-if moved it");
+  if ((S.answerSent || []).includes(e.id)) now.push("the last answer drew on it");
+  if (now.length) lines.push(["lit", `Because ${now.join(", and ")}.`]);
+  const below = foundations(i).nodes.size - 1, above = m.inn[i].filter(l => l.rel === "rests_on").length
+    + m.out[i].filter(l => l.rel === "supports" || l.rel === "evidence").length;
+  lines.push(["holds", below || above ? `It rests on ${below} record${below === 1 ? "" : "s"}${above ? `, and holds up ${above}` : ""}.` : "Nothing recorded holds it up, and nothing rests on it."]);
+  const all = [...m.out[i], ...m.inn[i]], inf = all.filter(l => l.how === "inferred").length, det = all.filter(l => l.how === "detected").length;
+  if (inf || det) lines.push(["judged", `Of its ${all.length} relations, ${[inf && `${inf} ${inf === 1 ? "is a model's suggestion" : "are a model's suggestions"}`, det && `${det} found by ALTER's check`].filter(Boolean).join(", and ")}${e.demo ? " (here made up, like everything in this demonstration)" : ""}; dashed in the field, and marked below.`]);
+  return `<div class="sect why"><span class="caps">why it's here</span>${lines.map(([k, v]) => `<div class="wl" data-k="${k}">${esc(v)}</div>`).join("")}</div>`;
 }
 function when(t) {
   if (!t) return "";
@@ -772,18 +833,19 @@ function inspector() {
     <h2>${esc(e.label)}</h2>
     <div class="meta">${e.t ? `<span>${esc(when(e.t))}</span>` : ""}${proj ? `<span>in <b>${esc(trunc(proj, 40))}</b></span>` : ""}${e.source ? `<span>source <b>${esc(trunc(e.source, 40))}</b></span>` : ""}${e.demo ? `<span style="color:var(--copper)">demonstration record</span>` : ""}</div>`;
   if (e.text && e.text !== e.label) h += `<div class="body">${esc(e.text)}</div>`;
+  h += whyHere(i);
   h += kindDetail(e, meta);
   if (BELIEF_KINDS.has(e.kind)) h += `<section class="belief" id="beliefbox" aria-label="Your belief"></section>`;
   h += `<div class="acts" id="acts"></div>`;
   // relations
   const groups = {};
-  m.out[i].forEach(l => (groups[l.rel] = groups[l.rel] || []).push([l.bi, l.rel]));
-  m.inn[i].forEach(l => (groups["← " + l.rel] = groups["← " + l.rel] || []).push([l.ai, "← " + l.rel]));
-  const relHtml = Object.values(groups).flat().slice(0, 40).map(([j, n]) => rel(j, n)).join("");
+  m.out[i].forEach(l => (groups[l.rel] = groups[l.rel] || []).push([l.bi, relPhrase(l.rel), l.how]));
+  m.inn[i].forEach(l => (groups["← " + l.rel] = groups["← " + l.rel] || []).push([l.ai, relPhrase(l.rel, true), l.how]));
+  const relHtml = Object.values(groups).flat().slice(0, 40).map(([j, n, how]) => rel(j, n, how)).join("");
   if (relHtml) h += `<div class="sect"><span class="caps">relations</span>${relHtml}</div>`;
   const f = foundations(i);
   if (f.tree.length) {
-    const draw = (nodes) => nodes.map(n => rel(n.i, n.rel) + (n.kids.length ? `<div class="trail">${draw(n.kids)}</div>` : "")).join("");
+    const draw = (nodes) => nodes.map(n => rel(n.i, relPhrase(n.rel)) + (n.kids.length ? `<div class="trail">${draw(n.kids)}</div>` : "")).join("");
     h += `<div class="sect"><span class="caps">what this rests on</span><div class="trail">${draw(f.tree)}</div></div>`;
   }
   if (S.path.length > 1) h += `<div class="sect"><span class="caps">path between the two</span>${S.path.map(j => rel(j, "→")).join("")}</div>`;

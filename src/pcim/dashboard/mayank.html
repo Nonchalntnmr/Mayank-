@@ -253,6 +253,11 @@ body.typing-first #typewrap { width: 230px; }
 #inspector .rel { display: flex; gap: 8px; align-items: baseline; padding: 5px 8px; margin: 0 -8px; border-radius: 8px; cursor: pointer; color: var(--ink2); }
 #inspector .rel:hover { background: rgba(239, 232, 219, 0.07); color: var(--ink); }
 #inspector .rel .rn { color: var(--ink3); font-size: var(--t-data); min-width: 78px; font-family: var(--mono); }
+#inspector .rel .how { margin-left: auto; flex: none; padding: 0 7px; border: 1px dashed var(--line); border-radius: 999px;
+  color: var(--ink3); font-size: var(--t-data); white-space: nowrap; }
+#inspector .why .wl { color: var(--ink2); line-height: 1.5; margin: 3px 0; }
+#inspector .why .wl[data-k="judged"] { color: var(--ink3); }
+#legend .solid-dashed { grid-column: 1 / -1; color: var(--ink3); font-size: var(--t-data); margin-top: 6px; }
 #inspector .rel i { width: 6px; height: 6px; border-radius: 50%; flex: none; }
 #inspector .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
 #inspector textarea { width: 100%; min-height: 72px; background: rgba(0, 0, 0, 0.3); color: var(--ink); border: 1px solid var(--line);

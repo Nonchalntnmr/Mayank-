@@ -104,9 +104,13 @@ class _Field:
                      meta={"provider": provider, "model": model, "test_double": mock})
         return mid
 
-    def link(self, a: str | None, b: str | None, rel: str, t=None) -> None:
+    def link(self, a: str | None, b: str | None, rel: str, t=None, how: str | None = None) -> None:
+        """A relation between two records. how says when it is not a recorded fact: "inferred" (a model's
+        suggestion: a hypothesis's assumptions, counterexamples, objection and test, a debate's arguments) or
+        "detected" (found by ALTER's own checks, such as a contradiction between memories). Recorded facts
+        (structure, the audit, the person's own links and dependencies) carry none."""
         if a and b and a != b:
-            self.links.append({"a": a, "b": b, "rel": rel, **({"t": _iso(t)} if t else {})})
+            self.links.append({"a": a, "b": b, "rel": rel, **({"t": _iso(t)} if t else {}), **({"how": how} if how else {})})
 
     def source(self, name: str, fn) -> None:
         before = len(self.entities)
@@ -213,7 +217,7 @@ def _memory(f: _Field, ci, uid: str) -> None:
         for p in getattr(i, "parents", None) or []:
             f.link(i.id, p, "derived_from")
     for c in ci.store.list_conflicts(uid, status=None):
-        f.link(c["item_a"], c["item_b"], "contradicts", t=c.get("detected_at"))
+        f.link(c["item_a"], c["item_b"], "contradicts", t=c.get("detected_at"), how="detected")
 
 
 def _workspace(f: _Field, ci, uid: str, ws, queue, ledger, runs) -> None:
@@ -332,18 +336,18 @@ def _challenges(f: _Field, ci, uid: str) -> None:
                         t=rec.get("ts"), status=a.get("load_bearing"), weight=weights.get(a.get("load_bearing"), 0.4),
                         source=rec.get("served_by") or "", meta={"load_bearing": a.get("load_bearing"),
                                                                  "evidence_given": a.get("evidence_given")})
-            f.link(aid, hid, "supports")
+            f.link(aid, hid, "supports", how="inferred")
         for k, c in enumerate(ch.get("counterexamples") or []):
             f.link(f.add(f"{rec['id']}/c{k}", "counter", c, t=rec.get("ts"), status="against", weight=0.6,
-                         source=rec.get("served_by") or ""), hid, "contradicts")
+                         source=rec.get("served_by") or ""), hid, "contradicts", how="inferred")
         if ch.get("strongest_objection"):
             f.link(f.add(f"{rec['id']}/alt", "alternative", ch["strongest_objection"], t=rec.get("ts"),
-                         status="alternative", weight=0.75, source=rec.get("served_by") or ""), hid, "contradicts")
+                         status="alternative", weight=0.75, source=rec.get("served_by") or ""), hid, "contradicts", how="inferred")
         fals = ch.get("falsification") or {}
         if fals.get("experiment"):
             f.link(f.add(f"{rec['id']}/x", "experiment", fals["experiment"],
                          text=" · ".join(f"{k}: {fals[k]}" for k in ("if_true", "if_false", "cost") if fals.get(k)),
-                         t=rec.get("ts"), status=rec.get("status"), weight=0.7, meta=fals), hid, "tests")
+                         t=rec.get("ts"), status=rec.get("status"), weight=0.7, meta=fals), hid, "tests", how="inferred")
 
 
 def _mastery_history(ci, uid: str) -> dict:
@@ -513,7 +517,7 @@ def _debates(f: _Field, ci, uid: str) -> None:
             aid = f.add(f"{d['id']}/t{k}", "argument", t["text"][:160], text=t["text"], t=t["ts"], status=t["side"],
                         weight=0.7, source=t.get("served_by") or "",
                         meta={"side": t["side"], "p": t.get("p"), "round": k // 2 + 1, "model": t.get("served_by")})
-            f.link(aid, did, "supports" if t["side"] == "for" else "contradicts")
+            f.link(aid, did, "supports" if t["side"] == "for" else "contradicts", how="inferred")
             for i in t.get("sent") or []:
                 f.link(i, aid, "informed")
 
