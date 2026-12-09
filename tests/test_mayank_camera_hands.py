@@ -17,6 +17,8 @@ controller each form gives it (formGoal), with synthetic hands in each pose and 
   smoothing had got to, so a hand that closes as it arrives measures a later move exactly, with one hand or two;
 - the lens: a pointing finger that rests asks for one where it points, once per resting place; pointing or pinching a
   record inside keeps it; an open hand, moving away, or holding the field closes it;
+- tuning: a sensitivity per kind of move, smoothing (with the camera's follow time), the still zone, pinch firmness,
+  the hand that points, spin and the lens, each kept in range, the defaults exactly as measured;
 - each form's physics: worlds turn, the body turns and is travelled along, diagrams pan like a map and never turn."""
 import shutil
 import subprocess
@@ -491,6 +493,73 @@ for (const [dy, hidden] of [[0.12, 0], [0, 4]]) {
   feed(h2, Array.from({ length: 40 }, () => one(0.4, 0.5, 1, "point", 0.002)));
   assert.equal(asked, 1, "a refused lens was asked for again and again");
 }
+// Tuning: every setting a person can change, and the defaults left exactly as they were.
+{
+  const sweep = { n: 1, dx: 0.2, dy: -0.1, push: 0.3, sep: 0, rot: 0, mx: 0, my: 0 };
+  const a = formGoal("constellation", sweep, BASE), b = formGoal("constellation", sweep, BASE, { turn: 2, tilt: 0.5, push: 0 });
+  assert.ok(Math.abs((b.theta - BASE.theta) - 2 * (a.theta - BASE.theta)) < 1e-12, "turn sensitivity");
+  assert.ok(Math.abs((b.phi - BASE.phi) - 0.5 * (a.phi - BASE.phi)) < 1e-12 && b.radius === BASE.radius, "tilt sensitivity, depth off");
+  const f1 = formGoal("grid", sweep, BASE), f2 = formGoal("grid", sweep, BASE, { pan: 0.5 });
+  assert.ok(Math.abs(Math.hypot(...f2.target) - 0.5 * Math.hypot(...f1.target)) < 1e-9, "pan sensitivity");
+  const two = { n: 2, dx: 0, dy: 0, push: 0, sep: Math.log(2), rot: 0.4, mx: 0, my: 0 };
+  const z = formGoal("network", two, BASE, { zoom: 2, wheel: 0 });
+  assert.ok(Math.abs(z.radius - BASE.radius / 4) < 1e-9 && z.theta === BASE.theta, "two-hand zoom and turn sensitivity");
+  const g = formGoal("network", sweep, BASE, 0.5), go = formGoal("network", sweep, BASE, { turn: 0.5, tilt: 0.5, pan: 0.5, push: 0.5, zoom: 0.5, wheel: 0.5 });
+  assert.deepEqual(g, go, "a single number is every axis at once, as before");
+
+  const [h0] = rig(); assert.deepEqual(h0.tune, { smooth: 0.5, still: 1, pinch: 1, hand: "Right", spin: true, lens: true }, "the defaults");
+  assert.equal(h0.follow, 0.035);
+  // a larger still zone holds a small move still; a smaller one lets it through
+  const small = (still) => { const [h, c] = rig(); h.setTune({ still });
+    feed(h, Array.from({ length: 8 }, () => one(0.5, 0.5, 1, "fist", 0)));
+    feed(h, Array.from({ length: 20 }, (_, n) => one(0.5 + 0.02 * n / 19, 0.5, 1, "fist", 0)));
+    feed(h, Array.from({ length: 30 }, () => one(0.52, 0.5, 1, "fist", 0)));
+    return last(c).dx; };
+  assert.ok(small(2) === 0 && small(1) > 0.004 && small(0.5) > small(1), `still zone: ${small(2)} ${small(1)} ${small(0.5)}`);
+  // a firmer pinch needs the fingers nearer
+  const pinches = k => { const [h, c] = rig({ pick: 3 }); h.setTune({ pinch: k });
+    const lm = () => { const P = hand(0.5, 0.5, 1, "pinch", 0); P[4] = [P[8][0] + 0.022, P[8][1], 0]; return P; };   // fingers a little apart
+    feed(h, Array.from({ length: 8 }, () => [{ label: "Right", lm: lm() }])); return c.select.length; };
+  assert.ok(pinches(1.3) === 1 && pinches(0.6) === 0, `pinch firmness: ${pinches(1.3)} ${pinches(0.6)}`);
+  // the leading hand points
+  const [hl, cl] = rig({ pick: () => 9 }); hl.setTune({ hand: "Left" });
+  feed(hl, Array.from({ length: 6 }, () => [{ label: "Right", lm: hand(0.7, 0.5, 1, "open", 0) }, { label: "Left", lm: hand(0.3, 0.5, 1, "point", 0) }]));
+  assert.equal(hl.diag.state, "pointing", "the left hand did not lead");
+  // no spin on letting go; no lens
+  const [hs, cs] = rig(); hs.setTune({ spin: false });
+  feed(hs, Array.from({ length: 8 }, () => one(0.3, 0.5, 1, "fist")));
+  feed(hs, Array.from({ length: 10 }, (_, n) => one(0.3 + 0.4 * n / 9, 0.5, 1, "fist")));
+  feed(hs, Array.from({ length: 12 }, (_, n) => one(0.7 + 0.03 * n, 0.5, 1, "open")));
+  assert.deepEqual(cs.end, [0], "spin was off, yet it spun");
+  const [hn] = rig(); let asks = 0; hn.h.lens = () => { asks++; return { r: 100 }; }; hn.setTune({ lens: false });
+  feed(hn, Array.from({ length: 20 }, () => one(0.4, 0.5, 1, "point", 0.002)));
+  assert.equal(asks, 0, "the lens was off, yet it was asked for");
+  // smoothing: quicker follows sooner, steadier later; the camera's follow time goes with it
+  const lagAt = smooth => { const [h, c] = rig(); h.setTune({ smooth });
+    feed(h, Array.from({ length: 8 }, () => one(0.4, 0.5, 1, "fist", 0)));
+    feed(h, Array.from({ length: 3 }, () => one(0.5, 0.5, 1, "fist", 0))); return [last(c).dx, h.follow]; };
+  const [q, fq] = lagAt(0), [d, fd] = lagAt(0.5), [s, fs] = lagAt(1);
+  assert.ok(q > d && d > s && fq < fd && fd < fs, `smoothing: ${q} ${d} ${s}, follow ${fq} ${fd} ${fs}`);
+  // unknown or out-of-range settings are ignored or kept in range
+  const [hx] = rig(); hx.setTune({ still: 99, pinch: -1, hand: "Middle", bogus: 1 });
+  assert.ok(hx.tune.still <= 3 && hx.tune.pinch >= 0.5 && hx.tune.hand === "Right" && !("bogus" in hx.tune), JSON.stringify(hx.tune));
+}
+// A record held by a pinch stops when the hand stops: after a move, at rest, it is held still (to well under a pixel),
+// where the fingers are, not where the smoothing had got to
+{
+  const at = []; const [h] = rig({ pick: 4 }); h.h.pullTo = (i, x, y) => at.push([x, y]);
+  feed(h, Array.from({ length: 8 }, () => one(0.4, 0.5, 1, "point")));
+  feed(h, Array.from({ length: 6 }, () => one(0.4, 0.5, 1, "pinch")));
+  feed(h, Array.from({ length: 30 }, (_, n) => one(0.4 + 0.2 * n / 29, 0.5, 1, "pinch")));
+  feed(h, Array.from({ length: 30 }, () => one(0.6, 0.5, 1, "pinch")));
+  const k = at.length;
+  feed(h, Array.from({ length: 90 }, () => one(0.6, 0.5, 1, "pinch")));
+  const rest = at.slice(k), [x0, y0] = rest[0];
+  const wander = Math.max(...rest.map(([x, y]) => Math.hypot(x - x0, y - y0)));
+  const want = [(0.6 - 0.055) * 1200, (0.5 - 0.0375) * 800], off = Math.hypot(rest.at(-1)[0] - want[0], rest.at(-1)[1] - want[1]);
+  assert.ok(wander < 0.5, `a held record at rest wandered ${wander.toFixed(2)} px`);
+  assert.ok(off < 1.5, `and rests ${off.toFixed(2)} px from the fingers`);
+}
 console.log("camera hands ok");
 """
 
@@ -562,3 +631,6 @@ def test_the_tour_the_help_and_the_app_agree_on_the_gestures():
     assert "if (gap >= LENS_GAP) return null;" in lens and "(k * u) / ((k - 1) * u + 1)" in lens   # only where records crowd; a fisheye
     assert "lens: (x, y) => lensOpen(x, y), lensClose: () => lensClose()," in app                   # the engine asks; the page decides
     assert "lensClose(false);" in app and "LENS.on = null;" in app and "CAM.goal = CAM.base = null; lensClose();" in app
+    assert 'id="tune"' in html and 'id="tunebtn"' in html and 'id="tune-reset"' in html      # tune hands, and a way back
+    assert 'localGet("mayank.handsTune"' in app and "formGoal(S.form, m, CAM.base, handGains())" in app
+    assert "CAM.hands.follow" in app and "headGain: () => handsTune().head" in app and "applyTune();" in app

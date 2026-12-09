@@ -4,7 +4,7 @@ import { Renderer, cognitiveState } from "/static/mayank-gl.js";
 import { FORMS, ENTITY_FORMS, linkFade, sampleBody, assignParents, substrateFor, lookFor, zoneLabelData, layoutLabels, semanticClusters, makeCurves, formLinks, relGroup, EDGE_GROUPS, MASTERY, rng, hash01, isPeak, peakP, whatIf, loadBearing } from "/static/mayank-forms.js";
 import { generatorFor, difficultyFor, check as checkAnswer, ANSWER_HINT } from "/static/mayank-learn.js";
 import { POSES, blendPose, handJoints, BONES, toWorld, roomLines, TOUR } from "/static/mayank-xr.js";
-import { CameraHands, formGoal, FORM_CONTROL, FOLLOW } from "/static/mayank-hands.js";
+import { CameraHands, formGoal, FORM_CONTROL, TUNE } from "/static/mayank-hands.js";
 
 const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -668,6 +668,30 @@ function buildChrome() {
     await CAM.hands.setHead(true); toast("Head view on: sit as you normally do for a second while it finds your rest", 3600);
   };
   headLabel();
+  // tune hands: the profile, a slider per kind of move and per engine setting, the hand that points, spin and the lens
+  const tuneSave = patch => { localSet("mayank.handsTune", JSON.stringify({ ...handsTune(), ...patch })); applyTune(); tuneShow(); };
+  const tuneShow = () => {
+    const T = handsTune();
+    $("#tune-profile").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.p === handSpeed()));
+    $("#tune-hand").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.h === T.hand));
+    $("#tune-spin").setAttribute("aria-pressed", String(T.spin)); $("#tune-lens").setAttribute("aria-pressed", String(T.lens));
+    for (const [k, , lo, hi] of [...TUNE_AXES, ...TUNE_ENGINE]) {
+      const el = $(`#tune-sliders input[data-k="${k}"]`); if (!el) continue;
+      el.value = String(T[k]); el.nextElementSibling.textContent = k === "smooth" ? `${Math.round(100 * T[k])}%` : `${T[k].toFixed(2)}×`;
+    }
+  };
+  $("#tune-sliders").innerHTML = [...TUNE_ENGINE, ...TUNE_AXES].map(([k, label, lo, hi]) =>
+    `<label class="tn"><span>${label}</span><input type="range" data-k="${k}" min="${lo}" max="${hi}" step="0.05" aria-label="${label}"><output></output></label>`).join("");
+  $("#tune-sliders").querySelectorAll("input").forEach(el => { el.oninput = () => tuneSave({ [el.dataset.k]: Number(el.value) }); });
+  $("#tune-profile").querySelectorAll("button").forEach(b => { b.onclick = () => { localSet("mayank.handSpeed", b.dataset.p); speedLabel(); tuneShow(); }; });
+  $("#tune-hand").querySelectorAll("button").forEach(b => { b.onclick = () => tuneSave({ hand: b.dataset.h }); });
+  $("#tune-spin").onclick = () => tuneSave({ spin: !handsTune().spin });
+  $("#tune-lens").onclick = () => tuneSave({ lens: !handsTune().lens });
+  $("#tune-reset").onclick = () => { localSet("mayank.handsTune", "{}"); localSet("mayank.handSpeed", "natural"); speedLabel(); applyTune(); tuneShow(); toast("Camera hands: back to the defaults", 1800); };
+  const tuneOpen = open => { $("#tune").classList.toggle("show", open); $("#tunebtn").setAttribute("aria-expanded", String(open)); if (open) tuneShow(); };
+  $("#tunebtn").onclick = () => tuneOpen(!$("#tune").classList.contains("show"));
+  $("#tune-close").onclick = () => tuneOpen(false);
+  applyTune();
   $("#handrec").onclick = () => {               // record what the tracker sees, to replay exactly later
     if (!CAM.hands.on) { toast("Turn camera hands on first (C)", 2400); return; }
     if (!CAM.hands.rec) { CAM.hands.record(true); $("#handrec").textContent = "stop recording"; toast("Recording hands: move as you normally would", 2600); return; }
@@ -2008,6 +2032,28 @@ const handSpeed = () => { const v = localGet("mayank.handSpeed", "natural"); ret
 // Head-coupled perspective: on or off (kept in this browser), and where the head says the view's eye should be.
 const HEAD = { goal: { x: 0, y: 0, z: 0 } };
 const headWanted = () => localGet("mayank.headParallax", "off") === "on";
+// A person's tuning of camera hands, kept in this browser ("tune hands"): how far each kind of move goes, on top of the
+// profile; and the engine's own settings (smoothing, still zone, pinch, the hand that points, spin, the lens).
+const TUNE_AXES = [
+  ["turn", "turn", 0.25, 3], ["tilt", "tilt", 0.25, 3], ["pan", "move like a map", 0.25, 3], ["push", "push or pull to zoom", 0, 3],
+  ["zoom", "two hands: apart or together", 0.25, 3], ["wheel", "two hands: turning", 0, 3], ["head", "head view", 0.25, 2],
+];
+const TUNE_ENGINE = [["smooth", "smoothing: quicker to steadier", 0, 1], ["still", "still zone", 0.5, 3], ["pinch", "pinch: firmer to easier", 0.5, 1.5]];
+const tuneDefaults = () => ({ ...Object.fromEntries(TUNE_AXES.map(([k]) => [k, 1])), ...TUNE, spin: !REDUCED.matches });
+function handsTune() {
+  let saved = {}; try { saved = JSON.parse(localGet("mayank.handsTune", "{}")) || {}; } catch { saved = {}; }
+  const d = tuneDefaults(), out = { ...d };
+  for (const [k, , lo, hi] of [...TUNE_AXES, ...TUNE_ENGINE]) { const v = Number(saved[k]); if (Number.isFinite(v)) out[k] = Math.max(lo, Math.min(hi, v)); }
+  if (saved.hand === "Left" || saved.hand === "Right") out.hand = saved.hand;
+  for (const k of ["spin", "lens"]) if (typeof saved[k] === "boolean") out[k] = saved[k];
+  return out;
+}
+// how far the field moves, per kind of move: the profile, times the person's own setting for that move
+function handGains() {
+  const P = HAND_SPEED[handSpeed()].gain, T = handsTune();
+  return Object.fromEntries(["turn", "tilt", "pan", "push", "zoom", "wheel"].map(k => [k, P * T[k]]));
+}
+function applyTune() { const T = handsTune(); CAM.hands.setTune({ smooth: T.smooth, still: T.still, pinch: T.pinch, hand: T.hand, spin: T.spin, lens: T.lens }); }
 function easeHead(dt) {                         // the head's eye eases in and out; off, it returns to rest
   const p = R.parallax, g = HEAD.goal, k = 1 - Math.exp(-dt / 0.08);
   p.x += (g.x - p.x) * k; p.y += (g.y - p.y) * k; p.z += (g.z - p.z) * k;
@@ -2061,8 +2107,8 @@ function undoHandMove() {
   if (h.form !== S.form) { CAM.history.length = 0; toast("The last hand move was in another form", 2200); return; }
   CAM.goal = CAM.base = null; R.camera.frame(h.theta, h.phi, h.radius, h.target, 600);
 }
-function easeCamera(dt) {                       // a moment behind the hand (FOLLOW), never a jump
-  const c = R.camera, g = CAM.goal, k = 1 - Math.exp(-dt / FOLLOW);
+function easeCamera(dt) {                       // a moment behind the hand (its smoothing's follow time), never a jump
+  const c = R.camera, g = CAM.goal, k = 1 - Math.exp(-dt / CAM.hands.follow);
   c.theta += (g.theta - c.theta) * k; c.phi += (g.phi - c.phi) * k; c.radius += (g.radius - c.radius) * k;
   c.target = c.target.map((v, i) => v + (g.target[i] - v) * k); c.vt = c.vp = 0; c.touch();
   const off = Math.abs(g.theta - c.theta) + Math.abs(g.phi - c.phi) + Math.abs(Math.log(g.radius / c.radius))
@@ -2114,7 +2160,7 @@ CAM.hands = new CameraHands({
     CAM.history.push({ theta: c.theta, phi: c.phi, radius: c.radius, target: [...c.target], form: S.form });   // for U
     if (CAM.history.length > 30) CAM.history.shift();
   },
-  holdTo: m => { if (CAM.base) CAM.goal = formGoal(S.form, m, CAM.base, HAND_SPEED[handSpeed()].gain); },
+  holdTo: m => { if (CAM.base) CAM.goal = formGoal(S.form, m, CAM.base, handGains()); },
   // Letting go: a flick turns on a little; otherwise the field settles where the hand left it (easeCamera), rather
   // than stopping short of it.
   holdEnd: spin => {
@@ -2123,6 +2169,7 @@ CAM.hands = new CameraHands({
     if (spin) { CAM.goal = null; R.camera.vt = spin; R.camera.touch(); }
   },
   gain: () => 1,                                  // the speed is applied by the form's controller, in holdTo
+  headGain: () => handsTune().head,
   diag: d => camDiag(d),
   head: p => { HEAD.goal = p; },
   lens: (x, y) => lensOpen(x, y), lensClose: () => lensClose(),
@@ -3573,6 +3620,7 @@ window.__mayank = {
   get timelapse() { return TL.on ? { u: TL.u, now: TL.now, shown: TL.tnum.filter(x => x == null || x <= TL.now).length, playing: TL.playing } : null; },
   timelapseTo: u => setTimelapse(u), toggleTimelapse, toggleTalk, startDebate, startAmbition,
   camera: { inject: f => CAM.hands.process(f), get gestures() { return CAM.hands.gestures.slice(); }, get status() { return CAM.hands.status; },
+            get tune() { return { engine: { ...CAM.hands.tune }, gains: handGains(), follow: CAM.hands.follow, head: handsTune().head }; },
             get view() { const c = R.camera; return { theta: c.theta, phi: c.phi, radius: c.radius, target: [...c.target] }; } },
   get talk() { return { on: TALK.on, phase: TALK.phase, armed: !!(TALK.cur && TALK.cur.barge && !TALK.cur.dead), adopted: !!(TALK.cur && TALK.cur.adopted) }; },
   get mic() { return { open: !!MIC.stream, level: S.micLevel, error: MIC.error, live: $("#micstate").classList.contains("show") }; },
