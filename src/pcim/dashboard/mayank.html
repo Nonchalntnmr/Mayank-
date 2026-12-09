@@ -378,6 +378,7 @@ body.immersive #inspector { top: auto; bottom: 90px; right: 50%; transform: tran
 #campreview .camvideo { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); opacity: .55; }
 #campreview .camdots { position: absolute; inset: 0; width: 100%; height: 100%; }
 #camcap { position: fixed; right: var(--edge); bottom: 128px; width: 300px; text-align: right; color: var(--cyan); font-size: var(--t-data); }
+#camdiag { position: fixed; right: var(--edge); bottom: 110px; width: 300px; text-align: right; color: var(--ink3); font-size: 10.5px; }
 body.immersive #timebar, body.immersive #debate, body.immersive #autopilot, body.immersive #talkcap { display: none !important; }
 #fatal { position: fixed; inset: 0; display: none; place-items: center; text-align: center; color: var(--ink2); padding: 40px; }
 
@@ -583,7 +584,7 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
       <button id="smaller" title="smaller points ([)" aria-keyshortcuts="[" data-k="[">smaller</button><button id="larger" title="larger points (])" aria-keyshortcuts="]" data-k="]">larger</button></div></div>
     <div class="grp"><span class="caps">hands and headset</span><div class="row">
       <button id="cambtn" title="camera hands (C)" aria-keyshortcuts="C" data-k="C">camera hands</button><button id="handsbtn" title="simulated hands (G)" aria-keyshortcuts="G" data-k="G">hands</button>
-      <button id="tourbtn" title="watch the gestures (H)" aria-keyshortcuts="H" data-k="H">gesture tour</button><button id="vrbtn" title="simulated headset view (X)" aria-keyshortcuts="X" data-k="X">headset preview</button></div></div>
+      <button id="tourbtn" title="watch the gestures (H)" aria-keyshortcuts="H" data-k="H">gesture tour</button><button id="handspeed" title="how far the field moves for a hand's move">hand speed: normal</button><button id="handrec" title="record what the tracker sees (hand positions only, no video), to replay exactly">record hands</button><button id="vrbtn" title="simulated headset view (X)" aria-keyshortcuts="X" data-k="X">headset preview</button></div></div>
     <div class="grp" id="voicegrp" hidden><span class="caps">voice</span><div class="row">
       <select id="voicesel" aria-label="MAYANK's voice"></select><button id="voicehear" title="hear this voice">hear it</button></div></div>
     <div class="mono" id="perfline"></div>
@@ -627,16 +628,16 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
   <button class="speed" data-s="1">1×</button><button class="speed" data-s="4">4×</button><button class="speed" data-s="16">16×</button>
   <button id="tl-close" title="leave the time-lapse" aria-label="Leave the time-lapse">×</button>
 </div>
-<div id="campreview"></div><div class="mono" id="camcap"></div>
+<div id="campreview"></div><div class="mono" id="camcap"></div><div class="mono" id="camdiag" aria-hidden="true"></div>
 <div class="panel" id="camconsent" role="dialog">
   <span class="caps">camera hands</span><h3>Use your hands</h3>
   <p>MAYANK will use this computer's camera to track your hands. The video is processed in this browser and
   never leaves this machine: nothing is uploaded or recorded. The first time, the hand tracker (about 17 MB,
   Google's MediaPipe) is downloaded from jsdelivr and Google.</p>
-  <p class="note">Point at a record and pinch to select it · keep pinching and move to pull it out · open to leave it ·
-  two hands pinching, apart to spread · open hand swipe to change form · close your hand and move to turn the field,
-  push or pull to zoom, open it to let it spin · both hands closed: apart to zoom, turn like a wheel, move to pan ·
-  both palms held to put back.
+  <p class="note">Point at a record and pinch to take it out · open to leave it · close your hand and move to turn the field
+  (or, in a diagram, to move it like a map), push or pull to zoom, open it to let go · pinching empty space holds the field
+  the same way · two hands, closed or pinched: apart to move in, together to step back, turn to rotate, move to pan ·
+  open hand swipe to change form · both palms held to put back.
   C turns it off.</p>
   <div class="acts"><button class="primary" id="cam-yes">turn the camera on</button><button id="cam-no">not now</button></div>
 </div>
