@@ -301,6 +301,12 @@ body.typing-first #typewrap { width: 230px; }
   font-size: 12px; color: var(--ink); text-shadow: 0 0 12px #000, 0 0 3px #000; transition: opacity .25s; }
 .lab small { display: block; color: var(--ink3); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
 .lab.big { font-size: 13px; }
+/* human and cognitive depth: plain words, at a size and in a case that can be read */
+body:not(.depth-architect) .lab { font-size: 12.5px; }
+body:not(.depth-architect) .lab small { font-size: 11.5px; letter-spacing: .02em; text-transform: none; color: var(--ink2); }
+body:not(.depth-architect) #ticker div { font: var(--t-small)/1.55 var(--sans); }
+body.depth-human #agentsbtn, body:not(.depth-architect) #perfline, body:not(.depth-architect) #inspector > .note.mono { display: none; }
+#depthrow button[data-d] { text-transform: none; }
 /* labels are placed in screen space by layoutLabels (no two overlap, none under the HUD): positioned by their top-left corner */
 .lab.at, .zone.at { transform: none; }
 .lab { padding: 2px 6px; border-radius: 3px; background: rgba(9, 7, 7, 0.52); line-height: 1.3; }
@@ -638,6 +644,8 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
       <button id="tourbtn" title="watch the gestures (H)" aria-keyshortcuts="H" data-k="H">gesture tour</button><button id="handspeed" title="precision, natural or cinematic: how far the field moves for a hand's move">hands: natural</button><button id="headbtn" title="head-coupled perspective: the screen as a window that moves with your head">head view: off</button><button id="tunebtn" title="tune camera hands: sensitivity, smoothing, pinch, the leading hand" aria-controls="tune" aria-expanded="false">tune hands</button><button id="handrec" title="record what the tracker sees (hand positions only, no video), to replay exactly">record hands</button><button id="vrbtn" title="simulated headset view (X)" aria-keyshortcuts="X" data-k="X">headset preview</button></div></div>
     <div class="grp" id="privgrp"><span class="caps">showing it to someone</span><div class="row">
       <button id="privbtn" title="show MAYANK on made-up records: nothing of yours on screen, and nothing asked of your ALTER">private demonstration</button></div></div>
+    <div class="grp"><span class="caps">depth</span><div class="row" id="depthrow" role="group" aria-label="How much of the system to show">
+      <button data-d="human" title="plain words, the field and what it means">human</button><button data-d="cognitive" title="also how the knowledge hangs together: relations, contradictions">cognitive</button><button data-d="architect" title="the system itself: raw events, ids, agents, frame rate">architect</button></div></div>
     <div class="grp" id="voicegrp" hidden><span class="caps">voice</span><div class="row">
       <select id="voicesel" aria-label="MAYANK's voice"></select><button id="voicehear" title="hear this voice">hear it</button></div></div>
     <div class="mono" id="perfline"></div>

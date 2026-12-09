@@ -565,10 +565,10 @@ function renderLabels() {
     const cap = big ? (SMALL ? 44 : titled ? 40 : 70) : note && document.body.classList.contains("story") ? 30 : 40;   // the talk names many at once: shorter
     const name = trunc(e.kind === "skill" && !big && e.meta.path ? e.meta.path[e.meta.path.length - 1] : e.label, cap);
     const tail = e.kind === "skill" ? ` · ${Math.round((e.meta.p_mastery || 0) * 100)}%` : extra;
-    const plain = document.body.classList.contains("story") || document.body.classList.contains("turn");
-    const small1 = plain ? plainTag(e, note, b)   // the story, and the visitor's turn after it, speak plainly
+    const plain = document.body.classList.contains("story") || document.body.classList.contains("turn") || depth() !== "architect";
+    const small1 = plain ? plainTag(e, note, b)   // plain words, unless the architect asks for the system's own
       : `${KIND_NAME[e.kind] || e.kind}${e.status ? " · " + e.status : ""}${tail}`;
-    const w1 = Math.max(textW(name, big ? 13 : 11.5), textW(small1.toUpperCase(), 10, 0.14)) * 1.06 + 18;
+    const w1 = Math.max(textW(name, big ? 13 : plain ? 12.5 : 11.5), plain ? textW(small1, 11.5, 0.02) : textW(small1.toUpperCase(), 10, 0.14)) * 1.06 + 18;
     const key = "r" + i;
     items.push({ key, x, y, w: w1, h: big ? 38 : 34, prio: o.prio, must: o.must, kind: "rec" });
     meta.set(key, `<div class="lab at${big ? " big" : ""}" style="left:%Xpx;top:%Ypx"><small>${esc(small1)}</small>${esc(name)}</div>`);
@@ -626,11 +626,16 @@ function setLegend(open, remember = true) {
   $("#legendwrap").classList.toggle("open", open); $("#legendtoggle").setAttribute("aria-expanded", String(open));
   if (remember) localSet("mayank.legend", open ? "open" : "closed");
 }
+function countsLine() {                              // the instruments' numbers are for the architect
+  const f = S.field, c = f.links.filter(l => l.rel === "contradicts").length;
+  $("#counts").textContent = depth() === "human" ? `${f.entities.length} records`
+    : depth() === "cognitive" ? `${f.entities.length} records · ${f.links.length} relations · ${c} contradiction${c === 1 ? "" : "s"}`
+    : `${f.entities.length} entities · ${f.links.length} relations · ${N_SUB.toLocaleString()} structure points`
+      + (f.omitted ? ` · ${f.omitted} older left out` : "") + ` · ${c} contradictions`;
+}
 function counts() {
   const f = S.field;
-  $("#counts").textContent = `${f.entities.length} entities · ${f.links.length} relations · ${N_SUB.toLocaleString()} structure points`
-    + (f.omitted ? ` · ${f.omitted} older left out` : "")
-    + ` · ${f.links.filter(l => l.rel === "contradicts").length} contradictions`;
+  countsLine();
   const bad = f.sources.filter(s => s.error);
   if (bad.length) toast(`Could not read: ${bad.map(s => `${s.name} (${s.error})`).join("; ")}. The server log has the details.`, 9000);
   const demo = $("#demo");
@@ -664,6 +669,8 @@ function buildChrome() {
     const at = S.dueList.indexOf(S.selected);
     select(S.dueList[(at + 1) % S.dueList.length], { fly: true });
   };
+  $("#depthrow").querySelectorAll("button").forEach(b => { b.onclick = () => { localSet("mayank.depth", b.dataset.d); applyDepth(); toast(`Depth: ${b.dataset.d}`, 1600); }; });
+  applyDepth(false);
   $("#handsbtn").onclick = () => setHands(!XR.hands);
   $("#tourbtn").onclick = startTour;
   const speedLabel = () => { $("#handspeed").textContent = `hands: ${handSpeed()}`; };
@@ -2957,6 +2964,63 @@ function renderCalibration(c) {
   $("#calib-close").focus();
 }
 
+// ------------------------------------------------------------------ depth: human, cognitive, architect
+// One intelligence, shown at the depth a person wants. Human (the default): plain words throughout, readable type, the
+// instruments out of the way. Cognitive: also how the knowledge hangs together (relations, contradictions). Architect:
+// the system itself, as before: the raw audit events, record ids, agents, the frame rate. Kept in this browser.
+const DEPTHS = ["human", "cognitive", "architect"];
+const depth = () => { const v = localGet("mayank.depth", "human"); return DEPTHS.includes(v) ? v : "human"; };
+function applyDepth(refresh = true) {                // refresh: redraw what is already on screen (not while starting up)
+  for (const d of DEPTHS) document.body.classList.toggle(`depth-${d}`, depth() === d);
+  const b = $("#depthrow"); if (b) b.querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.d === depth()));
+  if (refresh && S.model) { countsLine(); ticker(); updateState(); }
+}
+// what each audit event means, in plain words (every event ALTER writes; anything newer reads as "kind: what")
+const EVENT_PLAIN = {
+  "task.propose": "proposed a task", "task.approve": "a task was approved", "task.deny": "a task was refused",
+  "task.finish": "finished a task", "task.cancel": "a task was cancelled", "task.undo": "undid a task",
+  "task.expired": "a task's approval ran out", "task.duplicate": "left out a repeated task", "task.not_started": "a task did not start",
+  "task.tests_interrupted": "a test run was interrupted", "task.blocked_at_execution": "a task was stopped before it ran",
+  "run.start": "started a run", "run.done": "finished a run", "run.update": "a run moved on",
+  "model.call": "asked a model", "model.error": "a model call failed",
+  "memory.write": "remembered something", "memory.correct": "corrected a memory", "memory.delete": "deleted a memory",
+  "memory.retract": "withdrew a memory", "memory.pin": "pinned a memory", "memory.restore": "restored a memory",
+  "memory.reembed": "read a memory's meaning again", "memory.reaffirm": "reaffirmed a memory", "memory.confirm": "confirmed a memory",
+  "growth.probe": "checked a skill", "growth.forget": "forgot a skill's history",
+  "goal.create": "set a goal", "goal.finish": "finished a goal", "goal.park": "set a goal aside", "goal.correct": "corrected a goal",
+  "goal.forget": "forgot a goal",
+  "plan.execute": "carried out a plan", "plan.compile": "made a plan", "plan.approve": "a plan was approved",
+  "plan.cancel": "a plan was cancelled", "plan.close_stale_session": "closed an idle session",
+  "project.create": "started a project", "project.update": "updated a project", "project.delete": "deleted a project",
+  "project.note": "wrote a project note", "project.note_resolved": "settled a project note", "project.note_release": "let go of a project note",
+  "claim.add": "recorded a claim", "claim.resolve": "settled a claim", "claim.release": "let go of a claim",
+  "challenge.new": "challenged a belief", "challenge.resolve": "settled a challenge", "challenge.forget": "forgot a challenge",
+  "belief.evidence": "weighed new evidence", "belief.confidence": "said how sure you are", "belief.accept": "accepted evidence",
+  "belief.reject": "rejected evidence", "belief.resolve": "settled a belief", "belief.resolve_by": "set a date to settle a belief",
+  "belief.rests_on": "said what a belief rests on", "belief.rests_on_removed": "took away what a belief rested on",
+  "belief.delete": "deleted a belief", "belief.proposal_deferred": "put a proposal off", "belief.goal_unsettled": "a goal's belief is unsettled",
+  "debate.new": "started a debate", "debate.turn": "argued one side", "debate.judge": "judged a debate",
+  "consent.grant": "consent was given", "consent.revoke": "consent was withdrawn",
+  "autonomy.grant": "autonomy was granted", "autonomy.halt": "autonomy was stopped", "autonomy.resume": "autonomy resumed",
+  "autonomy.mode": "autonomy changed mode", "workspace.authorize": "a workspace was authorized",
+  "exchange.send": "sent to another workspace", "exchange.receive": "received from another workspace", "exchange.failed": "an exchange failed",
+};
+const plainEvent = e => EVENT_PLAIN[e] || e.replace(".", ": ").replace(/_/g, " ");
+const plainLabel = s => String(s).replace(/\b([a-z]+)_([a-z]+)\b/g, "$1 $2");     // write_file notes/… → write file notes/…
+function tickerRow(ev, opts = {}) {
+  const label = ev.label || "", d = new Date(ev.ts);
+  if (depth() === "architect") {
+    const time = opts.replay && TL.on ? d.toLocaleDateString(undefined, { day: "numeric", month: "short" }) : d.toLocaleTimeString(undefined, { hour12: false });
+    return `${time}  ${ev.event}${label ? "  " + trunc(label, 38) : ""}${ev.payload.status ? "  · " + ev.payload.status : ""}`;
+  }
+  const time = opts.replay && TL.on ? d.toLocaleDateString(undefined, { day: "numeric", month: "short" }) : d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false });
+  return `${time} · ${plainEvent(ev.event)}${label ? `: ${trunc(plainLabel(label), 40)}` : ""}`;
+}
+function ticker() {                                   // the latest events, again, at this depth
+  const tick = $("#ticker"); tick.innerHTML = "";
+  for (const ev of S.lastEvents.slice(-9).reverse()) { const row = document.createElement("div"); row.textContent = tickerRow(ev, ev._opts || {}); tick.append(row); }
+}
+
 // ------------------------------------------------------------------ live: the audit chain
 const STRUCTURAL = /^(task|goal|memory|claim|challenge|growth|run|project|note|model|plan|workspace|consent|autonomy|exchange|belief|debate)\./;
 function onEvent(ev, opts = {}) {
@@ -2970,8 +3034,8 @@ function onEvent(ev, opts = {}) {
   }
   if (ev.event === "growth.probe") { m.entities.forEach((e, i) => { if (e.kind === "skill") S.act[i] = Math.max(S.act[i], 0.25); }); }
   const tick = $("#ticker"), row = document.createElement("div");
-  const time = opts.replay && TL.on ? new Date(ev.ts).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : new Date(ev.ts).toLocaleTimeString(undefined, { hour12: false });
-  row.textContent = `${time}  ${ev.event}${label ? "  " + trunc(label, 38) : ""}${ev.payload.status ? "  · " + ev.payload.status : ""}`;
+  ev.label = label; ev._opts = { replay: !!opts.replay };
+  row.textContent = tickerRow(ev, opts);
   row.className = "fresh"; tick.prepend(row); setTimeout(() => row.classList.remove("fresh"), 2500);
   while (tick.children.length > 9) tick.lastChild.remove();
   S.lastEvents.push(ev); if (S.lastEvents.length > 50) S.lastEvents.shift();
