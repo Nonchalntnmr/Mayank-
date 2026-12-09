@@ -349,10 +349,20 @@ class Workspace:
         a = self.active_auths(user_id, project_id, "workspace")
         return a[0] if a else None
 
-    def consume(self, auth_id: str) -> None:
-        self.store.execute(
+    def consume(self, auth_id: str) -> bool:
+        """Count one use of an authorization, only while it has uses left (a grant's max_actions), in one statement:
+        two runs that both passed the governor's check cannot both spend its last use. True when the use counted."""
+        return self.store.execute(
             "UPDATE authorizations SET used_actions = used_actions + 1, first_used_at = COALESCE(first_used_at, ?) "
-            "WHERE id=?", (utcnow().isoformat(), auth_id))
+            "WHERE id=? AND (json_extract(spec, '$.max_actions') IS NULL OR used_actions < json_extract(spec, '$.max_actions'))",
+            (utcnow().isoformat(), auth_id)).rowcount == 1
+
+    def refund(self, auth_id: str) -> None:
+        """Give back a use counted for a run that then never started (denied or cancelled at that moment)."""
+        self.store.execute(
+            "UPDATE authorizations SET used_actions = used_actions - 1, "
+            "first_used_at = CASE WHEN used_actions = 1 THEN NULL ELSE first_used_at END WHERE id=? AND used_actions > 0",
+            (auth_id,))
 
     # ------------------------------------------------------------------ provider access
     @staticmethod
