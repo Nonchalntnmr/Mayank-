@@ -1000,7 +1000,8 @@ function startTour() {
     if (d < bd) { bd = d; best = i; }
   });
   if (best < 0) return;
-  XR.tour = { t0: performance.now(), target: best, form: S.form, start: R.entityPos(best), theta: R.camera.theta };
+  XR.tour = { t0: performance.now(), target: best, form: S.form, start: R.entityPos(best), theta: R.camera.theta,
+              radius: R.camera.radius };
   XR.done = new Set(); R.camera.auto = false;
 }
 function tourStep(t) { let k = 0; while (k + 1 < TOUR.length && TOUR[k + 1].at <= t) k++; return k; }
@@ -1034,10 +1035,10 @@ function runTour(now) {
     const k2 = ease((t - st.at) / 1.6);
     XR.aim.right = [lerpN(0.26, -0.22, k2), -0.03, -0.55]; XR.roll = -0.9 * Math.sin(k2 * Math.PI) * 0.3;
     if (t > st.at + 0.9) once("swipe", () => { putBack(); select(-1); setForm(FORMS[(FORMS.indexOf(T.form) + 1) % FORMS.length]); });
-  } else if (st.act === "twist") {
-    const k2 = ease((t - st.at) / 1.8);
-    XR.aim.right = [0.1, -0.05, -0.55]; XR.roll = -1.2 * k2;
-    R.camera.theta = T.theta + 1.1 * k2;
+  } else if (st.act === "grab") {                   // the closed hand moves across and the field turns with it,
+    const k2 = ease((t - st.at) / 1.8), push = Math.sin(k2 * Math.PI);   // pushed toward you on the way: a zoom in and out
+    XR.aim.right = [lerpN(0.16, -0.1, k2), -0.05, -0.55 + 0.08 * push]; XR.roll = 0;
+    R.camera.theta = T.theta + 1.1 * k2; R.camera.radius = T.radius * (1 - 0.22 * push);
   } else if (st.act === "reset") {
     const k2 = ease((t - st.at) / 1.4);
     XR.roll = 0; XR.aim.right = [0.18, lerpN(-0.04, -0.16, k2), -0.55]; XR.aim.left = [-0.18, lerpN(-0.04, -0.16, k2), -0.55];
@@ -1954,6 +1955,13 @@ CAM.hands = new CameraHands({
   putBack: () => putBack(),
   nextForm: dir => setForm(FORMS[(FORMS.indexOf(S.form) + dir + FORMS.length) % FORMS.length]),
   rotate: d => { R.camera.theta += d; R.camera.touch(); },
+  // a closed hand moving: the same turn as dragging with the mouse, so letting go leaves the spin it was given
+  orbit: (dx, dy) => { R.camera.touch(); R.camera.vt = -dx * 0.0042; R.camera.vp = -dy * 0.0042; },
+  zoom: f => { R.camera.touch(); R.camera.radius *= Math.max(0.8, Math.min(1.25, f)); },
+  pan: (dx, dy) => {                                // both hands closed and moving: the field moves with them
+    const cam = R.camera, k = cam.radius * 0.0012, right = [Math.cos(cam.theta), 0, -Math.sin(cam.theta)];
+    cam.touch(); cam.target = [cam.target[0] - right[0] * dx * k, cam.target[1] + dy * k, cam.target[2] - right[2] * dx * k];
+  },
   caption: text => { const el = $("#camcap"); el.textContent = text; },
   render: camRender, preview: camPreview,
 });
