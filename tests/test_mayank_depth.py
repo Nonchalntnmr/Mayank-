@@ -40,5 +40,6 @@ def test_labels_and_activity_are_plain_unless_the_architect_asks():
 def test_the_counts_and_the_instruments_follow_the_depth():
     line = APP[APP.index("function countsLine() {"):APP.index("function counts() {")]
     assert 'depth() === "human" ? `${f.entities.length} records`' in line and "structure points" in line
-    assert "body.depth-human #agentsbtn" in HTML and "body:not(.depth-architect) #perfline" in HTML
+    # the agents are no longer out of the way at human depth: their panel tells the run there as what MAYANK did
+    assert "body.depth-human #agentsbtn" not in HTML and "body:not(.depth-architect) #perfline" in HTML
     assert "body:not(.depth-architect) #inspector > .note.mono" in HTML  # a record's id is the architect's

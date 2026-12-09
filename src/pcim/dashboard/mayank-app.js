@@ -2785,7 +2785,7 @@ let calibReturn = null;
 const KER = { open: false, timer: 0, cursor: 0, data: null, runs: new Map(), current: null, ret: null, sig: "" };
 async function toggleKernel() {
   if (KER.open) { closeKernel(); return; }
-  KER.open = true; KER.ret = document.activeElement; KER.cursor = 0; KER.runs = new Map(); KER.current = null; KER.sig = "";
+  KER.open = true; KER.ret = document.activeElement; KER.cursor = 0; KER.runs = new Map(); KER.current = null; KER.sig = ""; KER.agents = false;
   $("#kernel").innerHTML = `<span class="caps">the twenty agents</span><div class="note">Reading what they did…</div>`;
   $("#kernel").classList.add("show");
   await pollKernel();
@@ -2827,6 +2827,53 @@ function kernelEvent(e) {
   else if (e.kind === "run.done") { run.status = d.status; run.ms = d.ms; run.plan = d.plan; }
   if (!KER.current) KER.current = e.run;
 }
+// The twenty agents as one intelligence. Below the architect's depth a run reads as what MAYANK did, every line from
+// the run's own record: how it read the request, the plan it chose, the model calls and confined code runs it made,
+// each check and how it was made, and the outcome. Nothing is said for an agent that merely ran (most leave no note,
+// and an agent such as Recovery runs whether or not there is anything to recover). The architect, or anyone who asks,
+// sees the twenty agents themselves.
+const CLS_PLAIN = { math: "a calculation", data: "a question about data", finance: "a money calculation", science: "a science calculation",
+  schedule: "a schedule to work out", code: "code to write", write: "a piece of writing", research: "a question to look into",
+  plan: "a plan to make", recall: "something to recall from your memory", whatif: "a what-if", chat: "a question" };
+const PLAN_PLAIN = { local: "work it out here, on this computer", cached: "use a result it had already verified",
+  cite: "answer from the files, quoting them", clarify: "ask what you meant first",
+  compose: "have a model write it, then check it against what you asked", decline: "decline it",
+  goal: "hand it to ALTER as a goal, which asks before it acts", model: "ask a model (an answer it does not check)",
+  parts: "split it into parts and answer each", program: "have a model write the code, then test it confined",
+  recall: "recall it from your memory", whatif: "work out the what-if here",
+  repair: "repair the code and test it again", requote: "find the quotations again", rewrite: "rewrite it to meet what you asked" };
+const plainOf = (map, k) => map[k] || String(k || "").replace(/_/g, " ");
+function kernelStory(r, run, rec) {
+  let h = `<button class="x" id="kernel-close" aria-label="Close">×</button><span class="caps">MAYANK · what it did</span>`;
+  if (!r.available) h += `<div class="note">${esc(r.note || "no kernel runs yet")}</div>`;
+  if (run || rec) {
+    const x = rec || {}, status = x.status || (run && run.status) || "running", steps = [];
+    const plan = x.plan || (run && run.plan), calls = run ? run.calls : 0;
+    if (x.cls) steps.push(`Read it as ${plainOf(CLS_PLAIN, x.cls)}.`);
+    if (plan) steps.push(`Chose to ${plainOf(PLAN_PLAIN, plan)}.`);
+    if (status !== "running") steps.push(calls ? `Asked a model ${calls} time${calls === 1 ? "" : "s"}.` : "Used no model.");
+    for (const c of (run && run.code) || []) steps.push(c.ran ? `Ran the code confined: ${c.loaded ? `${c.passed} of ${c.n} tests passed` : "it did not load"}.`
+      : `Did not run the code: ${c.why || "no reason recorded"}.`);
+    for (const c of x.checks || []) steps.push(`${c.ok ? "✓" : "✗"} Checked: ${c.name} (${c.how})`);
+    h += `<div class="instr">${esc(x.instruction || (run && run.instruction) || "")}</div>`;
+    h += steps.length ? `<ol class="story">${steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : `<div class="note">Working on it…</div>`;
+    h += `<div class="outcome">${esc(status === "running" ? "Still working." : status[0].toUpperCase() + status.slice(1) + ".")}</div>`;
+    if (x.answer) h += `<div class="ans">${esc(x.answer)}</div>`;
+    const n = x.agents || (run ? [...run.agents.values()].filter(a => a.start != null).length : 0), ms = x.ms ?? (run && run.ms);
+    h += `<div class="note">${n} of its twenty agents took part${ms != null ? `, in ${(+ms).toFixed(0)} ms` : ""}.`
+      + ` <button type="button" id="kernel-agents">show the twenty agents</button></div>`;
+  }
+  if ((r.runs || []).length) h += `<div class="runs"><span class="caps">recent</span>` + r.runs.map(x =>
+    `<button type="button" data-run="${esc(x.id)}" class="${x.id === KER.current ? "on" : ""}">${esc(x.status)} · ${esc(trunc(x.instruction || "", 70))}</button>`).join("") + `</div>`;
+  h += `<div class="note">Each line is from the run's own record in kernel.db. Run one: <span class="mono">mayank do "what is 15% of 80"</span></div>`;
+  return h;
+}
+function kernelWire(el) {
+  $("#kernel-close").onclick = closeKernel;
+  el.querySelectorAll("[data-run]").forEach(b => b.onclick = () => { KER.current = b.dataset.run; KER.sig = ""; renderKernel(); });
+  const a = $("#kernel-agents"); if (a) a.onclick = () => { KER.agents = true; KER.sig = ""; renderKernel(); };
+  const s = $("#kernel-story"); if (s) s.onclick = () => { KER.agents = false; KER.sig = ""; renderKernel(); };
+}
 function renderKernel() {
   const r = KER.data, el = $("#kernel");
   const run = KER.runs.get(KER.current) || null;
@@ -2835,12 +2882,16 @@ function renderKernel() {
   KER.sig = sig;
   const keep = el.scrollTop;
   const rec = (r.runs || []).find(x => run && x.id === run.id) || null;
+  const story = depth() !== "architect" && !KER.agents;
+  el.classList.toggle("story", story);
+  if (story) { el.innerHTML = kernelStory(r, run, rec); el.scrollTop = keep; kernelWire(el); return; }
   const chip = a => {
     const st = run && run.agents.get(a.name), cls = st ? st.state : (run && run.chosen.has(a.name) ? "chosen" : "");
     const tail = st && st.ms != null ? `${(+st.ms).toFixed(1)} ms` : a.runs ? `${a.runs} runs` : "";
     return `<div class="ag ${cls}" title="${esc(a.does)}"><span><span class="n">${String(a.number).padStart(2, "0")}</span>${esc(a.name)}</span><small>${tail}</small></div>`;
   };
-  let h = `<button class="x" id="kernel-close" aria-label="Close the agents">×</button><span class="caps">MAYANK · the twenty agents</span>`;
+  let h = `<button class="x" id="kernel-close" aria-label="Close the agents">×</button><span class="caps">MAYANK · the twenty agents</span>`
+    + (depth() !== "architect" ? ` <button type="button" id="kernel-story">back to what it did</button>` : "");
   if (!r.available) h += `<div class="note">${esc(r.note || "no kernel runs yet")}</div>`;
   h += `<div class="groups">` + ["cognition", "research", "execution", "evolution"].map(g =>
     `<div class="grp"><h3>${g}</h3>${r.agents.filter(a => a.group === g).map(chip).join("")}</div>`).join("") + `</div>`;
@@ -2873,8 +2924,7 @@ function renderKernel() {
   h += `<div class="note">Every light here is an event in kernel.db, written by <span class="mono">mayank</span>. Run one: <span class="mono">mayank do "what is 15% of 80"</span></div>`;
   el.innerHTML = h;
   el.scrollTop = keep;
-  $("#kernel-close").onclick = closeKernel;
-  el.querySelectorAll("[data-run]").forEach(b => b.onclick = () => { KER.current = b.dataset.run; KER.sig = ""; renderKernel(); });
+  kernelWire(el);
 }
 
 async function toggleCalibration() {
@@ -2973,6 +3023,10 @@ const depth = () => { const v = localGet("mayank.depth", "human"); return DEPTHS
 function applyDepth(refresh = true) {                // refresh: redraw what is already on screen (not while starting up)
   for (const d of DEPTHS) document.body.classList.toggle(`depth-${d}`, depth() === d);
   const b = $("#depthrow"); if (b) b.querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.d === depth()));
+  const ab = $("#agentsbtn");
+  if (ab) { const arch = depth() === "architect"; ab.textContent = arch ? "agents" : "what it did";
+            ab.title = arch ? "the twenty agents, from what they did (A)" : "what MAYANK did on a run, step by step (A)"; }
+  if (KER.open && KER.data) { KER.sig = ""; renderKernel(); }
   if (refresh && S.model) { countsLine(); ticker(); updateState(); }
 }
 // what each audit event means, in plain words (every event ALTER writes; anything newer reads as "kind: what")

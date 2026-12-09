@@ -26,7 +26,7 @@ mayank do "who painted the mona lisa" --cloud --check   # a second, different mo
 mayank learn                           # refit the kernel's policy on held-out outcomes; --rollback N
 mayank learn --improve                 # bounded self-improvement: try policy changes, keep only a strict improvement
 mayank benchmark                       # the 1,000-scenario suite, ablations, scheduler and router studies
-mayank start ; mayank dashboard ; mayank stop   # ALTER's server and MAYANK's view (press A: the twenty agents)
+mayank start ; mayank dashboard ; mayank stop   # ALTER's server and MAYANK's view (press A: what it did, and the twenty agents)
 ```
 
 Without an ALTER identity (`alter setup`), the kernel still runs, with no memory and no models.
@@ -138,7 +138,7 @@ calls, spend limit and retries.
 | Concurrency 1-20 measured, with CIs | done, on simulated work |
 | Hardware detection | done (`mayank status`) |
 | Local inference (MLX / Ollama) | not installed. A 16 GB M5 fits a 3-8B model at 4-bit. No adapter has run live. |
-| Live dashboard of kernel events | done: MAYANK's view on `pcim serve`, key A or "agents". The twenty agents light as their events arrive; it shows the run's timeline, answer, checks and recent runs, polled every 1.2 s from kernel.db. |
+| Live dashboard of kernel events | done: MAYANK's view on `pcim serve`, key A, or "what it did" under the live status. Below the architect's depth a run reads as one intelligence, what MAYANK did: how it read the request, the plan it chose, the model calls and confined code runs it made, each check and how it was made, and the outcome, every line from the run's own record and none for an agent that merely ran. "show the twenty agents", or the architect's depth, shows the agents lighting as their events arrive, with the run's timeline, answer, checks and recent runs, polled every 1.2 s from kernel.db. |
 | macOS Keychain for credentials | not done: ALTER's master key is a 0600 file |
 | Distributed workers | not done |
 
