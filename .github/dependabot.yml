@@ -24,6 +24,15 @@ updates:
         patterns: [cloudpickle, filelock, fsspec, hf-xet, huggingface-hub, jinja2, joblib, markdown-it-py, markupsafe, mdurl, mpmath, narwhals, networkx, pyyaml, regex, rich, safetensors, scikit-learn, scipy, sentence-transformers, setuptools, shellingham, sympy, threadpoolctl, tokenizers, torch, tqdm, transformers, typer]
     # kokoro-onnx (the voice extra) is in neither group, so it arrives as its own pull request: CI checks it
     # resolves on every Python, and the voice is checked by hand (alter voice install, then alter voice say).
+    ignore:
+      # sympy 1.14, which torch needs, requires mpmath<1.4, so an mpmath 1.4 made the whole semantic-stack group
+      # unresolvable (#96). Remove this when the locked sympy allows mpmath 1.4.
+      - dependency-name: "mpmath"
+        versions: [">=1.4"]
+      # kokoro-onnx 0.4.8 and later require Python <3.14, and ALTER runs on 3.14: 0.6.1 could not be installed (#98).
+      # Remove this when a release supports Python 3.14.
+      - dependency-name: "kokoro-onnx"
+        versions: [">=0.4.8"]
     commit-message:
       prefix: "deps"
 
