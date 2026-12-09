@@ -17,7 +17,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || "playwright-core");
 const [base = "http://127.0.0.1:8899", outDir = "scripts/mayank_site"] = process.argv.slice(2);
 const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const CHROME_ONLY = "#status, #ticker, #forms, #formnote, #legendwrap, #perf, #cmd, #demo, #brandlinks, #toast, #story, #labels, svg#leaders";
+const CHROME_ONLY = "#status, #ticker, #forms, #formnote, #legendwrap, #perf, #cmd, #demo, #brandlinks, #toast, #story, #labels, svg#leaders, #home, #intent";
 
 const browser = await chromium.launch({ executablePath: CHROME, args: ["--use-angle=metal", "--ignore-gpu-blocklist"] });
 

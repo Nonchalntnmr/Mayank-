@@ -3078,6 +3078,8 @@ async function start() {
   if (STATIC) { replayLoop(); staticChrome(); } else { setLive(true, "live"); liveLoop(); }
   fpsT = performance.now(); frames = 0;   // the first second is setup, not drawing
   window.__mayank.ready = true;
+  homeWire();
+  if (!["#demo", "#try"].includes(location.hash)) homeOpen(true);   // a link straight into the story or the turn skips it
   natCheck();
   if (!field.entities.length) toast("This store has no records yet. Seed demonstration data with scripts/mayank_demo.py, or start working with ALTER.", 9000);
 }
@@ -3588,6 +3590,159 @@ function startTry() {
   }, REDUCED.matches ? 500 : 1900);
 }
 
+// ---------------------------------------------------------------- home: what's on your mind?
+// The first thing MAYANK shows is an invitation to think, not an unexplained field. A thought typed here lights what is
+// closest to it as it is typed: the field answers the intention, brighter and larger the closer a record is. Then one
+// of three things to do with it: explore it (the closest records, and the nearest flown to), challenge it (the nearest
+// belief: here, what would fall if a strong fact went against it; with ALTER, MAYANK argues against it), or build it
+// (an ambition run, on ALTER, which asks before anything is done). What it says it did is what it did.
+const HOME = { open: false, intent: "explore", timer: 0, seq: 0 };
+const HOME_PLACEHOLDER = { explore: "Start with anything…", challenge: "A belief of yours to test…", build: "Something you want to build…" };
+function homeOpen(open = true, { asked = false } = {}) {   // asked: the person went home (the wordmark): what was showing ends
+  if (open && asked) { if (story) stopStory(); if (TRY.on) tryRestore(true); document.body.classList.remove("turn"); }
+  if (open && (story || TRY.on || R.immersive || !S.model)) return;
+  HOME.open = open;
+  $("#home").classList.toggle("show", open); document.body.classList.toggle("home", open);
+  if (!open) return;
+  const ready = $("#home-ready");
+  ready.classList.toggle("demo", !!STATIC);
+  ready.querySelector("span").textContent = STATIC ? "Demonstration · made-up records, nothing here is yours" : "Ready";
+  $("#home-mem").textContent = STATIC ? "This demonstration runs in your browser and keeps nothing."
+    : "You control what MAYANK remembers: every record can be read, exported and erased.";
+  $("#home-story").hidden = !STATIC;
+  homeIntent(HOME.intent);
+  $("#home-in").focus(); requestAnimationFrame(() => { if (HOME.open) $("#home-in").focus(); });
+}
+function homeIntent(intent) {
+  HOME.intent = intent;
+  $("#home").querySelectorAll(".intents button").forEach(b => b.classList.toggle("on", b.dataset.intent === intent));
+  $("#home-in").placeholder = HOME_PLACEHOLDER[intent];
+}
+// the records closest to a thought (the search MAYANK has: meaning with an embedder, words in this demonstration)
+async function homeSearch(text) {
+  const seq = ++HOME.seq, r = await api(`/v1/mayank/search?q=${encodeURIComponent(text)}&k=40`);
+  if (seq !== HOME.seq) return null;                    // a later keystroke has asked since
+  const top = r.results.length ? r.results[0].score : 1, found = [];
+  S.search = new Map();
+  for (const x of r.results) {
+    const i = S.model.byId.get(x.id); if (i == null) continue;
+    const s = Math.max(0, Math.min(1, x.score / Math.max(0.05, top)));
+    if (s > 0.35) S.search.set(i, s);
+    found.push({ i, score: x.score });
+  }
+  updateState();
+  return { found, embedder: r.embedder };
+}
+function homeLive() {                                   // as it is typed: the field leans toward the thought
+  clearTimeout(HOME.timer);
+  HOME.timer = setTimeout(() => {
+    const v = $("#home-in").value.trim();
+    if (v.length < 2) { HOME.seq++; S.search = new Map(); updateState(); return; }
+    homeSearch(v).catch(() => {});
+  }, 160);
+}
+function intentStrip(h) {
+  const el = $("#intent");
+  if (!h) { el.classList.remove("show"); el.innerHTML = ""; return; }
+  el.innerHTML = `<button class="x" id="intent-x" aria-label="Clear this thought">×</button><span class="caps">your thought · ${esc(h.intent)}</span>`
+    + `<h3>${esc(trunc(h.text, 120))}</h3><ol>${h.steps.map(s => `<li${s.note ? ' class="note"' : ""}>${s.html || esc(s.text)}</li>`).join("")}</ol>`
+    + (h.acts && h.acts.length ? `<div class="acts">${h.acts.map((x, k) => `<button data-a="${k}">${esc(x.label)}</button>`).join("")}</div>` : "");
+  el.classList.add("show");
+  $("#intent-x").onclick = () => { intentStrip(null); S.answerSent = null; clearSearch(); if (TRY.on) tryRestore(true); };
+  el.querySelectorAll("button[data-a]").forEach(b => { b.onclick = () => h.acts[+b.dataset.a].go(); });
+}
+function hintOnce(key, text, ms = 6500) {             // learning by doing: one line, once, right after the thing it explains
+  let seen = []; try { seen = JSON.parse(localGet("mayank.hints", "[]")) || []; } catch { seen = []; }
+  if (seen.includes(key) || SMALL) return;
+  localSet("mayank.hints", JSON.stringify([...seen, key])); toast(text, ms);
+}
+const beliefOf = i => S.model.entities[i].meta.belief;
+async function homeGo(intent, text) {
+  text = (text || "").trim();
+  if (!text) { homeIntent(intent); $("#home-in").focus(); return; }
+  clearTimeout(HOME.timer);
+  homeOpen(false);
+  const words = STATIC ? " (by their words: this demonstration has no embedder)" : "";
+  let res;
+  try { res = await homeSearch(text); } catch (err) { intentStrip({ intent, text, steps: [{ text: err.message }] }); return; }
+  if (!res) return;
+  const lit = S.search.size, top = res.found[0];
+  if (intent === "build") {
+    if (STATIC) {
+      const L = STATIC.links || {};
+      intentStrip({ intent, text, steps: [
+        { text: "Building runs on your own computer, with ALTER behind it: it plans the work, asks you before anything is done, and stops at its budget." },
+        { text: "This demonstration cannot run anything, so nothing was started." },
+        { text: lit ? `Meanwhile, the ${lit} records closest to it are lit${words}.` : "Nothing in these made-up records is close to it.", note: true }],
+        acts: L.install ? [{ label: "how to install ALTER", go: () => window.open(L.install, "_blank", "noopener") }] : [] });
+      return;
+    }
+    intentStrip({ intent, text, steps: [{ text: "Starting an ambition run: MAYANK plans it, and every step that would change something waits for your approval." }] });
+    startAmbition(text, S.selected >= 0 ? S.model.entities[S.selected] : null);
+    return;
+  }
+  if (!top) {
+    intentStrip({ intent, text, steps: [{ text: `Nothing in ${STATIC ? "these made-up records" : "your records"} is close to it yet${words}.` },
+      { text: STATIC ? "Try a word from the field: trees, the plan, the council." : "Write it down as a note, and MAYANK will place it among the rest.", note: true }] });
+    return;
+  }
+  if (intent === "challenge") {
+    const b = res.found.find(x => beliefOf(x.i) && beliefOf(x.i).effective != null);
+    if (!b) {
+      intentStrip({ intent, text, steps: [{ text: `None of the ${lit} records closest to it is a belief with a confidence to test${words}.` },
+        { text: "Exploring it instead: the closest is selected.", note: true }] });
+      select(top.i, { fly: true });
+      return;
+    }
+    const e = S.model.entities[b.i], pct = Math.round(100 * beliefOf(b.i).effective);
+    if (STATIC) {
+      intentStrip({ intent, text, steps: [
+        { text: `The belief closest to it here: “${trunc(e.label, 90)}”, ${pct}% sure.` },
+        { text: "What if a strong fact went against it? Everything that rests on it moves, as ALTER's own rule says it should. Nothing is saved." },
+        { text: "Before you look: what would it take to change your mind?", note: true }] });
+      tryWhatIf(e.id, "contradicts", "strong");
+      return;
+    }
+    select(b.i, { fly: true });
+    intentStrip({ intent, text, steps: [
+      { text: `The belief of yours closest to it: “${trunc(e.label, 90)}”, ${pct}% sure. What rests on it is lit.` },
+      { text: "Before MAYANK argues: what would it take to change your mind?", note: true }],
+      acts: [{ label: "argue against it (a routed model call)", go: () => challengeClaim(e.label) }] });
+    return;
+  }
+  select(top.i, { fly: true });                         // explore
+  const ask = !STATIC && QUESTION.test(text);
+  intentStrip({ intent, text, steps: [
+    { text: `The ${lit} record${lit === 1 ? "" : "s"} closest to it ${lit === 1 ? "is" : "are"} lit, brighter and larger the closer${words}.` },
+    { text: `The closest, “${trunc(S.model.entities[top.i].label, 90)}”, is open: what it is, and what it rests on.` }],
+    acts: ask ? [{ label: "ask MAYANK (a routed model call)", go: () => askMayank(text) }] : [] });
+  hintOnce("explore", "The brighter and larger a point, the closer it is to your thought. Click any of them to see what it is.");
+}
+function homeWire() {
+  const inp = $("#home-in");
+  inp.addEventListener("input", homeLive);
+  inp.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); homeGo(HOME.intent, inp.value); }
+    else if (e.key === "Escape") { e.preventDefault(); homeOpen(false); }
+    e.stopPropagation();                                // typing a thought is not a keyboard shortcut
+  });
+  $("#home").querySelectorAll(".intents button").forEach(b => { b.onclick = () => homeGo(b.dataset.intent, inp.value); });
+  $("#home-story").onclick = () => { homeOpen(false); startStory(); };
+  const again = () => { if (!HOME.open) homeOpen(true, { asked: true }); };
+  $("#homebtn").onclick = again;
+  $("#homebtn").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); again(); } });
+  canvas.addEventListener("pointerdown", () => { if (HOME.open) homeOpen(false); });   // the field itself: the person goes in
+  // While the home is open every typed character is the thought, wherever the focus is: a letter is never a shortcut
+  // there (a thought that starts with c would otherwise open the camera, one with h the gesture tour).
+  document.addEventListener("keydown", e => {
+    if (!HOME.open || e.metaKey || e.ctrlKey || e.altKey || document.activeElement === inp) return;
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); homeOpen(false); return; }
+    if (e.key.length !== 1 || document.activeElement?.closest?.("#home .intents")) return;   // Tab, arrows, a focused intent button
+    e.preventDefault(); e.stopPropagation();
+    inp.focus(); inp.value += e.key; homeLive();
+  }, true);
+}
+
 // for automated checks (and the curious): read-only views plus the same actions as the keys
 window.__mayank = {
   ready: false,
@@ -3617,6 +3772,8 @@ window.__mayank = {
   get xr() { return { hands: XR.hands, immersive: R.immersive, room: R.showRoom, tour: XR.tour ? TOUR[tourStep((performance.now() - XR.tour.t0) / 1000)].cap : null,
                       handJoints: R.handPts ? R.handPts.count : 0, hovered: S.hovered >= 0 ? S.model.entities[S.hovered].id : null }; },
   setHands, setImmersive, startTour,
+  get home() { return { open: HOME.open, intent: HOME.intent, strip: $("#intent").classList.contains("show") ? $("#intent").innerText : null }; },
+  homeGo: (intent, text) => homeGo(intent, text), homeOpen: (open = true) => homeOpen(open, { asked: true }),
   get timelapse() { return TL.on ? { u: TL.u, now: TL.now, shown: TL.tnum.filter(x => x == null || x <= TL.now).length, playing: TL.playing } : null; },
   timelapseTo: u => setTimelapse(u), toggleTimelapse, toggleTalk, startDebate, startAmbition,
   camera: { inject: f => CAM.hands.process(f), get gestures() { return CAM.hands.gestures.slice(); }, get status() { return CAM.hands.status; },
