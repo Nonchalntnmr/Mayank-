@@ -255,8 +255,9 @@ class Executor:
         return True
 
     def run(self, task_id: str, tool: str, args: dict, spec: dict, exclude=(), *,
-            test_lock_fd: int | None = None) -> dict:
-        """`exclude`: resolved paths search_code must skip (files this caller may not read)."""
+            test_lock_fd: int | None = None, stop_requested=None) -> dict:
+        """`exclude`: resolved paths search_code must skip (files this caller may not read). `stop_requested`: asked
+        about once a second while tests run, so a cancel from another process stops them too."""
         root = Path(spec["root"]).resolve()
         if tool == "read_file":
             p = jail(root, args["path"])
@@ -337,27 +338,29 @@ class Executor:
                     "sha256_after": _sha(content.encode()),
                     "backup": text}
         if tool == "run_tests":
-            return self._run_tests(task_id, root, spec, test_lock_fd)
+            return self._run_tests(task_id, root, spec, test_lock_fd, stop_requested)
         raise ToolError(f"{tool} is not executed by the executor")
 
-    def _run_tests(self, task_id: str, root: Path, spec: dict, test_lock_fd: int | None) -> dict:
+    def _run_tests(self, task_id: str, root: Path, spec: dict, test_lock_fd: int | None, stop_requested=None) -> dict:
         if spec.get("test_confinement", "none") != "required":
             # ALTER's default test path, as in V1: the approved command runs on the host. The
             # receipt says so, and confined-evidence gates (orchestration.verified_test) refuse it.
-            result = self._run_test_command(task_id, root, spec, test_lock_fd, spec["run_argv"], confined=False)
+            result = self._run_test_command(task_id, root, spec, test_lock_fd, spec["run_argv"], confined=False,
+                                            stop_requested=stop_requested)
             result["confinement"] = dict(HOST_TEST_RECEIPT)
             return result
         from .sandbox import SandboxUnavailable, confined_command
         try:
             with confined_command(root, spec["run_argv"]) as (argv, confinement):
-                result = self._run_test_command(task_id, root, spec, test_lock_fd, argv, confined=True)
+                result = self._run_test_command(task_id, root, spec, test_lock_fd, argv, confined=True,
+                                                stop_requested=stop_requested)
                 result["confinement"] = confinement
                 return result
         except SandboxUnavailable as error:
             raise ToolError(str(error)) from None
 
     def _run_test_command(self, task_id: str, root: Path, spec: dict, test_lock_fd: int | None,
-                          argv: list[str], *, confined: bool) -> dict:
+                          argv: list[str], *, confined: bool, stop_requested=None) -> dict:
         timeout = min(max(int(spec.get("run_timeout_s", 300)), 1), 3600)
         t0 = time.monotonic()
         worker_script = Path(__file__).with_name("_test_worker.py").resolve()
@@ -380,12 +383,19 @@ class Executor:
             if cancelled_early:  # cancel arrived between "running" and Popen; outside the lock
                 self.cancel(task_id)
             try:
-                proc.communicate(timeout=timeout)
-                timed_out = False
-            except subprocess.TimeoutExpired:
-                self.cancel(task_id)
-                proc.communicate()
-                timed_out = True
+                deadline, timed_out = t0 + timeout, False
+                while True:                      # waits a second at a time, so a cancel from elsewhere is seen
+                    try:
+                        proc.communicate(timeout=max(0.05, min(1.0, deadline - time.monotonic())))
+                        break
+                    except subprocess.TimeoutExpired:
+                        if time.monotonic() >= deadline:
+                            self.cancel(task_id)
+                            proc.communicate()
+                            timed_out = True
+                            break
+                        if stop_requested is not None and task_id not in self._cancelled and stop_requested():
+                            self.cancel(task_id)  # the group is stopped; communicate returns once it has exited
             finally:
                 with self._lock:
                     self._test_channels.pop(task_id, None)
