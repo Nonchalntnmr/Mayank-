@@ -203,7 +203,11 @@ class TaskQueue:
                 task_id, ("awaiting_approval", "approved"), status="cancelled", reason="cancelled before it ran"):
             pass
         elif self.get(user_id, task_id).status == "running":
-            self.executor.cancel(task_id)  # _execute records the outcome
+            stop = self._stop_path(task_id)
+            if not self.executor.cancel(task_id) and t.tool == "run_tests" and stop is not None:
+                stop.parent.mkdir(mode=0o700, exist_ok=True)   # running in another process: ask it to stop
+                stop.touch(mode=0o600)
+            # _execute records the outcome, wherever the run is
         else:
             raise TaskStateError(f"task is already {self.get(user_id, task_id).status}")
         self.audit.append(user_id, "task.cancel", task=task_id)
@@ -257,6 +261,16 @@ class TaskQueue:
                         raise _TestRunBusy("a test command is still running in this project") from e
                     time.sleep(0.05)
             yield lock.fileno()
+
+    def _stop_path(self, task_id: str) -> Path | None:
+        """A cancel's request to a test run in another process, beside the projects' test locks (none in memory)."""
+        if self.store.path == ":memory:":
+            return None
+        return Path(self.store.path).parent / "test-runs" / f"{task_id}.stop"
+
+    def _stop_requested(self, task_id: str) -> bool:
+        p = self._stop_path(task_id)
+        return p is not None and p.exists()
 
     def _test_lock_path(self, project_id: str) -> Path:
         return Path(self.store.path).parent / "test-runs" / f"{project_id}.lock"
@@ -395,7 +409,8 @@ class TaskQueue:
             else:
                 spec = self.ws.workspace_auth(user_id, t.project_id)["spec"]
                 if t.tool == "run_tests":
-                    result = self.executor.run(task_id, t.tool, t.args, spec, test_lock_fd=test_lock_fd)
+                    result = self.executor.run(task_id, t.tool, t.args, spec, test_lock_fd=test_lock_fd,
+                                               stop_requested=lambda: self._stop_requested(task_id))
                 else:
                     result = self.executor.run(task_id, t.tool, t.args, spec)
                 if t.tool == "write_file" and (lineage := self.exposure(user_id, t)):
@@ -417,6 +432,8 @@ class TaskQueue:
                       duration_ms=ms,
                       result_ct=self._seal(user_id, t.project_id, result, task_id, "result") if result is not None else None):
             self.audit.append(user_id, "task.finish", task=task_id, tool=t.tool, status=status, ms=round(ms, 1))
+        if t.tool == "run_tests" and (stop := self._stop_path(task_id)) is not None:
+            stop.unlink(missing_ok=True)                 # a stop request outlives no run
 
     def _author(self, t: Task) -> dict:
         """Which provider and model proposed this task, from its session."""
