@@ -357,6 +357,37 @@ pre.trace.err { color: var(--rose); }
 #tune label.tn input { grid-column: 1 / -1; width: 100%; accent-color: var(--copper); }
 #tune label.tn output { color: var(--ink3); font-variant-numeric: tabular-nums; }
 #tune .note { color: var(--ink3); font-size: var(--t-small); margin: 0; }
+/* home: what's on your mind? The field stays visible behind it, calmer; the instruments step back until a thought is in */
+#home { position: fixed; left: 50%; top: 46%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 32px));
+  padding: 30px 32px 24px; display: none; z-index: 6; text-align: center; background: rgba(14, 11, 9, 0.72); backdrop-filter: blur(6px); }
+#home.show { display: block; animation: rise .5s var(--ease); }
+#home .mark { font-weight: 300; font-size: 13px; letter-spacing: 0.62em; color: var(--ink3); margin-left: 0.62em; }
+#home .ready { display: inline-flex; gap: 8px; align-items: center; margin-top: 14px; font-size: var(--t-small); color: var(--ink3); }
+#home .ready i { width: 7px; height: 7px; border-radius: 50%; background: #7fc8a0; box-shadow: 0 0 10px rgba(127, 200, 160, .6); }
+#home .ready.demo i { background: var(--copper); box-shadow: 0 0 10px rgba(214, 147, 95, .5); }
+#home h2 { margin: 18px 0 8px; font-weight: 300; font-size: clamp(26px, 4.4vw, 38px); line-height: 1.15; color: var(--ink); }
+#home .lede { margin: 0 0 20px; color: var(--ink2); font-size: clamp(14px, 1.6vw, 16px); }
+#home input { width: 100%; box-sizing: border-box; padding: 14px 16px; font-size: 17px; color: var(--ink); background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line); border-radius: var(--r); outline: none; }
+#home input:focus { border-color: var(--copper); box-shadow: 0 0 0 3px rgba(214, 147, 95, .18); }
+#home .intents { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+#home .intents button { padding: 7px 14px; font-size: var(--t-small); }
+#home .intents button.on { color: #1a120c; background: var(--copper); border-color: var(--copper); }
+#home .mem { margin: 18px 0 0; color: var(--ink3); font-size: var(--t-small); }
+#home .story { margin-top: 10px; background: none; border: none; color: var(--copper); font-size: var(--t-small); cursor: pointer; text-decoration: underline; }
+body.home #ticker, body.home #status, body.home #forms, body.home #formnote, body.home #legendwrap, body.home #cmd, body.home #perf, body.home #brand .sub,
+body.home #labels .zone, body.home #inspector, body.home #answer { opacity: 0 !important; pointer-events: none !important; }
+#brand h1#homebtn { pointer-events: auto; cursor: pointer; }
+/* what MAYANK did with the thought: the steps it actually took, and what you can do next */
+#intent { position: fixed; left: 50%; top: 72px; transform: translateX(-50%); width: min(560px, calc(100vw - 32px)); padding: 14px 18px;
+  display: none; z-index: 4; }
+#intent.show { display: block; animation: rise .35s var(--ease); }
+#intent h3 { margin: 4px 0 6px; font-weight: 400; font-size: 17px; }
+#intent .x { position: absolute; right: 10px; top: 8px; }
+#intent ol { margin: 6px 0 0; padding-left: 18px; color: var(--ink2); font-size: var(--t-small); }
+#intent ol li { margin: 3px 0; } #intent ol li.note { color: var(--ink3); list-style: none; margin-left: -18px; }
+#intent .acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+#intent .acts button { padding: 4px 11px; font-size: var(--t-small); }
 #help { width: min(680px, calc(100vw - 32px)); max-height: 86vh; overflow: auto; background: rgba(15, 13, 12, 0.94); }
 #help h2 { margin: 4px 36px 16px 0; font-size: 18px; }
 #help .cols { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 32px; }
@@ -544,7 +575,7 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
 <svg id="leaders"></svg>
 <div id="labels"></div>
 
-<div id="brand"><h1>MAYANK</h1><div class="sub">Every bright point is a record ALTER holds. The dim points around it are structure.</div><nav id="brandlinks" aria-label="About this demonstration"></nav></div>
+<div id="brand"><h1 id="homebtn" title="home: what's on your mind?" role="button" tabindex="0">MAYANK</h1><div class="sub">Every bright point is a record ALTER holds. The dim points around it are structure.</div><nav id="brandlinks" aria-label="About this demonstration"></nav></div>
 <div id="status">
   <div class="live"><span class="dot" id="livedot"></span><span id="livetext">connecting</span></div>
   <div class="mono" id="counts"></div>
@@ -627,6 +658,19 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
   <div class="mono" id="as-score"></div>
 </div>
 <div id="demo"></div>
+<div class="panel" id="home" role="dialog" aria-labelledby="home-q">
+  <div class="mark" aria-hidden="true">M A Y A N K</div>
+  <div class="ready" id="home-ready"><i aria-hidden="true"></i><span>Ready</span></div>
+  <h2 id="home-q">What's on your mind?</h2>
+  <p class="lede">Bring a thought, a problem, or something you want to understand.</p>
+  <input id="home-in" autocomplete="off" spellcheck="false" placeholder="Start with anything…" aria-label="Your thought" aria-describedby="home-mem">
+  <div class="intents" role="group" aria-label="What to do with it">
+    <button data-intent="explore">Explore an idea</button><button data-intent="challenge">Challenge my thinking</button><button data-intent="build">Build something</button>
+  </div>
+  <p class="mem" id="home-mem">You control what MAYANK remembers.</p>
+  <button class="story" id="home-story" hidden>or watch the two-minute story</button>
+</div>
+<div class="panel" id="intent" aria-live="polite"></div>
 <button id="putback" class="panel">put back</button>
 <div class="panel" id="toast" role="status" aria-live="polite"></div>
 <div class="panel" id="xrcap" aria-live="polite"></div>
