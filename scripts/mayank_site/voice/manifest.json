@@ -5,83 +5,58 @@
  "files": [
   {
    "file": "1.m4a",
-   "text_sha256": "3bffbad9eab26e56",
-   "seconds": 12.12
+   "text_sha256": "ab0b09b25d3e8443",
+   "seconds": 15.23
   },
   {
    "file": "2.m4a",
-   "text_sha256": "4c12378469fd09ce",
-   "seconds": 10.11
+   "text_sha256": "b2cb828774fd1357",
+   "seconds": 11.46
   },
   {
    "file": "3.m4a",
-   "text_sha256": "1e6f4a7b0933e01e",
-   "seconds": 7.15
+   "text_sha256": "0840e6dbcbe250e0",
+   "seconds": 6.83
   },
   {
    "file": "4.m4a",
-   "text_sha256": "56f878131f96f58f",
-   "seconds": 6.89
+   "text_sha256": "8da9acf0defc31d3",
+   "seconds": 19.88
   },
   {
    "file": "5.m4a",
-   "text_sha256": "fc3793abf9b56c40",
-   "seconds": 12.25
+   "text_sha256": "fa106b3d85097d5c",
+   "seconds": 9.43
   },
   {
    "file": "6.m4a",
-   "text_sha256": "36ec73e4429b8456",
-   "seconds": 13.82
+   "text_sha256": "cc63d2a6a0ccf5ee",
+   "seconds": 18.37
   },
   {
    "file": "7.m4a",
-   "text_sha256": "f1d16b5967cb2f32",
-   "seconds": 19.26
+   "text_sha256": "17d920a9d1dc322a",
+   "seconds": 14.63
   },
   {
    "file": "8.m4a",
-   "text_sha256": "9e55e4cb0a801346",
-   "seconds": 12.07
+   "text_sha256": "e45abb67d8a6f9fa",
+   "seconds": 11.69
   },
   {
    "file": "9.m4a",
-   "text_sha256": "f9b659b8667e86c9",
-   "seconds": 18.69
+   "text_sha256": "eeb464f912046c80",
+   "seconds": 11.71
   },
   {
    "file": "10.m4a",
-   "text_sha256": "099394d72ed998a3",
-   "seconds": 18.88
-  },
-  {
-   "file": "11.m4a",
-   "text_sha256": "e7ba8b364f6167f1",
-   "seconds": 12.86
-  },
-  {
-   "file": "12.m4a",
-   "text_sha256": "f28d3c97e5bc55b0",
-   "seconds": 10.47
-  },
-  {
-   "file": "13.m4a",
-   "text_sha256": "30748055bf2be041",
-   "seconds": 8.3
-  },
-  {
-   "file": "14.m4a",
-   "text_sha256": "9fa2105d9346878a",
-   "seconds": 9.37
-  },
-  {
-   "file": "15.m4a",
-   "text_sha256": "a827b9631a9e0f98",
-   "seconds": 12.03
+   "text_sha256": "db8355870fe8bc29",
+   "seconds": 13.08
   },
   {
    "file": "end.m4a",
-   "text_sha256": "260971ae9d9cda10",
-   "seconds": 18.41
+   "text_sha256": "7384006f08ecbc2c",
+   "seconds": 19.31
   }
  ]
 }

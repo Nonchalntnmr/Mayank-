@@ -530,6 +530,18 @@ function labelCandidates() {
   add(S.hovered, 30, true, true); add(S.selected, 30, true, true);
   return c;
 }
+// A label's tag while the story plays: what the thing is and how sure, in plain words and whole numbers.
+const PLAIN_KIND = { hypothesis: "a belief", assumption: "the assumption", item: "a memory", memory: "a memory", project: "a project",
+                     goal: "a goal", objective: "a goal", skill: "a skill", decision: "a decision", debate: "a debate", plan: "a plan" };
+const wholePct = s => s.replace(/(\d+(?:\.\d+)?)%/g, (_, n) => `${Math.round(+n)}%`);
+function plainTag(e, note, b) {
+  const kind = PLAIN_KIND[e.kind] || (KIND_NAME[e.kind] || e.kind);
+  if (note) return `${kind} · ${wholePct(note.text.replace(/^yours /, ""))}`;
+  if (e.kind === "skill") return `a skill · ${Math.round((e.meta.p_mastery || 0) * 100)}% learned`;
+  if (b && b.resolution) return `${kind} · ${b.resolution.outcome}`;
+  if (b && b.effective != null) return `${kind} · ${Math.round(100 * b.effective)}% sure`;
+  return kind;
+}
 function renderLabels() {
   if (!S.model) return;
   const now = performance.now(), m = S.model, W = innerWidth, H = innerHeight, small = W <= 800;
@@ -547,7 +559,9 @@ function renderLabels() {
     const cap = big ? (SMALL ? 44 : titled ? 40 : 70) : note && document.body.classList.contains("story") ? 30 : 40;   // the talk names many at once: shorter
     const name = trunc(e.kind === "skill" && !big && e.meta.path ? e.meta.path[e.meta.path.length - 1] : e.label, cap);
     const tail = e.kind === "skill" ? ` · ${Math.round((e.meta.p_mastery || 0) * 100)}%` : extra;
-    const small1 = `${KIND_NAME[e.kind] || e.kind}${e.status ? " · " + e.status : ""}${tail}`;
+    const plain = document.body.classList.contains("story") || document.body.classList.contains("turn");
+    const small1 = plain ? plainTag(e, note, b)   // the story, and the visitor's turn after it, speak plainly
+      : `${KIND_NAME[e.kind] || e.kind}${e.status ? " · " + e.status : ""}${tail}`;
     const w1 = Math.max(textW(name, big ? 13 : 11.5), textW(small1.toUpperCase(), 10, 0.14)) * 1.06 + 18;
     const key = "r" + i;
     items.push({ key, x, y, w: w1, h: big ? 38 : 34, prio: o.prio, must: o.must, kind: "rec" });
@@ -648,6 +662,7 @@ function setMore(on) { $("#morepanel").classList.toggle("show", on); $("#morebtn
 // ------------------------------------------------------------------ selection and inspector
 function select(i, { fly = false } = {}) {
   if (i < 0 && TRY.on) tryRestore(true);      // a visitor's what-if lasts while its panel is open
+  if (i < 0) document.body.classList.remove("turn");   // the visitor's turn ends with its panel
   S.selected = i; S.trail = new Set(); S.path = [];
   if (i >= 0) { S.trail = foundations(i).nodes; S.act[i] = 1; if (TRY.on) for (const j of TRY.on.P.idx) S.trail.add(j); }
   buildLines(); updateState(); inspector();
@@ -2877,42 +2892,31 @@ async function start() {
 // Only a static build shows any of it: scripts/mayank_static.py passes the links, and the local app has none.
 const N_REC = () => S.model.entities.length.toLocaleString(), N_REL = () => S.model.links.length.toLocaleString();
 const STORY = [
-  { form: "human", text: "A mind is not a list of facts. It is a web of beliefs, each one resting on others. This is one person's web, drawn as a body: every bright point is something ALTER keeps for them, on their own computer.",
-    math: () => `${N_REC()} records · ${N_REL()} relations · ${N_SUB.toLocaleString()} points of structure<small>every bright point is one record; each dim point belongs to the record nearest it</small>`,
-    chapter: "A web, not a list", quote: "A mind is not a list of facts." },
-  { form: "network", text: "Every filament is a relation ALTER recorded. This supports that. This contradicts that. This came from there. Those threads matter, because along them, one change can travel.",
-    math: () => `G = (V, E),  |V| = ${N_REC()},  |E| = ${N_REL()}<small>an edge for every recorded relation, coloured by its kind</small>` },
-  { form: "constellation", text: "Arranged by meaning, records that say similar things gather together, and the themes a person keeps returning to become visible.",
-    math: `<b>x</b><sub>r</sub> = PCA<sub>3</sub>( embed(text<sub>r</sub>) ) − median<small>the first three principal components of each record's embedding</small>` },
-  { form: "grid", text: "And as a plain table, nothing hides: every record is counted exactly once, by what kind of thing it is and where it stands.",
-    math: `cell(kind, status),  shade ∝ n(kind, status)<small>every record in exactly one cell</small>` },
-  { form: "hypotheses", text: "Now, how this person thinks. Each peak is a claim they hold, and its height is how likely it is. Not a hunch: the confidence they stated, then moved by every piece of evidence they accepted, by Bayes' rule.",
-    math: `logit P = logit p<sub>0</sub> + Σ<sub>i</sub> ± ln BF<sub>i</sub><span class="l2">height = −0.55 + 1.1 P</span><small>p<sub>0</sub>: the confidence they stated · BF: how strong each piece of evidence is</small>`,
-    chapter: "How one person thinks" },
-  { form: "hypotheses", text: "Bayes' rule, in plain words. Write a belief as odds. Strong evidence multiplies the odds by ten; moderate, by three; slight, by one and a half. Evidence against divides them. Nothing is overwritten, and every step can be shown.",
-    math: `odds = P ⁄ (1 − P),   odds′ = odds × BF,   BF ∈ {1.5, 3, 10}<span class="l2">75% = 3 : 1   →   strong evidence against   →   0.3 : 1 = 23%</span><small>evidence against divides by the same factors</small>` },
-  { form: "hypotheses", text: "Here is how they think about street trees. Fifteen of their beliefs rest on one assumption: that it is the trees that cool a street, not the wealth of the neighbourhoods that have them. Taken one at a time, each step of their plan looks safe: 90 percent or more. But a belief is no surer than what it rests on, and that assumption stands at 69 percent.",
-    math: () => chainMath(false), act: "web" },
-  { form: "hypotheses", text: "Now suppose one finding arrives. Streets are matched on income, and the cooling gap disappears. That is strong evidence against, so the odds fall tenfold. Watch what happens to everything resting on it.",
-    math: () => bayesMath(), act: "web", then: "whatif", at: 0.68, pause: 2200, keep: true, chapter: "One fact", quote: "One fact." },
-  { form: "hypotheses", text: "The assumption falls from 69 to 18 percent, and everything on it falls in turn, one step at a time. Thirteen beliefs that were more likely true than not are now more likely false, among them moving two million dollars from cool roofs to street trees, and the talk to the council in March. One fact moved the whole plan.",
-    math: () => chainMath(true), act: "whatif", keep: true, quote: "One fact moved the whole plan." },
-  { form: "hypotheses", text: "A list of notes would have changed one line and left everything built on it standing. That is what the mathematics is for: it shows which question to test first, the one the most rests on. And when claims resolve, ALTER keeps score, comparing first guesses with updated ones, so a person learns whether weighing the evidence made them less wrong.",
-    math: () => calibMath(), then: "first", at: 0.4, keep: true },
-  { form: "mastery", text: "The same reasoning tracks learning. A skill rises only with checks done without help, and even then by Bayes' rule, since a right answer might be a lucky guess. What is not reviewed fades on a curve, so ALTER knows what is due.",
-    math: `P(L | ✓) = P(L)(1 − s) ⁄ [ P(L)(1 − s) + (1 − P(L)) g ]<span class="l2">P(L)′ = post + (1 − post) · ℓ,   s = 0.10, g = 0.20, ℓ = 0.15</span><small>Bayesian knowledge tracing; recall falls as R(t, S) = (1 + 19⁄81 · t ⁄ S)<sup>−½</sup></small>`,
-    act: "mastery", chapter: "What compounds" },
-  { form: "execution", text: "When ALTER works toward a goal, every tool call is recorded, and the goal counts as done only when the project's tests pass after its last change. Not when a model says it is finished.",
-    math: `done ⇒ tests pass after the last change ∧ not reported unfinished<small>otherwise the goal waits for the person</small>`, act: "execution" },
-  { form: "intention", text: "And all of it points somewhere. Each bright point is an outcome the person is after, and the work that serves it flows in along recorded relations.",
-    math: `d(r, o) = fewest “serves” relations from r to o,  d ≤ 3<small>each record joins the outcome it is nearest</small>`, act: "intention" },
-  { form: "timeline", text: "Now watch it grow. Each record arrives when it was written: beliefs revised, skills checked, goals finished. This is what we mean by intelligence that compounds.",
-    math: `x = ½ · (t − t<sub>0</sub>) ⁄ (t<sub>1</sub> − t<sub>0</sub>) + ½ · rank ⁄ (n − 1)<small>half real time, half order, so a burst of records stays readable</small>`, act: "timelapse" },
-  { form: "you", text: "And it belongs to the person. It lives on their own computer, what ALTER does is written to a hash-chained log they can check, and they decide which models see what. Everything here is made-up demonstration data.",
-    math: `h<sub>i</sub> = SHA-256( h<sub>i−1</sub> ‖ user ‖ time ‖ event ‖ payload )<small>change any past entry, and every hash after it breaks · six facets: knowledge, ambitions, preferences, skills, decisions, experiences</small>`,
-    chapter: "Yours" },
+  { form: "human", text: "Every time you open a new chat, your AI has forgotten you. You explain yourself again, and again. ALTER remembers. This is one person's memory, kept on their own computer. Each point of light is something it knows about them: a fact, a goal, a decision, a doubt.",
+    math: () => `${N_REC()} things remembered<small>made-up, for this demonstration · kept on the person's own computer, not on anyone's server</small>`,
+    chapter: "It remembers you", quote: "Your AI should remember you." },
+  { form: "network", text: "It also remembers how those things connect. This supports that. This contradicts that. This came from there. That matters, because when one thing changes, everything resting on it should change too.",
+    math: () => `${N_REL()} connections<small>each line: one thing supporting, contradicting or coming from another</small>` },
+  { form: "constellation", text: "Arranged by meaning, the things a person keeps returning to gather together. You can see, at a glance, what someone cares about.",
+    math: `similar things sit together<small>arranged by what each one means, not by when it was written</small>` },
+  { form: "hypotheses", text: "Now meet Sam, who is planning street trees to cool a hot city. Each peak is something Sam believes, and its height is how sure Sam is. Step by step, the plan looks safe. But fifteen of these beliefs rest on one assumption: that it is the trees that cool a street, and not the wealth of the neighbourhoods that have them. Sam is only 69 percent sure of that.",
+    math: () => chainPlain(false), act: "web", chapter: "How sure is Sam?" },
+  { form: "hypotheses", text: "Then a new study arrives. When streets with the same income are compared, the cooling disappears. That is strong evidence against the assumption. Watch what happens.",
+    math: () => evidencePlain(), act: "web", then: "whatif", at: 0.6, pause: 2200, keep: true, chapter: "One fact", quote: "One fact." },
+  { form: "hypotheses", text: "The assumption drops from 69 to 18 percent, and everything built on it drops too, one step at a time. Thirteen parts of the plan that looked likely are now unlikely, including moving two million dollars from cool roofs to street trees, and Sam's talk to the council in March. One fact moved the whole plan.",
+    math: () => chainPlain(true), act: "whatif", keep: true, quote: "One fact moved the whole plan." },
+  { form: "hypotheses", text: "A notes app would have changed one line and left the rest of the plan standing, and wrong. ALTER shows Sam what to check first: the question that the most depends on. And it keeps score, so Sam can see whether weighing the evidence is making them less wrong over time.",
+    math: () => scorePlain(), then: "first", at: 0.4, keep: true },
+  { form: "execution", text: "When ALTER does work, it checks before it says done. Code is run against tests. Writing is held to what was asked. Answers point to where they came from. Done means checked, not just that a model said so.",
+    math: `done means checked<small>tests pass · the rules asked for are met · quotations are found in the files</small>`, act: "execution",
+    chapter: "It checks its work" },
+  { form: "timeline", text: "And it grows. Every belief revised, every skill practised, every goal finished is kept, so the next answer starts from everything that came before it. That is what we mean by intelligence that compounds.",
+    math: `every day builds on the last<small>each point arrives when it was written</small>`, act: "timelapse", chapter: "It grows" },
+  { form: "you", text: "And it all belongs to the person. It lives on their own computer. They choose which AI sees what, they can read everything it did, and they can erase it all, at any time. Everything you have seen here is made-up demonstration data.",
+    math: `on your computer · you choose what each AI sees · erase it any time<small>every action is written to a log the person can check</small>`,
+    chapter: "It is yours" },
 ];
-const STORY_END = "Intelligence should compound. Each belief you revise, each skill you prove, each goal you finish should make the next one easier. ALTER is an early alpha, and whether it truly helps people is still being tested. Now it is your turn: pick any belief and test it with a fact. Or see why ALTER exists, and run it on your own records.";
+const STORY_END = "Intelligence should compound. Every belief you revise, every skill you prove, every goal you finish should make the next one easier. ALTER is an early alpha, and whether it truly helps people is still being tested. Now it is your turn: tap any belief and test it with a fact of your own. Or see why ALTER exists, and try it on your own computer.";
 const STORY_END_QUOTE = "Intelligence should compound.";
 let story = null, storyAudio = null;
 const storyMs = text => Math.max(7000, Math.min(16000, 3200 + 46 * text.length));   // about the time it takes to read
@@ -3030,39 +3034,25 @@ const shortName = id => {                 // the first words of its label, about
   return s;
 };
 // the chain's arithmetic, from the data, up its spine: what each belief is made of, then (after) what the one fact
-// did to it. A phone has room for the spine's ends only.
-function chainMath(after) {
+
+// The demo's overlays, in plain words, from the same live numbers the cascade uses.
+function chainPlain(after) {
   const P = story && story.plan; if (!P) return "";
-  const b = id => P.orig.get(id), root = b(P.root), more = P.ids.length - P.spine.length;
-  const eff = id => (P.orig.get(id) || S.model.entities[S.model.byId.get(id)]?.meta.belief || {}).effective;
-  const rows = SMALL && P.spine.length > 2 ? [P.spine[0], P.spine[P.spine.length - 1]] : P.spine;
-  const lines = rows.map(id => {
-    const x = b(id), name = `P(${esc(shortName(id))})`;
-    if (after) return `<span class="l2">${name}   ${pct(x.effective)}  →  <b>${pct(P.after.get(id))}</b></span>`;
-    if (id === P.root) return `<span class="l2">${name} = <u>${pct(x.effective)}</u></span>`;
-    if (rows.length < P.spine.length) return `<span class="l2">${name} = ${P.spine.map(s => (s === P.root ? `<u>${pct(eff(s))}</u>` : pct(eff(s)))).join(" → ")}</span>`;
-    const parts = [pct(x.own), ...x.rests_on.map(r => (r === P.root ? `<u>${pct(eff(r))}</u>` : pct(eff(r))))];
-    return `<span class="l2">${name} = ${parts.join(" × ")} = ${pct(x.effective)}</span>`;
-  }).join("");
-  if (SMALL) return `<span class="chain">${lines}</span><small>${after ? `${P.ids.length - 1} rest on it, ${P.depth} steps deep · ${P.flipped} now below even odds · a what-if, not saved`
-    : `each step up the plan · underlined: the one assumption${more > 0 ? ` · ${more} more rest on it` : ""}`}</small>`;
-  return `<span class="chain">${lines}</span><small>${after
-    ? `one strong contradiction of ${esc(shortName(P.root))}, carried through all ${P.ids.length - 1} beliefs resting on it, ${P.depth} steps deep · ${P.flipped} now below even odds · a what-if: nothing is saved`
-    : `a belief is no surer than what it rests on: its own probability × what it rests on · underlined: the one assumption, ${pct(root.effective)}${more > 0 ? ` · ${more} more rest on it` : ""}`}</small>`;
+  const root = P.orig.get(P.root), n = P.ids.length - 1;
+  const whole = x => `${Math.round(100 * x)}%`;           // as the voice says them
+  if (!after) return `<b>${whole(root.effective)}</b> sure it is the trees<small>${n} of the plan's beliefs rest on this one</small>`;
+  return `<b>${whole(root.effective)} → ${whole(P.after.get(P.root))}</b><span class="l2">${P.flipped} parts of the plan now more likely wrong than right</span>`
+    + `<small>a what-if, worked out in your browser by ALTER's own rule · nothing is sent or saved</small>`;
 }
-// Bayes' rule on the one assumption, in odds, with its own numbers
-function bayesMath() {
-  const P = story && story.plan; if (!P) return "";
-  const o0 = P.orig.get(P.root).own, o1 = P.r.belief.own, odds = p => p / (1 - p);
-  return `odds = ${pct(o0)} ⁄ ${pct(1 - o0)} = ${fmtOdds(odds(o0))} : 1<span class="l2">${fmtOdds(odds(o0))} ÷ 10 = ${fmtOdds(odds(o0) / 10)} : 1   →   P = ${pct(o1)}</span>`
-    + `<small>a what-if, computed in your browser by ALTER's own rule · nothing is sent or saved</small>`;
+function evidencePlain() {
+  return `new evidence: strong, and against it<small>streets with the same income compared: the cooling disappears</small>`;
 }
-// keeping score: the Brier rule, and this snapshot's own scores (made-up data, like everything here)
-function calibMath() {
+function scorePlain() {
   const c = S.field.calibration;
-  const scores = c && c.n && c.brier_first != null && c.brier_final != null
-    ? `<span class="l2">first guesses ${num(c.brier_first, 2)}   →   after weighing the evidence ${num(c.brier_final, 2)},   over ${c.n} resolved</span>` : "";
-  return `Brier = (P − outcome)²:   80% and it held, 0.04;   80% and it failed, 0.64${scores}<small>lower is better · these scores come from the demonstration data</small>`;
+  const better = c && c.n && c.brier_first > 0 && c.brier_final != null ? Math.round(100 * (1 - c.brier_final / c.brier_first)) : null;
+  return better != null && better > 0
+    ? `<b>${better}% less wrong</b> after weighing the evidence<small>first guesses against updated ones, over ${c.n} questions that resolved · made-up data</small>`
+    : `check first what the most rests on<small>the question that, if wrong, would move the most</small>`;
 }
 
 function staticChrome() {
@@ -3076,7 +3066,7 @@ function staticChrome() {
   }
   const L = STATIC.links;
   if (!L) return;
-  $("#brandlinks").innerHTML = `<button type="button" id="storybtn" title="a narrated talk through the field, a little over three minutes">▶ demo</button>`
+  $("#brandlinks").innerHTML = `<button type="button" id="storybtn" title="a narrated story, under three minutes">▶ demo</button>`
     + [["why", "why"], ["install", "install"], ["source", "source"]].filter(([k]) => L[k])
         .map(([k, label]) => `<a href="${esc(L[k])}"${outward(L[k])}>${label}</a>`).join("");
   $("#storybtn").onclick = () => startStory();
@@ -3336,7 +3326,7 @@ function stopStory() {
 const TRY = { on: null };
 const TRY_STEP = 800, TRY_MOVE = 750;
 function tryHtml(e, b) {
-  const caps = `<span class="caps">your turn · a what-if</span>`, safe = `<div class="note">Computed in your browser by ALTER's own rule: Bayes' rule for this belief, then everything resting on it. Nothing is saved.</div>`;
+  const caps = `<span class="caps">your turn · a what-if</span>`, safe = `<div class="note">Worked out in your browser by ALTER's own rule: this belief first, then everything that rests on it. Nothing is sent or saved.</div>`;
   if (TRY.on) {
     const P = TRY.on.P, mine = P.root === e.id, how = `${P.strength} evidence ${P.up ? "for" : "against"}`, me = `<b>${esc(nameOf(e.id, 60))}</b>`;
     const moved = P.after.has(e.id) && numChanged({ before: P.orig.get(e.id).effective, after: P.after.get(e.id) });
@@ -3385,6 +3375,7 @@ function tryRestore(animate = true) {
 function startTry() {
   if (!STATIC || !S.model) return;
   if (story) stopStory();
+  document.body.classList.add("turn");        // the visitor's turn keeps the story's calm: the instruments wait
   const root = loadBearing(beliefMap()), i = root ? S.model.byId.get(root) : null;
   if (S.form !== "hypotheses") setForm("hypotheses");
   if (i == null) return;

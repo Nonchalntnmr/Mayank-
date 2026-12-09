@@ -130,7 +130,7 @@ def test_the_narration_says_the_captions_the_page_shows():
         b = (SITE / "voice" / f["file"]).read_bytes()
         assert b[4:8] == b"ftyp" and b[8:12] == b"M4A ", f["file"]   # AAC in an MPEG-4 audio file
         assert len(b) < 150_000
-    assert 150 <= sum(f["seconds"] for f in man["files"]) <= 240     # the talk is a little over three minutes
+    assert 120 <= sum(f["seconds"] for f in man["files"]) <= 180     # the story, said, is under three minutes
 
 
 def test_a_changed_caption_drops_the_voice():
@@ -174,12 +174,18 @@ def test_the_build_carries_the_voice(site):
     assert sorted(p.name for p in (site / "static" / "voice").iterdir()) == sorted(narrate.files(steps + 1))
 
 
-def test_the_demo_visits_every_form_and_shows_each_ones_mathematics():
+def test_the_demo_tells_one_story_in_plain_words():
+    """A visitor's first look: what ALTER does for a person, in words anyone can follow. Each step shows a plain
+    overlay of the live numbers; no step shows a formula (the owner found the mathematical talk too technical)."""
     forms = set(re.findall(r'"([a-z]+)"', re.search(r"export const FORMS = \[([^\]]+)\]", (DASH / "mayank-forms.js").read_text()).group(1)))
     story = re.search(r"const STORY = \[(.*?)\n\];", APP, re.S).group(1)
     steps = re.findall(r'\{ form: "([a-z]+)", text: "[^"]+",\s*math: ', story)
-    assert len(steps) == len(re.findall(r'\{ form: "', story)), "every step shows its mathematics"
-    assert set(steps) == forms, f"the demo leaves out {sorted(forms - set(steps))}"
+    assert len(steps) == len(re.findall(r'\{ form: "', story)), "every step shows an overlay"
+    assert set(steps) <= forms and {"human", "network", "hypotheses", "execution", "you"} <= set(steps)
+    overlays = story + "".join(re.search(rf"function {f}\(.*?\n\}}", APP, re.S).group(0)
+                               for f in ("chainPlain", "evidencePlain", "scorePlain"))
+    for notation in ("logit", "PCA", "SHA-256", "Σ", "Brier", "Bayes", " BF", "P(", "odds", "<sub>", "<sup>", "⁄", " × "):
+        assert notation not in overlays, notation
     acts = re.search(r"const STORY_ACTS = \{(.*?)\n\};", APP, re.S).group(1)
     for act in re.findall(r'(?:act|then): "([a-z]+)"', story):   # every action is one the demo knows how to do (and undo)
         assert re.search(rf"^  {act}: \(\) =>", acts, re.M), act
@@ -296,22 +302,22 @@ def test_the_demos_what_if_is_what_alter_itself_would_do(tmp_path, monkeypatch):
                            "sixteen seventeen eighteen nineteen twenty".split()))
     before, after = js["r"]["whatif"]["before"], out["belief"]["effective"]
     flipped = (before >= 0.5 > after) + sum(p["before"] >= 0.5 > p["after"] for p in py.values())
-    assert f"that assumption stands at {pc(before)} percent" in said
-    assert f"The assumption falls from {pc(before)} to {pc(after)} percent" in said
-    assert f"{words[len(py)].capitalize()} of their beliefs rest on one assumption" in said
-    assert f"{words[flipped].capitalize()} beliefs that were more likely true than not are now more likely false" in said
+    assert f"Sam is only {pc(before)} percent sure of that" in said
+    assert f"The assumption drops from {pc(before)} to {pc(after)} percent" in said
+    assert f"{words[len(py)]} of these beliefs rest on one assumption" in said
+    assert f"{words[flipped].capitalize()} parts of the plan that looked likely are now unlikely" in said   # crossed even odds
     # the spine the talk climbs (storyPlan): the deepest belief, back through the deepest of what it rests on
     spine, cur = [], max(py.values(), key=lambda p: p["depth"])["id"]
     while cur != root:
         spine.insert(0, cur)
         cur = max(py[cur]["via"], key=lambda v: py[v]["depth"] if v in py else 0)
     assert len(spine) == max(p["depth"] for p in py.values())
-    assert "each step of their plan looks safe: 90 percent or more" in said
+    assert "Step by step, the plan looks safe" in said              # every step up the plan stands at 90 percent or more
     assert all(round(vals[k][0], 9) >= 0.9 for k in spine), [(label[k], vals[k][0]) for k in spine]
     # the two the talk names both cross even odds, and both are on the spine
     find = lambda start: next(k for k in py if label[k].startswith(start))
     named = {"moving two million dollars from cool roofs to street trees": find("Move the $2M cool-roof programme"),
-             "the talk to the council in March": find("I should present the planting plan to the council")}
+             "talk to the council in March": find("I should present the planting plan to the council")}
     for words_said, k in named.items():
         assert words_said in said and k in spine and py[k]["before"] >= 0.5 > py[k]["after"], label[k]
 
@@ -384,3 +390,18 @@ def test_a_worse_rerun_changes_the_words_on_the_evidence_page_not_only_the_numbe
     assert mayank_static._mcnemar(4, 0) == 0.125 and mayank_static._mcnemar(0, 0) == 1.0
     assert mayank_static._chance(0.125).startswith("small enough to be chance")
     assert mayank_static._chance(mayank_static._mcnemar(20, 8)).startswith("unlikely to be chance")
+
+
+def test_while_the_story_plays_only_the_field_and_the_story_are_on_screen():
+    """The working instruments (activity, counts, forms, legend, the input, the tools, the inspector, region tags) step
+    back while the story plays, and, all but the inspector the visitor acts in, during the visitor's turn after it."""
+    rule = lambda mode: re.search(rf"((?:body\.{mode} [^,{{]+,?\s*)+)\{{ opacity: 0 !important; pointer-events: none !important; \}}", PAGE)
+    story, turn = rule("story"), rule("turn")
+    assert story and turn
+    for el in ("#ticker", "#status", "#forms", "#legendwrap", "#cmd", "#perf", "#brand .sub", "#labels .zone", "#inspector"):
+        assert f"body.story {el}" in story.group(1), el
+    for el in ("#ticker", "#status", "#forms", "#legendwrap", "#cmd", "#labels .zone"):
+        assert f"body.turn {el}" in turn.group(1), el
+    assert "body.turn #inspector" not in PAGE                      # the visitor's turn happens in it
+    assert 'document.body.classList.add("turn")' in APP and 'document.body.classList.remove("turn")' in APP
+    assert "plain ? plainTag(e, note, b)" in APP                    # and the labels say "67% sure", not "hypothesis · open"
