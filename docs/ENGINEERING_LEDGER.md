@@ -4,7 +4,7 @@ The running record of what MAYANK/ALTER demonstrably does, what changed and by h
 what comes next. Updated with the pull requests that change it. Numbers come from results files in `experiments/`;
 "live" means real models, "fixture" synthetic and offline.
 
-Last updated: 2026-12-07.
+Last updated: 2026-12-09.
 
 ## Demonstrated, with evidence
 
@@ -19,6 +19,7 @@ Last updated: 2026-12-07.
 | Answers from files with quotations checked | 22/24 in the run (23/24 counting one live rerun after a fix) against 24/24 given the whole handbook: checking and privacy, not accuracy (`live-grounded*.json`) | live |
 | Code-plan latency, overlapping the test writer with the draft | p50 8.7 s to 5.9 s, faster on 11 of 12 (#107; `live-code-overlap.json`) | live |
 | The sandbox holds | denials probed per machine; escape attempts contained on macOS and on GitHub's macOS and Linux runners | measured |
+| Camera hands, on the interaction gauntlet | engine: 14 of 15 tests pass, the miss being latency (100/200 ms to 63/90% of a step against 50 ms); page: 11 of 11, among them a diagram held one to one within 0.92 px at rest and 0.30 px of drift after a move, and one record picked inside the densest clusters through the lens, 5 of 5 (`scripts/mayank_gauntlet.mjs`, #130) | fixture: synthetic hands |
 
 Not demonstrated: any outcome for a real person. The pilot has not run, so "hours saved" is unmeasured and the gate stays CONDITIONAL.
 
@@ -51,6 +52,9 @@ An audit of the public demo site (which holds made-up data only) listed missing 
 5. **The requirement reader and the intent reader are lexical:** an unrecognised phrasing is not enforced. That is silent, though safe.
 6. **Publishing safeguards depend on a person running them:** the identity scan is a local gate, not a CI check. Until #108 it
    also passed a commit whose committer was the local identity, which a rebase stamps; it caught one before any push.
+7. **Camera hands are measured on synthetic hands only:** the gauntlet's landmarks carry Gaussian jitter, and no recording of
+   real hands has been measured. Its one missed target, latency, has to be tuned on real recordings: lighter smoothing cut it
+   to 67/100 ms but broke rest detection on synthetic jitter.
 
 Fixed in this cycle, each found by an independent review and reproduced first:
 - the symlink leak in file answers (#102);
@@ -74,6 +78,14 @@ Found while fixing those, and reproduced first:
 - `mayank` failing on every run once ALTER was set up after it first ran (#112);
 - a denied or cancelled task still starting, a double approval running twice, and a one-use grant over-used (#117), with five more holes an independent review then found in the first fix.
 - a cancel that could not reach a test run in another process (#122), which #117's review found. Restart recovery already left a test run alone while its project lock was held, and other tools finish in milliseconds, with their true outcome recorded (#117).
+
+Found by the owner, then measured and reproduced first:
+- camera hands far too sensitive, because each frame's movement fed the camera's velocity (#127: a 40% sweep turned the field 183°, now 69°);
+- a narrated demo too technical to follow (#126).
+
+Found by measuring, and reproduced first:
+- the kernel's forecast scoring whether a plan's steps would run, not the verified end a run is scored on (#125: in a replay, a Brier score above 0.55 fell below 0.05);
+- camera hands (#128 to #130), by tests written against the previous engine and then by the interaction gauntlet: a label swap spinning the view, a hand coming into view or going out of it taking a hold over, crossing hands switching identity, a diagram turned on letting go of a pan, drift from a reference taken from lagging smoothing, repeated scaling drifting across holds, the mouse blocked after a hand hold, the field turning by itself while hands were tracked, and dense clusters where one record could not be picked.
 
 All of these are merged.
 
@@ -113,3 +125,4 @@ Ranked by capability gain and defensibility against cost, with security and priv
 1. The evidence page: a protected preview first; going public waits for "deploy".
 2. Propose the keyed-hash trade-off for refusing erased ids (risk 1).
 3. Background MAYANK runs (asynchronous work), on the goals worker's pattern.
+4. Camera hands on a real recording ("record hands", replayed by the gauntlet's `--recording`), to tune the latency.
