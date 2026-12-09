@@ -139,6 +139,18 @@ def brier(pairs: list[tuple[float, int]]) -> float | None:
     return sum((p - o) ** 2 for p, o in pairs) / len(pairs) if pairs else None
 
 
+# A run is scored a success when it ends verified: tested, checked, grounded or computed and checked. Whether a plan can
+# end that way is a property of the plan: these answer through a checker by construction, "model" answers unchecked.
+CHECKED_PLANS = frozenset({"local", "parts", "program", "compose", "cite", "cached"})
+
+
+def check_rate(plan: str | None, ok: int, failed: int) -> float:
+    """How likely a run of this plan ends verified: the posterior mean of a Beta prior set by whether the plan has a
+    checker (4:1 for those, 1:4 for an unchecked model answer, 2:2 otherwise), updated by the plan's own record."""
+    a0, b0 = (4, 1) if plan in CHECKED_PLANS else (1, 4) if plan == "model" else (2, 2)
+    return (a0 + ok) / (a0 + b0 + ok + failed)
+
+
 def calibrate(pairs: list[tuple[float, int]], bins: int = 5) -> dict:
     """A shrinkage correction: within each band of forecasts, move toward the observed rate as the
     evidence grows. Returns the bands, so `apply_calibration` can use them."""

@@ -99,7 +99,7 @@ CREATE INDEX IF NOT EXISTS events_run ON events(run);
 CREATE TABLE IF NOT EXISTS arms (ctx TEXT, arm TEXT, a REAL, b REAL, n INTEGER, lat_n INTEGER,
     lat_mean REAL, lat_m2 REAL, cost REAL, PRIMARY KEY (ctx, arm));
 CREATE TABLE IF NOT EXISTS durations (agent TEXT PRIMARY KEY, n INTEGER, mean REAL, m2 REAL);
-CREATE TABLE IF NOT EXISTS forecasts (run TEXT PRIMARY KEY, t REAL, cls TEXT, p REAL, outcome INTEGER);
+CREATE TABLE IF NOT EXISTS forecasts (run TEXT PRIMARY KEY, t REAL, cls TEXT, p REAL, outcome INTEGER, plan TEXT);
 CREATE TABLE IF NOT EXISTS value (agent TEXT, cls TEXT, n INTEGER, gain REAL, PRIMARY KEY (agent, cls));
 CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, t REAL, data BLOB);
 CREATE TABLE IF NOT EXISTS policies (version INTEGER PRIMARY KEY, t REAL, data TEXT, active INTEGER, note TEXT);
@@ -134,6 +134,8 @@ class Store:
             self.db.executescript(SCHEMA)
         self.ring = keyring or KeyRing.ephemeral()
         self.dek = self._dek(former)
+        with self.lock:
+            self._forecast_plans()
 
     def _dek(self, former: Callable[[], KeyRing | None] | None = None) -> bytes:
         """kernel.db's data key. `former` gives the kernel's own key, which wraps it when the kernel ran before ALTER was
@@ -260,8 +262,32 @@ class Store:
         return min(600_000.0, w * est + (1 - w) * prior_ms)
 
     # forecasts: the kernel's own probability of success, scored once the outcome is known
-    def add_forecast(self, run: str, cls: str, p: float) -> None:
-        self.x("INSERT OR REPLACE INTO forecasts (run, t, cls, p, outcome) VALUES (?,?,?,?,NULL)", (run, time.time(), cls, p))
+    def add_forecast(self, run: str, cls: str, p: float, plan: str | None = None) -> None:
+        self.x("INSERT OR REPLACE INTO forecasts (run, t, cls, p, outcome, plan) VALUES (?,?,?,?,NULL,?)",
+               (run, time.time(), cls, p, plan))
+
+    def plan_record(self, plan: str) -> tuple[int, int]:
+        """How the settled runs of this plan ended: (verified, not)."""
+        r = self.x("SELECT COALESCE(SUM(outcome), 0), COUNT(*) FROM forecasts WHERE plan=? AND outcome IS NOT NULL", (plan,))[0]
+        return int(r[0]), int(r[1]) - int(r[0])
+
+    def plan_records(self) -> dict[str, tuple[int, int]]:
+        rows = self.x("SELECT plan, COALESCE(SUM(outcome), 0), COUNT(*) FROM forecasts WHERE outcome IS NOT NULL AND plan IS NOT NULL "
+                      "AND plan <> '' GROUP BY plan ORDER BY COUNT(*) DESC")
+        return {p: (int(s), int(n) - int(s)) for p, s, n in rows}
+
+    def _forecast_plans(self) -> None:
+        """Forecasts made before they recorded their plan: the column is added, and each one's plan is read back from its
+        run, where the run can still be opened."""
+        cols = {r[1] for r in self.db.execute("PRAGMA table_info(forecasts)")}
+        if "plan" not in cols:
+            self.db.execute("ALTER TABLE forecasts ADD COLUMN plan TEXT")
+        for (run,) in self.db.execute("SELECT run FROM forecasts WHERE plan IS NULL").fetchall():
+            try:
+                plan = (self.run(run) or {}).get("plan")
+            except Exception:                    # a run that cannot be opened keeps its forecast, plan unknown
+                plan = None
+            self.db.execute("UPDATE forecasts SET plan=? WHERE run=?", (plan or "", run))   # "": looked for, not found
 
     def settle_forecast(self, run: str, outcome: bool) -> None:
         self.x("UPDATE forecasts SET outcome=? WHERE run=?", (int(outcome), run))

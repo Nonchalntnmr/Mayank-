@@ -519,15 +519,15 @@ class Simulation(Agent):
 
 
 class Prediction(Agent):
-    spec = Spec(9, "Prediction", "research", "Estimates each plan's probability of success before anything runs, corrected "
-                "by how well the kernel's past forecasts matched what happened (scored by Brier); a plan predicted to fail is "
-                "caught early.",
+    spec = Spec(9, "Prediction", "research", "Estimates, before anything runs, each plan's probability of running and of "
+                "ending verified (from the plan's own record), the latter corrected by how well past forecasts matched what "
+                "happened (scored by Brier); a plan predicted to fail is caught early.",
                 needs=("plans",), optional=("simulation",), gives=("prediction",), budget=FAST)
 
     def run(self, ctx) -> Result:
         sim = ctx.get("simulation") or {}
-        cal = ctx.policy.get("calibration")
-        out = {}
+        cal = ctx.policy.get("calibration")   # fitted on recorded forecasts, which are of a verified end: applied to those
+        out, verified = {}, {}
         for p in ctx.get("plans"):
             raw = sim.get(p["name"], {}).get("p")
             if raw is None:   # without a simulation: the product of the steps' posterior means
@@ -536,9 +536,14 @@ class Prediction(Agent):
                     for s in st:
                         q = s["a"] / (s["a"] + s["b"])
                         raw *= 1 - (1 - q) ** (s["retries"] + 1)
-            out[p["name"]] = round(decide.apply_calibration(raw, cal), 4)
+            out[p["name"]] = round(raw, 4)                       # will it run: what routing weighs
+            ok, failed = ctx.store.plan_record(p["name"])           # will it end verified: what is forecast, and scored
+            # The plan's own record of ending verified (a Beta posterior) already holds what made its runs fail, so it is
+            # not multiplied by the chance of running, which is uninformed in a new store and would count that twice.
+            verified[p["name"]] = round(decide.apply_calibration(decide.check_rate(p["name"], ok, failed), cal), 4)
         pairs = ctx.store.forecasts()
-        return Result(True, {"prediction": {"p": out, "calibrated": bool(cal), "brier_so_far": decide.brier(pairs), "scored": len(pairs)}})
+        return Result(True, {"prediction": {"p": out, "verified": verified, "calibrated": bool(cal),
+                                            "brier_so_far": decide.brier(pairs), "scored": len(pairs)}})
 
 
 class Critic(Agent):
@@ -668,7 +673,12 @@ class Routing(Agent):
         if any(s["name"] == best["name"] and next(p for p in plans if p["name"] == best["name"]).get("needs_model") for s in scored) or best["name"] == "model":
             arm, arm_scores = decide.choose_arm(ctx.arm_views(), ctx.rng, w)
             arm = (ctx.force or {}).get("arm") or arm
-        ctx.store.add_forecast(ctx.run_id, ctx.cls, best["p"])
+        forecast = ((ctx.get("prediction") or {}).get("verified") or {}).get(best["name"])
+        if forecast is None:                  # without the Prediction agent: the same, from the route's own estimate
+            ok, failed = ctx.store.plan_record(best["name"])
+            forecast = round(decide.apply_calibration(decide.check_rate(best["name"], ok, failed),
+                                                      ctx.policy.get("calibration")), 4)
+        ctx.store.add_forecast(ctx.run_id, ctx.cls, forecast, plan=best["name"])
         return Result(True, {"route": {"plan": best["name"], "arm": arm, "eu": best["eu"], "p": best["p"], "scored": scored,
                                        "front": [o["name"] for o in front], "rejected": rej, "arm_scores": arm_scores}})
 
