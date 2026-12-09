@@ -1,8 +1,11 @@
 """Camera hands, in node: what each tracked hand does to the field, frame by frame, through CameraHands.process
-(the same entry the camera loop uses), with synthetic hands in each pose. The rules held here: the One-Euro filter
-stills a still hand without lagging a fast one; a closed hand turns the field as it moves and zooms as it is
-pushed or pulled; two closed hands zoom, turn like a wheel and pan; and pinch, spread, swipe and both palms still
-do what they did."""
+(the same entry the camera loop uses), with synthetic hands in each pose and the tracker's own jitter. The rules
+held here, after a first version that the owner found far too sensitive:
+- a grab is measured from where it began, so a resting hand holds the field still and moving back brings it back;
+- a comfortable sweep, 40% of the image, turns the field about 70°; hand-size wobble does not zoom;
+- a pose must hold for a few frames to start or end a grab, so a one-frame flicker does nothing;
+- letting go keeps only a little, capped spin; a swipe needs an open hand, held, then a quick move;
+- pinch, spread and both palms still do what they did; hand speed scales the motion."""
 import shutil
 import subprocess
 from pathlib import Path
@@ -15,10 +18,12 @@ SCRIPT = r"""
 import assert from "node:assert/strict";
 import { CameraHands, OneEuro, features } from "./hands.mjs";
 
-// a hand at (cx, cy), scale s, in a pose: landmarks as MediaPipe gives them (x, y in 0..1, mirrored)
-function hand(cx, cy, s, pose) {
+let seed = 11;
+const noise = (a = 0.004) => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 2 * a;   // tracker jitter
+// a hand at (cx, cy), scale s, in a pose: landmarks as MediaPipe gives them (x, y in 0..1, mirrored), jittered
+function hand(cx, cy, s, pose, jitter = 0.004) {
   const P = Array.from({ length: 21 }, () => [cx, cy, 0]);
-  const at = (i, x, y) => { P[i] = [cx + x * s, cy + y * s, 0]; };
+  const at = (i, x, y) => { P[i] = [cx + x * s + noise(jitter), cy + y * s + noise(jitter), 0]; };
   at(0, 0, 0.10);
   const cols = [-0.03, -0.01, 0.01, 0.03];
   [[5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]].forEach(([m, p, d, t], f) => {
@@ -34,105 +39,155 @@ function hand(cx, cy, s, pose) {
   return P;
 }
 
-// the poses read as what they are
-assert.ok(features(hand(0.5, 0.5, 1, "fist")).fist && !features(hand(0.5, 0.5, 1, "open")).fist);
-assert.ok(features(hand(0.5, 0.5, 1, "open")).open && features(hand(0.5, 0.5, 1, "point")).point);
-assert.ok(features(hand(0.5, 0.5, 1, "pinch")).pinch < 0.28 && features(hand(0.5, 0.5, 1, "fist")).pinch > 0.42);
+assert.ok(features(hand(0.5, 0.5, 1, "fist", 0)).fist && features(hand(0.5, 0.5, 1, "open", 0)).open);
+assert.ok(features(hand(0.5, 0.5, 1, "point", 0)).point && features(hand(0.5, 0.5, 1, "pinch", 0)).pinch < 0.28);
 
-function rig(pickResult = -1) {
-  const c = { orbit: [], zoom: [], pan: [], rotate: [], select: [], nextForm: [], expand: 0, putBack: 0, flags: [] };
+function rig({ pick = -1, gain = 1 } = {}) {
+  const c = { start: 0, to: [], end: [], select: [], nextForm: [], expand: 0, putBack: 0, flags: [] };
   const h = new CameraHands({
-    size: () => [1200, 800], pick: () => pickResult, hovered: () => -1, hover: () => {},
+    size: () => [1200, 800], pick: () => pick, hovered: () => -1, hover: () => {},
     select: i => c.select.push(i), pullTo: () => {}, expand: () => c.expand++, putBack: () => c.putBack++,
-    nextForm: d => c.nextForm.push(d), rotate: d => c.rotate.push(d), orbit: (x, y) => c.orbit.push([x, y]),
-    zoom: f => c.zoom.push(f), pan: (x, y) => c.pan.push([x, y]), caption: () => {}, render: (lm, f) => c.flags.push(f),
-    preview: () => {},
+    nextForm: d => c.nextForm.push(d), holdStart: () => c.start++, holdTo: g => c.to.push(g), holdEnd: s => c.end.push(s),
+    gain: () => gain, caption: () => {}, render: (lm, f) => c.flags.push(f), preview: () => {},
   });
   return [h, c];
 }
-const sum = (a, k) => a.reduce((s, v) => s + (k === undefined ? v : v[k]), 0);
-const prod = a => a.reduce((s, v) => s * v, 1);
-const run = (h, frames) => frames.forEach((hands, n) => h.process({ t: n / 30, hands }));
+let T = 0;
+const feed = (h, frames) => frames.forEach(hands => h.process({ t: (T++) / 30, hands }));
+const one = (x, y, s, pose, j) => [{ label: "Right", lm: hand(x, y, s, pose, j) }];
+const last = c => c.to.at(-1);
 
-// One-Euro: a still hand with tracker noise is stilled; a fast move is followed with little lag
+// One-Euro: a still hand's jitter is stilled; a fast move is followed with little lag
 {
-  let seed = 7; const noise = () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 0.008;
   const f = new OneEuro(), inp = [], out = [];
-  for (let n = 0; n < 120; n++) { const x = 0.5 + noise(); inp.push(x); out.push(f.filter(x, n / 30)); }
-  const sd = a => { const m = sum(a) / a.length; return Math.sqrt(sum(a.map(v => (v - m) ** 2)) / a.length); };
-  assert.ok(sd(out.slice(30)) < 0.5 * sd(inp.slice(30)), `jitter ${sd(out.slice(30))} vs ${sd(inp.slice(30))}`);
+  for (let n = 0; n < 120; n++) { const x = 0.5 + noise(0.004); inp.push(x); out.push(f.filter(x, n / 30)); }
+  const sd = a => { const m = a.reduce((s, v) => s + v, 0) / a.length; return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / a.length); };
+  assert.ok(sd(out.slice(30)) < 0.5 * sd(inp.slice(30)));
   const g = new OneEuro(); let y = 0;
-  for (let n = 0; n <= 15; n++) y = g.filter(n / 15 * 0.5, n / 30);   // half the image in half a second
+  for (let n = 0; n <= 15; n++) y = g.filter(n / 15 * 0.5, n / 30);
   assert.ok(0.5 - y < 0.06, `lag ${0.5 - y}`);
 }
 
-// one closed hand: moving it turns the field (right: positive), steadily, with nothing selected or switched
-{
-  const [h, c] = rig(3);
-  run(h, Array.from({ length: 31 }, (_, n) => [{ label: "Right", lm: hand(0.3 + 0.3 * n / 30, 0.5, 1, "fist") }]));
-  const dx = sum(c.orbit, 0), dy = sum(c.orbit, 1);
-  assert.ok(dx > 0.6 * 0.3 * 1200 * 0.7 && dx < 1.05 * 0.3 * 1200 * 0.7, `turned ${dx}`);
-  assert.ok(Math.abs(dy) < 0.05 * Math.abs(dx), `tilted ${dy}`);
-  assert.deepEqual(c.select, []); assert.deepEqual(c.nextForm, []);
-  assert.ok(c.flags.at(-1)[0] === true, "a closed hand lights up");
-  assert.ok(h.gestures.includes("grab"));
-  // opening it lets go: within a frame or two (the filter's settling), no more turning; the spin it was given
-  // stays with the camera
-  const open = n => [{ label: "Right", lm: hand(0.6, 0.5, 1, "open") }];
-  for (let n = 0; n < 3; n++) h.process({ t: (31 + n) / 30, hands: open(n) });
-  const settled = c.orbit.length;
-  for (let n = 3; n < 12; n++) h.process({ t: (31 + n) / 30, hands: open(n) });
-  assert.equal(c.orbit.length, settled, "an open hand turns nothing"); assert.ok(h.gestures.includes("let go"));
-}
-
-// pushing the closed hand toward the camera zooms in; pulling it back zooms out
+// a resting closed hand holds the field exactly still, jitter and all
 {
   const [h, c] = rig();
-  run(h, Array.from({ length: 31 }, (_, n) => [{ label: "Right", lm: hand(0.5, 0.5, 1 + 0.5 * n / 30, "fist") }]));
-  assert.ok(prod(c.zoom) < 0.65, `push ${prod(c.zoom)}`);
+  feed(h, Array.from({ length: 90 }, () => one(0.5, 0.5, 1, "fist")));
+  assert.equal(c.start, 1);
+  assert.ok(c.to.length > 80 && c.to.every(g => g.turn === 0 && g.tilt === 0 && g.zoom === 1), "a resting hand moved the field");
+}
+
+// a comfortable sweep, 40% of the image, turns it about 70°; moving back brings it back; nothing jumps
+{
+  const [h, c] = rig();
+  feed(h, Array.from({ length: 8 }, () => one(0.3, 0.5, 1, "fist")));
+  feed(h, Array.from({ length: 31 }, (_, n) => one(0.3 + 0.4 * n / 30, 0.5, 1, "fist")));
+  feed(h, Array.from({ length: 15 }, () => one(0.7, 0.5, 1, "fist")));
+  const turned = last(c).turn;
+  assert.ok(turned < -0.95 && turned > -1.35, `a 40% sweep turned ${(turned * 180 / Math.PI).toFixed(0)}°`);
+  const steps = c.to.map((g, i) => i ? g.turn - c.to[i - 1].turn : 0);
+  assert.ok(Math.max(...steps.map(Math.abs)) < 0.09, "no frame jumps the field");
+  assert.ok(Math.abs(last(c).tilt) < 0.05 && Math.abs(Math.log(last(c).zoom)) < 0.01, "a level sweep neither tilts nor zooms");
+  feed(h, Array.from({ length: 31 }, (_, n) => one(0.7 - 0.4 * n / 30, 0.5, 1, "fist")));
+  feed(h, Array.from({ length: 15 }, () => one(0.3, 0.5, 1, "fist")));
+  assert.ok(Math.abs(last(c).turn) < 0.05, `moving back left it at ${last(c).turn}`);
+}
+
+// pushing a hand half as near again zooms in a little; a size wobble of 10%, as a hand tilts, does nothing
+{
+  const [h, c] = rig();
+  feed(h, Array.from({ length: 12 }, () => one(0.5, 0.5, 1, "fist")));
+  feed(h, Array.from({ length: 31 }, (_, n) => one(0.5, 0.5, 1 + 0.5 * n / 30, "fist")));
+  feed(h, Array.from({ length: 15 }, () => one(0.5, 0.5, 1.5, "fist")));
+  assert.ok(last(c).zoom > 0.75 && last(c).zoom < 0.9, `push ${last(c).zoom}`);
   const [h2, c2] = rig();
-  run(h2, Array.from({ length: 31 }, (_, n) => [{ label: "Right", lm: hand(0.5, 0.5, 1.5 - 0.5 * n / 30, "fist") }]));
-  assert.ok(prod(c2.zoom) > 1.5, `pull ${prod(c2.zoom)}`);
-  const [h3, c3] = rig();                      // held still: no drift in or out
-  run(h3, Array.from({ length: 31 }, () => [{ label: "Right", lm: hand(0.5, 0.5, 1, "fist") }]));
-  assert.ok(Math.abs(Math.log(prod(c3.zoom))) < 0.01 && Math.abs(sum(c3.orbit, 0)) < 1);
+  feed(h2, Array.from({ length: 60 }, (_, n) => one(0.5, 0.5, 1 + 0.1 * Math.sin(n / 4), "fist")));
+  assert.ok(c2.to.every(g => g.zoom === 1), "a wobble zoomed");
+}
+
+// a one-frame flicker neither starts nor ends a grab
+{
+  const [h, c] = rig();
+  feed(h, Array.from({ length: 10 }, () => one(0.5, 0.5, 1, "open")));
+  feed(h, [one(0.5, 0.5, 1, "fist")]);
+  feed(h, Array.from({ length: 5 }, () => one(0.5, 0.5, 1, "open")));
+  assert.equal(c.start, 0, "one closed frame started a grab");
+  feed(h, Array.from({ length: 10 }, () => one(0.5, 0.5, 1, "fist")));
+  feed(h, [one(0.5, 0.5, 1, "open")]);
+  feed(h, Array.from({ length: 10 }, () => one(0.5, 0.5, 1, "fist")));
+  assert.equal(c.start, 1); assert.equal(c.end.length, 0, "one open frame ended the grab");
+}
+
+// letting go after a quick turn keeps a little spin, capped, in the same direction; then no swipe follows
+{
+  const [h, c] = rig();
+  feed(h, Array.from({ length: 8 }, () => one(0.3, 0.5, 1, "fist")));
+  feed(h, Array.from({ length: 10 }, (_, n) => one(0.3 + 0.4 * n / 9, 0.5, 1, "fist")));
+  feed(h, Array.from({ length: 12 }, (_, n) => one(0.7 + 0.03 * n, 0.5, 1, "open")));   // opens while still moving fast
+  assert.equal(c.end.length, 1);
+  assert.ok(c.end[0] < 0 && c.end[0] >= -0.03, `spin ${c.end[0]}`);
+  assert.deepEqual(c.nextForm, [], "letting go swiped");
+}
+
+// a swipe: an open hand held a moment, then a quick move; not a hand that only just opened
+{
+  const [h, c] = rig();
+  feed(h, Array.from({ length: 4 }, () => one(0.8, 0.5, 1, "open")));
+  feed(h, Array.from({ length: 6 }, (_, n) => one(0.8 - 0.1 * n, 0.5, 1, "open")));
+  assert.deepEqual(c.nextForm, [], "a hand that had just opened swiped");
+  feed(h, Array.from({ length: 20 }, () => one(0.8, 0.5, 1, "open")));
+  feed(h, Array.from({ length: 8 }, (_, n) => one(0.8 - 0.1 * n, 0.5, 1, "open")));
+  assert.deepEqual(c.nextForm, [1]);
 }
 
 // both hands closed: apart zooms in, a wheel turn turns the field, moving both pans
 {
   const pair = (l, r, dy = 0) => [{ label: "Left", lm: hand(l, 0.5 + dy, 1, "fist") }, { label: "Right", lm: hand(r, 0.5 - dy, 1, "fist") }];
   const [h, c] = rig();
-  run(h, Array.from({ length: 31 }, (_, n) => pair(0.4 - 0.1 * n / 30, 0.6 + 0.1 * n / 30)));
-  assert.ok(prod(c.zoom) < 0.7, `apart ${prod(c.zoom)}`); assert.equal(c.orbit.length, 0);
-  assert.ok(h.gestures.includes("wheel"));
+  feed(h, Array.from({ length: 8 }, () => pair(0.4, 0.6)));
+  feed(h, Array.from({ length: 31 }, (_, n) => pair(0.4 - 0.1 * n / 30, 0.6 + 0.1 * n / 30)));
+  feed(h, Array.from({ length: 12 }, () => pair(0.3, 0.7)));
+  assert.ok(last(c).zoom < 0.65, `apart ${last(c).zoom}`);
   const [h2, c2] = rig();
-  run(h2, Array.from({ length: 31 }, (_, n) => pair(0.35, 0.65, 0.08 * n / 30)));
-  assert.ok(Math.abs(sum(c2.rotate)) > 0.3, `wheel ${sum(c2.rotate)}`);
+  feed(h2, Array.from({ length: 8 }, () => pair(0.35, 0.65)));
+  feed(h2, Array.from({ length: 31 }, (_, n) => pair(0.35, 0.65, 0.08 * n / 30)));
+  assert.ok(Math.abs(last(c2).turn) > 0.2, `wheel ${last(c2).turn}`);
   const [h3, c3] = rig();
-  run(h3, Array.from({ length: 31 }, (_, n) => pair(0.3 + 0.2 * n / 30, 0.5 + 0.2 * n / 30)));
-  assert.ok(sum(c3.pan, 0) > 0.6 * 0.2 * 1200, `pan ${sum(c3.pan, 0)}`);
-  assert.ok(Math.abs(Math.log(prod(c3.zoom))) < 0.05, "moving together keeps the zoom");
+  feed(h3, Array.from({ length: 8 }, () => pair(0.3, 0.5)));
+  feed(h3, Array.from({ length: 31 }, (_, n) => pair(0.3 + 0.2 * n / 30, 0.5 + 0.2 * n / 30)));
+  feed(h3, Array.from({ length: 12 }, () => pair(0.5, 0.7)));
+  assert.ok(last(c3).pan[0] > 150, `pan ${last(c3).pan[0]}`);
+  assert.ok(Math.abs(Math.log(last(c3).zoom)) < 0.05, "moving together keeps the zoom");
 }
 
-// what was there still is: a pinch selects (and holds the turn off), two pinches spread, a swipe changes form
+// hand speed scales the turn
 {
-  const [h, c] = rig(7);
-  run(h, Array.from({ length: 10 }, () => [{ label: "Right", lm: hand(0.5, 0.5, 1, "pinch") }]));
-  assert.deepEqual(c.select, [7]); assert.equal(c.orbit.length, 0);
-  const [h2, c2] = rig(7);
-  run(h2, Array.from({ length: 20 }, (_, n) => [{ label: "Left", lm: hand(0.45 - 0.15 * n / 19, 0.5, 1, "pinch") },
-                                               { label: "Right", lm: hand(0.55 + 0.15 * n / 19, 0.5, 1, "pinch") }]));
+  const sweep = gain => {
+    const [h, c] = rig({ gain });
+    feed(h, Array.from({ length: 8 }, () => one(0.3, 0.5, 1, "fist")));
+    feed(h, Array.from({ length: 31 }, (_, n) => one(0.3 + 0.4 * n / 30, 0.5, 1, "fist")));
+    feed(h, Array.from({ length: 15 }, () => one(0.7, 0.5, 1, "fist")));
+    return last(c).turn;
+  };
+  const gentle = sweep(0.6), normal = sweep(1);
+  assert.ok(Math.abs(gentle / normal - 0.6) < 0.05, `${gentle} vs ${normal}`);
+}
+
+// what was there still is: a pinch selects, two pinches spread
+{
+  const [h, c] = rig({ pick: 7 });
+  feed(h, Array.from({ length: 10 }, () => one(0.5, 0.5, 1, "pinch")));
+  assert.deepEqual(c.select, [7]); assert.equal(c.start, 0);
+  const [h2, c2] = rig({ pick: 7 });
+  feed(h2, Array.from({ length: 20 }, (_, n) => [{ label: "Left", lm: hand(0.45 - 0.15 * n / 19, 0.5, 1, "pinch") },
+                                                 { label: "Right", lm: hand(0.55 + 0.15 * n / 19, 0.5, 1, "pinch") }]));
   assert.equal(c2.expand, 1);
-  const [h3, c3] = rig();
-  run(h3, Array.from({ length: 12 }, (_, n) => [{ label: "Right", lm: hand(0.8 - 0.06 * n, 0.5, 1, "open") }]));
-  assert.deepEqual(c3.nextForm, [1]);
 }
 console.log("camera hands ok");
 """
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
-def test_camera_hands_turn_zoom_and_pan_the_field(tmp_path):
+def test_camera_hands_hold_the_field_steadily_and_move_it_as_far_as_the_hand_moves(tmp_path):
     shutil.copy(DASH / "mayank-hands.js", tmp_path / "hands.mjs")
     (tmp_path / "t.mjs").write_text(SCRIPT)
     r = subprocess.run(["node", str(tmp_path / "t.mjs")], capture_output=True, text=True, timeout=120)
@@ -140,10 +195,12 @@ def test_camera_hands_turn_zoom_and_pan_the_field(tmp_path):
     assert "camera hands ok" in r.stdout
 
 
-def test_the_tour_and_the_help_teach_the_gestures_the_camera_knows():
+def test_the_tour_the_help_and_the_app_agree_on_the_gestures():
     xr, html, app = ((DASH / f).read_text() for f in ("mayank-xr.js", "mayank.html", "mayank-app.js"))
     assert "twist" not in xr.lower() + html.lower() + app.lower()
     assert 'act: "grab"' in xr and 'st.act === "grab"' in app
     assert "close your hand and move to turn the field" in html
-    for hook in ("orbit:", "zoom:", "pan:"):
+    for hook in ("holdStart:", "holdTo:", "holdEnd:", "gain:"):
         assert hook in app, hook
+    assert "if (CAM.goal) easeCamera(dt);" in app                  # the camera follows the hand smoothly
+    assert 'id="handspeed"' in html and "mayank.handSpeed" in app  # and each person can slow it down

@@ -29,10 +29,21 @@ export class OneEuro {
   }
 }
 
-const GRAB_TURN = 0.7;    // turn per image width moved, as a share of the mouse's per-pixel turn
-const PUSH_ZOOM = 1.6;    // zoom exponent on the change in hand size (closer: larger: in)
-const WHEEL_ZOOM = 1.5;   // zoom exponent on the change in distance between two closed hands
-const WHEEL_TURN = 1.6;   // turn per radian the line between them turns
+// A grab is measured from where it started, not frame by frame, so noise never builds up into motion and moving the
+// hand back brings the field back. Small movements are ignored, so a resting hand holds the field still.
+const TURN = Math.PI;           // radians per image width a closed hand moves: a comfortable sweep, 40% of it, is about 70°
+const TILT = 0.5 * Math.PI;     // radians per image height
+const DEAD = 0.015;             // image fractions ignored around where the hand closed: it can rest without the field drifting
+const PUSH_DEAD = 0.2;          // ±20% change in hand size ignored: its estimate wobbles as a hand tilts and turns
+const PUSH_ZOOM = 1.0;          // then: a hand half as near again zooms in by about a fifth
+const SETTLE = 6;               // frames whose mean hand size is the grab's reference (a fifth of a second)
+const WHEEL_DEAD = 0.06, WHEEL_ZOOM = 1.2, WHEEL_TURN = 1.0;
+const STEADY = 3, STEADY_END = 4;   // frames a pose must hold to start a grab (a tenth of a second), and to end one
+const SPIN = 0.25, SPIN_MAX = 0.03;   // share of the last turning speed kept as spin on letting go; its cap, per frame
+const SWIPE_V = 2.2, SWIPE_OPEN = 0.3; // a swipe: this fast (image widths per second), from a hand open and resting this long (s)
+const dz = (v, z) => Math.sign(v) * Math.max(0, Math.abs(v) - z);
+const midOf = (a, b) => [(a.palm[0] + b.palm[0]) / 2, (a.palm[1] + b.palm[1]) / 2];
+const angleOf = (a, b) => Math.atan2(a.palm[1] - b.palm[1], a.palm[0] - b.palm[0]);
 const palm = lm => [0, 5, 9, 13, 17].reduce((a, i) => [a[0] + lm[i][0] / 5, a[1] + lm[i][1] / 5], [0, 0]);
 const wrap = a => (a > Math.PI ? a - 2 * Math.PI : a < -Math.PI ? a + 2 * Math.PI : a);
 
@@ -57,7 +68,8 @@ export class CameraHands {
   constructor(hooks) {
     this.h = hooks; this.on = false; this.status = "off";
     this.hand = {}; this.grab = null; this.spread = null; this.cool = 0; this.calm = 0; this.lastT = 0;
-    this.seen = 0; this.frames = 0; this.gestures = []; this.smooth = {}; this.held = null; this.wheel = null;
+    this.seen = 0; this.frames = 0; this.gestures = []; this.smooth = {}; this.hold = null; this.run = 0; this.runOf = 0;
+    this.openFor = 0;
   }
 
   async start() {
@@ -94,14 +106,15 @@ export class CameraHands {
     cancelAnimationFrame(this._raf);
     if (this.stream) this.stream.getTracks().forEach(t => t.stop());
     if (this.tracker) this.tracker.close();
-    this.stream = this.tracker = null; this.grab = this.spread = this.held = this.wheel = null; this.smooth = {};
+    this.endHold(0, false);
+    this.stream = this.tracker = null; this.grab = this.spread = null; this.smooth = {};
     this.h.preview(null); this.h.render(null);
   }
 
   // Each landmark through its own One-Euro filter; a hand gone for half a second starts afresh.
   smoothed(label, lm, t) {
     let f = this.smooth[label];
-    if (!f || t - f.t > 0.5) f = this.smooth[label] = { t, k: lm.map(() => [new OneEuro(), new OneEuro(), new OneEuro()]) };
+    if (!f || t - f.t > 0.5) f = this.smooth[label] = { t, k: lm.map(() => [new OneEuro(0.8, 5), new OneEuro(0.8, 5), new OneEuro(0.8, 5)]) };
     f.t = t;
     return lm.map((p, i) => p.map((v, j) => f.k[i][j].filter(v, t)));
   }
@@ -110,18 +123,21 @@ export class CameraHands {
   process(frame) {
     const t = frame.t ?? performance.now() / 1000, dt = Math.max(1 / 120, Math.min(0.2, t - (this.lastT || t - 1 / 30)));
     this.lastT = t; this.frames++;
-    const hands = (frame.hands || []).map(x => ({ ...x, lm: this.smoothed(x.label, x.lm, t) }));
+    // Motion from the smoothed landmarks; the pose from the raw ones, where a glitch lasts one frame and the debounce
+    // below absorbs it (smoothing would smear it over several).
+    const hands = (frame.hands || []).map(x => ({ ...x, raw: x.lm, lm: this.smoothed(x.label, x.lm, t) }));
     if (hands.length) this.seen++;
-    const holding = x => this.hand[x.label]?.pinched || this.hand[x.label]?.fist;   // a hand that holds lights up
+    const holding = x => this.hand[x.label]?.pinched || (this.hold && this.hand[x.label]?.fist);   // a hand that holds lights up
     this.h.render(hands.length ? hands.map(x => x.lm) : null, hands.map(holding));
-    if (!hands.length) { this.release(); this.held = this.wheel = null; this.h.caption("camera on · show a hand"); return; }
+    if (!hands.length) { this.release(); this.endHold(t, false); this.run = 0; this.h.caption("camera on · show a hand"); return; }
     const W = this.h.size();
     const by = {};
     for (const x of hands) {
-      const f = features(x.lm), prev = this.hand[x.label] || {};
+      const r = features(x.raw), f = { ...features(x.lm), fist: r.fist, open: r.open, point: r.point, pinch: r.pinch };
+      const prev = this.hand[x.label] || {};
       const pinched = prev.pinched ? f.pinch < 0.42 : f.pinch < 0.28;          // hysteresis: no flicker at the edge
       const vx = prev.wrist ? (f.wrist[0] - prev.wrist[0]) / dt : 0;
-      this.hand[x.label] = { ...f, pinched, vx: (prev.vx || 0) * 0.6 + vx * 0.4, rollPrev: prev.roll };
+      this.hand[x.label] = { ...f, pinched, vx: (prev.vx || 0) * 0.6 + vx * 0.4 };
       by[x.label] = this.hand[x.label];
     }
     const p = by.Right || by.Left, other = by.Right && by.Left ? by.Left : null;
@@ -129,7 +145,7 @@ export class CameraHands {
 
     // two hands pinching: spread them apart to fan out what the selection touches, together to put back
     if (other && p.pinched && other.pinched) {
-      this.held = this.wheel = null;
+      this.endHold(t, false);
       const d = d2(p.mid, other.mid);
       if (!this.spread) this.spread = { d0: d, done: false };
       else if (!this.spread.done && d > this.spread.d0 * 1.35) { this.spread.done = true; this.fire("spread", () => this.h.expand()); }
@@ -139,27 +155,8 @@ export class CameraHands {
     }
     this.spread = null;
 
-    // both hands closed: the field is between them. Apart or together zooms, turning them like a wheel turns
-    // it, and moving both moves it.
-    if (other && p.fist && other.fist && !p.pinched && !other.pinched) {
-      this.held = null;
-      const d = d2(p.palm, other.palm), a = Math.atan2(p.palm[1] - other.palm[1], p.palm[0] - other.palm[0]);
-      const m = [(p.palm[0] + other.palm[0]) / 2, (p.palm[1] + other.palm[1]) / 2];
-      if (!this.wheel) this.fire("wheel", () => {});
-      else {
-        if (d > 1e-4 && this.wheel.d > 1e-4) this.h.zoom(Math.pow(this.wheel.d / d, WHEEL_ZOOM));
-        const da = wrap(a - this.wheel.a);
-        if (Math.abs(da) > 0.003) this.h.rotate(da * WHEEL_TURN);
-        this.h.pan((m[0] - this.wheel.m[0]) * W[0], (m[1] - this.wheel.m[1]) * W[1]);
-      }
-      this.wheel = { d, a, m };
-      this.h.caption("both hands closed: apart to zoom in · turn them like a wheel · move both to pan");
-      return;
-    }
-    this.wheel = null;
-
     if (p.pinched) {
-      this.held = null;
+      this.endHold(t, false);
       if (!this.grab) {
         const i = this.h.hovered() >= 0 ? this.h.hovered() : this.h.pick(px, py);
         if (i >= 0) { this.grab = { i }; this.fire("pinch", () => this.h.select(i)); }
@@ -169,23 +166,22 @@ export class CameraHands {
     }
     if (this.grab) this.release();
 
-    // one hand closed: the field is in it. Move to turn it, push toward the camera or pull back to zoom;
-    // open the hand and it keeps the spin it was given.
-    if (p.fist) {
-      if (!this.held) this.fire("grab", () => {});
-      else {
-        this.h.orbit((p.palm[0] - this.held.palm[0]) * W[0] * GRAB_TURN, (p.palm[1] - this.held.palm[1]) * W[1] * GRAB_TURN);
-        const z = Math.log(p.size / this.held.size);
-        if (Math.abs(z) > 0.004) this.h.zoom(Math.exp(-z * PUSH_ZOOM));
-      }
-      this.held = { palm: p.palm, size: p.size };
-      this.h.caption("hand closed: move to turn the field · push or pull to zoom · open to let it spin");
+    // Closed hands: how many, counted only once the pose has held for a few frames, so a flicker never jerks the field.
+    const now = other && p.fist && other.fist ? 2 : p.fist ? 1 : 0;
+    this.run = now === this.runOf ? this.run + 1 : 1; this.runOf = now;
+    const held = this.run >= (this.hold && now < this.hold.n ? STEADY_END : STEADY) ? now : this.hold ? this.hold.n : 0;
+    if (held && (!this.hold || this.hold.n !== held)) this.startHold(held, p, other, t);   // one hand to two: from here
+    else if (!held && this.hold) this.endHold(t, true);
+    if (this.hold) {
+      this.moveHold(p, other, W, t);
+      this.h.caption(this.hold.n === 2 ? "both hands closed: apart to zoom in · turn them like a wheel · move both to pan"
+                                       : "hand closed: move to turn the field · push or pull to zoom · open to let go");
       return;
     }
-    if (this.held) { this.held = null; this.fire("let go", () => {}); }
 
-    if (p.open && Math.abs(p.vx) > 1.6 && t > this.cool) {                   // swipe
-      this.cool = t + 1.2;
+    this.openFor = !p.open ? 0 : Math.abs(p.vx) < 0.6 ? this.openFor + dt : this.openFor;   // open and resting: a swipe's start
+    if (p.open && this.openFor > SWIPE_OPEN && Math.abs(p.vx) > SWIPE_V && t > this.cool) {    // swipe: open, then quick
+      this.cool = t + 1.5;
       this.fire(p.vx < 0 ? "swipe left" : "swipe right", () => this.h.nextForm(p.vx < 0 ? 1 : -1));
     }
     if (other && p.open && other.open && Math.abs(p.vx) < 0.25 && Math.abs(other.vx) < 0.25) {   // both palms, held
@@ -195,8 +191,49 @@ export class CameraHands {
 
     const i = this.h.pick(px, py);
     this.h.hover(i);
-    if (!(p.open && Math.abs(p.vx) > 1.6))
+    if (!(p.open && Math.abs(p.vx) > SWIPE_V))
       this.h.caption(p.point ? "pointing: pinch to select · close your hand to hold the field" : "open hand: swipe to change form · close it to hold the field · both palms to put back");
+  }
+
+  gain() { return (this.h.gain && this.h.gain()) || 1; }
+
+  startHold(n, p, other, t) {
+    this.endHold(t, false);
+    this.h.holdStart();
+    this.hold = n === 1 ? { n, palm: p.palm, size: p.size, sizeN: 1, turn: 0, t, v: 0 }
+                        : { n, d: d2(p.palm, other.palm), a: angleOf(p, other), m: midOf(p, other), turn: 0, t, v: 0 };
+    this.fire(n === 1 ? "grab" : "wheel", () => {});
+  }
+
+  // Where the field should be, measured from where the grab began; the camera eases toward it.
+  moveHold(p, other, W, t) {
+    const H = this.hold, g = this.gain();
+    let turn = 0, tilt = 0, zoom = 1, pan = [0, 0];
+    if (H.n === 1) {
+      turn = -dz(p.palm[0] - H.palm[0], DEAD) * TURN * g;
+      tilt = -dz(p.palm[1] - H.palm[1], DEAD) * TILT * g;
+      if (H.sizeN < SETTLE) { H.size = (H.size * H.sizeN + p.size) / (H.sizeN + 1); H.sizeN++; }   // the reference settles first
+      else zoom = Math.exp(-dz(Math.log(p.size / H.size), PUSH_DEAD) * PUSH_ZOOM * g);
+    } else {
+      const d = d2(p.palm, other.palm), m = midOf(p, other);
+      zoom = Math.exp(-dz(Math.log(d / H.d), WHEEL_DEAD) * WHEEL_ZOOM * g);
+      turn = dz(wrap(angleOf(p, other) - H.a), WHEEL_DEAD) * WHEEL_TURN * g;
+      pan = [dz(m[0] - H.m[0], DEAD) * W[0] * g, dz(m[1] - H.m[1], DEAD) * W[1] * g];
+    }
+    const step = Math.max(1e-3, t - H.t);
+    H.v = 0.7 * H.v + 0.3 * (turn - H.turn) / step;   // turning speed (rad/s), smoothed: a little of it is kept on letting go
+    H.turn = turn; H.t = t;
+    this.h.holdTo({ turn, tilt, zoom, pan });
+  }
+
+  endHold(t, letGo) {
+    if (!this.hold) return;
+    const H = this.hold; this.hold = null;
+    const spin = letGo && H.n === 1 ? Math.max(-SPIN_MAX, Math.min(SPIN_MAX, H.v * SPIN / 60)) : 0;
+    this.h.holdEnd(spin);
+    this.cool = Math.max(this.cool, t + 0.6);         // the hand opening after a grab is not a swipe
+    this.openFor = 0;
+    if (letGo) this.fire("let go", () => {});
   }
 
   release() { if (this.grab) { this.grab = null; this.fire("release", () => {}); } }

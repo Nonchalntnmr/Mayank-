@@ -637,6 +637,12 @@ function buildChrome() {
   };
   $("#handsbtn").onclick = () => setHands(!XR.hands);
   $("#tourbtn").onclick = startTour;
+  const speedLabel = () => { $("#handspeed").textContent = `hand speed: ${handSpeed()}`; };
+  $("#handspeed").onclick = () => {             // gentle, normal, quick, round again
+    const order = Object.keys(HAND_SPEED), next = order[(order.indexOf(handSpeed()) + 1) % order.length];
+    localSet("mayank.handSpeed", next); speedLabel(); toast(`Camera hands: ${next}`, 1800);
+  };
+  speedLabel();
   $("#vrbtn").onclick = () => setImmersive(!R.immersive);
   $("#tlbtn").onclick = toggleTimelapse; $("#talkbtn").onclick = toggleTalk; $("#cambtn").onclick = toggleCamera;
   $("#agentsbtn").onclick = () => toggleKernel();
@@ -1908,7 +1914,7 @@ function browserLighting(text, sent) {
 }
 
 // ------------------------------------------------------------------ camera hands (real, local)
-const CAM = { hands: null };
+const CAM = { hands: null, base: null, goal: null };
 function camPreview(video) {
   const box = $("#campreview");
   box.innerHTML = "";
@@ -1944,6 +1950,14 @@ function screenToWorldAtDepth(px, py, i) {
   const n = Math.hypot(...d); d = d.map(v => v / n);
   return B.eye.map((e, k) => e + d[k] * dist);
 }
+// How far the field moves for a hand's move: a person's own choice, kept in this browser.
+const HAND_SPEED = { gentle: { gain: 0.6 }, normal: { gain: 1 }, quick: { gain: 1.5 } };
+const handSpeed = () => { const v = localGet("mayank.handSpeed", "normal"); return HAND_SPEED[v] ? v : "normal"; };
+function easeCamera(dt) {                       // a tenth of a second behind the hand, never a jump
+  const c = R.camera, g = CAM.goal, k = 1 - Math.exp(-dt / 0.1);
+  c.theta += (g.theta - c.theta) * k; c.phi += (g.phi - c.phi) * k; c.radius += (g.radius - c.radius) * k;
+  c.target = c.target.map((v, i) => v + (g.target[i] - v) * k); c.vt = c.vp = 0; c.touch();
+}
 CAM.hands = new CameraHands({
   size: () => [canvas.clientWidth, canvas.clientHeight],
   pick: (px, py) => R.pick(px, py, 26, i => visibility(i) > 0.1),
@@ -1954,14 +1968,22 @@ CAM.hands = new CameraHands({
   expand: () => { if (S.selected < 0 && S.hovered >= 0) select(S.hovered); expand(); },
   putBack: () => putBack(),
   nextForm: dir => setForm(FORMS[(FORMS.indexOf(S.form) + dir + FORMS.length) % FORMS.length]),
-  rotate: d => { R.camera.theta += d; R.camera.touch(); },
-  // a closed hand moving: the same turn as dragging with the mouse, so letting go leaves the spin it was given
-  orbit: (dx, dy) => { R.camera.touch(); R.camera.vt = -dx * 0.0042; R.camera.vp = -dy * 0.0042; },
-  zoom: f => { R.camera.touch(); R.camera.radius *= Math.max(0.8, Math.min(1.25, f)); },
-  pan: (dx, dy) => {                                // both hands closed and moving: the field moves with them
-    const cam = R.camera, k = cam.radius * 0.0012, right = [Math.cos(cam.theta), 0, -Math.sin(cam.theta)];
-    cam.touch(); cam.target = [cam.target[0] - right[0] * dx * k, cam.target[1] + dy * k, cam.target[2] - right[2] * dx * k];
+  // A hand holding the field: where the camera was when it closed, and where the hand now says it should be. The frame
+  // loop eases toward that (easeCamera), so the field follows the hand smoothly and never jumps.
+  holdStart: () => {
+    const c = R.camera;
+    CAM.base = { theta: c.theta, phi: c.phi, radius: c.radius, target: [...c.target] };
+    CAM.goal = { ...CAM.base, target: [...c.target] }; c.vt = c.vp = 0; c.touch();
   },
+  holdTo: ({ turn = 0, tilt = 0, zoom = 1, pan = [0, 0] }) => {
+    const b = CAM.base; if (!b) return;
+    const k = b.radius * 0.0012, right = [Math.cos(b.theta), 0, -Math.sin(b.theta)];
+    CAM.goal = { theta: b.theta + turn, phi: Math.max(0.15, Math.min(Math.PI - 0.15, b.phi + tilt)),
+                 radius: Math.max(0.35, Math.min(9, b.radius * zoom)),
+                 target: [b.target[0] - right[0] * pan[0] * k, b.target[1] + pan[1] * k, b.target[2] - right[2] * pan[0] * k] };
+  },
+  holdEnd: spin => { CAM.goal = CAM.base = null; if (spin) { R.camera.vt = spin; R.camera.touch(); } },
+  gain: () => HAND_SPEED[handSpeed()].gain,
   caption: text => { const el = $("#camcap"); el.textContent = text; },
   render: camRender, preview: camPreview,
 });
@@ -2814,6 +2836,7 @@ function frame(now) {
     if (!CAM.hands.on) updateHands(now, dt);
     tickPropagation(now);
     drawGhosts(now);
+    if (CAM.goal) easeCamera(dt);
     R.draw(now / 1000, dt);
     if (R.immersive) { labelsEl.innerHTML = ""; LAB.html = ""; } else renderLabels();
   }
