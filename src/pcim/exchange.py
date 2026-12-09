@@ -164,9 +164,10 @@ class ClaimLedger:
         return [self.get(user_id, project_id, r["id"]) for r in rows]
 
     def add_assessment(self, user_id: str, project_id: str, claim_id: str, assessment: dict) -> dict:
-        c = self._load(user_id, project_id, claim_id)
-        c["assessments"].append(assessment)
-        return self._write(user_id, project_id, c)
+        with self.store.write_transaction():        # read and write as one: concurrent verifiers never drop each other
+            c = self._load(user_id, project_id, claim_id)
+            c["assessments"].append(assessment)
+            return self._write(user_id, project_id, c)
 
     def resolve(self, user_id: str, project_id: str, claim_id: str, decision: str, by: str, note: str = "",
                 evidence: dict | None = None) -> dict:
@@ -175,21 +176,23 @@ class ClaimLedger:
             raise ValueError(f"decision must be one of {DECISIONS}")
         if by not in ("person", "test"):
             raise ValueError("only the person or a test can settle a claim")
-        c = self._load(user_id, project_id, claim_id)
-        if c.get("resolution"):
-            c["history"].append(c["resolution"])
-        c["resolution"] = {"decision": decision, "by": by, "note": (note or "")[:1000], "evidence": evidence,
-                           "at": utcnow().isoformat()}
-        out = self._write(user_id, project_id, c)
+        with self.store.write_transaction():
+            c = self._load(user_id, project_id, claim_id)
+            if c.get("resolution"):
+                c["history"].append(c["resolution"])
+            c["resolution"] = {"decision": decision, "by": by, "note": (note or "")[:1000], "evidence": evidence,
+                               "at": utcnow().isoformat()}
+            out = self._write(user_id, project_id, c)
         self.audit.append(user_id, "claim.resolve", project=project_id, claim=claim_id, decision=decision, by=by)
         return out
 
     def release(self, user_id: str, project_id: str, claim_id: str) -> dict:
         """The person has read the claim and lets every authorized vendor see it, whatever
         memory its author had been shown."""
-        c = self._load(user_id, project_id, claim_id)
-        c["released_at"] = utcnow().isoformat()
-        out = self._write(user_id, project_id, c)
+        with self.store.write_transaction():
+            c = self._load(user_id, project_id, claim_id)
+            c["released_at"] = utcnow().isoformat()
+            out = self._write(user_id, project_id, c)
         self.audit.append(user_id, "claim.release", project=project_id, claim=claim_id)
         return out
 
