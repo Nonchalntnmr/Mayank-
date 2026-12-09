@@ -91,6 +91,19 @@ class TaskQueue:
         sets = ", ".join(f"{k}=?" for k in cols)
         self.store.execute(f"UPDATE tasks SET {sets} WHERE id=?", (*cols.values(), task_id))
 
+    def _move(self, task_id: str, frm: tuple[str, ...], **cols) -> bool:
+        """Change a task's status only if it is still one of `frm`, in one statement: a deny, a cancel or a second
+        approval that got there first wins, and this one changes nothing. True when it moved."""
+        cols["updated_at"] = utcnow().isoformat()
+        sets = ", ".join(f"{k}=?" for k in cols)
+        marks = ", ".join("?" for _ in frm)
+        cur = self.store.execute(f"UPDATE tasks SET {sets} WHERE id=? AND status IN ({marks})",
+                                 (*cols.values(), task_id, *frm))
+        return cur.rowcount == 1
+
+    def _moved_on(self, user_id: str, task_id: str, what: str) -> TaskStateError:
+        return TaskStateError(f"task is {self.get(user_id, task_id).status}, {what}")
+
     def _seal(self, user_id: str, project_id: str, obj, task_id: str, part: str) -> bytes:
         return self.store.seal_json(self._key(user_id, project_id), obj, f"{task_id}/{part}")
 
@@ -124,12 +137,21 @@ class TaskQueue:
     # ------------------------------------------------------------------ lifecycle
     def propose(self, user_id: str, project_id: str, tool: str, args: dict, requested_by: str = "model",
                 session_id: str | None = None, tool_use_id: str | None = None) -> Task:
+        # The duplicate check and the insert as one unit, so the same model call proposed twice at once is still one
+        # task. Only those: the run itself happens after, never while holding the database's write lock.
+        with self.store.write_transaction():
+            tid, status, new = self._record_proposal(user_id, project_id, tool, args, requested_by, session_id, tool_use_id)
+        if new and status == "approved":
+            self._execute(user_id, tid)
+        return self.get(user_id, tid)
+
+    def _record_proposal(self, user_id, project_id, tool, args, requested_by, session_id, tool_use_id) -> tuple[str, str, bool]:
         if session_id and tool_use_id:  # the same model call proposed twice is one task, never a second side effect
             dup = self.store.query("SELECT id FROM tasks WHERE session_id=? AND tool_use_id=? AND user_id=?",
                                    (session_id, tool_use_id, user_id))
             if dup:
                 self.audit.append(user_id, "task.duplicate", task=dup[0]["id"], project=project_id)
-                return self.get(user_id, dup[0]["id"])
+                return dup[0]["id"], "", False
         tid, now = new_id("task"), utcnow().isoformat()
         try:
             validate_args(tool, args)
@@ -148,9 +170,7 @@ class TaskQueue:
         )
         self.audit.append(user_id, "task.propose", task=tid, project=project_id, tool=tool[:40], status=status,
                           requested_by=requested_by[:40], authorization=aid)
-        if status == "approved":
-            self._execute(user_id, tid)
-        return self.get(user_id, tid)
+        return tid, status, True
 
     def approve(self, user_id: str, task_id: str) -> Task:
         t = self.get(user_id, task_id)
@@ -158,10 +178,12 @@ class TaskQueue:
             raise TaskStateError(f"task is {t.status}, not awaiting approval")
         age = (utcnow() - dt.datetime.fromisoformat(t.created_at)).total_seconds()
         if age > self.ttl:
-            self._set(task_id, status="expired", reason=f"approval window of {self.ttl}s passed; propose it again")
-            self.audit.append(user_id, "task.expired", task=task_id)
+            if self._move(task_id, ("awaiting_approval",), status="expired",
+                          reason=f"approval window of {self.ttl}s passed; propose it again"):
+                self.audit.append(user_id, "task.expired", task=task_id)
             return self.get(user_id, task_id)
-        self._set(task_id, status="approved", approved_at=utcnow().isoformat())
+        if not self._move(task_id, ("awaiting_approval",), status="approved", approved_at=utcnow().isoformat()):
+            raise self._moved_on(user_id, task_id, "not awaiting approval")   # a deny, cancel or other approval came first
         self.audit.append(user_id, "task.approve", task=task_id)
         self._execute(user_id, task_id)
         return self.get(user_id, task_id)
@@ -170,18 +192,20 @@ class TaskQueue:
         t = self.get(user_id, task_id)
         if t.status not in ("awaiting_approval", "approved"):
             raise TaskStateError(f"task is {t.status}")
-        self._set(task_id, status="denied", reason=(reason or "denied by you")[:500])
+        if not self._move(task_id, ("awaiting_approval", "approved"), status="denied", reason=(reason or "denied by you")[:500]):
+            raise self._moved_on(user_id, task_id, "too late to deny")         # it started running, or was settled
         self.audit.append(user_id, "task.deny", task=task_id)
         return self.get(user_id, task_id)
 
     def cancel(self, user_id: str, task_id: str) -> Task:
         t = self.get(user_id, task_id)
-        if t.status in ("awaiting_approval", "approved"):
-            self._set(task_id, status="cancelled", reason="cancelled before it ran")
-        elif t.status == "running":
+        if t.status in ("awaiting_approval", "approved") and self._move(
+                task_id, ("awaiting_approval", "approved"), status="cancelled", reason="cancelled before it ran"):
+            pass
+        elif self.get(user_id, task_id).status == "running":
             self.executor.cancel(task_id)  # _execute records the outcome
         else:
-            raise TaskStateError(f"task is already {t.status}")
+            raise TaskStateError(f"task is already {self.get(user_id, task_id).status}")
         self.audit.append(user_id, "task.cancel", task=task_id)
         return self.get(user_id, task_id)
 
@@ -333,14 +357,26 @@ class TaskQueue:
 
     def _execute_task(self, user_id: str, t: Task, test_lock_fd: int | None = None) -> None:
         task_id = t.id
-        d = self.gov.recheck(user_id, t.project_id, t.tool, t.args, t.authorization_id)
-        if d.action != "execute":
-            self._set(task_id, status="denied", reason=f"at execution: {d.reason}"[:500])
-            self.audit.append(user_id, "task.blocked_at_execution", task=task_id)
+        try:
+            d = self.gov.recheck(user_id, t.project_id, t.tool, t.args, t.authorization_id)
+            counted = d.action == "execute" and t.authorization_id and self.ws.consume(t.authorization_id)
+        except Exception as e:                       # never left "approved" with nothing to move it on
+            log.exception("task %s could not start", task_id)
+            if self._move(task_id, ("approved",), status="failed", reason=f"at execution: internal error ({type(e).__name__})"):
+                self.audit.append(user_id, "task.finish", task=task_id, tool=t.tool, status="failed", ms=0)
             return
-        if t.authorization_id:
-            self.ws.consume(t.authorization_id)
-        self._set(task_id, status="running", started_at=utcnow().isoformat())
+        if d.action == "execute" and t.authorization_id and not counted:
+            d = dataclasses.replace(d, action="deny", reason="its authorization has no uses left")
+        if d.action != "execute":
+            if self._move(task_id, ("approved",), status="denied", reason=f"at execution: {d.reason}"[:500]):
+                self.audit.append(user_id, "task.blocked_at_execution", task=task_id)
+            return
+        # Counted first, so no run ever starts uncounted, even after a crash; given back if it does not start.
+        if not self._move(task_id, ("approved",), status="running", started_at=utcnow().isoformat()):
+            if t.authorization_id:
+                self.ws.refund(t.authorization_id)
+            self.audit.append(user_id, "task.not_started", task=task_id, status=self.get(user_id, task_id).status)
+            return                                   # denied, cancelled or already started meanwhile: it never runs here
         t0 = time.perf_counter()
         try:
             if t.tool == "record_note":
@@ -375,9 +411,12 @@ class TaskQueue:
             log.exception("task %s (%s) raised", task_id, t.tool)
             status, reason, result = "failed", f"internal error ({type(e).__name__})", None
         ms = (time.perf_counter() - t0) * 1000
-        self._set(task_id, status=status, reason=reason, finished_at=utcnow().isoformat(), duration_ms=ms,
-                  result_ct=self._seal(user_id, t.project_id, result, task_id, "result") if result is not None else None)
-        self.audit.append(user_id, "task.finish", task=task_id, tool=t.tool, status=status, ms=round(ms, 1))
+        # Over "running", or over the "interrupted" a restart in another process wrote while this run was alive: the
+        # run's own outcome (and its undo backup) is the truth. Never over anything else.
+        if self._move(task_id, ("running", "interrupted"), status=status, reason=reason, finished_at=utcnow().isoformat(),
+                      duration_ms=ms,
+                      result_ct=self._seal(user_id, t.project_id, result, task_id, "result") if result is not None else None):
+            self.audit.append(user_id, "task.finish", task=task_id, tool=t.tool, status=status, ms=round(ms, 1))
 
     def _author(self, t: Task) -> dict:
         """Which provider and model proposed this task, from its session."""
