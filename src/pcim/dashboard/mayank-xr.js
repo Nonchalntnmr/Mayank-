@@ -97,7 +97,7 @@ export const TOUR = [
   { at: 6.6, cap: "OPEN YOUR HAND · it stays where you left it", right: "open", act: "release" },
   { at: 7.8, cap: "TWO HANDS APART · spread what it touches", right: "pinch", left: "pinch", act: "spread" },
   { at: 10.4, cap: "SWIPE · the next form", right: "open", act: "swipe" },
-  { at: 12.6, cap: "TWIST · turn the field", right: "fist", act: "twist" },
+  { at: 12.6, cap: "CLOSE YOUR HAND AND MOVE · turn the field, push to zoom", right: "fist", act: "grab" },
   { at: 14.8, cap: "PALMS DOWN · put everything back", right: "open", left: "open", act: "reset" },
   { at: 17.0, cap: "", end: true },
 ];
