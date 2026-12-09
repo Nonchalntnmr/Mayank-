@@ -64,7 +64,7 @@ const DEAD = 0.015;             // image fractions ignored around where the hand
 const PUSH_DEAD = 0.2;          // ±20% change in hand size ignored: its estimate wobbles as a hand tilts and turns
 const PUSH_ZOOM = 1.0;          // then: a hand half as near again zooms in by about a fifth
 const SETTLE = 6;               // frames whose mean hand size is the grab's reference (a fifth of a second)
-const WHEEL_DEAD = 0.06, WHEEL_ZOOM = 1.2, WHEEL_TURN = 1.0;
+const WHEEL_DEAD = 0.06, WHEEL_ZOOM = 1.0, WHEEL_TURN = 1.0;   // hands twice as far apart: the structure twice as large
 const STEADY = 3, STEADY_END = 4;   // frames a pose must hold to start a grab (a tenth of a second), and to end one
 const SPIN = 0.25, SPIN_MAX = 0.03;   // share of the last turning speed kept as spin on letting go; its cap, per frame
 const SWIPE_V = 2.2, SWIPE_OPEN = 0.3; // a swipe: this fast (image widths per second), from a hand open and resting this long (s)
@@ -82,30 +82,45 @@ const HOVER_STEADY = 3, HOVER_KEEP = 6;   // frames a new target must hold to ta
 export const FORM_CONTROL = { constellation: "orbit", network: "orbit", hypotheses: "orbit", mastery: "orbit", human: "body",
                               timeline: "flat", grid: "flat", execution: "flat", intention: "flat", you: "flat" };
 
-// The camera a form asks for. base: the camera when the hold began ({ theta, phi, radius, target, W, H }, and for
-// two hands the world point between them, pivot); g: the person's hand speed.
+// The camera a form asks for. base: the camera when the hold began ({ theta, phi, radius, target, W, H, tanHalf }; depth,
+// how far ahead what was under the hand is; and for two hands the world point between them, pivot); g: the person's
+// hand speed. Direct manipulation, as if the structure were held: a pan moves what was under the hand exactly as far as
+// the hand moves on the screen (at g = 1, on any screen), and two hands zoom and turn about the point between them, so
+// it stays between them.
+const clampR = r => Math.max(0.35, Math.min(9, r));
 export function formGoal(form, m, base, g = 1) {
-  const kind = FORM_CONTROL[form] || "orbit", k = base.radius * 0.0012;     // the mouse's pan: world units per pixel
-  const right = [Math.cos(base.theta), 0, -Math.sin(base.theta)];
+  const kind = FORM_CONTROL[form] || "orbit", th = base.tanHalf || Math.tan(0.31), q = base.depth ? base.depth / base.radius : 1;
   let theta = base.theta, phi = base.phi, radius = base.radius, target = [...base.target];
-  const pan = (px, py) => { target = [target[0] - right[0] * px * k, target[1] + py * k, target[2] - right[2] * px * k]; };
+  // a pan of (px, py) screen pixels: along the screen's right and up (or the world's up, travelling along the body)
+  const pan = (px, py, alongBody = false) => {
+    const k = 2 * radius * q * th / base.H, r = [Math.cos(theta), 0, -Math.sin(theta)];   // world per pixel, that deep
+    const u = alongBody ? [0, 1, 0] : [-Math.sin(theta) * Math.cos(phi), Math.sin(phi), -Math.cos(theta) * Math.cos(phi)];
+    target = target.map((v, i) => v - r[i] * px * k + u[i] * py * k);
+  };
   if (m.n === 1) {
     if (kind === "orbit") { theta -= m.dx * TURN * g; phi -= m.dy * TILT * g; }
-    else if (kind === "body") { theta -= m.dx * TURN * g; pan(0, m.dy * base.H * g); }     // around it, and along it
-    else pan(m.dx * base.W * g, m.dy * base.H * g);                                          // a diagram follows the hand
-    radius *= Math.exp(-m.push * PUSH_ZOOM * g);
+    else if (kind === "body") { theta -= m.dx * TURN * g; pan(0, m.dy * base.H * g, true); }   // around it, and along it
+    else pan(m.dx * base.W * g, m.dy * base.H * g);                                            // a diagram follows the hand
+    radius = clampR(radius * Math.exp(-m.push * PUSH_ZOOM * g));
   } else {
-    const s = Math.exp(-m.sep * WHEEL_ZOOM * g);                                             // apart: in, toward the hands
-    radius *= s;
-    if (base.pivot) target = target.map((v, i) => base.pivot[i] + (v - base.pivot[i]) * s);
-    if (kind !== "flat") theta += m.rot * WHEEL_TURN * g;
+    const P = base.pivot || target;
+    const s = clampR(radius * Math.exp(-m.sep * WHEEL_ZOOM * g)) / radius;          // apart: in, toward the hands
+    radius *= s; target = target.map((v, i) => P[i] + (v - P[i]) * s);
+    if (kind !== "flat") {                                                            // a world turns about them
+      const a = m.rot * WHEEL_TURN * g, x = target[0] - P[0], z = target[2] - P[2];
+      target = [P[0] + x * Math.cos(a) + z * Math.sin(a), target[1], P[2] - x * Math.sin(a) + z * Math.cos(a)]; theta += a;
+    }
     pan(m.mx * base.W * g, m.my * base.H * g);
   }
-  return { theta, phi: Math.max(0.15, Math.min(Math.PI - 0.15, phi)), radius: Math.max(0.35, Math.min(9, radius)), target };
+  return { theta, phi: Math.max(0.15, Math.min(Math.PI - 0.15, phi)), radius, target };
 }
 const palm = lm => [0, 5, 9, 13, 17].reduce((a, i) => [a[0] + lm[i][0] / 5, a[1] + lm[i][1] / 5], [0, 0]);
 
 const d2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+// A dead zone that catches up: nothing inside it, so a resting hand holds the field still; past it, its width fades out
+// of the measure, so a deliberate move is followed exactly (what was under the hand stays under it) rather than lagging
+// by the zone. Monotonic, and a function of where the hand is: moving back still brings the field back.
+const dzc = (v, d, c = 4 * d) => { const a = Math.abs(v); return a <= d ? 0 : Math.sign(v) * (a - d * Math.exp(-(a - d) / c)); };
 const half = a => a - Math.PI * Math.round(a / Math.PI);   // an angle between two hands, folded to ±90°: a line has no arrow
 const sepOf = (a, b) => Math.max(0.05, d2(a.palm, b.palm)); // hands touching are not a zero to divide by
 const d3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], (a[2] - b[2]) * 0.5);
@@ -183,26 +198,36 @@ export class CameraHands {
     this.h.preview(null); this.h.render(null);
   }
 
-  // Each landmark through its own One-Euro filter; a hand gone for half a second starts afresh.
+  // Each landmark through its own One-Euro filter. A hand unseen for more than a few frames starts afresh where it is
+  // now: carried over, the filter would still be catching up after a hold has picked up again, and move the field.
   smoothed(label, lm, t) {
     let f = this.smooth[label];
-    if (!f || t - f.t > 0.5) f = this.smooth[label] = { t, k: lm.map(() => [new OneEuro(0.8, 5), new OneEuro(0.8, 5), new OneEuro(0.8, 5)]) };
+    if (!f || t - f.t > 0.1) f = this.smooth[label] = { t, k: lm.map(() => [new OneEuro(0.8, 5), new OneEuro(0.8, 5), new OneEuro(0.8, 5)]) };
     f.t = t;
     return lm.map((p, i) => p.map((v, j) => f.k[i][j].filter(v, t)));
   }
 
-  // Which hand is which, by where each was a moment ago. The tracker's left/right label only names a hand not seen
-  // before, and breaks ties: it swaps the labels now and then, closed hands above all, and a swap must never swap the
-  // hands. Two detections of one hand (the tracker does that too) are one hand, the surer kept.
+  // Which hand is which, by where each was heading a moment ago (its wrist, carried on at its own speed), so hands
+  // crossing, or one passing in front of the other, keep who they are; in a tie, the hand seen most recently wins.
+  // The tracker's left/right label only names a hand not seen before and breaks what is left of a tie: it swaps the
+  // labels now and then, closed hands above all, and a swap must never swap the hands. Two detections of one hand (the
+  // tracker does that too) are one hand, the surer kept.
   identify(hands, t) {
     for (const k of Object.keys(this.tracks)) if (t - this.tracks[k].t > LOST_GRACE) delete this.tracks[k];
     const sure = hands.slice().sort((a, b) => (b.score ?? 1) - (a.score ?? 1));
     const ds = sure.filter((x, i) => !sure.slice(0, i).some(y => d2(x.lm[0], y.lm[0]) < 0.04)).slice(0, 2);
-    const cost = (x, k) => (this.tracks[k] ? d2(x.lm[0], this.tracks[k].w) : 0.3) + (x.label === k ? 0 : 0.02);
+    const ahead = k => { const r = this.tracks[k], h = Math.min(t - r.t, 0.2); return [r.w[0] + r.v[0] * h, r.w[1] + r.v[1] * h]; };
+    // a hand seen just now is likelier than one hidden a while (the hidden one is behind it, or gone)
+    const cost = (x, k) => (this.tracks[k] ? d2(x.lm[0], ahead(k)) + 0.3 * (t - this.tracks[k].t) : 0.3) + (x.label === k ? 0 : 0.005);
     const ways = ds.length === 2 ? [["Right", "Left"], ["Left", "Right"]] : ds.length ? [["Right"], ["Left"]] : [[]];
     const best = ways.reduce((b, w) => { const c = w.reduce((s, k, i) => s + cost(ds[i], k), 0); return c < b.c ? { w, c } : b; },
                              { w: ways[0], c: Infinity }).w;
-    return ds.map((x, i) => { this.tracks[best[i]] = { w: x.lm[0], t }; return { ...x, label: best[i] }; });
+    return ds.map((x, i) => {
+      const k = best[i], r = this.tracks[k], w = x.lm[0], dt = r ? Math.max(1 / 120, t - r.t) : 0;
+      const v = r ? [0.5 * r.v[0] + 0.5 * (w[0] - r.w[0]) / dt, 0.5 * r.v[1] + 0.5 * (w[1] - r.w[1]) / dt] : [0, 0];
+      this.tracks[k] = { w, v, t };
+      return { ...x, label: k };
+    });
   }
 
   // One frame of tracked hands -> what MAYANK draws and does. Called by the camera loop, by a replay, or by tests.
@@ -339,16 +364,16 @@ export class CameraHands {
   moveHold(p, other, t) {   // p, other: the hold's own hands (right, then left, for two)
     const H = this.hold, m = { n: H.n, dx: 0, dy: 0, push: 0, sep: 0, rot: 0, mx: 0, my: 0 };
     if (H.n === 1) {
-      m.dx = dz(p.palm[0] - H.palm[0], DEAD); m.dy = dz(p.palm[1] - H.palm[1], DEAD);
+      m.dx = dzc(p.palm[0] - H.palm[0], DEAD); m.dy = dzc(p.palm[1] - H.palm[1], DEAD);
       if (H.sizeN < SETTLE) { H.size = (H.size * H.sizeN + p.size) / (H.sizeN + 1); H.sizeN++; }   // the reference settles first
       else m.push = dz(Math.log(p.size / H.size), PUSH_DEAD);
       this.palmTrail.push(p.palm); if (this.palmTrail.length > 30) this.palmTrail.shift();
     } else {
       const mid = midOf(p, other), ang = angleOf(p, other);
       H.turned += half(ang - H.a); H.a = ang;          // the turn so far, unwrapped: hands passing each other never spin it
-      m.sep = dz(Math.log(sepOf(p, other) / H.d), WHEEL_DEAD);
-      m.rot = dz(H.turned, WHEEL_DEAD);
-      m.mx = dz(mid[0] - H.m[0], DEAD); m.my = dz(mid[1] - H.m[1], DEAD);
+      m.sep = dzc(Math.log(sepOf(p, other) / H.d), WHEEL_DEAD);
+      m.rot = dzc(H.turned, WHEEL_DEAD);
+      m.mx = dzc(mid[0] - H.m[0], DEAD); m.my = dzc(mid[1] - H.m[1], DEAD);
     }
     const step = Math.max(1e-3, t - H.t), turn = H.n === 1 ? -m.dx * TURN : m.rot * WHEEL_TURN;
     H.v = 0.7 * H.v + 0.3 * (turn - H.last) / step;   // turning speed (rad/s), smoothed: a little is kept on letting go

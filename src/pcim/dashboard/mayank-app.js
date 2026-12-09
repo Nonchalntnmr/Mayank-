@@ -2027,11 +2027,17 @@ function easeCamera(dt) {                       // a twentieth of a second behin
   if (!CAM.base && (off < 1e-3 || performance.now() > CAM.settle)) CAM.goal = null;   // let go, and settled
 }
 // The world point under a screen position, on the plane through the camera's target that faces it.
-function pointOnTargetPlane(px, py) {
+function pointOnTargetPlane(px, py, depth = null) {   // or on the plane that far ahead
   const B = viewerBasis(), c = R.camera, nx = px / canvas.clientWidth * 2 - 1, ny = 1 - py / canvas.clientHeight * 2;
   const d = B.f.map((f, k) => f + B.r[k] * nx * tanHalf() * aspectNow() + B.u[k] * ny * tanHalf());
-  const depth = c.target.reduce((s, v, k) => s + (v - B.eye[k]) * B.f[k], 0), along = d.reduce((s, v, k) => s + v * B.f[k], 0);
-  return B.eye.map((e, k) => e + d[k] * depth / along);
+  const z = depth ?? c.target.reduce((s, v, k) => s + (v - B.eye[k]) * B.f[k], 0), along = d.reduce((s, v, k) => s + v * B.f[k], 0);
+  return B.eye.map((e, k) => e + d[k] * z / along);
+}
+// How far ahead what is under a screen point is: the nearest record shown near it, or the target plane if none is.
+function depthUnder(px, py) {
+  const i = R.pick(px, py, 0.07 * Math.max(canvas.clientWidth, canvas.clientHeight), j => visibility(j) > 0.1); if (i < 0) return null;
+  const B = viewerBasis(), p = R.entityPos(i), z = p.reduce((s, v, k) => s + (v - B.eye[k]) * B.f[k], 0);
+  return z > 0.05 ? z : null;
 }
 // What the hand engine sees, under the camera preview: its state, how sure the tracker is, how still a resting hand
 // is, and the tracker's frame rate. Numbers to tune by, not decoration.
@@ -2056,8 +2062,10 @@ CAM.hands = new CameraHands({
   // one put the field, not from where the easing has got to, so the move goes on without a jump; U undoes all of it.
   holdStart: ({ n, at, again }) => {
     const c = R.camera, W = canvas.clientWidth, H = canvas.clientHeight, from = again && CAM.goal ? CAM.goal : c;
-    CAM.base = { theta: from.theta, phi: from.phi, radius: from.radius, target: [...from.target], W, H,
-                 pivot: n === 2 ? pointOnTargetPlane(at[0] * W, at[1] * H) : null };   // two hands: move in toward them
+    const depth = depthUnder(at[0] * W, at[1] * H);            // what the hand took hold of moves with it, not the target plane
+    CAM.base = { theta: from.theta, phi: from.phi, radius: from.radius, target: [...from.target], W, H, tanHalf: tanHalf(),
+                 depth: depth && depth / c.radius * from.radius,
+                 pivot: n === 2 ? pointOnTargetPlane(at[0] * W, at[1] * H, depth) : null };   // two hands: about the point between them
     CAM.goal = { theta: from.theta, phi: from.phi, radius: from.radius, target: [...from.target] }; c.vt = c.vp = 0; c.touch();
     if (again) return;
     CAM.history.push({ theta: c.theta, phi: c.phi, radius: c.radius, target: [...c.target], form: S.form });   // for U

@@ -7,9 +7,12 @@ controller each form gives it (formGoal), with synthetic hands in each pose and 
 - a pinch on a record takes it out instead; doubtful detections are ignored; a hand lost for under half a second
   keeps its hold and picks up again from where things are; the hover holds steady in dense places; a changing form
   pauses everything; a recording replays exactly;
-- which hand is which goes by where it was, not the tracker's label: a label swap moves nothing, a second hand coming
-  into view takes nothing over, the holding hand out of view is lost (not let go), one hand reported twice is one hand,
-  and across a whole move of hand-overs the field never jumps;
+- which hand is which goes by where it was heading, not the tracker's label: a label swap moves nothing, hands crossing
+  keep who they are, a second hand coming into view takes nothing over, the holding hand out of view is lost (not let
+  go) and picks up again without any drift, one hand reported twice is one hand, and across a whole move of hand-overs
+  the field never jumps;
+- direct manipulation: past the dead zone a move is followed exactly; a pan moves what was under the hand as far as the
+  hand moves on the screen, on any screen; two hands zoom and turn about the point between them, up to the zoom limits;
 - each form's physics: worlds turn, the body turns and is travelled along, diagrams pan like a map and never turn."""
 import shutil
 import subprocess
@@ -89,7 +92,7 @@ const BASE = { theta: 0.5, phi: 1.3, radius: 4, target: [0, 0, 0], W: 1200, H: 8
   feed(h, Array.from({ length: 8 }, () => one(0.3, 0.5, 1, "fist")));
   feed(h, Array.from({ length: 31 }, (_, n) => one(0.3 + 0.4 * n / 30, 0.5, 1, "fist")));
   feed(h, Array.from({ length: 15 }, () => one(0.7, 0.5, 1, "fist")));
-  assert.ok(last(c).dx > 0.33 && last(c).dx < 0.4, `sweep ${last(c).dx}`);
+  assert.ok(Math.abs(last(c).dx - 0.4) < 0.006, `a 40% sweep measured ${last(c).dx}: past the dead zone, a move is followed exactly`);
   assert.ok(Math.abs(last(c).dy) < 0.02 && last(c).push === 0);
   const steps = c.to.map((m, i) => i ? m.dx - c.to[i - 1].dx : 0);
   assert.ok(Math.max(...steps.map(Math.abs)) < 0.03, "no frame jumps");
@@ -251,7 +254,7 @@ for (const pose of ["fist", "pinch"]) {
   assert.ok(f.theta === BASE.theta && f.phi === BASE.phi && Math.hypot(...f.target) > 0.5, "a diagram pans like a map");
   const two = { n: 2, dx: 0, dy: 0, push: 0, sep: Math.log(2), rot: 0.4, mx: 0, my: 0 }, piv = { ...BASE, pivot: [1, 0, 0] };
   const oz = formGoal("network", two, piv), fz = formGoal("grid", two, piv);
-  assert.ok(oz.radius < BASE.radius * 0.5 && oz.target[0] > 0.4, "two hands apart move in, toward the point between them");
+  assert.ok(Math.abs(oz.radius - BASE.radius * 0.5) < 1e-9 && oz.target[0] > 0.4, "hands twice as far apart: twice as near, toward the point between them");
   assert.ok(oz.theta > BASE.theta && fz.theta === BASE.theta, "they turn a world, never a diagram");
   assert.ok(Math.abs(formGoal("network", sweep, BASE, 0.6).theta - BASE.theta) < Math.abs(o.theta - BASE.theta), "hand speed scales it");
   assert.deepEqual(Object.keys(FORM_CONTROL).sort(), ["constellation", "execution", "grid", "human", "hypotheses", "intention", "mastery", "network", "timeline", "you"]);
@@ -375,6 +378,69 @@ const H = (label, x, pose = "fist", y = 0.5, s = 1) => ({ label, lm: hand(x, y, 
             `hand-overs: ${JSON.stringify(c.starts.map(s => [s.n, s.again]))}`);
   assert.deepEqual(c.end, [], "a hand-over let go");
   assert.ok(jump() < 0.1, `the field jumped ${jump()} across hand-overs`);
+}
+// gauntlet 08: the holding hand hidden a moment and back somewhere else, then still: after picking up, nothing moves
+// at all (the landmarks start afresh where the hand came back, so no smoothing catches up after the pick-up)
+{
+  const [h, c] = rig();
+  feed(h, Array.from({ length: 8 }, () => one(0.4, 0.5, 1, "fist")));
+  feed(h, Array.from({ length: 10 }, (_, n) => one(0.4 + 0.1 * n / 9, 0.5, 1, "fist")));
+  feed(h, Array.from({ length: 6 }, () => []));
+  const k = c.to.length;
+  feed(h, Array.from({ length: 30 }, () => one(0.7, 0.4, 1.15, "fist")));
+  const after = c.to.slice(k);
+  assert.ok(after.length === 30 && after.every(m => m.dx === 0 && m.dy === 0 && m.push === 0),
+            `moved after picking up: ${JSON.stringify(after.find(m => m.dx || m.dy || m.push))}`);
+}
+// gauntlet 07: hands crossing never swap who is who, even when the tracker swaps their labels as they cross: one
+// passing above the other, and one passing in front of the other (hidden for a few frames)
+for (const [dy, hidden] of [[0.12, 0], [0, 4]]) {
+  const [h, c, path, jump] = world();
+  feed(h, Array.from({ length: 8 }, () => [H("Right", 0.75, "fist", 0.5), H("Left", 0.25, "open", 0.5 + dy)]));
+  for (let n = 0; n <= 30; n++) {
+    const x = 0.75 - 0.5 * n / 30, y = 0.25 + 0.5 * n / 30, crossed = n >= 15;
+    const fist = H(crossed ? "Left" : "Right", x, "fist", 0.5), palm = H(crossed ? "Right" : "Left", y, "open", 0.5 + dy);
+    feed(h, [Math.abs(n - 15) < hidden / 2 ? [fist] : [fist, palm]]);
+  }
+  feed(h, Array.from({ length: 10 }, () => [H("Left", 0.25, "fist", 0.5), H("Right", 0.75, "open", 0.5 + dy)]));
+  assert.deepEqual(c.end, [], `crossing (dy ${dy}, hidden ${hidden}) let go`);
+  assert.equal(c.starts.length, 1, `who is who switched at the crossing (dy ${dy}, hidden ${hidden}): the hold changed hands`);
+  assert.ok(jump() < 0.1, `crossing (dy ${dy}, hidden ${hidden}) jumped ${jump()}`);
+  assert.ok(path.at(-1).theta - 0.5 > 1.2, `the field stopped following the closed hand: ${path.at(-1).theta - 0.5}`);
+}
+// Direct manipulation, as if the structure were held: with the natural profile, what is on the target plane moves
+// exactly as far as the hand does on the screen, on any screen; with two hands, the point between them stays between
+// them while they zoom, turn and move it, up to the zoom's limits.
+{
+  const TH = Math.tan(0.31);
+  const basis = c => { const s = Math.sin(c.phi), e = [c.target[0] + c.radius * s * Math.sin(c.theta), c.target[1] + c.radius * Math.cos(c.phi), c.target[2] + c.radius * s * Math.cos(c.theta)];
+    return { e, f: c.target.map((v, i) => (v - e[i]) / c.radius), r: [Math.cos(c.theta), 0, -Math.sin(c.theta)],
+             u: [-Math.sin(c.theta) * Math.cos(c.phi), Math.sin(c.phi), -Math.cos(c.theta) * Math.cos(c.phi)] }; };
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const screen = (c, W, H, P) => { const B = basis(c), d = P.map((v, i) => v - B.e[i]), z = dot(d, B.f);
+    return [(dot(d, B.r) / (z * TH * W / H) + 1) / 2 * W, (1 - dot(d, B.u) / (z * TH)) / 2 * H]; };
+  const onPlane = (c, W, H, sx, sy) => { const B = basis(c), nx = sx / W * 2 - 1, ny = 1 - sy / H * 2;
+    return c.target.map((v, i) => v + B.r[i] * nx * TH * (W / H) * c.radius + B.u[i] * ny * TH * c.radius); };
+  for (const [W, H] of [[1280, 800], [3440, 1440], [800, 1200]]) {
+    const base = { theta: 0.7, phi: 1.2, radius: 3, target: [0.2, 0.1, -0.3], W, H, tanHalf: TH };
+    const P = onPlane(base, W, H, 0.4 * W, 0.6 * H), s0 = screen(base, W, H, P);
+    const flat = formGoal("timeline", { n: 1, dx: 0.25, dy: -0.1, push: 0, sep: 0, rot: 0, mx: 0, my: 0 }, base);
+    const s1 = screen({ ...base, ...flat }, W, H, P);
+    assert.ok(Math.abs(s1[0] - s0[0] - 0.25 * W) < 0.5 && Math.abs(s1[1] - s0[1] + 0.1 * H) < 0.5,
+              `${W}x${H}: a diagram moved ${(s1[0] - s0[0]).toFixed(1)}, ${(s1[1] - s0[1]).toFixed(1)} px for a hand's ${0.25 * W}, ${-0.1 * H}`);
+    // what the hand took hold of nearer than the target plane moves with the hand, not the target plane
+    const B0 = basis(base), Q = P.map((x, i) => B0.e[i] + (x - B0.e[i]) * 0.6), q0 = screen(base, W, H, Q);
+    const near = formGoal("grid", { n: 1, dx: 0.25, dy: -0.1, push: 0, sep: 0, rot: 0, mx: 0, my: 0 }, { ...base, depth: 0.6 * base.radius });
+    const q1 = screen({ ...base, ...near }, W, H, Q);
+    assert.ok(Math.abs(q1[0] - q0[0] - 0.25 * W) < 0.5 && Math.abs(q1[1] - q0[1] + 0.1 * H) < 0.5,
+              `${W}x${H}: a record held nearer moved ${(q1[0] - q0[0]).toFixed(1)}, ${(q1[1] - q0[1]).toFixed(1)}`);
+    for (const form of ["constellation", "grid", "human"]) for (const sep of [Math.log(1.5), -Math.log(1.3), 6]) {
+      const piv = { ...base, pivot: P }, m = { n: 2, dx: 0, dy: 0, push: 0, sep, rot: 0.3, mx: 0.1, my: -0.05 };
+      const g = formGoal(form, m, piv), s2 = screen({ ...base, ...g }, W, H, P);
+      assert.ok(Math.abs(s2[0] - s0[0] - 0.1 * W) < 0.5 && Math.abs(s2[1] - s0[1] + 0.05 * H) < 0.5,
+                `${form} ${W}x${H} sep ${sep.toFixed(2)}: the point between the hands slid to ${(s2[0] - s0[0]).toFixed(1)}, ${(s2[1] - s0[1]).toFixed(1)}`);
+    }
+  }
 }
 console.log("camera hands ok");
 """
