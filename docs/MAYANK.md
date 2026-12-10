@@ -223,6 +223,10 @@ gets an answer, saying what they are looking at and one thing to do next. Never 
 on a phone.
 
 - **Navigate:** drag to turn, right-drag to move, scroll to zoom.
+- **Cognitive zoom:** the closer you come, the finer the grain, the same in every form (measured against the
+  form's own framing). Far out, the field names its regions; closer, twice as many records and fewer regions; close
+  in, no regions but the form's own, and each record near the centre also says what it rests on (or how many records
+  argue against it), read from its own links. The labels never overlap at any distance.
 - **Inspect:** click a point to open the inspector, which shows:
   - kind and status;
   - the record's provenance: source, time and project;

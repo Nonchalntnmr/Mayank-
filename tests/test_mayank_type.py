@@ -83,7 +83,8 @@ def test_the_field_labels_are_measured_from_the_stylesheet():
     assert "textW(name, big ? T.bigName : T.name)" in lab and "textW(T.tagCaps ? small1.toUpperCase() : small1, T.tag, T.tagEm)" in lab
     assert "textW(z.text.toUpperCase(), Z.px, Z.em)" in lab and "(z.sub ? Z.hSub : Z.h) + 2" in lab
     sizes = [args(call)[1] for call in lab.split("textW(")[1:]]
-    assert len(sizes) == 5 and not any(x[:1].isdigit() for x in sizes), sizes   # no size of its own left in the layout
+    assert len(sizes) == 6 and not any(x[:1].isdigit() for x in sizes), sizes   # no size of its own left in the layout
+    assert "textW(deep, T.deepPx)" in lab and "deepH: deepEl.offsetHeight" in lt   # close in, the third line too
 
 
 def test_the_key_to_the_lines_sits_under_the_status_and_no_label_covers_it():
