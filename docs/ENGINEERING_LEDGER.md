@@ -67,9 +67,10 @@ An audit of the public demo site (which holds made-up data only) listed missing 
    real hands has been measured. Its one missed target, latency, has to be tuned on real recordings: lighter smoothing cut it
    to 67/100 ms but broke rest detection on synthetic jitter. Since #132 the person chooses: the quickest smoothing reaches
    67/100 ms with a diagram 3.0 px from rest after a move, against 0.92 px at the default.
-8. **Some tests still lean on timing:** `tests/test_hardening.py`'s catastrophic-regex test allows the benign search after it 1 s,
-   and failed once on a slow macOS runner (#135; a rerun passed). The kernel's abandoned-attempt test leaned on a sleep
-   and now waits on the scheduler instead (#152).
+8. **Tests that leaned on timing now check what they mean:** the kernel's abandoned-attempt test waits on the scheduler
+   instead of a sleep (#152), and the catastrophic-regex test keeps its 1 s deadline for the pattern but gives the benign
+   search after it room to start its own interpreter (#156). Each had failed once on a slow runner; neither failure was
+   reproduced here.
 
 Fixed in this cycle, each found by an independent review and reproduced first:
 - the symlink leak in file answers (#102);
