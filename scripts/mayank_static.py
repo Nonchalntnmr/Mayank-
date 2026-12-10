@@ -214,6 +214,8 @@ def build(out: Path, field: dict, replay: dict, site: str = SITE_URL, credit: st
     (out / "data").mkdir(exist_ok=True)
     for name in ASSETS:
         shutil.copyfile(DASH / name, out / "static" / name)
+    for body in sorted(DASH.glob("mayank-body-*.bin.gz")):   # the body's points, computed once (scripts/mayank_body.mjs)
+        shutil.copyfile(body, out / "static" / body.name)
     page = (DASH / "mayank.html").read_text()
     tag = '<script type="module" src="/static/mayank-app.js"></script>'
     assert tag in page

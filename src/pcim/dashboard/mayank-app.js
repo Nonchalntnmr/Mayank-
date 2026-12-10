@@ -1,7 +1,7 @@
 // MAYANK: the page. Reads the field from /v1/mayank/field, draws it, follows the audit chain live,
 // and acts only through ALTER's own routes (approve, deny, pause, steer, halt, probe, challenge).
 import { Renderer, cognitiveState } from "/static/mayank-gl.js";
-import { FORMS, ENTITY_FORMS, linkFade, sampleBody, assignParents, substrateFor, lookFor, zoneLabelData, layoutLabels, semanticClusters, makeCurves, formLinks, relGroup, EDGE_GROUPS, MASTERY, rng, hash01, isPeak, peakP, whatIf, loadBearing } from "/static/mayank-forms.js";
+import { FORMS, ENTITY_FORMS, linkFade, sampleBody, loadBody, assignParents, substrateFor, lookFor, zoneLabelData, layoutLabels, semanticClusters, makeCurves, formLinks, relGroup, EDGE_GROUPS, MASTERY, rng, hash01, isPeak, peakP, whatIf, loadBearing } from "/static/mayank-forms.js";
 import { generatorFor, difficultyFor, check as checkAnswer, ANSWER_HINT } from "/static/mayank-learn.js";
 import { POSES, blendPose, handJoints, BONES, toWorld, roomLines, TOUR } from "/static/mayank-xr.js";
 import { CameraHands, formGoal, FORM_CONTROL, TUNE } from "/static/mayank-hands.js";
@@ -224,10 +224,8 @@ function initParticles(previous) {
   bodyTint();
   const m = S.model, E = m.entities.length;
   PROP.run = null; R.clearPulses();
-  if (!S.body) {
-    S.body = sampleBody(N_SUB, 11);
-    const r = rng(23); S.subSeeds = new Float32Array(N_SUB).map(() => r());
-  }
+  if (!S.body) S.body = sampleBody(N_SUB, 11);   // not fetched (start() does that first): computed here, the same points
+  if (!S.subSeeds) { const r = rng(23); S.subSeeds = new Float32Array(N_SUB).map(() => r()); }
   S.formCache.clear();
   m._focus = null; m._lay = null;
   const human = ENTITY_FORMS.human(m);
@@ -3876,6 +3874,9 @@ function showGate(message = "") {
   $("#token").onkeydown = e => { if (e.key === "Enter") $("#enter").click(); };
 }
 let started = false;
+// the body's points are the same for everyone: fetched (gzipped, a few ms) while the field is being fetched,
+// and computed here only if the file is missing
+const bodyReady = loadBody(N_SUB, 11).then(b => { if (!S.body) S.body = b; }, () => {});
 async function start() {
   if (handoffCode && !STATIC) {               // a one-time code from `alter mayank`: traded for the token, once
     const code = handoffCode; handoffCode = "";
@@ -3895,6 +3896,7 @@ async function start() {
     return;
   }
   started = true;
+  await bodyReady;
   S.field = field; S.model = buildModel(field); S.cursor = field.cursor; S.runCursor = field.run_cursor || 0;
   buildChrome(); buildFloor();
   initParticles(null);
@@ -4100,7 +4102,13 @@ function staticChrome() {
   document.body.classList.add("static");
   // the audio engine starts on the first press anywhere (once, and it takes a long frame), before that press sets anything
   // moving; after that a cascade's tones cost nothing. Only if they will be heard.
-  addEventListener("pointerdown", () => { if (STATIC.voice && soundOn() && !REDUCED.matches) toneCtx(); }, { once: true, capture: true });
+  // The first key pressed in the box already counts as a gesture, so it starts there: by the time of the click it is running.
+  const wake = () => {
+    if (wake.done) return; wake.done = true;
+    for (const t of ["pointerdown", "keydown", "touchstart"]) removeEventListener(t, wake, true);
+    if (STATIC.voice && soundOn() && !REDUCED.matches) setTimeout(toneCtx, 80);   // after the key has been drawn: making the engine takes a long frame
+  };
+  for (const t of ["pointerdown", "keydown", "touchstart"]) addEventListener(t, wake, { capture: true });
   if (STATIC.credit) {                    // who made it (given when the site is built)
     const c = document.createElement("div"); c.className = "credit"; c.textContent = `created by ${STATIC.credit}`;
     $("#brand h1").after(c); document.body.classList.add("credited");
