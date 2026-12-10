@@ -22,6 +22,9 @@ Last updated: 2026-12-09.
 | Camera hands, on the interaction gauntlet | engine: 14 of 15 tests pass, the miss being latency (100/200 ms to 63/90% of a step against 50 ms); page: 11 of 11, among them a diagram held one to one within 0.92 px at rest and 0.30 px of drift after a move, and one record picked inside the densest clusters through the lens, 5 of 5 (`scripts/mayank_gauntlet.mjs`, #130) | fixture: synthetic hands |
 | A first action within 5 s of arriving | the home ready at 2.5 s, its box focused at once, on a first visit (#133) | fixture: static build, headless browser |
 | A private demonstration exposes nothing | 0 requests reached the person's store, and 0 carried their token, over search, select, three forms and the *more* panel (#135) | fixture: throwaway home, headless browser |
+| The canvas at 60 FPS on supported hardware | 120 FPS, the display's own refresh, in each of five forms at 1440×900 and device scale 2, with 42,000 points and with 160,000; a frame drawn in 0.03 to 0.24 ms (Chrome on the GPU of an Apple M5 laptop) | measured: one device, demonstration data |
+| Voice states read from what is happening | one conversation went off, listening, thinking, speaking, listening, stopped with the microphone closed, then off, each change announced once (#138) | fixture: stand-in recognizer and voice, headless browser |
+| Agent activity in plain words, from real execution | a run's story is built only from its record in kernel.db, and no agent is named for merely running (#141) | fixture: throwaway home, headless browser |
 
 Not demonstrated: any outcome for a real person. The pilot has not run, so "hours saved" is unmeasured and the gate stays CONDITIONAL.
 
@@ -40,7 +43,7 @@ An audit of the public demo site (which holds made-up data only) listed missing 
 | scoped permissions, audit trail | approvals, jail, autonomy grants, audit chain | exists; rollback partial |
 | integrations (email, calendar, browser) | model adapters and an MCP server only | missing |
 | an interactive demo, clear differentiation | `evidence.html` puts the live results on the site, built from the result files, losses included; the demo stays read-only | in part: not yet deployed |
-| site performance | 2 FPS reported by an automated browser; not measured on a device | unmeasured |
+| site performance | 120 FPS on one real device in every form tried, up to 160,000 points; the 2 FPS had come from an automated browser drawing without a GPU | measured on one device |
 | one brand | MAYANK, ALTER and PCIM all appear | to fix |
 
 ## Open risks, ranked
@@ -91,6 +94,9 @@ Found by measuring, and reproduced first:
 - camera hands (#128 to #130), by tests written against the previous engine and then by the interaction gauntlet: a label swap spinning the view, a hand coming into view or going out of it taking a hold over, crossing hands switching identity, a diagram turned on letting go of a pan, drift from a reference taken from lagging smoothing, repeated scaling drifting across holds, the mouse blocked after a hand hold, the field turning by itself while hands were tracked, and dense clusters where one record could not be picked;
 - a record held by camera hands wandering 1.90 px at rest, now under 0.5 px (#132);
 - the dashboard's syntax check passing a script the browser refuses, an `else` that had lost its `if` (#135).
+- going home again leaving the last thought's strip on screen under the home card (#137), found by testing #132 to #136 together;
+- Escape leaving the microphone open in a conversation, though the chip said it ended it (#138);
+- the legend's line about solid and dashed lines running under the talk dock at 1280×800 (#140), and the agents button overlapping the dock by 56 to 66 px at 1180 to 1280 px wide (#141).
 
 All of these are merged.
 
@@ -115,7 +121,7 @@ Ranked by capability gain and defensibility against cost, with security and priv
 | 9 | Record and replay of model calls: every failure a regression case | compounding, zero-cost regressions | M | design |
 | 10 | Per-plan p50/p95/p99 and calls per success in `mayank status` and the panel | observability | S | baselines computed |
 | 11 | Measured retrieval precision for memory | memory quality | M | none |
-| 12 | Site frame rate measured on real devices, with an adaptive point budget | experience | M | 2 FPS reported |
+| 12 | Site frame rate measured on real devices, with an adaptive point budget | experience | M | one device: 120 FPS at 160,000 points; other devices and the budget not done |
 | 13 | One product name on the site: MAYANK, powered by ALTER | clarity | S | audit |
 | 14 | Pilot instrumentation for hours saved, confirmed by the person | north-star metric | M | none |
 | 15 | Type checking and a coverage floor on security-critical modules | defects caught earlier | M | none |
@@ -133,5 +139,5 @@ Ranked by capability gain and defensibility against cost, with security and priv
 4. Camera hands on a real recording ("record hands", replayed by the gauntlet's `--recording`), to tune the latency.
 5. The public demo site has served 404 since #131: its Vercel project builds this repository on every merge to main.
    Restoring the last good build, and disconnecting that link, are the owner's decision.
-6. The product review's remaining priorities: a field whose every visual property means one thing, and intellectual
-   amplification.
+6. The product review's remaining priorities: its last two P0s, interactive onboarding and responsive typography; then
+   intellectual amplification (an Amplify Mode), cognitive zoom, reversible actions and a personal knowledge timeline.
