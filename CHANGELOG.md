@@ -55,6 +55,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ### Fixed
 
+- MAYANK's search results are a listbox a screen reader can use: every result is an option, the chosen one selected, and the search box is a combobox that says whether the list is open and which result is chosen as the arrows move. An axe sweep had found the list's rows were not options (aria-required-children, critical). ([#155](https://github.com/Nonchalntnmr/Mayank-/pull/155))
 - Cognitive zoom no longer adds records and a "rests on" line to the narrated story's calm screen, where the story's own camera had come close; during the story and the visitor's turn the field stays at its overview. ([#151](https://github.com/Nonchalntnmr/Mayank-/pull/151))
 - Going home again left the last thought's strip and the hands panel on screen, partly under the home card. Both now step back while the home is open, and Escape brings the strip back as it was. ([#137](https://github.com/Nonchalntnmr/Mayank-/pull/137))
 - Escape ends a conversation, or one spoken search, as the microphone chip says. It had stopped only the current reply, so in a conversation MAYANK listened again with the microphone still open. Cancelling no longer shows "Voice: aborted". ([#138](https://github.com/Nonchalntnmr/Mayank-/pull/138))
