@@ -276,7 +276,8 @@ on a phone.
 - **Commands:** `:` opens a command line: `form`, `challenge <claim>`, `approve`, `deny`, `isolate`,
   `expand`, `putback`, `halt`, `resume`, `refresh` and `help`.
 - **Pull out:** drag a point to pull it out of the field, where it stays. "Put back N entries" returns
-  every pulled point.
+  every pulled point. While a thought's strip shows, the strip carries it, since the floating button would sit under
+  the strip out of reach.
 - **Shortcuts:** `1`–`8` switch forms, `I` isolates, `E` expands, `[` and `]` change point size, `L`
   changes the light. `?` opens the help panel, which lists them all.
 - **The control tray** (bottom right) keeps the few controls you reach for: reset view (`R`), light
