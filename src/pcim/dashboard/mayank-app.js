@@ -2691,17 +2691,21 @@ function runOfTask(i) {
   }
   return null;
 }
-async function startAmbition(ambition, sel) {
-  if (STATIC) { toast(READONLY); return; }
-  if (!ambition) { toast("Say the ambition: :do <what you want>"); return; }
+function ambitionProject(sel) {                       // the project a run belongs to: the selection's own, or the only one there is
   const projects = S.model.entities.filter(e => e.kind === "project");
-  const pid = sel?.project || (projects.length === 1 ? projects[0].id : null);
-  if (!pid) { toast("Select something in the project this belongs to, then try again."); return; }
+  const own = sel && (sel.kind === "project" ? sel.id : sel.project);
+  return { projects, pid: own || (projects.length === 1 ? projects[0].id : null) };
+}
+async function startAmbition(ambition, sel, { pid: forced = null, fail = toast } = {}) {   // fail: where a "cannot" is said (the home says it in its own strip)
+  if (STATIC) { fail(READONLY); return; }
+  if (!ambition) { fail("Say the ambition: :do <what you want>"); return; }
+  const pid = forced || ambitionProject(sel).pid;
+  if (!pid) { fail("Select something in the project this belongs to, then try again."); return; }
   try {
     const run = await api(`/v1/projects/${pid}/runs`, { method: "POST", body: { objective: ambition } });
     await refresh(); setForm("execution");
     autopilot(run.id, pid);
-  } catch (err) { toast(`Could not start: ${err.message}`, 7000); }
+  } catch (err) { fail(`Could not start: ${err.message}`, 7000); }
 }
 function drawAutopilot(note = "") {
   const el = $("#autopilot");
@@ -4392,8 +4396,14 @@ function homeOpen(open = true, { asked = false } = {}) {   // asked: the person 
   homeIntent(HOME.intent); homeStarters();
   $("#home-in").focus(); requestAnimationFrame(() => { if (HOME.open) $("#home-in").focus(); });
 }
+const HOME_DOES = {       // what each intent does with a thought, said under the chips once one is chosen
+  explore: "Explore: the records closest to your thought light up, and the nearest opens.",
+  challenge: "Challenge: finds the belief closest to your thought and tests it: what rests on it, and what would move if it were wrong. Type the thought, then press Enter.",
+  build: "Build: starts an ambition run in a project, on your own computer. It asks you before anything is done.",
+};
 function homeIntent(intent) {
   HOME.intent = intent;
+  const does = $("#home-does"); if (does) does.textContent = STATIC && intent === "build" ? "Build: shows what an ambition run would do. This demonstration cannot start one." : HOME_DOES[intent];
   $("#home").querySelectorAll(".intents button").forEach(b => b.classList.toggle("on", b.dataset.intent === intent));
   $("#home-in").placeholder = HOME_PLACEHOLDER[intent];
 }
@@ -4427,8 +4437,11 @@ function intentStrip(h) {
   if (!h) { el.classList.remove("show"); el.innerHTML = ""; pulledUi(); return; }
   el.innerHTML = `<button class="x" id="intent-x" aria-label="Clear this thought">×</button><span class="caps">your thought · ${esc(h.intent)}</span>`
     + `<h3>${esc(trunc(h.text, 120))}</h3><ol>${h.steps.map(s => `<li${s.note ? ' class="note"' : ""}${s.gathered && GATHER.on ? " data-gathered" : ""}>${s.html || esc(s.text)}</li>`).join("")}</ol>`
+    + (h.think ? `<label class="think"><span>${esc(h.think)}</span><input id="think-in" autocomplete="off" spellcheck="false" placeholder="Your answer, for yourself" aria-describedby="think-note"><small id="think-note">Stays on this page. It is never sent anywhere, and nothing reads it but you.</small></label>` : "")
     + (h.acts && h.acts.length ? `<div class="acts">${h.acts.map((x, k) => `<button data-a="${k}">${esc(x.label)}</button>`).join("")}</div>` : "");
   el.classList.add("show");
+  const think = $("#think-in");
+  if (think) think.addEventListener("keydown", e => { if (e.key === "Escape") think.blur(); e.stopPropagation(); });   // thinking aloud is not a shortcut
   $("#intent-x").onclick = () => { intentStrip(null); S.answerSent = null; clearSearch(); if (TRY.on) tryRestore(true); if (GATHER.on) putBack(); };
   el.querySelectorAll("button[data-a]").forEach(b => { b.onclick = () => h.acts[+b.dataset.a].go(); });
   pulledUi();                                              // what is pulled or gathered is put back from the strip
@@ -4488,17 +4501,17 @@ function homeStart(key) {
   } else if (key === "sure") {
     const e = S.model.entities[top], pct = Math.round(100 * beliefOf(top).effective);
     if (STATIC) {
+      select(top, { fly: true });                       // a lookup answers the lookup: the what-if is a choice, offered below
       intentStrip({ intent: "a question", text: q, steps: [
-        { text: `The belief held most surely here: ${name}, ${pct}% sure.` },
-        { text: "What if a strong fact went against it? Everything that rests on it moves, as ALTER's own rule says it should. Nothing is saved." },
-        { text: "Before you look: what would it take to change your mind?", note: true }] });
-      tryWhatIf(e.id, "contradicts", "strong");
+        { text: `The belief held most surely here: ${name}, ${pct}% sure. It is open, with what it rests on.` }],
+        think: "Before you try a what-if: what would it take to change your mind?",
+        acts: [{ label: "what if a strong fact went against it? (a what-if, nothing is saved)", go: () => tryWhatIf(e.id, "contradicts", "strong") }] });
       return;
     }
     select(top, { fly: true });
     intentStrip({ intent: "a question", text: q, steps: [
-      { text: `The belief you hold most surely: ${name}, ${pct}% sure. It is open, with what it rests on.` },
-      { text: "Before MAYANK argues: what would it take to change your mind?", note: true }],
+      { text: `The belief you hold most surely: ${name}, ${pct}% sure. It is open, with what it rests on.` }],
+      think: "Before MAYANK argues: what would it take to change your mind?",
       acts: [{ label: "argue against it (a routed model call)", go: () => challengeClaim(e.label) }] });
   } else {
     S.search = new Map(set.map(i => [i, i === top ? 1 : 0.75])); updateState();
@@ -4508,6 +4521,21 @@ function homeStart(key) {
       { text: `${sets.pairs} pair${sets.pairs === 1 ? "" : "s"} of records contradict each other; the ${set.length} records in them are lit.` },
       { text: `${name} is in the most (${n}). It is open, with the records that argue against it.` }] });
   }
+}
+// A run belongs to one project. "Starting" is only said once there is one; until then the strip says what is needed and
+// lets the person pick it right there, and a start that fails says so in the strip, in place of "starting".
+async function homeBuild(text, sel, forced = null) {
+  const { projects, pid } = ambitionProject(sel), use = forced || pid;
+  if (!use) {
+    intentStrip({ intent: "build", text, steps: [
+      { text: "Nothing has started yet. An ambition run belongs to one project, and none is chosen." },
+      { text: projects.length ? "Which project is this for?" : "There is no project in your records yet, so there is nothing to run it in. Add one, then try again.", note: true }],
+      acts: projects.slice(0, 8).map(p => ({ label: trunc(p.label, 36), go: () => homeBuild(text, null, p.id) })) });
+    return;
+  }
+  const into = S.model.entities[S.model.byId.get(use)];
+  intentStrip({ intent: "build", text, steps: [{ text: `Starting an ambition run${into ? ` in “${trunc(into.label, 60)}”` : ""}: MAYANK plans it, and every step that would change something waits for your approval.` }] });
+  await startAmbition(text, sel, { pid: use, fail: msg => intentStrip({ intent: "build", text, steps: [{ text: `Nothing was started. ${msg}` }] }) });
 }
 async function homeGo(intent, text) {
   text = (text || "").trim();
@@ -4540,8 +4568,7 @@ async function homeGo(intent, text) {
         acts: L.install ? [{ label: "how to install ALTER", go: () => window.open(L.install, "_blank", "noopener") }] : [] });
       return;
     }
-    intentStrip({ intent, text, steps: [{ text: "Starting an ambition run: MAYANK plans it, and every step that would change something waits for your approval." }] });
-    startAmbition(text, S.selected >= 0 ? S.model.entities[S.selected] : null);
+    homeBuild(text, S.selected >= 0 ? S.model.entities[S.selected] : null);
     return;
   }
   if (!top) {
@@ -4561,15 +4588,15 @@ async function homeGo(intent, text) {
     if (STATIC) {
       intentStrip({ intent, text, steps: [
         { text: `The belief closest to it here: “${trunc(e.label, 90)}”, ${pct}% sure.` },
-        { text: "What if a strong fact went against it? Everything that rests on it moves, as ALTER's own rule says it should. Nothing is saved." },
-        { text: "Before you look: what would it take to change your mind?", note: true }] });
+        { text: "What if a strong fact went against it? Everything that rests on it moves, as ALTER's own rule says it should. Nothing is saved." }],
+        think: "Before you look: what would it take to change your mind?" });
       tryWhatIf(e.id, "contradicts", "strong");
       return;
     }
     select(b.i, { fly: true });
     intentStrip({ intent, text, steps: [
-      { text: `The belief of yours closest to it: “${trunc(e.label, 90)}”, ${pct}% sure. What rests on it is lit.` },
-      { text: "Before MAYANK argues: what would it take to change your mind?", note: true }],
+      { text: `The belief of yours closest to it: “${trunc(e.label, 90)}”, ${pct}% sure. What rests on it is lit.` }],
+      think: "Before MAYANK argues: what would it take to change your mind?",
       acts: [{ label: "argue against it (a routed model call)", go: () => challengeClaim(e.label) }] });
     return;
   }

@@ -52,3 +52,37 @@ def test_with_alter_a_model_call_is_only_offered_behind_a_labelled_button():
     assert 'acts: ask ? [{ label: "ask MAYANK (a routed model call)", go: () => askMayank(text) }] : []' in HOME
     calls = [line for line in HOME.splitlines() if ("challengeClaim(" in line or "askMayank(" in line) and "go: () =>" not in line]
     assert not calls, calls                                                     # never called outright from the home
+
+
+def test_a_build_never_says_it_started_something_that_will_not_start():
+    build = HOME[HOME.index("async function homeBuild("):HOME.index("async function homeGo(")]
+    assert "if (!use) {" in build and "Nothing has started yet." in build and "Which project is this for?" in build
+    assert "acts: projects.slice(0, 8).map(p => ({ label: trunc(p.label, 36), go: () => homeBuild(text, null, p.id) }))" in build
+    assert build.index("if (!use) {") < build.index("Starting an ambition run")    # what is needed is said before anything is claimed
+    assert "fail: msg => intentStrip({" in build and "Nothing was started. ${msg}" in build   # a failed start replaces "starting"
+    go = HOME[HOME.index('if (intent === "build") {'):HOME.index("if (!top) {")]
+    assert "Starting an ambition run" not in go and "homeBuild(text," in go
+
+
+def test_the_question_to_think_about_has_a_place_to_answer_that_goes_nowhere():
+    strip = HOME[HOME.index("function intentStrip(h) {"):HOME.index("function hintOnce(")]
+    assert 'id="think-in"' in strip and "h.think" in strip and "It is never sent anywhere" in strip
+    assert 'think.addEventListener("keydown", e => { if (e.key === "Escape") think.blur(); e.stopPropagation(); })' in strip
+    for line in HOME.splitlines():
+        assert "what would it take to change your mind?\", note: true" not in line   # no unanswerable prompt is left as a note
+    assert "api(" not in strip and "fetch(" not in strip and "localSet(" not in strip      # what is typed there is kept nowhere
+
+
+def test_a_lookup_answers_the_lookup_and_the_what_if_is_a_labelled_choice():
+    sure = HOME[HOME.index('} else if (key === "sure") {'):HOME.index("} else {\n    S.search = new Map(set.map(i => [i, i === top ? 1 : 0.75]))")]
+    static = sure[sure.index("if (STATIC) {"):sure.index("return;")]
+    assert "tryWhatIf(e.id" in static and "go: () => tryWhatIf(e.id" in static          # only behind a click
+    assert "what if a strong fact went against it? (a what-if, nothing is saved)" in static
+    assert "\n      tryWhatIf(" not in static
+
+
+def test_each_intent_says_what_it_does_once_chosen():
+    assert 'id="home-does"' in HTML and "#home .does" in HTML
+    for intent in ("explore", "challenge", "build"):
+        assert f"  {intent}: " in HOME[HOME.index("const HOME_DOES"):HOME.index("function homeIntent")]
+    assert "$(\"#home-does\")" in HOME and "does.textContent" in HOME

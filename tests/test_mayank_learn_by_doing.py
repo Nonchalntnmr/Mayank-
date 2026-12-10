@@ -48,10 +48,10 @@ def test_a_question_nothing_answers_is_not_offered_and_the_home_names_no_record(
 def test_each_answer_says_what_was_done():
     go = fn("homeStart")
     assert "still open, and lit." in go and "The one with the most relations," in go
-    assert 'tryWhatIf(e.id, "contradicts", "strong");' in go and "Nothing is saved." in go                 # a demonstration
+    assert 'go: () => tryWhatIf(e.id, "contradicts", "strong")' in go and "nothing is saved" in go                 # a demonstration
     assert 'acts: [{ label: "argue against it (a routed model call)", go: () => challengeClaim(e.label) }]' in go   # with ALTER
     assert "pair${sets.pairs === 1 ? \"\" : \"s\"} of records contradict each other" in go
-    assert go.count("select(top, { fly: true });") == 3
+    assert go.count("select(top, { fly: true });") == 4      # each answer opens its record (the demo too: the what-if is a choice)
 
 
 def test_learning_by_doing_one_line_once_right_after_the_first_time():
