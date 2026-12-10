@@ -662,8 +662,29 @@ def _project(ci, ents: list[dict]) -> tuple[np.ndarray, str]:
     return np.clip(out / scale, -1.0, 1.0), name
 
 
+# Words that carry no subject: a thought shares them with everything, so sharing them says nothing. The page's
+# demonstration search keeps the same list (mayank-app.js, STOPWORDS); a test holds the two together.
+STOPWORDS = frozenset("""a about above after again all also am an and any are as at be because been being but by can could did do does doing done for from get got had has have having he her here hers him his how i if in into is it its just me more most my myself no nor not now of off on once only or other our ours out over own same she should so some such than that the their them then there these they this those through to too under until up very was we were what when where which while who whom why will with would you your yours yourself think know want need make thing things""".split())
+ABOUT_RELEVANCE = 0.5   # half way up the embedder's calibrated relevance band (embed.py): close in meaning
+
+
+def _stem(w: str) -> str:
+    for suf in ("ing", "ed", "ly", "s"):
+        if w.endswith(suf) and len(w) - len(suf) >= 3:
+            return w[: -len(suf)]
+    return w
+
+
+def content_words(text: str) -> set[str]:
+    """The words of a text that can say what it is about: three letters or more, not a stopword, lightly stemmed."""
+    return {_stem(w) for w in re.findall(r"[a-z0-9]+", str(text or "").lower()) if len(w) >= 3 and w not in STOPWORDS}
+
+
 def search(ci, uid: str, q: str, k: int = 24, **kw) -> dict:
-    """Entities nearest the query by the store's embedder, plus exact word matches (named first)."""
+    """Entities nearest the query by the store's embedder, plus exact word matches (named first). Each result says
+    whether it is about the query at all (`about`): it shares a word that carries a subject (`shared`), or it is close
+    in meaning, half way up the embedder's calibrated relevance band or more. The nearest of unrelated records are
+    still nearest, so the page needs to know when none is about it."""
     q = " ".join(str(q or "").split())[:300]
     if not q:
         return {"query": q, "results": []}
@@ -674,15 +695,20 @@ def search(ci, uid: str, q: str, k: int = 24, **kw) -> dict:
     qv = np.asarray(ci.embedder.embed([q])[0], dtype=np.float32)
     sims = m @ qv
     words = [w for w in q.lower().split() if len(w) > 2]
+    lo, hi = getattr(ci.embedder, "relevance_band", (0.2, 0.8))
+    qwords = content_words(q)
     scored = []
     for e, s in zip(ents, sims):
         hay = _text_of(e).lower()
         lexical = sum(w in hay for w in words) / len(words) if words else 0.0
-        scored.append((float(s) + 0.5 * lexical, float(s), lexical, e["id"]))
-    scored.sort(reverse=True)
+        shared = sorted(qwords & content_words(hay))
+        about = bool(shared) or (hi > lo and (float(s) - lo) / (hi - lo) >= ABOUT_RELEVANCE)
+        scored.append((float(s) + 0.5 * lexical, float(s), lexical, e["id"], about, shared[:4]))
+    scored.sort(key=lambda t: t[:4], reverse=True)
     return {"query": q, "embedder": getattr(ci.embedder, "name", type(ci.embedder).__name__),
-            "results": [{"id": i, "score": round(sc, 4), "semantic": round(se, 4), "lexical": round(lx, 3)}
-                        for sc, se, lx, i in scored[:max(1, min(k, 200))]]}
+            "results": [{"id": i, "score": round(sc, 4), "semantic": round(se, 4), "lexical": round(lx, 3),
+                         "about": ab, "shared": sh}
+                        for sc, se, lx, i, ab, sh in scored[:max(1, min(k, 200))]]}
 
 
 # --------------------------------------------------------------------------- live

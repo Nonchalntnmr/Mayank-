@@ -30,6 +30,10 @@ try {
 if (PRIVATE) token = "";                          // not even held: nothing in a private demonstration may reach the store
 
 let staticField = null;
+// Words that carry no subject (the same list as mayank.py's STOPWORDS): sharing them with a record says nothing.
+const NO_SUBJECT = new Set("a about above after again all also am an and any are as at be because been being but by can could did do does doing done for from get got had has have having he her here hers him his how i if in into is it its just me more most my myself no nor not now of off on once only or other our ours out over own same she should so some such than that the their them then there these they this those through to too under until up very was we were what when where which while who whom why will with would you your yours yourself think know want need make thing things".split(" "));
+const stemWord = w => { for (const s of ["ing", "ed", "ly", "s"]) if (w.endsWith(s) && w.length - s.length >= 3) return w.slice(0, -s.length); return w; };
+const contentWords = t => new Set((String(t || "").toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => w.length >= 3 && !NO_SUBJECT.has(w)).map(stemWord));
 async function staticApi(path, method) {
   if (method !== "GET") throw new Error(READONLY);
   if (path.startsWith("/v1/mayank/field")) {
@@ -38,11 +42,12 @@ async function staticApi(path, method) {
   }
   if (path.startsWith("/v1/mayank/search")) {   // no embedder in a static page: words only, and it says so
     const q = new URLSearchParams(path.split("?")[1]).get("q") || "";
-    const words = q.toLowerCase().split(/\W+/).filter(w => w.length > 1);
+    const words = q.toLowerCase().split(/\W+/).filter(w => w.length > 1), qw = contentWords(q);
     const results = staticField.entities.map(e => {
       const label = e.label.toLowerCase(), hay = label + " " + e.text.toLowerCase();
-      const hit = words.filter(w => hay.includes(w)).length;
-      return { id: e.id, score: hit ? hit / words.length + (words.some(w => label.includes(w)) ? 0.2 : 0) : 0 };
+      const hit = words.filter(w => hay.includes(w)).length, cw = contentWords(hay);
+      const shared = [...qw].filter(w => cw.has(w)).slice(0, 4);   // about it only if it shares a word with a subject
+      return { id: e.id, score: hit ? hit / words.length + (words.some(w => label.includes(w)) ? 0.2 : 0) : 0, about: shared.length > 0, shared };
     }).filter(r => r.score > 0).sort((a, b) => b.score - a.score).slice(0, 40);
     return { query: q, embedder: "words", results };
   }
@@ -4402,11 +4407,12 @@ async function homeSearch(text) {
   for (const x of r.results) {
     const i = S.model.byId.get(x.id); if (i == null) continue;
     const s = Math.max(0, Math.min(1, x.score / Math.max(0.05, top)));
-    if (s > LIT_AT) S.search.set(i, s);
-    found.push({ i, score: x.score });
+    const about = x.about !== false;                   // a server from before `about` says nothing: as before
+    if (s > LIT_AT && about) S.search.set(i, s);
+    found.push({ i, score: x.score, about });
   }
   updateState();
-  return { found, embedder: r.embedder };
+  return { found, embedder: r.embedder, none: !r.results.some(x => x.about !== false) };
 }
 function homeLive() {                                   // as it is typed: the field leans toward the thought
   clearTimeout(HOME.timer);
@@ -4513,6 +4519,16 @@ async function homeGo(intent, text) {
   try { res = await homeSearch(text); } catch (err) { intentStrip({ intent, text, steps: [{ text: err.message }] }); return; }
   if (!res) return;
   if (GATHER.on && intent !== "explore") putBack();        // only an exploration holds the field gathered
+  if (res.none && intent !== "build") {                    // nothing here is about it: say so, and light, gather and open nothing
+    if (GATHER.on) putBack();
+    S.search = new Map(); updateState(); select(-1);
+    const ask = !STATIC && QUESTION.test(text);
+    intentStrip({ intent, text, steps: [
+      { text: `Nothing your records hold is about this yet: none shares a word with it that says what it is about${STATIC ? "" : ", or comes close to it in meaning"}.` },
+      { text: STATIC ? "These are one made-up person's records: ▶ demo shows what they hold." : "What you keep about it from now on will gather here when you explore it again.", note: true }],
+      acts: ask ? [{ label: "ask MAYANK (a routed model call)", go: () => askMayank(text) }] : [] });
+    return;
+  }
   const lit = S.search.size, top = res.found[0];
   if (intent === "build") {
     if (STATIC) {
