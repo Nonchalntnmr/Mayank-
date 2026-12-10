@@ -197,7 +197,8 @@ class Release:
                 return record
             # 6
             before = record["previous"] = _production_deployment(self.vercel_said("inspect", PUBLIC.removeprefix("https://"), cwd=site))
-            prev_index = hashlib.sha256(_get(PUBLIC + "/")).hexdigest()
+            witnesses = [r for r in WITNESSES if r in files]
+            prev_public = public_digests(witnesses)
             self.note("previous production recorded", bool(before), previous=bool(before))
             # Promoting a preview makes a production copy of it. After a rollback, Vercel keeps the domain where the
             # rollback put it until a production deployment is itself promoted, so: find the copy, check its bytes,
@@ -205,15 +206,16 @@ class Release:
             self.vercel("promote", preview, "--yes", "--timeout", "3m", cwd=site, timeout=400)
             prod = record["production"] = _newest_production(self.vercel_said("ls", self.project(site), cwd=site), before)
             self.note("production copy made", bool(prod))
-            want = files["index.html"]
             try:
                 differ = [rel for rel in files
                           if not same_bytes((site / rel).read_bytes(), self.vercel("curl", "/" + rel, "--deployment", prod, cwd=site, timeout=120), rel)]
                 self.note("production copy serves the tested bytes", not differ, differ=differ[:10])
                 if _production_deployment(self.vercel_said("inspect", PUBLIC.removeprefix("https://"), cwd=site)) != prod:
                     self.vercel("promote", prod, "--yes", "--timeout", "3m", cwd=site, timeout=400)
-                ok = wait_for(lambda: hashlib.sha256(_get(PUBLIC + "/")).hexdigest() == want, 180)
-                self.note("public URL serves the release", ok)
+                want_public = {r: files[r] for r in witnesses}
+                ok = wait_for(lambda: public_digests(witnesses) == want_public
+                              and _production_deployment(self.vercel_said("inspect", PUBLIC.removeprefix("https://"), cwd=site)) == prod, 180)
+                self.note("public URL serves the release", ok, witnesses=witnesses)
                 if self.drill:
                     self.note("drill: a failure on the public URL, raised on purpose", False)
                 res = self.smoke(PUBLIC + "/", site)
@@ -227,7 +229,8 @@ class Release:
                 except GateFailed as e:
                     if "current production deployment" not in str(e):
                         raise
-                back = wait_for(lambda: hashlib.sha256(_get(PUBLIC + "/")).hexdigest() == prev_index, 180)
+                back = wait_for(lambda: _production_deployment(self.vercel_said("inspect", PUBLIC.removeprefix("https://"), cwd=site)) == before
+                                and public_digests(witnesses) == prev_public, 180)
                 self.log.append({"gate": "rolled back", "ok": back})
                 record["rolled_back"] = back
                 raise
@@ -277,6 +280,16 @@ def _get(url: str) -> bytes:
     import urllib.request
     with urllib.request.urlopen(urllib.request.Request(url, headers={"Cache-Control": "no-cache"}), timeout=30) as r:
         return r.read()
+
+
+# Two builds of one commit share index.html byte for byte; their data differ (build-time timestamps). So "the public
+# URL serves this release" is checked on the domain's own deployment and on every one of these files, never on the
+# page alone.
+WITNESSES = ("index.html", "data/field.json", "data/replay.json")
+
+
+def public_digests(rels) -> dict[str, str]:
+    return {r: hashlib.sha256(_get(PUBLIC + "/" + ("" if r == "index.html" else r))).hexdigest() for r in rels}
 
 
 def wait_for(cond, seconds: float) -> bool:

@@ -75,7 +75,8 @@ class Fake:
             self.site = Path(argv[argv.index("--out") + 1])
             self.site.mkdir(parents=True)
             (self.site / "index.html").write_text("<p>new, created by Alice Example</p>")
-            (self.site / "data.json").write_text("{}")
+            (self.site / "data").mkdir()
+            (self.site / "data" / "replay.json").write_text('{"built": "now"}')
             return b""
         verb, rest = argv[3], argv[4:]
         if verb == "deploy":
@@ -112,7 +113,10 @@ def world(tmp_path, monkeypatch):
         (link / ".vercel").mkdir(parents=True, exist_ok=True)
         (link / ".vercel" / "project.json").write_text('{"projectName": "mayank-site"}')
         monkeypatch.setattr(R, "serve", lambda site: {"url": "http://local/", "proc": type("P", (), {"terminate": lambda self: None})()})
-        monkeypatch.setattr(R, "_get", lambda url: (fake.site / "index.html").read_bytes() if fake.alias == Fake.PROD else b"<p>old</p>")
+        def get(url):                                  # what the public domain serves: the deployment it points at
+            rel = url.split(".vercel.app/", 1)[1] or "index.html"
+            return (fake.site / rel).read_bytes() if fake.alias == Fake.PROD else b"old " + rel.encode()
+        monkeypatch.setattr(R, "_get", get)
         monkeypatch.setattr(R, "wait_for", lambda cond, seconds: any(cond() for _ in range(3)))
         monkeypatch.setattr(R.tempfile, "mkdtemp", lambda prefix="": str(tmp_path / "work"))
         smoke = lambda url, site: {"pass": public_ok or url == "http://local/", "checks": []}   # noqa: E731
@@ -178,3 +182,14 @@ def test_a_drill_fails_on_purpose_once_public_and_the_real_rollback_runs(world):
     assert fake.alias == Fake.OLD and rel.record["rolled_back"] is True and "rollback" in fake.verbs()
     gates = [g["gate"] for g in rel.log]
     assert gates.index("public URL serves the release") < gates.index("drill: a failure on the public URL, raised on purpose")
+
+
+def test_the_public_release_is_proved_by_its_deployment_and_its_own_data_not_the_page_alone(world, monkeypatch):
+    rel, fake = world()
+    rel.promote = True
+    real_get = R._get
+    # the page is the same for two builds of one commit; only the data tells them apart
+    monkeypatch.setattr(R, "_get", lambda url: (fake.site / "index.html").read_bytes() if url.endswith(".app/") else real_get(url))
+    rel.run()
+    gate = next(g for g in rel.log if g["gate"] == "public URL serves the release")
+    assert gate["ok"] and gate["witnesses"] == ["index.html", "data/replay.json"]
