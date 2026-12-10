@@ -235,6 +235,10 @@ on a phone.
 
   The chain is also highlighted in the field.
 - **Find a path:** ⌘-click a second point to see the path between the two.
+- **Places:** `S` keeps the place you are at (the form, where the camera is, and the record open there), and
+  *places* under *more* takes you back: the form, a flight to the same view, then the record, if it is still shown.
+  Kept in this browser, twelve at most, newest first; a demonstration's places are kept apart from your own. Keeping
+  one can be taken back (`⌘Z`), and one can be forgotten (its ×).
 - **Week by week** (`W`, or *your thinking* under *more*): how your thinking moved, newest week first, up to twelve.
   Each week says what you did (asked, debated, challenged, decided, noted, built) and, apart, what models wrote for you
   (a debate's arguments, a challenge's counterexamples and assumptions), so a model's words are never counted as yours.
