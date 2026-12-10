@@ -2670,7 +2670,7 @@ function beliefPanel(e, box) {
       <output id="b-conf-out" for="b-conf">${v}%</output><button id="b-conf-set" class="primary">${b && b.stated ? "change it" : "say it"}</button></div></div>`;
   }
   if (b && b.arithmetic) h += arithmeticHtml(b.arithmetic, closed);
-  if (b && b.history.length) h += sparkline(b.history);
+  if (b && b.history.length) h += sparkline(b.history, REPLAY.bid === e.id ? REPLAY.k : -1);
   h += ledgerHtml(b, live);
   if (live) {
     h += `<form class="evform" id="b-ev" aria-label="Add your own evidence"><span class="caps">add evidence</span>
@@ -2690,6 +2690,9 @@ function beliefPanel(e, box) {
   if (!STATIC && b) h += `<div class="acts"><button id="b-del" class="danger" aria-label="Delete this belief and its whole history">delete this belief</button></div>`;
   if (STATIC && b) h += `<div class="note">${esc(READONLY)}</div>`;
   box.innerHTML = h;
+  const rp = $("#b-replay");
+  if (rp) rp.onclick = () => { replayStop(); REPLAY.bid = e.id; REPLAY.k = 0; replayDraw(e, b); };
+  if (b && REPLAY.bid === e.id) replayDraw(e, b);                // a redraw keeps the step
 
   const bid = e.id, conf = $("#b-conf");
   const today = new Date().toISOString().slice(0, 10), prevBy = b ? b.resolve_by || null : null;
@@ -2780,7 +2783,7 @@ function arithmeticHtml(a, closed) {
     <div class="note">Each factor multiplies the odds (Bayes' rule): slight 1.5, moderate 3, strong 10. What it rests on is read as necessary and independent.</div></div>`;
 }
 
-function sparkline(hist) {
+function sparkline(hist, at = -1) {
   const pts = hist.map((x, k) => [k, x.effective]).filter(([, v]) => v != null);
   const recent = hist.slice(-4).reverse().map(x => `<li>${esc(when(x.ts))} · ${pct(x.effective)} · ${esc(causeText(x.cause))}</li>`).join("");
   if (!pts.length) return `<div class="sect"><span class="caps">history</span><ul class="hist">${recent}</ul></div>`;
@@ -2789,10 +2792,38 @@ function sparkline(hist) {
   const d = pts.map(([k, v], j) => `${j ? "L" : "M"}${X(k).toFixed(1)},${Y(v).toFixed(1)}`).join("");
   const desc = `Effective probability across ${hist.length} change${hist.length > 1 ? "s" : ""}: from ${pct(pts[0][1])} to ${pct(pts[pts.length - 1][1])}.`;
   return `<div class="sect"><span class="caps">history</span><svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(desc)}">
-    <line class="mid" x1="${pad}" x2="${W - pad}" y1="${Y(0.5)}" y2="${Y(0.5)}"/><path d="${d}"/>${pts.map(([k, v]) => `<circle cx="${X(k).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="2.4"/>`).join("")}</svg>
-    <ul class="hist" aria-label="The latest changes">${recent}</ul></div>`;
+    <line class="mid" x1="${pad}" x2="${W - pad}" y1="${Y(0.5)}" y2="${Y(0.5)}"/><path d="${d}"/>${pts.map(([k, v]) => `<circle data-k="${k}"${k === at ? ' class="on"' : ""} cx="${X(k).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="2.4"/>`).join("")}</svg>
+    <ul class="hist" aria-label="The latest changes">${recent}</ul>${hist.length > 1 ? `<button id="b-replay">replay how it came to be</button><div id="b-replay-box"></div>` : ""}</div>`;
 }
 
+// ------------------------------------------------------------------ replay: how a belief came to be
+// A belief's own history, step by step, from the first statement to now: what it was after each change, what made it
+// change, and, when a change came from beliefs it rests on, those beliefs, one click from the field. Each step is a
+// record the server kept when it happened: nothing is recomputed here. Its step survives the panel being drawn again.
+const REPLAY = { bid: null, k: 0, timer: 0 };
+function replayStop() { clearInterval(REPLAY.timer); REPLAY.timer = 0; }
+function replayDraw(e, b) {
+  const box = $("#b-replay-box"); if (!box || REPLAY.bid !== e.id) return;
+  const hist = b.history, k = Math.max(0, Math.min(hist.length - 1, REPLAY.k)), x = hist[k];
+  const via = (x.via || []).filter(id => id !== e.id);
+  box.innerHTML = `<div class="row"><button id="b-rp-prev" aria-label="The step before" ${k ? "" : "disabled"}>◀</button>
+      <span class="caps">step ${k + 1} of ${hist.length}</span><button id="b-rp-next" aria-label="The step after" ${k < hist.length - 1 ? "" : "disabled"}>▶</button>
+      <button id="b-rp-play">${REPLAY.timer ? "pause" : k < hist.length - 1 ? "play" : "from the start"}</button><button id="b-rp-close">done</button></div>
+    <div class="step" aria-live="polite"><b>${pct(x.effective)}</b> · ${esc(when(x.ts))} · ${esc(causeText(x.cause))}</div>`
+    + (via.length ? `<div class="step">because ${via.map(id => S.model.byId.get(id) != null ? `<button data-go="${esc(id)}">${esc(nameOf(id, 40))}</button>` : esc(nameOf(id, 40))).join(" ")} changed</div>` : "");
+  const spark = $("#inspector svg.spark"); if (spark) spark.querySelectorAll("circle[data-k]").forEach(c => c.classList.toggle("on", +c.dataset.k === k));
+  const go = d => { replayStop(); REPLAY.k = Math.max(0, Math.min(hist.length - 1, REPLAY.k + d)); replayDraw(e, b); };
+  $("#b-rp-prev").onclick = () => go(-1); $("#b-rp-next").onclick = () => go(1);
+  $("#b-rp-close").onclick = () => { replayStop(); REPLAY.bid = null; box.innerHTML = ""; if (spark) spark.querySelectorAll("circle.on").forEach(c => c.classList.remove("on")); };
+  $("#b-rp-play").onclick = () => {
+    if (REPLAY.timer) { replayStop(); replayDraw(e, b); return; }
+    if (REPLAY.k >= hist.length - 1) REPLAY.k = 0;
+    if (REDUCED.matches) { go(1); return; }                 // under reduced motion, one step a press
+    REPLAY.timer = setInterval(() => { if (REPLAY.k >= hist.length - 1 || REPLAY.bid !== e.id) { replayStop(); replayDraw(e, b); return; } REPLAY.k++; replayDraw(e, b); }, 1400);
+    replayDraw(e, b);
+  };
+  box.querySelectorAll("button[data-go]").forEach(btn => btn.onclick = () => { replayStop(); select(S.model.byId.get(btn.dataset.go), { fly: true }); });
+}
 function ledgerHtml(b, live) {
   if (!b || !b.evidence.length) return `<div class="sect"><span class="caps">evidence</span><div class="note">None yet.</div></div>`;
   const rows = b.evidence.map(ev => {
@@ -4413,6 +4444,7 @@ window.__mayank = {
   get counts() { return { entities: S.model?.entities.length || 0, links: S.model?.links.length || 0, substrate: N_SUB }; },
   get places() { return placesAll(); }, keepPlace, goPlace,   // places
   get adapt() { return { form: localGet("mayank.form", ""), signals: +localGet("mayank.adapt.architect", "0") || 0, asked: localGet("mayank.adapt.asked", "") }; }, architectSignal,   // adaptive
+  get replay() { return { bid: REPLAY.bid, k: REPLAY.k, playing: !!REPLAY.timer }; },   // replay
   get weeks() { return S.model ? weeksOf(S.model).map(w => ({ key: w.key, n: w.n, doing: w.doing, about: w.about, fresh: w.fresh, notable: w.notable.map(i => S.model.entities[i].id) })) : []; }, toggleWeeks,   // week by week
   get zoom() { return LAB.zoom || "far"; }, get deepLabels() { const shown = LAB.prev || new Set(); return (LAB.deep || []).filter(d => shown.has(d.key)).map(d => ({ id: d.id, deep: d.deep })); },   // cognitive zoom
   get events() { return S.lastEvents.slice(); }, get morphing() { return R.morphing; }, get drawMs() { return R.drawMs; },

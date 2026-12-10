@@ -527,6 +527,10 @@ table.arith tr.tot td { color: var(--ink); border-top: 1px solid var(--line); }
 svg.spark { width: 100%; height: 46px; display: block; margin-top: 4px; }
 svg.spark path { fill: none; stroke: #c27b4b; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 svg.spark circle { fill: #c27b4b; } svg.spark .mid { stroke: rgba(239, 232, 219, .16); stroke-width: 1; }
+/* replay: the step shown is ringed on the line */
+svg.spark circle.on { fill: var(--ink); stroke: var(--copper); stroke-width: 2; r: 4.5; }
+#b-replay-box { margin-top: 8px; } #b-replay-box .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+#b-replay-box .step { margin-top: 6px; color: var(--ink2); font-size: var(--t-small); } #b-replay-box .step b { color: var(--ink); font-family: var(--mono); }
 
 /* ---- calibration: a centred reading surface over the brightest labels, nearly opaque, for contrast ---- */
 /* the kernel's agents (`mayank`): every light is an event in kernel.db */

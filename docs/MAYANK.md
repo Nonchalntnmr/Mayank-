@@ -633,6 +633,11 @@ its assumptions and what is not implemented are in [BELIEFS.md](BELIEFS.md); thi
   diagram from 10 resolved beliefs with a table of the same numbers, your self-marked checks (how sure
   against how often right, per skill and per level), and the challenger's calibration beside yours.
   Small numbers say so.
+- **Replay how it came to be** (a belief's panel, once it has changed more than once): its history, step by step,
+  from the first statement to now. Each step is what the belief was after a change, when, and what made it change,
+  as the server recorded it then; a change that came from beliefs it rests on names them, one click from the field.
+  The step is ringed on the belief's line, survives the panel being drawn again, and plays on its own (or a step a
+  press under reduced motion).
 - **What you can show you learned** opens the calibration panel: the product review's three measures, each read from
   what ALTER records. *Explained it yourself*: your unassisted checks, and how many were right (an assisted one never
   counts). *Mistakes you found yourself*: your answers before MAYANK's that you marked as not holding. *Kept it*: a check
