@@ -251,6 +251,12 @@ weight and recency. Records are capped (a handful, fewer on a phone); hover or f
 - **Panels** share one style: the inspector with its belief panel, the answer, the debate, a run,
   calibration (`B`), the help and the toasts. They are quiet glass over the field with a close button
   and a visible focus ring. A reading panel (calibration, help, a check) dims the field behind it.
+- **Type** has one scale, set once in the stylesheet, and every step grows with the window. Capitals (section
+  names, tags, the forms) run from 11 px at 1280 px wide to 12.5 px at 1920; data and the plain tags from 12 to 13.5;
+  a record's name in the field from 12.5 to 14; a region's name from 11 to 12; small and body text from 12 and 13 at
+  1440 to 13.5 and 14.5. Nothing that is read is set under 11 px, nor under 12 px in ordinary case, and small text
+  is at least 4.5:1 against what is behind it. The field's labels are measured from the stylesheet, so they never
+  overlap at any size, and the key to the network's lines sits under the live status, where no label may cover it.
 
 ## Acting through ALTER
 

@@ -34,7 +34,7 @@ def test_labels_and_activity_are_plain_unless_the_architect_asks():
     assert '|| depth() !== "architect";' in APP and "plain ? plainTag(e, note, b)" in APP
     row = APP[APP.index("function tickerRow(ev, opts = {}) {"):APP.index("function ticker() {")]
     assert 'if (depth() === "architect") {' in row and "${ev.event}" in row and "plainEvent(ev.event)" in row
-    assert "body:not(.depth-architect) .lab small { font-size: 11.5px; letter-spacing: .02em; text-transform: none;" in HTML
+    assert "body:not(.depth-architect) .lab small { font-size: var(--t-data); letter-spacing: .02em; text-transform: none;" in HTML
 
 
 def test_the_counts_and_the_instruments_follow_the_depth():
