@@ -678,6 +678,9 @@ function buildChrome() {
     select(S.dueList[(at + 1) % S.dueList.length], { fly: true });
   };
   $("#depthrow").querySelectorAll("button").forEach(b => { b.onclick = () => { localSet("mayank.depth", b.dataset.d); applyDepth(); toast(`Depth: ${b.dataset.d}`, 1600); }; });
+  $("#amprow").querySelectorAll("button").forEach(b => { b.onclick = () => { localSet("mayank.amplify", b.dataset.amp); applyAmp();
+    toast(b.dataset.amp === "on" ? "Let me think first: you answer a typed question, then MAYANK" : "MAYANK answers at once", 2400); }; });
+  applyAmp();
   applyDepth(false);
   $("#handsbtn").onclick = () => setHands(!XR.hands);
   $("#tourbtn").onclick = startTour;
@@ -1354,15 +1357,49 @@ function confirmModel() {
   if (ok) try { sessionStorage.setItem("mayank.modelok", "1"); } catch (_) {}
   return ok;
 }
-async function askMayank(question, { spoken = false } = {}) {
+// ------------------------------------------------------------------ amplify: your answer first
+// MAYANK need not do the thinking. With "let me think first" on (under more), a typed question is not answered at once:
+// the person writes their own answer and says how sure they are, while the records closest to the question are lit
+// (what they already hold; no model). Then a routed model answers, says what in theirs holds and what does not, and
+// ends with one question to check the difference; the person marks whether theirs held, and calibration (B) counts it.
+// A spoken question is answered as before: a conversation is not a form.
+const AMP_LEVELS = [0.5, 0.6, 0.7, 0.8, 0.9, 0.99];
+const ampOn = () => !STATIC && localGet("mayank.amplify", "off") === "on";
+function applyAmp() {
+  const r = $("#amprow"); if (r) r.querySelectorAll("button").forEach(b => b.classList.toggle("on", (b.dataset.amp === "on") === ampOn()));
+}
+function amplifyFirst(question) {
+  out.classList.remove("show"); q.value = "";
+  const el = $("#answer");
+  el.innerHTML = `<button class="x" id="ans-close" aria-label="Close">×</button><span class="caps">mayank · your answer first</span><h3>${esc(question)}</h3>
+    <div class="note">Before MAYANK answers: what do you think? The records closest to the question are lit: what you already hold.</div>
+    <textarea id="amp-in" rows="3" maxlength="2000" aria-label="Your answer" placeholder="Your answer, in your own words…"></textarea>
+    <div class="caps" style="margin-top:12px">how sure are you?</div>
+    <div class="sure" id="amp-sure" role="group" aria-label="How sure you are">${AMP_LEVELS.map(c => `<button data-c="${c}">${pct(c)}</button>`).join("")}</div>
+    <div class="acts"><button class="primary" id="amp-go" disabled>show MAYANK's answer</button><button id="amp-skip">just tell me</button></div>`;
+  el.classList.add("show");
+  let conf = null;
+  const inp = $("#amp-in"), go = $("#amp-go"), ready = () => { go.disabled = !(inp.value.trim() && conf != null); };
+  inp.addEventListener("input", ready);
+  el.querySelectorAll("#amp-sure button").forEach(b => b.onclick = () => {
+    conf = +b.dataset.c; el.querySelectorAll("#amp-sure button").forEach(x => x.classList.toggle("on", x === b)); ready(); });
+  go.onclick = () => askMayank(question, { first: { answer: inp.value.trim(), confidence: conf } });
+  $("#amp-skip").onclick = () => askMayank(question, { direct: true });
+  $("#ans-close").onclick = () => { showAnswer(null); clearSearch(); };
+  homeSearch(question).catch(() => {});
+  inp.focus();
+}
+async function askMayank(question, { spoken = false, first = null, direct = false } = {}) {
   question = question.replace(/^ask\s+/i, "").trim();
-  if (!question || !confirmModel()) return;
+  if (!question) return;
+  if (!spoken && !first && !direct && ampOn()) { amplifyFirst(question); return; }
+  if (!confirmModel()) return;
   out.classList.remove("show"); q.value = "";   // the question moves to the answer panel
   showAnswer({ question, pending: true });
   S.inflight++; if (spoken) VS.asked++;
   try {
-    const r = await api("/v1/mayank/ask", { method: "POST", body: { question } });
-    showAnswer({ question, ...r });
+    const r = await api("/v1/mayank/ask", { method: "POST", body: first ? { question, first } : { question } });
+    showAnswer({ question, ...r, mine: first });
     S.answerSent = r.sent; showFoundations();
     if (spoken && window.speechSynthesis) speak(r.test_double ? NO_MODEL_LINE : speakable(r.text));
     scheduleRefresh(400);
@@ -1377,10 +1414,20 @@ function showAnswer(a) {
   const el = $("#answer");
   if (!a) { el.classList.remove("show"); return; }
   let h = `<button class="x" id="ans-close" aria-label="Close the answer">×</button><span class="caps">mayank · answer</span><h3>${esc(a.question)}</h3>`;
-  if (a.pending) h += `<div class="note">Routing your question through ALTER…</div>`;
+  if (a.pending) h += `<div class="note">Routing your question through ALTER${a.mine ? ", with your answer" : ""}…</div>`;
   else if (a.error) h += `<div class="note" style="color:var(--rose)">${esc(a.error)}</div>`;
   else {
-    h += `<div class="body">${esc(a.text)}</div>`;
+    if (a.mine && !a.amplify) h += `<div class="note" style="color:var(--rose)">Your answer did not go with it: this ALTER is older than the page. Restart <span class="mono">pcim serve</span> for Amplify Mode.</div>`;
+    if (a.amplify) {                                    // yours first, then MAYANK's in its parts, then your verdict
+      const P = a.amplify.parts;
+      h += `<div class="sect"><span class="caps">you said first · ${pct(a.amplify.confidence)} sure</span><div class="body">${esc(a.mine ? a.mine.answer : "")}</div></div>`;
+      const verdict = a.test_double ? `<div class="note">The offline stand-in replied, not a model: there is nothing to mark yours against.</div>`
+        : `<div class="mark" id="amp-mark"><span>Did yours hold?</span><button data-ok="1">mine held</button><button data-ok="0">mine did not</button></div>`;
+      h += P ? `<div class="sect"><span class="caps">mayank's answer</span><div class="body">${esc(P.answer)}</div></div>`
+        + `<div class="sect"><span class="caps">on yours</span><div class="body">${esc(P.yours)}</div></div>` + verdict
+        + `<div class="sect"><span class="caps">to check it yourself</span><div class="body">${esc(P.check)}</div></div>`
+        : `<div class="sect"><span class="caps">mayank's answer</span><div class="body">${esc(a.text)}</div></div>` + verdict;
+    } else h += `<div class="body">${esc(a.text)}</div>`;
     h += `<div class="meta">${a.served_by ? `<span>served by <b>${esc(a.served_by)}</b></span>` : ""}${a.cost_usd != null ? `<span><b>$${(+a.cost_usd).toFixed(4)}</b></span>` : ""}<span>drew on <b>${a.sent.length}</b> record${a.sent.length === 1 ? "" : "s"}</span>${a.withheld ? `<span><b>${a.withheld}</b> withheld by egress rules</span>` : ""}</div>`;
     const rows = a.sent.map(id => S.model.byId.get(id)).filter(i => i != null).slice(0, 10).map(i => rel(i, "sent")).join("");
     if (rows) h += `<div class="sect"><span class="caps">what this answer rests on</span>${rows}</div>`;
@@ -1391,6 +1438,13 @@ function showAnswer(a) {
   el.querySelectorAll(".rel").forEach(r => r.onclick = () => select(+r.dataset.i, { fly: true }));
   if ($("#ans-show")) $("#ans-show").onclick = showFoundations;
   if ($("#ans-speak")) $("#ans-speak").onclick = () => speak(a.text);
+  el.querySelectorAll("#amp-mark button").forEach(b => b.onclick = async () => {
+    try {
+      const r = await api(`/v1/mayank/amplify/${encodeURIComponent(a.interaction_id)}/mark`, { method: "POST", body: { correct: b.dataset.ok === "1" } });
+      const lv = r.calibration.levels.find(x => x.confidence === r.confidence), m = $("#amp-mark");
+      if (m && lv) m.innerHTML = `<span>Marked: yours ${r.correct ? "held" : "did not hold"}. When you say ${pct(r.confidence)}, yours have held ${Math.round(lv.accuracy * lv.n)} of ${lv.n}${lv.n < 5 ? " (too few to read much into)" : ""}.</span>`;
+    } catch (err) { toast(err.message); }
+  });
 }
 
 async function runSearch(v) {
@@ -3036,6 +3090,16 @@ function renderCalibration(c) {
       <table class="dt"><caption>By how sure you said you were</caption><thead><tr><th scope="col">you said</th><th scope="col">answers</th><th scope="col">right</th></tr></thead><tbody>
       ${sc.levels.map(lv => `<tr><th scope="row">${pct(lv.confidence)}</th><td class="n">${lv.n}</td><td class="n">${lv.n ? pct(lv.accuracy) : "—"}</td></tr>`).join("")}</tbody></table>`;
   }
+  const am = c.amplify || { n: 0, asked: 0 };
+  h += `<h3>Your answers before MAYANK's</h3>`;
+  if (!am.asked) h += `<div class="note">None yet: with “let me think first” on (under more), answer a typed question yourself and say how sure you are; once you have read MAYANK's answer, mark whether yours held.</div>`;
+  else {
+    h += `<div class="tiles"><div class="tile"><b>${am.n}</b><span>marked${am.unmarked ? ` (${am.unmarked} not yet)` : ""}</span></div><div class="tile"><b>${am.n ? pct(am.accuracy) : "—"}</b><span>held</span></div>
+      <div class="tile"><b>${am.n ? pct(am.mean_confidence) : "—"}</b><span>how sure, on average</span></div><div class="tile"><b>${am.n ? num(am.brier) : "—"}</b><span>Brier</span></div></div>
+      <div class="note">${esc(am.reading || "")}${am.n && am.small_n ? ` · from ${am.n} answer${am.n > 1 ? "s" : ""}: too few to read much into` : ""}</div>`;
+    if (am.n) h += `<table class="dt"><caption>By how sure you said you were</caption><thead><tr><th scope="col">you said</th><th scope="col">answers</th><th scope="col">held</th></tr></thead><tbody>
+      ${am.levels.map(lv => `<tr><th scope="row">${pct(lv.confidence)}</th><td class="n">${lv.n}</td><td class="n">${lv.n ? pct(lv.accuracy) : "—"}</td></tr>`).join("")}</tbody></table>`;
+  }
   h += `<h3>The challenger, beside you</h3><div class="note" style="color:var(--ink2)">${ch.challenger_brier != null
     ? `Brier <b>${num(ch.challenger_brier)}</b> from ${ch.challenger_brier_n} decided challenges: the model's own estimate that each claim holds, scored against the same outcomes.`
     : `Not scored yet: ${ch.challenger_brier_n || 0} decided challenge${(ch.challenger_brier_n || 0) === 1 ? "" : "s"} with an estimate, and it needs 10.`} ${esc(ch.note || "")}</div>`;
@@ -3987,6 +4051,7 @@ window.__mayank = {
   search: v => { q.value = v; return runSearch(v); }, activation: id => S.act[S.model.byId.get(id)] || 0,
   pulled: () => [...S.pulled.keys()].map(i => S.model.entities[i].id),
   ask: (text, opts) => askMayank(text, opts), assess: id => startAssessment(S.model.entities[S.model.byId.get(id)]),
+  get amplify() { return ampOn(); },
   get assessment() { return A ? { q: A.item.q, answer: A.item.answer, kind: A.item.kind, d: A.d, n: A.n, right: A.right, conf: A.conf } : null; },
   belief: id => { const i = S.model.byId.get(id); return i == null ? null : S.model.entities[i].meta.belief || null; },
   get propagation() { return PROP.log ? { ...PROP.log, active: !!PROP.run } : null; },

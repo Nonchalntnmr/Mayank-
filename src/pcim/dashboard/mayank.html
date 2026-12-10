@@ -528,6 +528,14 @@ body.static #agentsbtn { display: none; }
 #kernel .ag.fail { color: var(--ink); border-color: var(--rec); }
 #kernel .ag.skip { opacity: .45; }
 #kernel .runbox { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+/* Amplify: the person's answer first, then MAYANK's in three parts, then the person's own verdict */
+body.static #ampgrp { display: none; }   /* a demonstration asks no model */
+#answer textarea { width: 100%; box-sizing: border-box; margin-top: 10px; padding: 10px 12px; font: var(--t-body)/1.5 var(--sans);
+  color: var(--ink); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line2); border-radius: 10px; resize: vertical; }
+#answer textarea:focus { border-color: var(--copper); outline: none; box-shadow: 0 0 0 3px rgba(214, 147, 95, .18); }
+#answer .sure { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+#answer .sure button.on { color: #1a120c; background: var(--copper); border-color: var(--copper); }
+#answer .mark { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; color: var(--ink2); font-size: var(--t-small); }
 #kernel .instr { color: var(--ink); font-size: 14px; margin: 4px 0 6px; white-space: pre-wrap; }
 /* one intelligence: the run as what MAYANK did (below the architect's depth) */
 #kernel.story { width: min(640px, calc(100vw - 32px)); }
@@ -680,6 +688,8 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
       <button id="privbtn" title="show MAYANK on made-up records: nothing of yours on screen, and nothing asked of your ALTER">private demonstration</button></div></div>
     <div class="grp"><span class="caps">depth</span><div class="row" id="depthrow" role="group" aria-label="How much of the system to show">
       <button data-d="human" title="plain words, the field and what it means">human</button><button data-d="cognitive" title="also how the knowledge hangs together: relations, contradictions">cognitive</button><button data-d="architect" title="the system itself: raw events, ids, agents, frame rate">architect</button></div></div>
+    <div class="grp" id="ampgrp"><span class="caps">answers</span><div class="row" id="amprow" role="group" aria-label="How MAYANK answers a typed question">
+      <button data-amp="off" title="MAYANK answers a question at once">answer me</button><button data-amp="on" title="Amplify: you answer first and say how sure you are; then MAYANK answers and says what in yours holds">let me think first</button></div></div>
     <div class="grp" id="voicegrp" hidden><span class="caps">voice</span><div class="row">
       <select id="voicesel" aria-label="MAYANK's voice"></select><button id="voicehear" title="hear this voice">hear it</button></div></div>
     <div class="mono" id="perfline"></div>

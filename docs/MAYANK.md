@@ -264,10 +264,29 @@ weight and recency. Records are capped (a handful, fewer on a phone); hover or f
 | a hypothesis | bring evidence (a routed model call; the page asks first) | **new** `POST /v1/mayank/hypotheses/{id}/evidence` |
 | a skill | take a test MAYANK writes and marks (below), or record a check done elsewhere | `/v1/growth/probe` (`assisted: false`) |
 | a question (end it with `?`, `:ask`, or say it) | MAYANK answers, and shows the records the answer rests on (a routed model call; the page asks once per session) | **new** `POST /v1/mayank/ask` → `ask_routed` |
+| a typed question, with *let me think first* on | you answer first and say how sure you are; then MAYANK answers (Amplify Mode, below) | **new** `POST /v1/mayank/ask` with `first`; `POST /v1/mayank/amplify/{id}/mark` |
 | an assumption | interrogate it on its own: it becomes the claim under challenge, linked back to it (`interrogates`) | **new** `POST /v1/mayank/hypotheses/{id}/assumptions/{k}/challenge` |
 | a project (`:goal <objective>`) | start a run; its agents appear in the execution form | `POST /v1/projects/{pid}/runs` |
 | a run | advance one agent turn (a model call; the page asks first) | `POST /v1/projects/{pid}/runs/{rid}/advance` |
 | everything | Stop-all, and resume | `/v1/autonomy/halt`, `/resume` |
+
+**Amplify Mode** (*answers* under *more*: *answer me* or *let me think first*, kept in the browser) is for
+someone who does not want MAYANK to do their thinking. With it on, a typed question is not answered at once:
+1. **Yours first.** The page asks for your own answer and how sure you are (50, 60, 70, 80, 90 or 99%). Nothing
+   is sent until you have both, and the records closest to the question are lit meanwhile, with no model: what you
+   already hold. *Just tell me* asks as usual instead.
+2. **Then MAYANK's.** One routed model call carries your answer, fenced as yours and never as an instruction. It
+   asks for three labelled parts: an answer of its own; *on yours*, what in yours is right and what is wrong or
+   missing, saying plainly when it is right and inventing no flaw; and one question you can answer to check the
+   difference yourself. A reply without the three parts in order is shown whole.
+3. **Your verdict.** You mark whether yours held. Kept beside the interaction are how sure you said you were
+   (before any answer was seen, and not changeable later) and that verdict, not your answer, which is in the
+   interaction like any question. A second verdict replaces the first.
+
+Calibration (`B`) shows your answers before MAYANK's: how many you marked, how often yours held at each level of
+sureness, and the Brier score, beside the self-marked checks. A spoken question is answered as before, since a
+conversation is not a form. A demonstration asks no model, so it has no Amplify Mode. When the offline stand-in
+replies instead of a model, there is nothing to mark yours against, and the page says so.
 
 **Bringing evidence** puts the claim back to the same challenge, together with the person's evidence,
 as a new record that `revises` the old one. The change in the model's estimate is then on the
