@@ -34,6 +34,9 @@ Last updated: 2026-12-09.
 | A place kept, and returned to | `S` kept the form, the view and the record open; *places* brought back the form, the record and the view exactly in height, distance and target, the angle then moving only with the field's idle turn; `⌘Z` took a kept place back; places lasted a reload; twelve at most (#153) | fixture: throwaway demonstration home, headless browser |
 | No accessibility violations in the new states | every axe rule for WCAG 2.0 and 2.1, A and AA, on the home, the field, the inspector with its undo toast, *more* with places, week by week, Amplify's *your answer first* and calibration: 0 violations, once the search results became options in a listbox the box controls (they had one critical) (#155) | fixture: headless browser, axe |
 | What you can show you learned | the calibration panel showed the server's own three measures: 74 of 103 unassisted checks right, 1 of 1 marked answers not holding, no check yet a week after another (#157) | fixture: throwaway demonstration home, headless browser |
+| The field opens where you left it, and asks before changing more | after a reload the field opened in the form chosen by hand (one the page set was not kept); the third reach for the architect's detail at the human depth brought one suggestion, whose two answers each held (switch: the depth changed; keep: it did not), and neither asked again (#158) | fixture: throwaway demonstration home, headless browser |
+| How a belief came to be, step by step | all 15 steps of one belief's history matched the server's record: its value after each change, when, and what made it change; *because* opened the belief a change came from, a redraw kept the step, and play advanced (#160) | fixture: throwaway demonstration home, headless browser |
+| A thought the field gathers around | the 19 records a thought lit gathered, each within 1e-6 of the distance its closeness gives, nearer the centre the closer it was; none of the other 264 came nearer or into the gathering; each way out (its button, Esc, another form, going home, another intent) returned every record to within 1e-6 of its place, and a refresh that shifted every index kept it; on desktop, phone and reduced motion, and in the static build (36 of 40 lit) (#162) | fixture: throwaway demonstration home and the static build, headless browser |
 
 Not demonstrated: any outcome for a real person. The pilot has not run, so "hours saved" is unmeasured and the gate stays CONDITIONAL.
 
@@ -71,9 +74,10 @@ An audit of the public demo site (which holds made-up data only) listed missing 
    to 67/100 ms but broke rest detection on synthetic jitter. Since #132 the person chooses: the quickest smoothing reaches
    67/100 ms with a diagram 3.0 px from rest after a move, against 0.92 px at the default.
 8. **Tests that leaned on timing now check what they mean:** the kernel's abandoned-attempt test waits on the scheduler
-   instead of a sleep (#152), and the catastrophic-regex test keeps its 1 s deadline for the pattern but gives the benign
-   search after it room to start its own interpreter (#156). Each had failed once on a slow runner; neither failure was
-   reproduced here.
+   instead of a sleep (#152), the catastrophic-regex test keeps its 1 s deadline for the pattern but gives the benign
+   search after it room to start its own interpreter (#156), and the development suite times a resource task that
+   answered right but over its 400 ms once more, alone in a fresh store, against the same limit (#161). Each failed once
+   on a slow runner, and none was reproduced here.
 
 Fixed in this cycle, each found by an independent review and reproduced first:
 - the symlink leak in file answers (#102);
@@ -121,11 +125,17 @@ Found by measuring, and reproduced first:
 
 Found reading a pull request before it merged, and fixed in it:
 - a week's notable-record buttons holding list positions that a refresh could reorder, and Escape missing the panel once
-  focus had left it (#149).
+  focus had left it (#149);
+- a gathering's put-back button under the thought's strip, where it could not be clicked; the form's structure left lit
+  where gathered records had been; and spotlights holding list positions that a refresh could shift, which the talk's
+  spotlight shared (#162).
 
 Seen once on CI and not reproduced here, even under load:
 - a kernel test racing the scheduler's own timeout on a starved runner (#150's ubuntu job). It now waits for the scheduler
-  instead of a fixed sleep (#152).
+  instead of a fixed sleep (#152);
+- the development suite's resource-0221 at 408 ms against its 400 ms limit, on main after #160 (ubuntu, Python 3.14). It
+  takes 6 ms here, and the 20 resource tasks 2 to 6 ms. A right answer over its limit is now timed once more in a fresh
+  store (#161).
 
 All of these are merged.
 
