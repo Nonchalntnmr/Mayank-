@@ -235,6 +235,12 @@ on a phone.
 
   The chain is also highlighted in the field.
 - **Find a path:** ⌘-click a second point to see the path between the two.
+- **Week by week** (`W`, or *your thinking* under *more*): how your thinking moved, newest week first, up to twelve.
+  Each week says what you did (asked, debated, challenged, decided, noted, built) and, apart, what models wrote for you
+  (a debate's arguments, a challenge's counterexamples and assumptions), so a model's words are never counted as yours.
+  It gives the words most particular to that week's own questions, notes, decisions and claims (not commits, whose
+  subjects are mostly merge lines), the words no earlier week had, and its notable records, each one click from the field.
+  All from the records' own dates and titles, with no model.
 - **Talk or type.** Voice is the way in. A calm microphone orb sits at the bottom centre with the line
   "Talk to MAYANK": click it or press `K`. Typing is always one key away: press `/` (or `:`), or click
   "Type instead" beside the orb. There is no permanent search bar; the input is the small "Type

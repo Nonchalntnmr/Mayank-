@@ -57,7 +57,7 @@ button[data-k]::after { content: attr(data-k); font: 500 var(--t-label) var(--mo
 .panel .x:hover { color: var(--ink); }
 .panel h2, .panel h3 { font-weight: 400; letter-spacing: -0.005em; color: var(--ink); }
 .panel .note { color: var(--ink3); font-size: var(--t-small); }
-body:has(#calib.show, #help.show, #assess.show, #camconsent.show)::before { content: ""; position: fixed; inset: 0; background: rgba(5, 4, 3, 0.55); z-index: 3; pointer-events: none; }
+body:has(#calib.show, #weeks.show, #help.show, #assess.show, #camconsent.show)::before { content: ""; position: fixed; inset: 0; background: rgba(5, 4, 3, 0.55); z-index: 3; pointer-events: none; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 @keyframes pulse { 50% { opacity: .35; } }
 
@@ -572,6 +572,17 @@ body.static #ampgrp { display: none; }   /* a demonstration asks no model */
 #calib { position: fixed; left: 50%; top: calc(50% - 56px); transform: translate(-50%, -50%); width: min(880px, calc(100vw - 32px));
   max-height: calc(100vh - 190px); overflow: auto; padding: 26px 30px; display: none; z-index: 6; background: rgba(15, 13, 12, 0.95); }
 #calib.show { display: block; animation: rise .4s var(--ease); }
+/* week by week: the same reading panel */
+#weeks { position: fixed; left: 50%; top: calc(50% - 56px); transform: translate(-50%, -50%); width: min(820px, calc(100vw - 32px));
+  max-height: calc(100vh - 190px); overflow: auto; padding: 26px 30px; display: none; z-index: 6; background: rgba(15, 13, 12, 0.95); }
+#weeks.show { display: block; animation: rise .4s var(--ease); }
+#weeks h2 { margin: 6px 36px 4px 0; font-size: 18px; }
+#weeks .wk { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; }
+#weeks .wk h3 { margin: 0 0 6px; font-size: 14px; font-weight: 500; } #weeks .wk h3 .n { color: var(--ink3); font-weight: 400; margin-left: 8px; font-size: var(--t-small); }
+#weeks .doing { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--ink2); font-size: var(--t-small); }
+#weeks .doing b { color: var(--ink); font-weight: 500; font-family: var(--mono); }
+#weeks .about { margin-top: 6px; color: var(--ink2); font-size: var(--t-small); } #weeks .about .caps { margin-right: 8px; }
+#weeks .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } #weeks .acts button { font-size: var(--t-small); }
 #calib h2 { margin: 6px 36px 4px 0; font-size: 18px; } #calib h3 { margin: 24px 0 6px; font-size: 14px; }
 #calib .note { margin-top: 6px; }
 #calib .smalln { color: var(--copper); font-size: var(--t-small); margin-top: 8px; }
@@ -705,6 +716,8 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
       <button id="tourbtn" title="watch the gestures (H)" aria-keyshortcuts="H" data-k="H">gesture tour</button><button id="handspeed" title="precision, natural or cinematic: how far the field moves for a hand's move">hands: natural</button><button id="headbtn" title="head-coupled perspective: the screen as a window that moves with your head">head view: off</button><button id="tunebtn" title="tune camera hands: sensitivity, smoothing, pinch, the leading hand" aria-controls="tune" aria-expanded="false">tune hands</button><button id="handrec" title="record what the tracker sees (hand positions only, no video), to replay exactly">record hands</button><button id="vrbtn" title="simulated headset view (X)" aria-keyshortcuts="X" data-k="X">headset preview</button></div></div>
     <div class="grp" id="privgrp"><span class="caps">showing it to someone</span><div class="row">
       <button id="privbtn" title="show MAYANK on made-up records: nothing of yours on screen, and nothing asked of your ALTER">private demonstration</button></div></div>
+    <div class="grp"><span class="caps">your thinking</span><div class="row">
+      <button id="weeksbtn" title="week by week (W)" aria-keyshortcuts="W" data-k="W">week by week</button></div></div>
     <div class="grp"><span class="caps">depth</span><div class="row" id="depthrow" role="group" aria-label="How much of the system to show">
       <button data-d="human" title="plain words, the field and what it means">human</button><button data-d="cognitive" title="also how the knowledge hangs together: relations, contradictions">cognitive</button><button data-d="architect" title="the system itself: raw events, ids, agents, frame rate">architect</button></div></div>
     <div class="grp" id="ampgrp"><span class="caps">answers</span><div class="row" id="amprow" role="group" aria-label="How MAYANK answers a typed question">
@@ -794,6 +807,7 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
 <aside class="panel" id="debate" aria-live="polite"></aside>
 <div class="panel" id="help" role="dialog" aria-label="Help and shortcuts"></div>
 <div class="panel" id="calib" role="dialog" aria-label="Calibration: how sure you were, against what happened"></div>
+<div class="panel" id="weeks" role="dialog" aria-label="Week by week: how your thinking moved"></div>
 <div class="panel" id="kernel" role="dialog" aria-label="MAYANK's twenty agents, from what they actually did"></div>
 <aside class="panel" id="autopilot" aria-live="polite"></aside>
 
