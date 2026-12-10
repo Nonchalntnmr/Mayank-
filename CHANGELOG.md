@@ -54,6 +54,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ### Fixed
 
+- Cognitive zoom no longer adds records and a "rests on" line to the narrated story's calm screen, where the story's own camera had come close; during the story and the visitor's turn the field stays at its overview. ([#151](https://github.com/Nonchalntnmr/Mayank-/pull/151))
 - Going home again left the last thought's strip and the hands panel on screen, partly under the home card. Both now step back while the home is open, and Escape brings the strip back as it was. ([#137](https://github.com/Nonchalntnmr/Mayank-/pull/137))
 - Escape ends a conversation, or one spoken search, as the microphone chip says. It had stopped only the current reply, so in a conversation MAYANK listened again with the microphone still open. Cancelling no longer shows "Voice: aborted". ([#138](https://github.com/Nonchalntnmr/Mayank-/pull/138))
 - MAYANK's agents button no longer runs into the talk dock (by 66 px at 1180 px wide and 56 px at 1280, at the architect's depth), and the legend's line about solid and dashed lines no longer runs under it at 1280×800. ([#140](https://github.com/Nonchalntnmr/Mayank-/pull/140), [#141](https://github.com/Nonchalntnmr/Mayank-/pull/141))
