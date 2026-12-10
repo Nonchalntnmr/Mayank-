@@ -3822,6 +3822,9 @@ const STORY = [
     math: () => `${N_REL()} connections<small>each line: one thing supporting, contradicting or coming from another</small>` },
   { form: "constellation", text: "Arranged by meaning, the things a person keeps returning to gather together. You can see, at a glance, what someone cares about.",
     math: `similar things sit together<small>arranged by what each one means, not by when it was written</small>` },
+  { form: "constellation", text: "Ask it about anything, and what it knows about that comes to you. Here: does tree canopy cool a street? The closer something is to the question, the nearer the centre it sits.",
+    math: `the closer, the nearer the centre<small>each thing as near the middle as it is close to the question · found here by its words</small>`,
+    act: "gather", quote: "Ask, and it comes to you." },
   { form: "hypotheses", text: "Now meet Sam, who is planning street trees to cool a hot city. Each peak is something Sam believes, and its height is how sure Sam is. Step by step, the plan looks safe. But fifteen of these beliefs rest on one assumption: that it is the trees that cool a street, and not the wealth of the neighbourhoods that have them. Sam is only 69 percent sure of that.",
     math: () => chainPlain(false), act: "web", chapter: "How sure is Sam?" },
   { form: "hypotheses", text: "Then a new study arrives. When streets with the same income are compared, the cooling disappears. That is strong evidence against the assumption. Watch what happens.",
@@ -4034,6 +4037,7 @@ function storyQuote(text, stay = false) {
 }
 function startStory() {
   if (!STATIC || !S.model || XR.tour) return;
+  if (HOME.open) homeOpen(false);                          // the talk is told over the field, not under the home's card
   select(-1); clearSearch();
   localSet("mayank.demoSeen", "yes"); $("#storybtn").classList.remove("invite");
   if (TRY.on) tryRestore(false);
@@ -4087,6 +4091,9 @@ const STORY_ACTS = {
   intention: () => storyFly(storyPick("intention")),
   mastery: () => storyFly(storyPick("mastery")),
   timelapse: () => { if (!TL.on) { toggleTimelapse(); story.tl = true; document.body.classList.add("tl"); } },
+  // a question, and the field comes to it: the home's own gathering, from the same search (a demonstration's, by
+  // words, in this browser), the closest nearest the centre
+  gather: () => { storyGather(); },
   // the chain, lit and nothing else: the assumption, what rests on it and the relations between them; the spine's
   // probabilities written beside it (the rest are named as room allows)
   web: () => {
@@ -4219,10 +4226,17 @@ function storyRestore(animate = true) {
   story.whatIf = null; clearTimeout(story.noteTimer);
   undoWhatIf(story.plan, w.views, animate);
 }
+const STORY_THOUGHT = "Does tree canopy cool a street?";
+async function storyGather() {
+  const at = story.i, res = await homeSearch(STORY_THOUGHT).catch(() => null);
+  if (!res || !story || story.i !== at) return;          // the talk moved on while it looked
+  if (gatherAround(res.found)) { gatherFrame(); story.gather = true; }
+}
 function storyUndo(next) {             // what the steps did, taken back before the next one (unless it goes on from them)
   if (!story) return;
   if (story.tl) { if (TL.on) endTimelapse(); story.tl = false; document.body.classList.remove("tl"); }
   if (next && next.keep) return;
+  if (story.gather) { story.gather = false; if (GATHER.on) putBack(); S.search = new Map(); updateState(); }
   if (story.whatIf) storyRestore(!next || next.form === S.form);    // the peaks rise back only where they are seen
   if (story.web) { story.web = false; R.camera.still = REDUCED.matches; const P = story.plan; for (const i of P.idx) { S.beliefNotes.delete(i); S.ghosts.delete(i); } S.trail = new Set(); S.spotTo = 0; buildLines(); }
   if (story.sel) { select(-1); story.sel = false; }

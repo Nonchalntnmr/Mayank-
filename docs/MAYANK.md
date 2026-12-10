@@ -35,7 +35,8 @@ field and those audit events as JSON next to the page. The page then runs read-o
 
 Only a static build also has:
 - **a row of links** under the wordmark: the guided demo, why, install and source;
-- **a guided demo** (`▶ demo`, or a link ending `/#demo`): a narrated talk of a little over three minutes,
+- **a guided demo** (`▶ demo`, or a link ending `/#demo`; starting it closes the home's card): a narrated talk of a
+  little over three minutes,
   in five parts, through all ten forms: a mind as a web of beliefs; how one person's beliefs are weighed
   (Bayes' rule, in odds, with each form's mathematics shown: the audit chain's hash, PCA, Bayes' rule in
   log-odds, the noisy-AND, knowledge tracing, the timeline's blend); one fact; what compounds; whose it is.
@@ -54,7 +55,10 @@ Only a static build also has:
   It is labelled as a what-if, nothing is sent or saved, and it is put back afterwards.
   `tests/test_mayank_site.py` puts the same contradiction through `beliefs.add_evidence` on a freshly seeded
   demo store and checks that the numbers, depths and paths match, and that every number and count the
-  narration says is the data's. The demo also flies to the record that shows a form best (the busiest goal, the outcome most
+  narration says is the data's. Before the what-if, the talk asks the field a question ("Does tree canopy cool a
+  street?") and the field gathers around it, as it does around a thought explored from the home: the same gathering
+  and the same search (by words, in the browser), the closest record nearest the centre. The next step puts it back.
+  The demo also flies to the record that shows a form best (the busiest goal, the outcome most
   work serves, the most mastered skill: on a phone without opening its panel) and replays the history in the
   timeline. A few lines appear large over the field (not on a phone). Each step undoes the last unless it
   goes on from it. It is narrated in ALTER's own voice (Kokoro-82M, recorded from the captions by
