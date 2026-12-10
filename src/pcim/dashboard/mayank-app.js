@@ -1245,6 +1245,37 @@ function gatherAround(found) {
   R.startMorph(REDUCED.matches ? 450 : 2200); buildLines(); pulledUi();
   return hits.length;
 }
+// What the gathered are, read from their own kinds, beliefs and links (no model, nothing invented): the beliefs among
+// them first, with how sure you are of them, then the kinds most of them are; and where they disagree: one of them
+// against another, or else what most of them argue against outside the gathering.
+const plural = w => w.split(" / ").map(p => /[^aeiou]y$/.test(p) ? p.slice(0, -1) + "ies" : /(s|sh|ch|x)$/.test(p) ? p + "es" : p + "s").join(" or ");
+const kindWord = e => (PLAIN_KIND[e.kind] || KIND_NAME[e.kind] || e.kind).replace(/^(a|an|the) /, "");
+function gatherSummary(idx) {
+  const m = S.model, held = new Set(idx), groups = new Map();
+  for (const i of idx) { const w = kindWord(m.entities[i]); if (!groups.has(w)) groups.set(w, []); groups.get(w).push(i); }
+  const held1 = ([, is]) => is.some(i => m.entities[i].meta?.belief?.effective != null) ? 1 : 0;
+  const sorted = [...groups].sort((p, q) => held1(q) - held1(p) || q[1].length - p[1].length || p[0].localeCompare(q[0]));
+  const part = ([w, is]) => {
+    const sure = is.map(i => m.entities[i].meta?.belief?.effective).filter(v => v != null).map(v => Math.round(100 * v)).sort((x, y) => x - y);
+    const range = !sure.length ? "" : sure[0] === sure[sure.length - 1] ? `, ${sure[0]}% sure` : `, ${sure[0]} to ${sure[sure.length - 1]}% sure`;
+    return `${is.length} ${is.length === 1 ? w : plural(w)}${range}`;
+  };
+  const rest = sorted.slice(3).reduce((n, [, is]) => n + is.length, 0);
+  let text = `Among them: ${sorted.slice(0, 3).map(part).join("; ")}${rest ? `; and ${rest} more` : ""}.`;
+  const out = idx.flatMap(i => m.out[i].filter(l => l.rel === "contradicts").map(l => [i, l.bi]));
+  const inside = out.filter(([, j]) => held.has(j));
+  if (inside.length) {
+    const [x, y] = inside[0];
+    text += ` “${trunc(clean(m.entities[x].label), 60)}” argues against “${trunc(clean(m.entities[y].label), 60)}”`
+      + `${inside.length > 1 ? `, and ${inside.length - 1} more of them against another` : ""}.`;
+  } else if (out.length) {
+    const tally = new Map(); for (const [, j] of out) tally.set(j, (tally.get(j) || 0) + 1);
+    const [t, n] = [...tally].sort((p, q) => q[1] - p[1])[0], b = m.entities[t].meta?.belief;
+    text += ` None argues against another, but ${n === 1 ? "one of them argues" : `${n} of them argue`} against`
+      + ` “${trunc(clean(m.entities[t].label), 60)}”${b?.effective != null ? ` (you hold it at ${Math.round(100 * b.effective)}%)` : ""}, which did not gather.`;
+  } else text += " None of them argues against another.";
+  return text;
+}
 function gatherFrame() {                                   // the whole gathering, in the open part of the page
   if (!GATHER.on) return;
   const { H, x0, x1, y0, y1 } = freeArea(), fit = Math.min(x1 - x0, y1 - y0) / H;
@@ -4478,7 +4509,8 @@ async function homeGo(intent, text) {
     gathered ? { gathered: true, text: `The ${gathered} records closest to it have gathered around it: the closer a record is to your thought, the nearer the centre it sits${words}. The rest of the field has stepped back.` }
       : { text: `The ${lit} record${lit === 1 ? "" : "s"} closest to it ${lit === 1 ? "is" : "are"} lit, brighter and larger the closer${words}.` },
     { text: open ? `The closest, “${trunc(S.model.entities[top.i].label, 90)}”, is open: what it is, and what it rests on.`
-      : `The closest, “${trunc(S.model.entities[top.i].label, 90)}”, is nearest the centre: tap it to see what it is.` }],
+      : `The closest, “${trunc(S.model.entities[top.i].label, 90)}”, is nearest the centre: tap it to see what it is.` },
+    ...(gathered ? [{ text: gatherSummary([...S.pulled.keys()]) }] : [])],
     acts: ask ? [{ label: "ask MAYANK (a routed model call)", go: () => askMayank(text) }] : [] });
   gatherFrame();                                         // after the strip and the panel have taken their places
   if (gathered) hintOnce("gather", "The nearer the centre, and the brighter and larger, the closer a point is to your thought. Click any of them to see what it is.");
