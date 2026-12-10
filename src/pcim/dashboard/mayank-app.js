@@ -147,11 +147,13 @@ function entityColor(e, palette) {
   return c;
 }
 
-function entitySize(e) {
-  let s = 0.55 + 0.85 * (e.weight ?? 0.5);
-  if (["hypothesis", "goal", "run", "project"].includes(e.kind)) s *= 1.35;
-  if (e.kind === "skill") s *= 0.8 + 0.6 * (e.meta.p_mastery || 0);
-  return s;
+// A record's size means one thing, the same for every kind: how many relations it has, recorded or a model's
+// suggestion (the inspector lists them all). A hub is large and a loose end small; each doubling adds the same step.
+// (It had been a weight that meant confidence for a memory, mastery for a skill, and a fixed amount for each other kind.)
+const SIZE_MAX = 2.3;
+function entitySize(m, i) {
+  const n = m.out[i].length + m.inn[i].length;
+  return Math.min(SIZE_MAX, 0.55 + 0.42 * Math.log2(1 + n));
 }
 
 // ------------------------------------------------------------------ building the particles
@@ -220,7 +222,7 @@ function initParticles(previous) {
   const eColor = new Float32Array(E * 3), eSize = new Float32Array(E), eSeed = new Float32Array(E), eRef = new Float32Array(E);
   const eFrom = new Float32Array(E * 3);
   m.entities.forEach((e, i) => {
-    eColor.set(entityColor(e, S.palette), i * 3); eSize[i] = entitySize(e); eSeed[i] = hash01(e.id); eRef[i] = i;
+    eColor.set(entityColor(e, S.palette), i * 3); eSize[i] = entitySize(m, i); eSeed[i] = hash01(e.id); eRef[i] = i;
     const was = previous?.get(e.id);
     if (was) eFrom.set(was, i * 3);
   });
@@ -605,15 +607,21 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 const trunc = (s, n) => (s = String(s || "")).length > n ? s.slice(0, n - 1) + "…" : s;
 
 // ------------------------------------------------------------------ HUD
+// What every visual property of a record means, said once, in the words of what the person sees. Each clause is the
+// code: colour by kind (the buttons above), entitySize, the shader's boost from activation and search, entityColor's tints.
+const READING = "A point's colour is its kind, and its size how many relations it has. Brighter and larger: close to your "
+  + "search or thought, or in use now. Amber: against, or failed. Dimmed: replaced, retracted or closed. Whiter: held, "
+  + "verified, mastered or succeeded. Blue‑green: running.";   // (a hyphen that does not break the colour's name)
 function legend() {
   const m = S.model, counts = {};
   m.entities.forEach(e => counts[e.kind] = (counts[e.kind] || 0) + 1);
   $("#legend").innerHTML = m.kindList.map(k => {
     const c = css(entityColor({ kind: k, status: "", weight: 1 }, S.palette));
     return `<button data-kind="${k}" class="${S.hiddenKinds.has(k) ? "off" : ""}" title="show or hide"><i style="background:${c}"></i>${esc(KIND_NAME[k] || k)} <span class="n">${counts[k]}</span></button>`;
-  }).join("") + (() => {                                  // what a line is: a recorded fact, or not
+  }).join("") + (() => {                                  // how to read a point, and what a line is: a recorded fact, or not
     const n = m.links.filter(l => l.how).length;
-    return `<div class="solid-dashed">Lines: solid, a relation ALTER recorded; dashed, a model's suggestion or ALTER's own check (${n} of ${m.links.length}).</div>`;
+    return `<div class="reading">${READING}</div>`
+      + `<div class="solid-dashed">Lines: solid, a relation ALTER recorded; dashed, a model's suggestion or ALTER's own check (${n} of ${m.links.length}).</div>`;
   })();
   $("#legend").querySelectorAll("button").forEach(b => b.onclick = () => {
     const k = b.dataset.kind; S.hiddenKinds.has(k) ? S.hiddenKinds.delete(k) : S.hiddenKinds.add(k);

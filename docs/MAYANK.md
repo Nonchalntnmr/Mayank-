@@ -233,7 +233,21 @@ weight and recency. Records are capped (a handful, fewer on a phone); hover or f
   (`G`), the gesture tour (`H`), the headset preview (`X`) and the frame rate. Every control keeps
   its shortcut and an accessible name. `Esc` closes the panel.
 - **The legend** (bottom left) is a quiet strip of coloured dots, "Records · N kinds". Open it to
-  hide or show a kind. It remembers whether you left it open.
+  hide or show a kind. It remembers whether you left it open. Open, it also says how to read a point
+  and a line. Every visual property of a record means one thing, the same in every form:
+
+  | what you see | what it means |
+  |---|---|
+  | colour | its kind (the legend's buttons) |
+  | size | how many relations it has, recorded or a model's suggestion (the inspector lists them): a hub is large and a loose end small, each doubling adding the same step, up to a cap. It had been a weight that meant confidence for a memory, mastery for a skill and a fixed amount for each other kind |
+  | brighter and larger | close to your search or thought, or in use now (an answer drew on it, a run touched it), and the record you select or point at |
+  | amber | against, or failed: a counterexample, or a status such as failed, denied, contested or refuted |
+  | dimmed | replaced, retracted or closed |
+  | whiter | held, verified, mastered or succeeded |
+  | blue-green | running |
+  | a solid line, a dashed line | a relation ALTER recorded; a model's suggestion or ALTER's own check |
+
+  Where a record sits is the one property each form gives its own meaning, and each form's note says it.
 - **Panels** share one style: the inspector with its belief panel, the answer, the debate, a run,
   calibration (`B`), the help and the toasts. They are quiet glass over the field with a close button
   and a visible focus ring. A reading panel (calibration, help, a check) dims the field behind it.
