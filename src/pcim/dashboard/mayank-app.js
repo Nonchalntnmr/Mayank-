@@ -1682,7 +1682,7 @@ document.addEventListener("keydown", e => {
   const n = e.key === "0" ? 10 : +e.key;
   if (n >= 1 && n <= FORMS.length) { stopStory(); setForm(FORMS[n - 1]); hintOnce("form", "The same records, arranged another way. Keys 1 to 0 switch between the ten forms."); }
   else if (e.key === "/" || e.key === ":") { e.preventDefault(); q.focus(); if (e.key === ":") { q.value = ":"; showCommands(":"); } }   // typing is one key away from anywhere
-  else if (e.key === "Escape") { if (TALK.on) endTalk(); else if (listening) listening.abort(); if (KER.open) closeKernel(); stopStory(); if (R.immersive) setImmersive(false); setMore(false); hideNotice(); stopSpeech(); S.isolate = false; select(-1); clearSearch(); }
+  else if (e.key === "Escape") { if (TALK.on) endTalk(); else if (listening) listening.abort(); if (KER.open) closeKernel(); if ($("#weeks").classList.contains("show")) closeWeeks(); stopStory(); if (R.immersive) setImmersive(false); setMore(false); hideNotice(); stopSpeech(); S.isolate = false; select(-1); clearSearch(); }
   else if (e.key === "i" || e.key === "I") toggleIsolate();
   else if (e.key === "e" || e.key === "E") expand();
   else if (e.key === "p" || e.key === "P") putBack();
@@ -3070,12 +3070,15 @@ function toggleWeeks() {
       <div class="doing">${w.doing.map(([verb, n]) => `<span>${verb} <b>${n}</b></span>`).join("")}</div>`
       + (w.about.length ? `<div class="about"><span class="caps">about</span>${w.about.map(esc).join(" · ")}</div>` : "")
       + (w.fresh.length ? `<div class="about"><span class="caps">new that week</span>${w.fresh.map(esc).join(" · ")}</div>` : "")
-      + (w.notable.length ? `<div class="acts">${w.notable.map(i => `<button data-i="${i}">${esc(trunc(clean(m.entities[i].label), 52))}</button>`).join("")}</div>` : "")
+      + (w.notable.length ? `<div class="acts">${w.notable.map(i => `<button data-id="${esc(m.entities[i].id)}">${esc(trunc(clean(m.entities[i].label), 52))}</button>`).join("")}</div>` : "")
       + `</section>`;
   }
   el.innerHTML = h; el.classList.add("show");
   $("#weeks-close").onclick = closeWeeks;
-  el.querySelectorAll("button[data-i]").forEach(b => b.onclick = () => { closeWeeks(); select(+b.dataset.i, { fly: true }); });
+  // by id, not by index: a refresh while the panel is open may rebuild the model in another order
+  el.querySelectorAll("button[data-id]").forEach(b => b.onclick = () => {
+    closeWeeks(); const j = S.model.byId.get(b.dataset.id); if (j != null) select(j, { fly: true }); else toast("That record is no longer shown.");
+  });
   $("#weeks-close").focus();
 }
 function closeWeeks() {

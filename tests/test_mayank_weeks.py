@@ -49,5 +49,8 @@ def test_the_panel_opens_on_w_closes_on_escape_and_opens_a_record():
     assert '<button id="weeksbtn" title="week by week (W)" aria-keyshortcuts="W" data-k="W">week by week</button>' in HTML
     assert 'else if (e.key === "w" || e.key === "W") toggleWeeks();' in APP
     assert 'e.target.closest("#assess, #calib, #weeks, #help, #talknotice, #kernel")' in APP and 'else if (dialog.id === "weeks") closeWeeks();' in APP
-    assert "b.onclick = () => { closeWeeks(); select(+b.dataset.i, { fly: true }); }" in fn("toggleWeeks")
+    t = fn("toggleWeeks")
+    assert '<button data-id="${esc(m.entities[i].id)}">' in t and "const j = S.model.byId.get(b.dataset.id); if (j != null) select(j, { fly: true });" in t
+    esc = APP[APP.index('  else if (e.key === "Escape") { if (TALK.on) endTalk();'):]
+    assert 'if (KER.open) closeKernel(); if ($("#weeks").classList.contains("show")) closeWeeks();' in esc[:esc.index("\n")]   # wherever the focus is
     assert 'k("W", "week by week")' in APP and "body:has(#calib.show, #weeks.show," in HTML
