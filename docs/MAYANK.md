@@ -311,6 +311,27 @@ sureness, and the Brier score, beside the self-marked checks. A spoken question 
 conversation is not a form. A demonstration asks no model, so it has no Amplify Mode. When the offline stand-in
 replies instead of a model, there is nothing to mark yours against, and the page says so.
 
+**Taking an action back.** What can be taken back offers to be: its toast carries an *undo*, and `⌘Z` (`Ctrl+Z`)
+takes back the last one, up to ten, in order. An undo is the action's own inverse, offered only where it puts back
+exactly what the server held, and it is an ordinary call recorded like any other, so the history keeps both.
+
+| done | taken back by |
+|---|---|
+| pin, unpin a memory | the other |
+| retract a memory (it stops being used, and stays to read) | restore it (a retracted memory also offers *restore*) |
+| pause a running run, resume a paused one | the other; only when the click changed it |
+| Stop-all | resume |
+| rest a belief on another, or stop | the other |
+| set or remove a resolve-by date | the date it had, while that date can still be set |
+| say how sure you are | the figure you said before, said again; a first statement has none |
+| accept a model's proposal, or set one aside | the other |
+| add evidence of your own, or link a test run | setting it aside: it stops counting, and the ledger keeps it |
+
+What cannot be taken back says so before it acts, and its button asks for a second click within four seconds, saying
+why: denying a task (it never runs), cancelling a task or a run, and setting aside your own or observed evidence (only
+a model's proposal can be counted again). Recording an outcome and deleting a belief already ask first, since
+calibration scores the outcome as it was recorded.
+
 **Bringing evidence** puts the claim back to the same challenge, together with the person's evidence,
 as a new record that `revises` the old one. The change in the model's estimate is then on the
 record: the inspector shows it as "34% → 46%", or shows that it didn't move. The challenge mode's

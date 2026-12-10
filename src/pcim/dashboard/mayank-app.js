@@ -1003,6 +1003,43 @@ async function act(desc, fn) {
   catch (err) { toast(`${desc.split(":")[0]} failed: ${err.message}`, 7000); }
 }
 
+// ------------------------------------------------------------------ undo, and the second click
+// What can be taken back offers to be: its toast carries an undo, and Cmd-Z (Ctrl+Z) takes back the last, up to ten, in
+// order. An undo is the action's own inverse, offered only where it puts back exactly what was there, and it is an
+// ordinary call recorded like any other, so the history keeps both. What cannot be taken back says so before it acts:
+// its button asks for a second click, within four seconds.
+const MODKEY = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌘" : "Ctrl+";
+const UNDO = [];
+function toastUndo(msg, ms = 9000) {
+  const t = $("#toast");
+  t.innerHTML = `${esc(msg)} <button class="undo" type="button">undo (${MODKEY}Z)</button>`;
+  t.classList.add("show");
+  t.querySelector("button.undo").onclick = () => undoLast();
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), ms);
+}
+function canUndo(label, inverse, msg = label) {
+  UNDO.push({ label, inverse }); if (UNDO.length > 10) UNDO.shift();
+  toastUndo(msg);
+}
+async function undoLast() {
+  const u = UNDO.pop();
+  if (!u) { toast("Nothing here to take back."); return; }
+  try { await u.inverse(); toast(`Undone: ${u.label.charAt(0).toLowerCase()}${u.label.slice(1)}`); scheduleRefresh(200); }
+  catch (err) { toast(`Could not undo “${u.label}”: ${err.message}`, 7000); }
+}
+async function actUndo(desc, fn, inverse) {        // act(), and offer to take it back
+  try { const r = await fn(); canUndo(desc, inverse); scheduleRefresh(200); return r; }
+  catch (err) { toast(`${desc.split(":")[0]} failed: ${err.message}`, 7000); }
+}
+function btnOnce(label, fn, cls = "", why = "it cannot be undone") {   // a one-way action: a second click to act
+  const b = btn(label, () => {
+    if (b.dataset.armed) { clearTimeout(b._t); delete b.dataset.armed; b.textContent = label; fn(); return; }
+    b.dataset.armed = "1"; b.textContent = `${label}? Again to confirm: ${why}`;
+    b._t = setTimeout(() => { delete b.dataset.armed; b.textContent = label; }, 4000);
+  }, cls);
+  return b;
+}
+
 function actions(e, box) {
   if (STATIC) {
     if (e.kind === "skill" && generatorFor(e.label)) box.append(btn("practise, unassisted (T)", () => startAssessment(e), "primary"));
@@ -1016,28 +1053,32 @@ function actions(e, box) {
     if (e.status === "awaiting_approval" && viaRun) {
       const path = `/v1/projects/${viaRun.project}/runs/${viaRun.id}/approvals/${id}`;
       box.append(btn("approve and run", () => act("Approved: the run continues", () => api(path, { method: "POST", body: { approve: true } })), "primary"),
-                 btn("deny", () => act("Denied", () => api(path, { method: "POST", body: { approve: false } })), "danger"));
+                 btnOnce("deny", () => act("Denied", () => api(path, { method: "POST", body: { approve: false } })), "danger", "a denied task never runs"));
     } else if (e.status === "awaiting_approval") {
       box.append(btn("approve and run", () => act("Approved: ALTER ran it", () => api(`/v1/tasks/${id}/approve`, { method: "POST" })), "primary"),
-                 btn("deny", () => act("Denied", () => api(`/v1/tasks/${id}/deny`, { method: "POST" })), "danger"));
+                 btnOnce("deny", () => act("Denied", () => api(`/v1/tasks/${id}/deny`, { method: "POST" })), "danger", "a denied task never runs"));
     } else if (e.status === "approved" || e.status === "running") {
-      box.append(btn("cancel", () => act("Cancelled", () => api(`/v1/tasks/${id}/cancel`, { method: "POST" })), "danger"));
+      box.append(btnOnce("cancel", () => act("Cancelled", () => api(`/v1/tasks/${id}/cancel`, { method: "POST" })), "danger", "a cancelled task never runs"));
     }
   }
   if (e.kind === "run" || e.kind === "agent") {
     const rid = e.kind === "run" ? id : meta.run, pid = e.project;
-    for (const [label, path] of [["pause", "pause"], ["resume", "resume"], ["cancel run", "cancel"]]) {
-      box.append(btn(label, () => act(`Run: ${label}`, () => api(`/v1/projects/${pid}/runs/${rid}/${path}`, { method: "POST" })), path === "cancel" ? "danger" : ""));
-    }
+    const run = path => () => api(`/v1/projects/${pid}/runs/${rid}/${path}`, { method: "POST" });
+    // an undo only where the click changed something: pausing a running run, resuming a paused one
+    box.append(btn("pause", () => e.status === "running" ? actUndo("Run: paused", run("pause"), run("resume")) : act("Run: pause", run("pause"))),
+               btn("resume", () => e.status === "paused" ? actUndo("Run: resumed", run("resume"), run("pause")) : act("Run: resume", run("resume"))),
+               btnOnce("cancel run", () => act("Run: cancelled", run("cancel")), "danger", "a cancelled run does not start again"));
     box.append(btn("steer…", () => {
       const text = prompt("Steer this run (it reaches the next agent turn):");
       if (text) act("Steered", () => api(`/v1/projects/${pid}/runs/${rid}/steer`, { method: "POST", body: { message: text } }));
     }));
   }
   if (e.kind === "memory") {
-    box.append(btn("confirm", () => act("Confirmed", () => api(`/v1/memory/${id}/confirm`, { method: "POST" }))),
-               btn(meta.pinned ? "unpin" : "pin", () => act(meta.pinned ? "Unpinned" : "Pinned", () => api(`/v1/memory/${id}/pin?pinned=${!meta.pinned}`, { method: "POST" }))),
-               btn("retract", () => act("Retracted", () => api(`/v1/memory/${id}/retract`, { method: "POST" })), "danger"));
+    const pinned = !!meta.pinned, mem = path => () => api(`/v1/memory/${id}/${path}`, { method: "POST" });
+    box.append(btn("confirm", () => act("Confirmed", mem("confirm"))),
+               btn(pinned ? "unpin" : "pin", () => actUndo(pinned ? "Unpinned" : "Pinned", mem(`pin?pinned=${!pinned}`), mem(`pin?pinned=${pinned}`))),
+               e.status === "retracted" ? btn("restore", () => actUndo("Restored: in use again", mem("restore"), mem("retract")))
+                 : btn("retract", () => actUndo("Retracted: no longer used, still here to read", mem("retract"), mem("restore")), "danger"));
   }
   if (e.kind === "hypothesis") {
     const ta = document.createElement("textarea"); ta.placeholder = "Bring evidence. MAYANK puts it to the same challenge again and must revise only as far as it warrants.";
@@ -1554,7 +1595,7 @@ async function command(text) {
     case "expand": expand(); break;
     case "putback": putBack(); break;
     case "clear": S.isolate = false; select(-1); clearSearch(); break;
-    case "halt": if (confirm("Stop-all: no tool runs until you resume. Go on?")) act("Stop-all is on", () => api("/v1/autonomy/halt", { method: "POST" })); break;
+    case "halt": if (confirm("Stop-all: no tool runs until you resume. Go on?")) actUndo("Stop-all is on", () => api("/v1/autonomy/halt", { method: "POST" }), () => api("/v1/autonomy/resume", { method: "POST" })); break;
     case "resume": act("Stop-all lifted", () => api("/v1/autonomy/resume", { method: "POST" })); break;
     case "refresh": refresh(); break;
     case "help": default: help(); break;
@@ -1576,7 +1617,7 @@ function help() {
   el.innerHTML = `<button class="x" id="help-close" aria-label="Close help (Esc)">×</button><span class="caps">help</span><h2>Talk to it, or type</h2>
     <div class="cols"><div>
       <h3>Talk</h3><dl>${k("K", "start or end a spoken conversation")}${k("V", "speak one search or question")}${k("/ :", "type instead: search, end with ? to ask, : for commands")}${k("Esc", "stop talking, close this")}</dl>
-      <h3>Move</h3><dl>${k("drag", "turn")}${k("right-drag", "move")}${k("wheel", "zoom")}${k("R", "reset view")}${k("U", "undo a hand move")}${k("[ ]", "point size")}${k("L", "light")}</dl>
+      <h3>Move</h3><dl>${k("drag", "turn")}${k("right-drag", "move")}${k("wheel", "zoom")}${k("R", "reset view")}${k("U", "undo a hand move")}${STATIC ? "" : k(`${MODKEY}Z`, "take back the last action that can be")}${k("[ ]", "point size")}${k("L", "light")}</dl>
     </div><div>
       <h3>Forms</h3><dl>${k("1 – 9, 0", "switch form")}${k("Z", "time-lapse")}${k("B", "calibration")}</dl>
       <h3>Records</h3><dl>${k("click", "inspect")}${k("⌘ click", "path to a second record")}${k("I E P", "isolate, expand, put back")}${k("T", "test a skill (select it first)")}</dl>
@@ -1598,6 +1639,7 @@ document.addEventListener("keydown", e => {
     }
     return;
   }
+  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && (e.key === "z" || e.key === "Z") && !STATIC) { e.preventDefault(); undoLast(); return; }
   if (e.metaKey || e.ctrlKey || e.altKey) return;   // ⌘0, ⌘1… belong to the browser (zoom, tabs), not to the forms
   const n = e.key === "0" ? 10 : +e.key;
   if (n >= 1 && n <= FORMS.length) { stopStory(); setForm(FORMS[n - 1]); hintOnce("form", "The same records, arranged another way. Keys 1 to 0 switch between the ten forms."); }
@@ -2579,28 +2621,44 @@ function beliefPanel(e, box) {
   box.innerHTML = h;
 
   const bid = e.id, conf = $("#b-conf");
+  const today = new Date().toISOString().slice(0, 10), prevBy = b ? b.resolve_by || null : null;
+  const dateBack = !prevBy || prevBy >= today ? [bpath(bid, "/resolve_by"), { date: prevBy }, "PUT"] : null;   // a passed date cannot be set again
+  const prevP = b && b.stated ? b.stated.p : null, evOf = x => (b ? b.evidence : []).find(v => v.id === x);
   box.querySelectorAll("[data-wi]").forEach(x => x.onclick = () => tryWhatIf(bid, x.dataset.wi, $("#b-wi-str").value));
   const wiBack = $("#b-wi-back");
   if (wiBack) wiBack.onclick = () => tryRestore(true);
   const rb = $("#b-rb");
   if (rb) {
-    $("#b-rb-set").onclick = () => rb.value ? beliefAct(`Resolve by ${rb.value}`, "set the date", bpath(bid, "/resolve_by"), { date: rb.value }, "PUT")
+    $("#b-rb-set").onclick = () => rb.value ? beliefAct(`Resolve by ${rb.value}`, "set the date", bpath(bid, "/resolve_by"), { date: rb.value }, "PUT", dateBack)
                                             : (toast("Pick a date first."), rb.focus());
     const clr = $("#b-rb-clear");
-    if (clr) clr.onclick = () => beliefAct("Removed the date", "remove the date", bpath(bid, "/resolve_by"), { date: null }, "PUT");
+    if (clr) clr.onclick = () => beliefAct("Removed the date", "remove the date", bpath(bid, "/resolve_by"), { date: null }, "PUT", dateBack);
   }
   if (conf) {
     conf.oninput = () => { $("#b-conf-out").textContent = `${conf.value}%`; conf.setAttribute("aria-valuetext", `${conf.value}%`); };
-    const say = () => beliefAct(`You said ${conf.value}%`, "say how sure you are", bpath(bid, "/confidence"), { p: +conf.value / 100 });
+    // taken back by saying the earlier figure again (both stay in the history); a first statement has none to go back to
+    const say = () => beliefAct(`You said ${conf.value}%`, "say how sure you are", bpath(bid, "/confidence"), { p: +conf.value / 100 }, "POST",
+                                prevP != null ? [bpath(bid, "/confidence"), { p: prevP }] : null);
     $("#b-conf-set").onclick = say;
     conf.addEventListener("keydown", ev => { if (ev.key === "Enter") say(); });
   }
   box.querySelectorAll("[data-acc]").forEach(x => x.onclick = () => {
     const s = box.querySelector(`[data-str="${CSS.escape(x.dataset.acc)}"]`);
-    beliefAct("Accepted: it counts now", "accept", bpath(bid, `/evidence/${x.dataset.acc}/accept`), s ? { strength: s.value } : {});
+    beliefAct("Accepted: it counts now", "accept", bpath(bid, `/evidence/${x.dataset.acc}/accept`), s ? { strength: s.value } : {}, "POST",
+              [bpath(bid, `/evidence/${x.dataset.acc}/reject`), {}]);
   });
-  box.querySelectorAll("[data-rej]").forEach(x => x.onclick = () =>
-    beliefAct("Set aside: it no longer counts", "reject", bpath(bid, `/evidence/${x.dataset.rej}/reject`), {}));
+  box.querySelectorAll("[data-rej]").forEach(x => {
+    const ev = evOf(x.dataset.rej), reject = () => beliefAct("Set aside: it no longer counts", "reject", bpath(bid, `/evidence/${x.dataset.rej}/reject`), {}, "POST",
+      ev && ev.provenance === "proposed" ? [bpath(bid, `/evidence/${x.dataset.rej}/accept`), { strength: ev.strength }] : null);
+    if (ev && ev.provenance !== "proposed") {         // your own or observed evidence, once set aside, cannot be counted again
+      const twice = btnOnce(x.textContent, reject, x.className, "it cannot be counted again");
+      for (const at of x.getAttributeNames()) if (at !== "class") twice.setAttribute(at, x.getAttribute(at));
+      x.replaceWith(twice);
+    } else x.onclick = reject;
+  });
+  // evidence just added is taken back by setting it aside: it stops counting, and the ledger keeps it as set aside
+  const addedBack = r => { const ids = new Set((b ? b.evidence : []).map(v => v.id)), nu = (r.belief ? r.belief.evidence : []).find(v => !ids.has(v.id));
+    return nu ? [bpath(bid, `/evidence/${nu.id}/reject`), {}] : null; };
   const form = $("#b-ev");
   if (form) form.onsubmit = ev => {
     ev.preventDefault();
@@ -2608,16 +2666,17 @@ function beliefPanel(e, box) {
     if (!text) { toast("Say what the evidence is, in a few words."); box.focus(); return; }
     box.value = "";   // sent: a redraw must not bring it back
     beliefAct("Added: your evidence counts", "add evidence", bpath(bid, "/evidence"),
-              { provenance: "stated", direction: $("#b-ev-dir").value, strength: $("#b-ev-str").value, text })
+              { provenance: "stated", direction: $("#b-ev-dir").value, strength: $("#b-ev-str").value, text }, "POST", addedBack)
       .then(r => { if (!r && $("#b-ev-text") && !$("#b-ev-text").value) $("#b-ev-text").value = text; });
   };
   const link = $("#b-ev-link");
   if (link) link.onclick = () => beliefAct("Linked: the test run counts as observed evidence", "link the test run", bpath(bid, "/evidence"),
-                                          { provenance: "observed", ref: $("#b-ev-run").value, strength: $("#b-ev-str") ? $("#b-ev-str").value : "moderate" });
+                                          { provenance: "observed", ref: $("#b-ev-run").value, strength: $("#b-ev-str") ? $("#b-ev-str").value : "moderate" }, "POST", addedBack);
   const add = $("#b-ro-add");
-  if (add) add.onclick = () => beliefAct("It rests on that now", "rest it on that", bpath(bid, "/rests_on"), { on: $("#b-ro-sel").value });
+  if (add) add.onclick = () => { const on = $("#b-ro-sel").value;
+    beliefAct("It rests on that now", "rest it on that", bpath(bid, "/rests_on"), { on }, "POST", [bpath(bid, `/rests_on/${on}`), null, "DELETE"]); };
   box.querySelectorAll("[data-rm]").forEach(x => x.onclick = () =>
-    beliefAct("It no longer rests on that", "remove", bpath(bid, `/rests_on/${x.dataset.rm}`), null, "DELETE"));
+    beliefAct("It no longer rests on that", "remove", bpath(bid, `/rests_on/${x.dataset.rm}`), null, "DELETE", [bpath(bid, "/rests_on"), { on: x.dataset.rm }]));
   box.querySelectorAll(".ro .lbl[data-i]").forEach(x => {
     x.onclick = () => select(+x.dataset.i, { fly: true });
     x.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select(+x.dataset.i, { fly: true }); } };
@@ -2716,15 +2775,22 @@ function restsOnHtml(e, b, live) {
   return h + `</div>`;
 }
 
-async function beliefAct(done, what, path, body, method = "POST") {
+async function beliefAct(done, what, path, body, method = "POST", inverse = null) {
   if (STATIC) { toast(READONLY); return null; }
   try {
     const r = await api(path, { method, body: body || undefined });
     const ch = (r.propagated || []).filter(numChanged), n = ch.length;
-    toast(done + (n ? ` · it reached ${n} belief${n > 1 ? "s" : ""} resting on it: ${ch.slice(0, 3).map(x => `${nameOf(x.id, 26)} ${pct(x.before)} → ${pct(x.after)}`).join("; ")}${n > 3 ? `; and ${n - 3} more` : ""}` : ""), n ? 7000 : 3800);
+    const msg = done + (n ? ` · it reached ${n} belief${n > 1 ? "s" : ""} resting on it: ${ch.slice(0, 3).map(x => `${nameOf(x.id, 26)} ${pct(x.before)} → ${pct(x.after)}`).join("; ")}${n > 3 ? `; and ${n - 3} more` : ""}` : "");
+    const back = typeof inverse === "function" ? inverse(r) : inverse;   // some inverses need what the call returned
+    if (back) canUndo(done, () => beliefCall(...back), msg); else toast(msg, n ? 7000 : 3800);
     applyBeliefResult(r);
     return r;
   } catch (err) { toast(`Could not ${what}: ${err.message}`, 7000); return null; }
+}
+async function beliefCall(path, body, method = "POST") {   // an undo's call: its numbers on the page, its error thrown
+  const r = await api(path, { method, body: body || undefined });
+  applyBeliefResult(r);
+  return r;
 }
 
 // the server's answer, applied at once: the numbers on each record, the rests_on links, then the pulse
@@ -4151,7 +4217,7 @@ window.__mayank = {
   search: v => { q.value = v; return runSearch(v); }, activation: id => S.act[S.model.byId.get(id)] || 0,
   pulled: () => [...S.pulled.keys()].map(i => S.model.entities[i].id),
   ask: (text, opts) => askMayank(text, opts), assess: id => startAssessment(S.model.entities[S.model.byId.get(id)]),
-  get amplify() { return ampOn(); },
+  get amplify() { return ampOn(); }, get undo() { return UNDO.map(u => u.label); }, undoLast,
   get assessment() { return A ? { q: A.item.q, answer: A.item.answer, kind: A.item.kind, d: A.d, n: A.n, right: A.right, conf: A.conf } : null; },
   belief: id => { const i = S.model.byId.get(id); return i == null ? null : S.model.entities[i].meta.belief || null; },
   get propagation() { return PROP.log ? { ...PROP.log, active: !!PROP.run } : null; },
