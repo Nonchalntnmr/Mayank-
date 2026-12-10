@@ -1351,7 +1351,7 @@ async function askMayank(question, { spoken = false } = {}) {
   if (!question || !confirmModel()) return;
   out.classList.remove("show"); q.value = "";   // the question moves to the answer panel
   showAnswer({ question, pending: true });
-  S.inflight++;
+  S.inflight++; if (spoken) VS.asked++;
   try {
     const r = await api("/v1/mayank/ask", { method: "POST", body: { question } });
     showAnswer({ question, ...r });
@@ -1359,7 +1359,7 @@ async function askMayank(question, { spoken = false } = {}) {
     if (spoken && window.speechSynthesis) speak(r.test_double ? NO_MODEL_LINE : speakable(r.text));
     scheduleRefresh(400);
   } catch (err) { showAnswer({ question, error: err.message }); }
-  finally { S.inflight--; }
+  finally { S.inflight--; if (spoken) VS.asked--; }
 }
 function showFoundations() {
   S.search = new Map((S.answerSent || []).map(id => [S.model.byId.get(id), 1]).filter(([i]) => i != null));
@@ -1510,7 +1510,7 @@ document.addEventListener("keydown", e => {
   const n = e.key === "0" ? 10 : +e.key;
   if (n >= 1 && n <= FORMS.length) { stopStory(); setForm(FORMS[n - 1]); }
   else if (e.key === "/" || e.key === ":") { e.preventDefault(); q.focus(); if (e.key === ":") { q.value = ":"; showCommands(":"); } }   // typing is one key away from anywhere
-  else if (e.key === "Escape") { if (KER.open) closeKernel(); stopStory(); if (R.immersive) setImmersive(false); setMore(false); hideNotice(); stopSpeech(); S.isolate = false; select(-1); clearSearch(); }
+  else if (e.key === "Escape") { if (TALK.on) endTalk(); else if (listening) listening.abort(); if (KER.open) closeKernel(); stopStory(); if (R.immersive) setImmersive(false); setMore(false); hideNotice(); stopSpeech(); S.isolate = false; select(-1); clearSearch(); }
   else if (e.key === "i" || e.key === "I") toggleIsolate();
   else if (e.key === "e" || e.key === "E") expand();
   else if (e.key === "p" || e.key === "P") putBack();
@@ -1698,12 +1698,39 @@ function syncMic() {
   if (!live) $("#cmd").style.setProperty("--lvl", "0");
   dock();
 }
+// The voice is always in one of five states, each read from something that is actually happening, never from a
+// timer pretending: listening (a recognizer is running), thinking (a spoken question is with ALTER), speaking (a
+// reply is playing), stopped (it has just ended: for a moment the dock says so, and that the microphone is off,
+// which it says only once the microphone really is closed), and off. The dock shows the state, the button wears it,
+// and it is said once, politely, for anyone not looking at the dock.
+const VS = { state: "", said: "", stoppedAt: -1e9, why: "", asked: 0 };
+const STOPPED_MS = 2600;
+function voiceState(now = performance.now()) {
+  if (TALK.on) return TALK.phase === "thinking" || TALK.phase === "speaking" ? TALK.phase : "listening";
+  if (listening) return "listening";
+  if (VS.asked > 0) return "thinking";
+  if (S.speaking) return "speaking";
+  return now - VS.stoppedAt < STOPPED_MS ? "stopped" : "off";
+}
+function voiceStopped(why = "") { VS.stoppedAt = performance.now(); VS.why = why; }
 function dock() {
   if (!VOICE_OK) return;
-  let t = "Talk to MAYANK", sub = "Click, or press K";
-  if (TALK.on) [t, sub] = ({ listening: ["Listening", "Say “stop talking” to end"], thinking: ["Thinking", "Asking through ALTER"], speaking: ["Speaking", "Talk over me to interrupt"] })[TALK.phase] || ["Talk mode", "Starting"];
-  else if (listening) [t, sub] = ["Listening", "Say a search or a question"];
+  const st = voiceState(), talk = TALK.on, micOff = !MIC.stream && !MIC.opening;
+  const [t, sub] = {
+    off: ["Talk to MAYANK", "Click, or press K"],
+    listening: talk ? ["Listening", "Say “stop talking” to end"] : ["Listening", "Say a search or a question"],
+    thinking: ["Thinking", "Asking through ALTER"],
+    speaking: talk ? ["Speaking", "Talk over me to interrupt"] : ["Speaking", "Esc to stop it"],
+    stopped: ["Stopped", VS.why || (micOff ? "Microphone off" : "Closing the microphone…")],
+  }[st];
   $("#talkline").textContent = t; $("#talksub").textContent = sub;
+  $("#cmd").dataset.voice = st;
+  $("#talkbtn").setAttribute("aria-label", talk ? "End the conversation (K)" : "Talk to MAYANK (K)");
+  VS.state = st;
+  const said = { off: "", listening: "Listening.", thinking: "Thinking.", speaking: "Speaking.",
+                 stopped: `Stopped.${VS.why ? " " + VS.why + "." : micOff ? " The microphone is off." : ""}` }[st];
+  const live = $("#voicestate");                      // (dock runs from the frame loop: a missing element must not stop it)
+  if (said !== VS.said) { VS.said = said; if (said && live) live.textContent = said; }   // once per change, and again if the microphone closes after
 }
 function listen() {
   if (!SR) { toast("This browser has no speech recognition. Chrome and Safari do."); return; }
@@ -1723,8 +1750,8 @@ function startListen() {
       else runSearch(text);
     }
   };
-  rec.onerror = ev => toast(`Voice: ${ev.error}`);
-  rec.onend = () => { listening = null; q.placeholder = phBase(); syncMic(); };
+  rec.onerror = ev => { if (ev.error !== "aborted") toast(`Voice: ${ev.error}`); };   // aborted: the person's own Escape
+  rec.onend = () => { listening = null; q.placeholder = phBase(); voiceStopped(); syncMic(); };
   rec.start(); syncMic();
 }
 // ------------------------------------------------------------------ the natural voice (voice.py), on this computer
@@ -1849,7 +1876,7 @@ function utter(text, max, { onEnd } = {}) {
   try { if (v) { u.voice = v; u.lang = v.lang; } } catch (_) {}   // a voice the engine refuses: keep its default
   u.rate = 1.0; u.pitch = 1.0;
   u.onstart = () => { if (S.speakId === id) S.speaking = 1; };
-  u.onboundary = ev => { if (S.speakId === id && S.speaking && (!ev.name || ev.name === "word")) R.pulseWave(0, 0.8); };
+  u.onboundary = ev => { if (S.speakId === id && S.speaking && (!ev.name || ev.name === "word")) { R.pulseWave(0, 0.8); S.wordBeat = 1; } };
   u.onend = u.onerror = () => { if (S.speakId === id) { S.speaking = 0; R.clearWaves(); } if (onEnd) onEnd(); };
   return u;
 }
@@ -1958,8 +1985,8 @@ function toggleTalk() {
   if (!SR) { toast("This browser has no speech recognition. Chrome and Safari do."); return; }
   voiceGate(() => { if (!confirmModel()) return; TALK.on = true; syncMic(); talkListen(); });
 }
-function endTalk() {
-  TALK.on = false; killRec(TALK.cur); TALK.cur = null; stopSpeech(); talkCap(""); setPhase(""); S.talkRec = false; syncMic();
+function endTalk(why = "") {   // the microphone closes first, so the dock's "stopped" can say it is off
+  TALK.on = false; killRec(TALK.cur); TALK.cur = null; stopSpeech(); talkCap(""); TALK.phase = ""; S.talkRec = false; voiceStopped(why); syncMic();
 }
 function killRec(T) { if (!T) return; T.dead = true; try { T.rec.abort(); } catch (_) {} }
 function newTalkRec(barge) {
@@ -1978,7 +2005,7 @@ function newTalkRec(barge) {
   };
   rec.onerror = ev => {
     if (T.dead) return;
-    if (ev.error === "not-allowed" || ev.error === "service-not-allowed") { toast(`Voice: ${ev.error}. The browser did not allow the microphone or its speech service.`, 7000); endTalk(); return; }
+    if (ev.error === "not-allowed" || ev.error === "service-not-allowed") { toast(`Voice: ${ev.error}. The browser did not allow the microphone or its speech service.`, 7000); endTalk("The browser did not allow the microphone"); return; }
     if (ev.error !== "no-speech" && ev.error !== "aborted") toast(`Voice: ${ev.error}`);
   };
   rec.onend = () => finishRec(T);
@@ -3132,6 +3159,11 @@ function embodyTick(now, dt) {
   const heard = S.cog.mode === "listening" && sig.level != null;
   if (heard) S.cog.attention = 0.3 + 0.7 * sig.level;
   if (sig.level != null || S.lvlShown) { S.lvlShown = sig.level != null ? sig.level : 0; $("#cmd").style.setProperty("--lvl", S.lvlShown.toFixed(2)); }
+  // MAYANK's own voice, for the dock while it speaks: the natural voice's measured loudness, or the browser voice's word beats
+  S.wordBeat = (S.wordBeat || 0) * Math.exp(-dt / 0.14);
+  const out = S.speaking ? (NV.src ? NV.level : S.wordBeat) : 0;
+  if (Math.abs(out - (S.outShown || 0)) > 0.02 || (!out && S.outShown)) { S.outShown = out; $("#cmd").style.setProperty("--out", out.toFixed(2)); }
+  if (VOICE_OK && voiceState(now) !== VS.state) dock();   // a reply began or ended, a spoken question came back, "stopped" ran out
   R.unc = sig.uncertainty != null && S.selected >= 0 ? [S.selected, S.cog.uncertainty] : [-1, 0];
   // attention: with a record selected, the head and upper torso turn subtly toward it
   let ty = 0, tp = 0, tt = 0;
@@ -3914,6 +3946,7 @@ window.__mayank = {
   camera: { inject: f => CAM.hands.process(f), get gestures() { return CAM.hands.gestures.slice(); }, get status() { return CAM.hands.status; },
             get tune() { return { engine: { ...CAM.hands.tune }, gains: handGains(), follow: CAM.hands.follow, head: handsTune().head }; },
             get view() { const c = R.camera; return { theta: c.theta, phi: c.phi, radius: c.radius, target: [...c.target] }; } },
+  get voiceState() { return { state: voiceState(), shown: $("#cmd").dataset.voice || "", line: $("#talkline").textContent, sub: $("#talksub").textContent, said: $("#voicestate").textContent }; },
   get talk() { return { on: TALK.on, phase: TALK.phase, armed: !!(TALK.cur && TALK.cur.barge && !TALK.cur.dead), adopted: !!(TALK.cur && TALK.cur.adopted) }; },
   get mic() { return { open: !!MIC.stream, level: S.micLevel, error: MIC.error, live: $("#micstate").classList.contains("show") }; },
   get cognitive() { return S.cog || null; },

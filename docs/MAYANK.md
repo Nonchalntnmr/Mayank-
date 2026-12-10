@@ -339,7 +339,23 @@ and the bar shows the real date and a count. You can scrub, pause, and play at 1
 **Talk (`K`).** A spoken conversation, started only by you (a click on the orb, or `K`):
 - you speak, MAYANK answers aloud, and it listens again;
 - while it speaks, the records it was given light up one by one, and the answer scrolls as a caption;
-- "stop talking", `K` or `Esc` ends it.
+- "stop talking", `K` or `Esc` ends it (`Esc` also ends one spoken search, `V`).
+
+**The voice's five states.** The voice is always in one of five states, and the dock names it. Each
+state is read from something actually happening, never from a timer:
+
+| state | when | the orb |
+|---|---|---|
+| listening | a recognizer is running (talk, or one spoken search) | solid copper, the microphone; its rings follow your voice |
+| thinking | a spoken question is with ALTER (the request is in flight) | dim, three dots, an arc turning around it |
+| speaking | a reply is playing (an utterance from its start to its end, or the natural voice's audio) | solid copper, a speaker; its rings follow MAYANK's own voice: the natural voice's measured loudness, or each word boundary the browser's voice reports |
+| stopped | the voice has just ended: shown for 2.6 s | grey outline, the microphone crossed out: "Stopped · Microphone off" |
+| off | none of these | the breathing invitation: "Talk to MAYANK" |
+
+"Microphone off" is said only once the microphone really is closed: a conversation closes it before
+the dock shows "stopped", and if it is still closing the dock says so. Each change is also announced
+once, in a polite live region, for anyone not looking at the dock ("Stopped. The microphone is off.").
+Under `prefers-reduced-motion` the thinking arc is drawn still, dashed.
 
 The first time, a notice says what leaves the computer (below), and you confirm the microphone.
 Each answer is a routed model call, and the page asks once per session. It uses the browser's Web

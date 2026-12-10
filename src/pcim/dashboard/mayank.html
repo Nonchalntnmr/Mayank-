@@ -195,6 +195,26 @@ body:has(#inspector.show) #formnote { opacity: 0; }
 #talkbtn.on::before, #talkbtn.on::after { animation: none; border-color: rgba(214, 147, 95, .6); }
 #talkbtn.on::before { transform: scale(calc(1.08 + var(--lvl, 0) * .9)); opacity: calc(.25 + var(--lvl, 0) * .6); transition: transform .08s linear, opacity .08s linear; }
 #talkbtn.on::after { transform: scale(calc(1.02 + var(--lvl, 0) * .45)); opacity: calc(.15 + var(--lvl, 0) * .5); transition: transform .08s linear; }
+/* the voice's state at a glance (data-voice on #cmd, from voiceState): listening follows your voice, thinking turns,
+   speaking follows MAYANK's own voice, stopped shows the microphone off for a moment. Off is the breathing invitation above. */
+#talkbtn .ic { display: none; } #talkbtn .ic.mic { display: block; }
+#cmd[data-voice="thinking"] #talkbtn .ic.mic, #cmd[data-voice="speaking"] #talkbtn .ic.mic, #cmd[data-voice="stopped"] #talkbtn .ic.mic { display: none; }
+#cmd[data-voice="thinking"] #talkbtn .ic.dots, #cmd[data-voice="speaking"] #talkbtn .ic.spk, #cmd[data-voice="stopped"] #talkbtn .ic.micoff { display: block; }
+#cmd[data-voice="listening"] #talkbtn, #cmd[data-voice="speaking"] #talkbtn { background: var(--copper); color: #1a120c; border-color: var(--copper); }
+#cmd[data-voice="listening"] #talkbtn::before, #cmd[data-voice="listening"] #talkbtn::after { animation: none; border-color: rgba(214, 147, 95, .6); }
+#cmd[data-voice="listening"] #talkbtn::before { transform: scale(calc(1.08 + var(--lvl, 0) * .9)); opacity: calc(.25 + var(--lvl, 0) * .6); transition: transform .08s linear, opacity .08s linear; }
+#cmd[data-voice="listening"] #talkbtn::after { transform: scale(calc(1.02 + var(--lvl, 0) * .45)); opacity: calc(.15 + var(--lvl, 0) * .5); }
+#cmd[data-voice="thinking"] #talkbtn { background: rgba(214, 147, 95, .08); color: var(--copper); border-color: rgba(214, 147, 95, .4); }
+#cmd[data-voice="thinking"] #talkbtn::before { inset: -5px; border: 1.5px solid transparent; border-top-color: var(--copper); border-left-color: rgba(214, 147, 95, .3);
+  opacity: 1; transform: none; transition: none; animation: voiceturn 1.3s linear infinite; }
+#cmd[data-voice="thinking"] #talkbtn::after { animation: none; opacity: 0; }
+#cmd[data-voice="speaking"] #talkbtn::before, #cmd[data-voice="speaking"] #talkbtn::after { animation: none; border-color: rgba(234, 177, 137, .7); }
+#cmd[data-voice="speaking"] #talkbtn::before { transform: scale(calc(1.06 + var(--out, 0) * .75)); opacity: calc(.3 + var(--out, 0) * .6); transition: transform .06s linear, opacity .06s linear; }
+#cmd[data-voice="speaking"] #talkbtn::after { transform: scale(calc(1.02 + var(--out, 0) * .4)); opacity: calc(.2 + var(--out, 0) * .5); transition: transform .06s linear; }
+#cmd[data-voice="stopped"] #talkbtn { background: transparent; color: var(--ink2); border-color: var(--line2); }
+#cmd[data-voice="stopped"] #talkbtn::before, #cmd[data-voice="stopped"] #talkbtn::after { animation: none; opacity: 0; }
+#cmd[data-voice="stopped"] #talkline { color: var(--ink2); }
+@keyframes voiceturn { to { transform: rotate(1turn); } }
 #voicetext { display: grid; gap: 1px; min-width: 0; flex: 1; }
 #talkline { font-size: 15px; font-weight: 400; color: var(--ink); letter-spacing: .005em; white-space: nowrap; }
 #talksub { color: var(--ink3); font-size: var(--t-small); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -546,6 +566,7 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
   *, *::before, *::after { animation: none !important; transition: none !important; }
   #talkbtn::before { transform: scale(1.22); opacity: .35; }                 /* a still ring where the breathing one would be */
   #talkbtn.on::before { transform: scale(calc(1.08 + var(--lvl, 0) * .9)); opacity: calc(.25 + var(--lvl, 0) * .6); }
+  #cmd[data-voice="thinking"] #talkbtn::before { border: 1.5px dashed rgba(214, 147, 95, .7); }   /* still, but not the listening ring */
 }
 @media (max-width: 1100px) {
   #ticker, #formnote, #legendwrap, #storycount { display: none; }
@@ -600,13 +621,14 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
 <div id="livecol">
   <div class="panel" id="talkcap" aria-live="polite"></div>
   <div id="micstate" role="status"><i aria-hidden="true"></i>Microphone on<span id="micwhy"></span></div>
+  <div id="voicestate" class="sr" role="status" aria-live="polite"></div>
 </div>
 <div class="panel" id="talknotice" role="dialog" aria-label="Before you talk: what leaves this machine" aria-modal="false"></div>
 
 <div class="panel" id="cmd">
   <div class="panel" id="cmdout" role="listbox" aria-label="Search results"></div>
   <button id="talkbtn" aria-pressed="false" aria-label="Talk to MAYANK (K)" aria-keyshortcuts="K" title="Talk to MAYANK (K)">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>
+    <svg class="ic mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg><svg class="ic dots" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 12h.01M12 12h.01M17.5 12h.01" stroke-width="3"/></svg><svg class="ic spk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M18.2 6.6a7.6 7.6 0 0 1 0 10.8"/></svg><svg class="ic micoff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M4.5 3.5l15 17"/></svg>
   </button>
   <div id="voicetext"><div id="talkline">Talk to MAYANK</div><div id="talksub">Click, or press K</div></div>
   <div id="typewrap">
