@@ -224,7 +224,7 @@ body:has(#inspector.show) #formnote { opacity: 0; }
 #cmd[data-voice="stopped"] #talkbtn::before, #cmd[data-voice="stopped"] #talkbtn::after { animation: none; opacity: 0; }
 #cmd[data-voice="stopped"] #talkline { color: var(--ink2); }
 @keyframes voiceturn { to { transform: rotate(1turn); } }
-#voicetext { display: grid; gap: 1px; min-width: 0; flex: 1; }
+#voicetext { display: grid; gap: 1px; min-width: 0; flex: 1; cursor: pointer; }
 #talkline { font-size: 15px; font-weight: 400; color: var(--ink); letter-spacing: .005em; white-space: nowrap; }
 #talksub { color: var(--ink3); font-size: var(--t-small); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #cmd.typing #voicetext { display: none; }
