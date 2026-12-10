@@ -81,6 +81,7 @@ def run_arm(scen: list[dict], arm: str, seed: int, workdir: Path, policy: dict |
             k.agents[s["fail_first"]] = _FailFirst(saved_agent)
         allow = s.get("label") == "simulated-model"
         kw = dict(allow_models=allow, files_root=files_root, workers=s.get("workers"), exclude=exclude, force=s.get("force"))
+        slow = False                                  # right, but over its time limit (the answer itself passed)
         try:
             if s.get("sequence"):
                 oks = []
@@ -94,6 +95,7 @@ def run_arm(scen: list[dict], arm: str, seed: int, workdir: Path, policy: dict |
                 r = k.run(s["instruction"], **kw)
                 ok, why = scenarios.check(s, r)
                 if s.get("max_ms") and r["ms"] > s["max_ms"]:
+                    slow = ok
                     ok, why = False, f"{why}; took {r['ms']:.0f} ms (limit {s['max_ms']})"
         finally:
             k.policy = saved_policy
@@ -102,7 +104,7 @@ def run_arm(scen: list[dict], arm: str, seed: int, workdir: Path, policy: dict |
         st = r["state"]
         first = st.get("answer") or {}
         ev = store.events(run=r["run"], limit=4000)
-        rows.append({"id": s["id"], "family": s["family"], "label": s["label"], "ok": ok, "why": why, "status": r["status"],
+        rows.append({"id": s["id"], "family": s["family"], "label": s["label"], "ok": ok, "why": why, "slow": slow, "status": r["status"],
                      "plan": r["plan"], "ms": r["ms"], "agents": len(r["ran"]) + 0,
                      "asked": None if s.get("sequence") else r["status"] == "asked",
                      "expect": s["expect"]["kind"], "verified": r["verified"],
