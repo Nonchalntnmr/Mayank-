@@ -539,11 +539,13 @@ def test_an_attempt_the_scheduler_gave_up_on_changes_nothing_afterwards():
     """A thread cannot be stopped. An attempt that times out is marked abandoned, so its late writes, model calls and
     events are dropped: a retry never overlaps its effects, and nothing lands after the run is over."""
     from pcim.kernel import core
-    late_seen, quick_seen, done = [], [], threading.Event()
+    late_seen, quick_seen, done, released = [], [], threading.Event(), threading.Event()
 
     def slow():
-        time.sleep(0.25)
-        late_seen.append(core.abandoned())        # by now the scheduler has given up on this attempt
+        # held until the scheduler has returned, so it has given up on this attempt for certain: a fixed sleep raced
+        # the scheduler's own timeout on a slow machine (it saw [False, True] once on CI)
+        released.wait(5.0)
+        late_seen.append(core.abandoned())
         if len(late_seen) == 2:
             done.set()
         return Result(True)
@@ -552,6 +554,7 @@ def test_an_attempt_the_scheduler_gave_up_on_changes_nothing_afterwards():
         quick_seen.append(core.abandoned())
         return Result(True)
     out = run_graph({"slow": Node("slow", slow, timeout_s=0.05, retries=1), "quick": Node("quick", quick)}, 2)
+    released.set()                                # both attempts timed out and were marked abandoned before this returned
     assert not out["slow"].ok and out["slow"].attempts == 2 and out["quick"].ok
     assert done.wait(2.0) and late_seen == [True, True] and quick_seen == [False]   # both slow attempts, never the quick one
 
