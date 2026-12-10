@@ -20,6 +20,8 @@ def test_the_home_holds_the_question_three_intents_and_the_memory_promise():
     assert "You control what MAYANK remembers." in home and 'id="home-story"' in home
     assert 'id="homebtn"' in HTML and 'role="button"' in HTML                 # the wordmark goes home
     assert "body.home #ticker" in HTML and "body.home #inspector" in HTML      # the instruments step back meanwhile
+    # so does the last thought's strip (back on Escape, replaced by a new thought) and the hands panel: nothing sits on the card
+    assert "body.home #intent" in HTML and "body.home #tune" in HTML
 
 
 def test_it_opens_on_arrival_but_not_for_a_link_straight_into_the_story_or_the_turn():
