@@ -837,7 +837,7 @@ def calibration(ci, uid: str) -> dict:
             "brier_first": _mean(r["brier_first"] for r in rows), "brier_final": _mean(r["brier_final"] for r in rows),
             "updating_helped": _mean(r["brier_first"] - r["brier_final"] for r in rows),
             "bins": _bins(rows) if n >= MIN_FOR_BINS else None, "rows": rows,
-            "selfchecks": selfcheck_calibration(ci, uid), "amplify": amplify_calibration(ci, uid),
+            "selfchecks": selfcheck_calibration(ci, uid), "amplify": amplify_calibration(ci, uid), "learning": learning(ci, uid, rows),
             "challenger": challenge.metrics(challenge.records(ci, uid)),
             "explain": ("Brier is the mean of (probability - outcome)^2, with held = 1 and failed = 0: 0 is perfect, and "
                         "always saying 50% scores 0.25. 'Updating helped' is the mean of (Brier of your first stated "
@@ -940,6 +940,34 @@ def mark_amplify(ci, uid: str, interaction_id: str, correct: bool) -> dict:
         return json.dumps(log).encode()
     ci.store.update_policy_state(uid, AMPLIFY_STATE, mark, note="amplify: marked")
     return found["rec"] | {"calibration": amplify_calibration(ci, uid)}
+
+
+KEPT_AFTER_DAYS = 7
+
+
+def learning(ci, uid: str, resolved: list[dict] | None = None) -> dict:
+    """The product review's three measures of demonstrated learning, each read from what ALTER already records, nothing
+    inferred: explaining it yourself (unassisted checks, and how many were right), finding your own mistakes (Amplify
+    answers you marked as not holding), and keeping it (a check at a skill a week or more after you first got it right:
+    how often it was still right). Beside them, resolved beliefs the evidence moved toward what happened."""
+    tries = sorted((a for a in ci.attempts(uid) if not a.get("assisted")), key=lambda a: a["ts"])
+    first_right: dict[str, dt.datetime] = {}
+    later = later_right = 0
+    for a in tries:
+        when = dt.datetime.fromisoformat(a["ts"])
+        got = first_right.get(a["skill"])
+        if got is not None and when - got >= dt.timedelta(days=KEPT_AFTER_DAYS):
+            later += 1
+            later_right += bool(a["correct"])
+        if a["correct"] and got is None:
+            first_right[a["skill"]] = when
+    marked = [r for r in amplify_log(ci, uid) if r.get("correct") is not None]
+    rows = resolved if resolved is not None else calibration(ci, uid)["rows"]
+    return {"explained": {"checks": len(tries), "right": sum(1 for a in tries if a["correct"])},
+            "mistakes": {"amplify_marked": len(marked), "amplify_wrong": sum(1 for r in marked if not r["correct"])},
+            # apart: a belief the evidence moved toward what happened is updating, not a mistake found
+            "updating": {"beliefs_resolved": len(rows), "toward_outcome": sum(1 for r in rows if r["brier_final"] < r["brier_first"])},
+            "kept": {"after_days": KEPT_AFTER_DAYS, "checks": later, "right": later_right}}
 
 
 def amplify_calibration(ci, uid: str) -> dict:
