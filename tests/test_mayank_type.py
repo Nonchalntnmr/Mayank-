@@ -70,7 +70,8 @@ def test_nothing_that_is_read_is_set_under_the_floor():
     assert "svg.rel text { fill: rgba(239, 232, 219, .78); font: 12px var(--sans); }" in CSS
     phone = CSS[CSS.index("@media (max-width: 800px)"):]
     assert "svg.rel text { font-size: 14px; }" in phone        # drawn narrower than its 340 units there: 12 px on the screen
-    assert "#forms button { line-height: 16px; padding: 2px 4px; }" in phone           # no 9.5 px of its own any more
+    forms = phone[phone.index("#forms button { flex: none;"):].split("}")[0]
+    assert "font-size" not in forms                                                  # no 9.5 px of its own any more
 
 
 def test_the_field_labels_are_measured_from_the_stylesheet():

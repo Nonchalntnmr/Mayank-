@@ -123,9 +123,20 @@ R.reduced = REDUCED.matches; R.camera.still = REDUCED.matches;
 REDUCED.addEventListener?.("change", ev => { R.reduced = ev.matches; R.camera.still = ev.matches; });
 function fatal(msg) { const f = $("#fatal"); f.textContent = msg; f.style.display = "grid"; }
 function toast(msg, ms = 3800) {
-  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  const t = $("#toast"); t.textContent = msg; toastShow(t, ms);
+}
+// A toast never sits on what the person is reading: above the search results while they are open (it is placed again when
+// they open), and gone when a dialog opens over it (a message about what was done before the dialog is stale there).
+function toastPlace() {
+  const t = $("#toast"), o = $("#cmdout");
+  if (!t.classList.contains("show")) return;
+  t.style.bottom = o && o.classList.contains("show") ? `${Math.max(0, Math.round(innerHeight - o.getBoundingClientRect().top + 10))}px` : "";
+}
+function toastShow(t, ms) {
+  t.classList.add("show"); toastPlace();
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), ms);
 }
+function toastDismiss() { clearTimeout(toast._t); $("#toast").classList.remove("show"); }
 
 // ------------------------------------------------------------------ model
 function buildModel(field) {
@@ -355,6 +366,8 @@ function setForm(form, { frame = true } = {}) {
   R.floorOn = form === "human" || form === "constellation" || form === "hypotheses" || form === "mastery";
   if (frame) { const f = frameFor(form); R.camera.frame(f[0], f[1], f[2], f[3], REDUCED.matches ? 400 : 1900); }
   document.querySelectorAll("#forms button").forEach(b => b.classList.toggle("on", b.dataset.form === form));
+  const fb = $("#forms button.on"), fr = $("#forms");     // the phone's row scrolls sideways: the form in use stays in it
+  if (fb && fr.scrollWidth > fr.clientWidth) fr.scrollTo({ left: fb.offsetLeft - (fr.clientWidth - fb.offsetWidth) / 2, behavior: REDUCED.matches ? "auto" : "smooth" });
   $("#formnote").textContent = FORM_NOTE[form]();
   buildLines(); updateState();
 }
@@ -969,7 +982,7 @@ function inspector() {
   const tryit = STATIC && el.querySelector(".tryit");    // the static demo: the visitor's turn in view, on a new record or a phone's small panel
   const turned = S.inspTry !== !!TRY.on; S.inspTry = !!TRY.on;    // a what-if began or ended
   if (tryit && TRY.on && SMALL) tryit.scrollIntoView({ block: "start" });
-  else if (tryit && (!same || turned)) tryit.scrollIntoView({ block: "nearest" });
+  else if (tryit && same && turned) tryit.scrollIntoView({ block: "nearest" });   // a what-if began here; a new record opens at its title (scrolled = 0)
   if (refocus) { const back = el.querySelector(refocus) || $("#beliefbox"); if (back) { if (!back.hasAttribute("tabindex") && back.id === "beliefbox") back.tabIndex = -1; back.focus({ preventScroll: true }); } }
 }
 
@@ -1062,9 +1075,8 @@ const UNDO = [];
 function toastUndo(msg, ms = 9000) {
   const t = $("#toast");
   t.innerHTML = `${esc(msg)} <button class="undo" type="button">undo (${MODKEY}Z)</button>`;
-  t.classList.add("show");
   t.querySelector("button.undo").onclick = () => undoLast();
-  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), ms);
+  toastShow(t, ms);
 }
 function canUndo(label, inverse, msg = label) {
   UNDO.push({ label, inverse }); if (UNDO.length > 10) UNDO.shift();
@@ -1090,9 +1102,8 @@ function chooseForm(form) { if (!STATIC && FORMS.includes(form)) localSet("mayan
 function toastChoice(msg, choices, ms = 14000) {
   const t = $("#toast");
   t.innerHTML = `${esc(msg)} ${choices.map(([label], k) => `<button class="undo" type="button" data-c="${k}">${esc(label)}</button>`).join("")}`;
-  t.classList.add("show");
   t.querySelectorAll("button[data-c]").forEach(b => b.onclick = () => { t.classList.remove("show"); choices[+b.dataset.c][1](); });
-  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), ms);
+  toastShow(t, ms);
 }
 function architectSignal(what) {
   if (STATIC || depth() === "architect" || localGet("mayank.adapt.asked", "") === "yes") return;
@@ -1847,7 +1858,7 @@ function shortcut(e) {
   const n = e.key === "0" ? 10 : +e.key;
   if (n >= 1 && n <= FORMS.length) { stopStory(); setForm(FORMS[n - 1]); chooseForm(FORMS[n - 1]); hintOnce("form", "The same records, arranged another way. Keys 1 to 0 switch between the ten forms."); }
   else if (e.key === "/" || e.key === ":") { e.preventDefault(); q.focus(); if (e.key === ":") { q.value = ":"; showCommands(":"); } }   // typing is one key away from anywhere
-  else if (e.key === "Escape") { if (TALK.on) endTalk(); else if (listening) listening.abort(); if (KER.open) closeKernel(); if ($("#weeks").classList.contains("show")) closeWeeks(); stopStory(); if (R.immersive) setImmersive(false); setMore(false); hideNotice(); stopSpeech(); if (GATHER.on) putBack(); S.isolate = false; select(-1); clearSearch(); }
+  else if (e.key === "Escape") { if (TALK.on) endTalk(); else if (listening) listening.abort(); if (KER.open) closeKernel(); if ($("#weeks").classList.contains("show")) closeWeeks(); stopStory(); if (R.immersive) setImmersive(false); setMore(false); hideNotice(); stopSpeech(); if (GATHER.on) putBack(); S.isolate = false; select(-1); clearSearch(); if ($("#intent").classList.contains("show")) { intentStrip(null); S.answerSent = null; } }
   else if (e.key === "i" || e.key === "I") toggleIsolate();
   else if (e.key === "e" || e.key === "E") expand();
   else if (e.key === "p" || e.key === "P") putBack();
@@ -1956,11 +1967,11 @@ const VOICE_OK = !!SR && !STATIC;
 document.body.classList.toggle("typing-first", !VOICE_OK);
 if (!VOICE_OK) {
   $("#talkline").textContent = "Type to MAYANK";
-  $("#talksub").textContent = STATIC ? "Read-only snapshot: you can search, not ask or talk."
-                                     : "This browser has no speech recognition (Chrome and Safari do).";
+  $("#talksub").textContent = STATIC ? (SMALL ? "Read-only: search only." : "Read-only snapshot: you can search, not ask or talk.")
+                                     : (SMALL ? "No speech recognition here." : "This browser has no speech recognition (Chrome and Safari do).");
 }
 $("#voicetext").addEventListener("click", () => { if (VOICE_OK) $("#talkbtn").click(); else q.focus(); });   // the words were dead text
-const phBase = () => VOICE_OK ? "Type instead" : (SMALL ? "Search, or : for commands" : "Search what ALTER knows, ask, or : for a command");
+const phBase = () => VOICE_OK ? "Type instead" : (SMALL ? "Search, or :" : "Search what ALTER knows, ask, or : for a command");
 q.placeholder = phBase();
 q.addEventListener("focus", () => { $("#cmd").classList.add("typing"); q.placeholder = SMALL ? "Search, ask (end with ?), or :" : "Search what ALTER knows · end with ? to ask · : for commands"; });
 $("#cmd").addEventListener("focusout", ev => {   // typing mode lasts while focus is anywhere in the dock's input (the field, its mic)
@@ -3271,7 +3282,13 @@ function keepPlace() {
   const name = sel ? trunc(clean(sel.label), 40) : `${S.form}, ${new Date().toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}`;
   const place = { id: `p${Date.now().toString(36)}`, name, form: S.form, view: [c.theta, c.phi, c.radius, [...c.target]], record: sel ? sel.id : null, at: new Date().toISOString() };
   placesKeep([place, ...placesAll()]); renderPlaces();
-  canUndo(`Kept this place: “${name}”`, async () => { placesKeep(placesAll().filter(p => p.id !== place.id)); renderPlaces(); });
+  canUndo(`Kept this place: “${name}”`, async () => { placesKeep(placesAll().filter(p => p.id !== place.id)); renderPlaces(); },
+    `Kept this place: “${name}”. Find it under more → your thinking.`);
+  flashMore();
+}
+function flashMore() {   // the place is kept under “more”: the button says so where the eye is
+  const b = $("#morebtn"); b.classList.remove("flash"); void b.offsetWidth; b.classList.add("flash");
+  setTimeout(() => b.classList.remove("flash"), 1600);
 }
 function goPlace(id) {
   const p = placesAll().find(x => x.id === id); if (!p || !S.model) return;
@@ -4368,7 +4385,7 @@ function startTry() {
   setTimeout(() => {
     if (story) return;
     select(i, { fly: true });
-    const t = $("#inspector .tryit"); if (t) t.scrollIntoView({ block: "nearest" });
+    const t = $("#inspector .tryit"); if (t && SMALL) t.scrollIntoView({ block: "nearest" });   // a phone's panel is the turn; elsewhere the title stays in view
     if (!SMALL) toast("Your turn: hit this belief with a fact, or pick any other peak. Nothing is saved.", 6500);
   }, REDUCED.matches ? 500 : 1900);
 }
@@ -4381,12 +4398,30 @@ function startTry() {
 // (an ambition run, on ALTER, which asks before anything is done). What it says it did is what it did.
 const HOME = { open: false, intent: "explore", timer: 0, seq: 0 };
 const HOME_PLACEHOLDER = { explore: "Start with anything…", challenge: "A belief of yours to test…", build: "Something you want to build…" };
+function homeFocusables() {
+  return [...$("#home").querySelectorAll("input, button, select, textarea, [tabindex]")].filter(x => !x.disabled && !x.hidden && x.tabIndex >= 0 && x.offsetParent !== null);
+}
+function homeTrap(e) {       // the home is a dialog: Tab goes round its own controls, and nothing behind it is reached
+  if (e.key !== "Tab" || !HOME.open) return;
+  const f = homeFocusables(); if (!f.length) return;
+  const at = f.indexOf(document.activeElement);
+  if (e.shiftKey ? at <= 0 : at === f.length - 1) { e.preventDefault(); e.stopPropagation(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+  else if (at < 0) { e.preventDefault(); e.stopPropagation(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+}
 function homeOpen(open = true, { asked = false } = {}) {   // asked: the person went home (the wordmark): what was showing ends
   if (open && asked) { if (story) stopStory(); if (TRY.on) tryRestore(true); if (GATHER.on) putBack(); document.body.classList.remove("turn"); }
   if (open && (story || TRY.on || R.immersive || !S.model)) return;
+  const was = HOME.open;
   HOME.open = open;
   $("#home").classList.toggle("show", open); document.body.classList.toggle("home", open);
-  if (!open) return;
+  if (!open) {      // focus goes back to where it was when the home opened (the wordmark, if that is gone)
+    const back = HOME.ret; HOME.ret = null;
+    if (was && document.activeElement && document.activeElement.closest && document.activeElement.closest("#home")) {
+      const to = back && document.contains(back) && back.offsetParent !== null ? back : $("#homebtn"); to.focus({ preventScroll: true });
+    }
+    return;
+  }
+  if (!was) HOME.ret = document.activeElement && document.activeElement !== document.body && !document.activeElement.closest("#home") ? document.activeElement : null;
   const ready = $("#home-ready");
   ready.classList.toggle("demo", !!STATIC);
   ready.querySelector("span").textContent = STATIC ? "Demonstration · made-up records, nothing here is yours" : "Ready";
@@ -4623,6 +4658,7 @@ function homeWire() {
     else if (e.key === "Escape") { e.preventDefault(); homeOpen(false); }
     e.stopPropagation();                                // typing a thought is not a keyboard shortcut
   });
+  $("#home").addEventListener("keydown", homeTrap, true);   // capture: the thought box stops its keys from rising
   $("#home").querySelectorAll(".intents button").forEach(b => { b.onclick = () => homeGo(b.dataset.intent, inp.value); });
   $("#home-story").onclick = () => { homeOpen(false); startStory(); };
   const again = () => { if (!HOME.open) homeOpen(true, { asked: true }); };
@@ -4700,5 +4736,13 @@ window.__mayank = {
   get theta() { return R.camera.theta; },
   get radius() { return R.camera.radius; },
 };
+// toasts and dialogs: a dialog that opens clears the toast under it; the search results moving makes the toast move
+for (const id of ["calib", "weeks", "help", "kernel", "assess", "talknotice"]) {
+  const d = document.getElementById(id); if (!d) continue;
+  let was = d.classList.contains("show");
+  new MutationObserver(() => { const on = d.classList.contains("show"); if (on && !was) toastDismiss(); was = on; }).observe(d, { attributes: true, attributeFilter: ["class"] });
+}
+new MutationObserver(toastPlace).observe($("#cmdout"), { attributes: true, attributeFilter: ["class"], childList: true });
+addEventListener("resize", toastPlace);
 requestAnimationFrame(frame);
 start();
