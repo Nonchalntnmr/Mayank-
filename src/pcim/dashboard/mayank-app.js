@@ -475,8 +475,32 @@ function updateState() {
 // subjects (peaks, goals and runs, skills), then the records with the most relations, the most weight and the
 // newest. Hover or focus a point and it is named.
 const labelsEl = $("#labels");
-const LAB = { font: "", wcache: new Map(), prev: new Set(), html: "", avoid: [], avoidAt: -999, frame: 0, rank: null, rankFor: null };
+const LAB = { font: "", wcache: new Map(), prev: new Set(), html: "", avoid: [], avoidAt: -999, frame: 0, rank: null, rankFor: null, keyTop: 197 };
 const labCanvas = document.createElement("canvas").getContext("2d");
+// The labels' type comes from the stylesheet, which grows it with the window: one probe of each kind of label is
+// measured when the width, the depth or the talk changes, so the boxes the layout places are the boxes drawn.
+const LABT = { key: "" };
+function labelType() {
+  const b = document.body.classList, key = `${innerWidth}|${b.contains("depth-architect")}|${b.contains("story")}|${b.contains("turn")}`;
+  if (LABT.key === key) return LABT;
+  const probe = document.createElement("div");
+  probe.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden";
+  probe.innerHTML = '<div class="lab at"><small>Ag</small>Ag</div><div class="lab at big"><small>Ag</small>Ag</div>'
+    + '<div class="zone at keep">AG</div><div class="zone at keep">AG<small>ag</small></div>'    // kept: a phone hides the rest
+    + '<div class="zone at tight keep">AG</div><div class="zone at tight keep">AG<small>ag</small></div><div class="key"><div>Ag</div></div>';
+  labelsEl.appendChild(probe);
+  const [rec, big, zone, zoneSub, tight, tightSub, keyEl] = probe.children;
+  const px = el => parseFloat(getComputedStyle(el).fontSize);
+  const em = el => { const s = getComputedStyle(el).letterSpacing; return s === "normal" ? 0 : parseFloat(s) / px(el); };
+  const caps = el => getComputedStyle(el).textTransform === "uppercase";
+  const z = (one, two) => ({ px: px(one), em: em(one), h: one.offsetHeight, hSub: two.offsetHeight,
+    sub: px(two.lastElementChild), subEm: em(two.lastElementChild) });
+  Object.assign(LABT, { key, name: px(rec), bigName: px(big), tag: px(rec.firstElementChild), tagEm: em(rec.firstElementChild),
+    tagCaps: caps(rec.firstElementChild), h: rec.offsetHeight, bigH: big.offsetHeight, zone: z(zone, zoneSub), tight: z(tight, tightSub),
+    keyPx: px(keyEl), keyRow: keyEl.firstElementChild.offsetHeight });
+  probe.remove();
+  return LABT;
+}
 function textW(text, px, spacing = 0) {
   const k = `${px}|${spacing}|${text}`;
   let w = LAB.wcache.get(k);
@@ -493,6 +517,8 @@ function textW(text, px, spacing = 0) {
 function labelAvoid(now) {
   if (now - LAB.avoidAt < 400) return LAB.avoid;
   LAB.avoidAt = now; LAB.avoid = [];
+  LAB.keyTop = 14 + Math.max(176, ...["#status", "#ticker"].map(s => { const el = document.querySelector(s), r = el && el.getBoundingClientRect();
+    return r && r.height > 0 && getComputedStyle(el).display !== "none" ? r.bottom : 0; }));
   const ins = $("#inspector"); LAB.edge = ins.classList.contains("show") ? ins.getBoundingClientRect() : null;
   for (const el of document.querySelectorAll("#brand, #status, #forms, #formnote, #legend, #perf, #cmd, #ticker, #demo, #tl, .panel.show, #storyquote.show, #storycount.show")) {
     const cs = getComputedStyle(el); if (cs.display === "none" || cs.visibility === "hidden" || +cs.opacity < 0.05) continue;
@@ -554,7 +580,7 @@ function renderLabels() {
   if (!S.model) return;
   const now = performance.now(), m = S.model, W = innerWidth, H = innerHeight, small = W <= 800;
   if (++LAB.frame % 2) return;            // names need not move at 60 fps
-  const items = [], meta = new Map();
+  const items = [], meta = new Map(), T = labelType();
   for (const [i, o] of labelCandidates()) {
     const e = m.entities[i], [x, y, w] = R.toScreen(R.entityPos(i));
     if (w <= 0 || x < -40 || y < -40 || x > W + 40 || y > H + 40) continue;
@@ -570,9 +596,9 @@ function renderLabels() {
     const plain = document.body.classList.contains("story") || document.body.classList.contains("turn") || depth() !== "architect";
     const small1 = plain ? plainTag(e, note, b)   // plain words, unless the architect asks for the system's own
       : `${KIND_NAME[e.kind] || e.kind}${e.status ? " · " + e.status : ""}${tail}`;
-    const w1 = Math.max(textW(name, big ? 13 : plain ? 12.5 : 11.5), plain ? textW(small1, 11.5, 0.02) : textW(small1.toUpperCase(), 10, 0.14)) * 1.06 + 18;
+    const w1 = Math.max(textW(name, big ? T.bigName : T.name), textW(T.tagCaps ? small1.toUpperCase() : small1, T.tag, T.tagEm)) * 1.06 + 18;
     const key = "r" + i;
-    items.push({ key, x, y, w: w1, h: big ? 38 : 34, prio: o.prio, must: o.must, kind: "rec" });
+    items.push({ key, x, y, w: w1, h: (big ? T.bigH : T.h) + 2, prio: o.prio, must: o.must, kind: "rec" });
     meta.set(key, `<div class="lab at${big ? " big" : ""}" style="left:%Xpx;top:%Ypx"><small>${esc(small1)}</small>${esc(name)}</div>`);
   }
   if ((!R.morphing || R.mix > 0.85) && !(small && S.form === "human")) {
@@ -580,12 +606,15 @@ function renderLabels() {
     if (!res.zones) res.zones = zoneLabelData(S.form, m, res.ent, res.layout, k => KIND_NAME[k] || k);
     for (const z of res.zones) {
       const [x, y, w] = R.toScreen(z.p); if (w <= 0) continue;
-      const tight = S.form !== "human", w1 = Math.max(textW(z.text.toUpperCase(), tight ? 9 : 9.5, tight ? 0.14 : 0.32), z.sub ? textW(z.sub, 8.5, 0.04) : 0) * 1.06 + 16;
-      items.push({ key: "z" + z.key, x, y, w: w1, h: z.sub ? 27 : 17, prio: z.prio, kind: "zone", align: z.align });
+      const tight = S.form !== "human", Z = tight ? T.tight : T.zone;
+      const w1 = Math.max(textW(z.text.toUpperCase(), Z.px, Z.em), z.sub ? textW(z.sub, Z.sub, Z.subEm) : 0) * 1.06 + 16;
+      items.push({ key: "z" + z.key, x, y, w: w1, h: (z.sub ? Z.hSub : Z.h) + 2, prio: z.prio, kind: "zone", align: z.align });
       meta.set("z" + z.key, `<div class="zone at${tight ? " tight" : ""}${z.keep ? " keep" : ""}" style="left:%Xpx;top:%Ypx">${esc(z.text)}${z.sub ? `<small>${esc(z.sub)}</small>` : ""}</div>`);
     }
   }
   const avoid = labelAvoid(now).concat([{ x: 0, y: H - 120, w: W, h: 120 }]);   // the control tray and dock live down there
+  const keyed = !small && (S.form === "network" || S.form === "execution");     // the key to the lines, which no label covers
+  if (keyed) avoid.push({ x: 20, y: LAB.keyTop - 4, w: 27 + Math.max(...EDGE_GROUPS.map(g => textW(g.name, T.keyPx))) + 12, h: EDGE_GROUPS.length * T.keyRow + 8 });
   if (S.form === "human") {                // and the body's own silhouette
     const q = [[-0.4, 1.0], [0.4, 1.0], [-0.4, -1.0], [0.4, -1.0]].map(([x, y]) => R.toScreen([x, y, 0]));
     const x0 = Math.min(...q.map(v => v[0])), x1 = Math.max(...q.map(v => v[0])), y0 = Math.min(...q.map(v => v[1])), y1 = Math.max(...q.map(v => v[1]));
@@ -597,8 +626,8 @@ function renderLabels() {
   const placed = layoutLabels(items, { W: LW, H: LH, cap: small ? 4 : ({ hypotheses: 8, execution: 12, mastery: 9 }[S.form] || 6), zoneCap: small ? 12 : 40, avoid, prev: LAB.prev });
   LAB.prev = new Set(placed.keys());
   let html = "";
-  if (!small && (S.form === "network" || S.form === "execution")) {
-    html += `<div class="key">${EDGE_GROUPS.map(g => `<div><i style="background:rgb(${g.color.map(v => Math.round(v * 255)).join(",")})"></i>${esc(g.name)}</div>`).join("")}</div>`;
+  if (keyed) {
+    html += `<div class="key" style="top:${Math.round(LAB.keyTop)}px">${EDGE_GROUPS.map(g => `<div><i style="background:rgb(${g.color.map(v => Math.round(v * 255)).join(",")})"></i>${esc(g.name)}</div>`).join("")}</div>`;
   }
   for (const [key, b] of placed) html += meta.get(key).replace("%X", Math.round(b.x)).replace("%Y", Math.round(b.y));
   if (html !== LAB.html) { labelsEl.innerHTML = html; LAB.html = html; }
