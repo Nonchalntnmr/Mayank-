@@ -205,6 +205,23 @@ weight and recency. Records are capped (a handful, fewer on a phone); hover or f
 - The token screen is still there for anyone who would rather paste ALTER's token (`~/.pcim/token`;
   not a model API key).
 
+**The home** asks "What's on your mind?" A thought typed there lights the records closest to it, and one of three
+things is done with it: explore it, challenge it, or build it. Under those, three questions need no typing, each
+answered from the records' own structure, with no model and no search:
+- *What am I working on?* lights the goals, objectives and projects still open, and opens the one with the most
+  relations.
+- *What am I most sure of?* opens the unresolved belief held with the highest confidence, and first asks what would
+  change your mind. In a demonstration it then shows what would fall if a strong fact went against it, with nothing
+  saved; with ALTER, the counterargument is a button that says it is a routed model call.
+- *Where do my records disagree?* lights every record in a contradiction, and opens the one in the most.
+
+A question nothing answers is not offered, and the home itself names no record: what is shown is chosen by the
+person's click. In a demonstration the questions speak of "these records".
+
+**Learning by doing:** one line, once, right after the first time a person clicks a record, changes the form or
+gets an answer, saying what they are looking at and one thing to do next. Never over the narrated story, and not
+on a phone.
+
 - **Navigate:** drag to turn, right-drag to move, scroll to zoom.
 - **Inspect:** click a point to open the inspector, which shows:
   - kind and status;

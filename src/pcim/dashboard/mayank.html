@@ -416,6 +416,13 @@ pre.trace.err { color: var(--rose); }
 #home .intents { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
 #home .intents button { padding: 7px 14px; font-size: var(--t-small); }
 #home .intents button.on { color: #1a120c; background: var(--copper); border-color: var(--copper); }
+/* three questions the records' own structure answers: one click, and the field answers (no typing) */
+#home .starters { display: flex; gap: 4px 16px; justify-content: center; align-items: baseline; flex-wrap: wrap; margin-top: 14px; }
+#home .starters:empty { display: none; }
+#home .starters .lead { color: var(--ink3); font-size: var(--t-small); }
+#home .starters button { border: none; border-radius: 4px; padding: 2px 0; background: none; color: var(--copper); font-size: var(--t-small);
+  text-decoration: underline; text-decoration-color: rgba(214, 147, 95, .45); text-underline-offset: 3px; }
+#home .starters button:hover { color: #e3a171; background: none; }
 #home .mem { margin: 18px 0 0; color: var(--ink3); font-size: var(--t-small); }
 #home .story { margin-top: 10px; background: none; border: none; color: var(--copper); font-size: var(--t-small); cursor: pointer; text-decoration: underline; }
 body.home #ticker, body.home #status, body.home #forms, body.home #formnote, body.home #legendwrap, body.home #cmd, body.home #perf, body.home #brand .sub,
@@ -738,6 +745,7 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
   <div class="intents" role="group" aria-label="What to do with it">
     <button data-intent="explore">Explore an idea</button><button data-intent="challenge">Challenge my thinking</button><button data-intent="build">Build something</button>
   </div>
+  <div class="starters" id="home-starters" role="group" aria-label="Or start from a question the records answer"></div>
   <p class="mem" id="home-mem">You control what MAYANK remembers.</p>
   <button class="story" id="home-story" hidden>or watch the two-minute story</button>
 </div>
