@@ -5,7 +5,9 @@ back, never nearer, past the gathering; a second thought gathers in the same pla
 thought too thin to gather ends a gathering; and only the gathering's own spotlight goes out with it. Checked against
 the source: every way out (put the field back, Esc, the strip's x, another form, going home, another intent) returns
 the field; the strip carries the control and is tidied when it ends; a live refresh keeps it; the gathered are named
-closest first without covering each other; and the form's structure dims while it holds."""
+closest first without covering each other; and the form's structure dims while it holds. And the strip says what the
+gathered are, from their own kinds, beliefs and links: beliefs first, with how sure you are of them, then the kinds most
+of them are, then where they disagree."""
 import re
 import shutil
 import subprocess
@@ -152,3 +154,46 @@ def test_the_gathered_are_named_closest_first_and_the_structure_dims():
     assert "GATHER.on ? Math.min(GATHER.n, small ? 6 : 16) : 0)" in labels
     assert "const GATHER_SUB = 0.12;" in APP and "const subTo = GATHER.on ? GATHER_SUB : 1;" in APP
     assert "if (!ent) vis = mix(1.0, vis, uSubFollow) * uSubLight;" in GL and "gl.uniform1f(u.uSubLight, this.subLight);" in GL
+
+
+SUMMARY = r"""
+import assert from "node:assert/strict";
+const PLAIN_KIND = { hypothesis: "a belief", assumption: "the assumption", memory: "a memory" };
+const KIND_NAME = { counter: "counterexample", exchange: "request", knowledge: "vault note", objective: "outcome / step" };
+const clean = s => String(s ?? "").replace(/\[demo\]\s*/g, "");
+const trunc = (s, n) => (s = String(s || "")).length > n ? s.slice(0, n - 1) + "…" : s;
+const E = (kind, label, eff) => ({ kind, label, meta: eff == null ? {} : { belief: { effective: eff } } });
+const S = { model: null };
+__SUMMARY__
+const build = (entities, links) => {
+  const out = entities.map(() => []), inn = entities.map(() => []);
+  for (const [ai, bi, rel] of links) { const l = { ai, bi, rel }; out[ai].push(l); inn[bi].push(l); }
+  S.model = { entities, out, inn };
+};
+// beliefs lead, with their range; then the commonest kinds; the rest counted; a disagreement among them named
+build([E("exchange", "q1"), E("exchange", "q2"), E("exchange", "q3"), E("hypothesis", "Canopy cools", 0.62),
+       E("hypothesis", "Night heat", 0.51), E("counter", "Dense canopies trap heat"), E("knowledge", "Urban heat islands"),
+       E("objective", "Plant first"), E("memory", "[demo] Asphalt is hotter")], [[5, 3, "contradicts"], [6, 3, "supports"]]);
+assert.equal(gatherSummary([0, 1, 2, 3, 4, 5, 6, 7, 8]),
+  "Among them: 2 beliefs, 51 to 62% sure; 3 requests; 1 counterexample; and 3 more. “Dense canopies trap heat” argues against “Canopy cools”.");
+// none against another: what they argue against outside, and how sure you are of it
+build([E("counter", "A"), E("counter", "B"), E("memory", "C"), E("hypothesis", "Outside belief", 0.65), E("hypothesis", "Other", 0.3)],
+      [[0, 3, "contradicts"], [1, 3, "contradicts"], [2, 4, "contradicts"]]);
+assert.equal(gatherSummary([0, 1, 2]),
+  "Among them: 2 counterexamples; 1 memory. None argues against another, but 2 of them argue against “Outside belief” (you hold it at 65%), which did not gather.");
+// and nothing against anything
+build([E("memory", "x"), E("memory", "y"), E("objective", "z")], []);
+assert.equal(gatherSummary([0, 1, 2]), "Among them: 2 memories; 1 outcome / step. None of them argues against another.");
+assert.equal(plural("outcome / step"), "outcomes or steps");
+console.log("summary ok");
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_the_strip_says_what_the_gathered_are_and_where_they_disagree(tmp_path):
+    consts = "\n".join(re.findall(r"^const (?:plural|kindWord) = .*$", APP, re.M))
+    (tmp_path / "s.mjs").write_text(SUMMARY.replace("__SUMMARY__", consts + "\n" + fn("gatherSummary")))
+    r = subprocess.run(["node", str(tmp_path / "s.mjs")], capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "summary ok" in r.stdout
+    assert "...(gathered ? [{ text: gatherSummary([...S.pulled.keys()]) }] : [])" in fn("homeGo")

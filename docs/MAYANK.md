@@ -225,7 +225,10 @@ innermost; a record only just lit sits at the edge. They are spread on a golden 
 rest of the field steps back past the gathering, never nearer than it was, and dims, and the form's structure dims
 with it.
 
-The strip says what the distance means and carries "put the field back". That button, Esc, the strip's ×, another
+The strip says what the distance means and carries "put the field back". It also says what the gathered are, read
+from their own kinds, beliefs and links with no model: the beliefs among them first, with how sure you are of them,
+then the kinds most of them are, then where they disagree. That is one of them against another if there is such a
+pair, or else what most of them argue against outside the gathering, and how sure you are of that. That button, Esc, the strip's ×, another
 form, going home, another intent, or a thought too thin to gather (fewer than three records lit) each return the
 field to its form, and the strip then says so. A second thought gathers in the same place without pushing anything
 further. A live refresh keeps the gathering, and its spotlight follows its records. The gathered are named closest
