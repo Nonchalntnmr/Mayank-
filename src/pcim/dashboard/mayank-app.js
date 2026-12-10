@@ -1417,6 +1417,7 @@ function showAnswer(a) {
   if (a.pending) h += `<div class="note">Routing your question through ALTER${a.mine ? ", with your answer" : ""}…</div>`;
   else if (a.error) h += `<div class="note" style="color:var(--rose)">${esc(a.error)}</div>`;
   else {
+    if (a.mine && !a.amplify) h += `<div class="note" style="color:var(--rose)">Your answer did not go with it: this ALTER is older than the page. Restart <span class="mono">pcim serve</span> for Amplify Mode.</div>`;
     if (a.amplify) {                                    // yours first, then MAYANK's in its parts, then your verdict
       const P = a.amplify.parts;
       h += `<div class="sect"><span class="caps">you said first · ${pct(a.amplify.confidence)} sure</span><div class="body">${esc(a.mine ? a.mine.answer : "")}</div></div>`;

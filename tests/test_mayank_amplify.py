@@ -136,6 +136,8 @@ def test_the_answer_shows_yours_then_its_parts_and_asks_your_verdict():
     i = [show.index(x) for x in ("you said first", "mayank's answer", "on yours", "+ verdict", "to check it yourself")]
     assert i == sorted(i)                                                     # your verdict right after "on yours"
     assert "The offline stand-in replied, not a model: there is nothing to mark yours against." in show
+    assert "if (a.mine && !a.amplify) h +=" in show and "this ALTER is older than the page. Restart <span class=\"mono\">pcim serve</span>" in show
+    # an older server ignores `first` and answers the question alone: the page says so rather than seem to have used it
     assert "/v1/mayank/amplify/${encodeURIComponent(a.interaction_id)}/mark" in show
     cal = fn("renderCalibration")
     assert "<h3>Your answers before MAYANK's</h3>" in cal and "am.levels.map(" in cal
