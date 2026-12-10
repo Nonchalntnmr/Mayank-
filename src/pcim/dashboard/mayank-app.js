@@ -275,6 +275,7 @@ function structureColors() {
 }
 
 function applyPulled(arr) {
+  if (GATHER.on) gatherBack(arr);                 // a gathering holds through a refresh: the rest stays back
   for (const [i, p] of S.pulled) arr.set(p, i * 3);
   return arr;
 }
@@ -332,6 +333,7 @@ function setForm(form, { frame = true } = {}) {
   if (form !== S.form) CAM.goal = CAM.base = null;
   if (!FORMS.includes(form) || !S.model) return;
   if (TRY.on && form !== "hypotheses") tryRestore(false);   // a visitor's what-if lives on the landscape
+  if (GATHER.on) { ungather(); S.pulled.clear(); pulledUi(); }   // a gathering belongs to the form it was made in
   if (PROP.run) finishPropagation();
   const cur = R.currentPositions("entities"), curS = R.currentPositions("substrate"), prev = S.form;
   S.prevForm = prev; S.form = form;
@@ -580,7 +582,8 @@ function labelCandidates() {
   }
   const roomy = !SMALL && !document.body.classList.contains("story");   // a phone, or the talk's chain of four: compact labels, or they cover each other
   for (const [i, n] of S.beliefNotes) { if (n.until > performance.now()) add(i, 20, true, roomy); else S.beliefNotes.delete(i); }
-  for (const i of S.pulled.keys()) add(i, 20, true, true);
+  if (GATHER.on) for (const i of S.pulled.keys()) add(i, 10 + 9 * (S.search.get(i) || 0), false, roomy);   // gathered: closest named first, none over another
+  else for (const i of S.pulled.keys()) add(i, 20, true, true);
   for (const [i] of [...S.search.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)) add(i, 9);
   if (LAB.zoom !== "far") {           // closer in: the records nearest the centre of the view, nearest first
     const W = innerWidth, H = innerHeight, near = [];
@@ -637,7 +640,7 @@ function renderLabels() {
     items.push({ key, x, y, w: w1, h: (big ? T.bigH : T.h) + (deep ? T.deepH - T.h : 0) + 2, prio: o.prio, must: o.must, kind: "rec" });
     meta.set(key, `<div class="lab at${big ? " big" : ""}" style="left:%Xpx;top:%Ypx"><small>${esc(small1)}</small>${esc(name)}${deep ? `<em>${esc(deep)}</em>` : ""}</div>`);
   }
-  if ((!R.morphing || R.mix > 0.85) && !(small && S.form === "human")) {
+  if ((!R.morphing || R.mix > 0.85) && !(small && S.form === "human") && !GATHER.on) {   // gathered: the regions are not where it is
     const res = formPositions(S.form);
     if (!res.zones) res.zones = zoneLabelData(S.form, m, res.ent, res.layout, k => KIND_NAME[k] || k);
     for (const z of res.zones) {
@@ -652,7 +655,7 @@ function renderLabels() {
   const avoid = labelAvoid(now).concat([{ x: 0, y: H - 120, w: W, h: 120 }]);   // the control tray and dock live down there
   const keyed = !small && (S.form === "network" || S.form === "execution");     // the key to the lines, which no label covers
   if (keyed) avoid.push({ x: 20, y: LAB.keyTop - 4, w: 27 + Math.max(...EDGE_GROUPS.map(g => textW(g.name, T.keyPx))) + 12, h: EDGE_GROUPS.length * T.keyRow + 8 });
-  if (S.form === "human") {                // and the body's own silhouette
+  if (S.form === "human" && !GATHER.on) {  // and the body's own silhouette (a gathering stands in front of it)
     const q = [[-0.4, 1.0], [0.4, 1.0], [-0.4, -1.0], [0.4, -1.0]].map(([x, y]) => R.toScreen([x, y, 0]));
     const x0 = Math.min(...q.map(v => v[0])), x1 = Math.max(...q.map(v => v[0])), y0 = Math.min(...q.map(v => v[1])), y1 = Math.max(...q.map(v => v[1]));
     avoid.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
@@ -661,7 +664,7 @@ function renderLabels() {
   // and one that must show is set beside it
   const E = LAB.edge, LW = E && !SMALL ? Math.min(W, E.left - 6) : W, LH = E && SMALL ? Math.min(H, E.top - 6) : H;
   const capBase = small ? 4 : ({ hypotheses: 8, execution: 12, mastery: 9 }[S.form] || 6), more = { far: 1, mid: 2, near: 3 }[zl];
-  const cap = small ? capBase + (more - 1) : Math.min(24, capBase * more), zoneCap = zl === "far" ? (small ? 12 : 40) : zl === "mid" ? 6 : 12;
+  const cap = Math.max(small ? capBase + (more - 1) : Math.min(24, capBase * more), GATHER.on ? Math.min(GATHER.n, small ? 6 : 16) : 0), zoneCap = zl === "far" ? (small ? 12 : 40) : zl === "mid" ? 6 : 12;
   const placed = layoutLabels(items, { W: LW, H: LH, cap, zoneCap, avoid, prev: LAB.prev });
   LAB.prev = new Set(placed.keys());
   let html = "";
@@ -1205,14 +1208,67 @@ function expand() {
   R.startMorph(1400); buildLines(); pulledUi();
 }
 
+// ------------------------------------------------------------------ gather: the field comes to a thought
+// Explored, a thought brings the field to it. The records its search lights (the closest 36 at most) gather around the
+// middle of the open part of the page, each as near the centre as it is close to the thought: the distance is the
+// search's own closeness and nothing else (the closest innermost, the least close lit record outermost), spread on a
+// golden spiral so none hides another. The rest of the field steps back past them, never nearer, and dims. Nothing
+// moves for show. "put the field back", Esc or another form returns the field to its form; a live refresh keeps it.
+const GATHER = { on: false, n: 0, centre: null, spot: null };
+const GATHER_MAX = 36, GATHER_IN = 0.10, GATHER_SPAN = 0.62, GATHER_BACK = 1.7, GATHER_CLEAR = 1.0, GATHER_FAR = 1.5;
+const GATHER_SUB = 0.12;   // the form's structure, while gathered: it would otherwise stay lit where its records were
+function gatherBack(arr) {                                 // the rest steps back from the centre, past the gathering
+  const c = GATHER.centre;
+  for (let i = 0; i * 3 < arr.length; i++) {
+    const v = [arr[i * 3] - c[0], arr[i * 3 + 1] - c[1], arr[i * 3 + 2] - c[2]], d = Math.hypot(v[0], v[1], v[2]);
+    const to = Math.max(d, GATHER_CLEAR, Math.min(d * GATHER_BACK, GATHER_FAR));
+    if (d > 1e-6) for (let k = 0; k < 3; k++) arr[i * 3 + k] = c[k] + v[k] * to / d;
+    else arr[i * 3] = c[0] + to;                           // one at the very centre steps aside
+  }
+  return arr;
+}
+function gatherAround(found) {
+  if (!S.model) return 0;
+  const hits = found.filter(x => S.search.has(x.i)).sort((x, y) => y.score - x.score).slice(0, GATHER_MAX);
+  if (hits.length < 3) { if (GATHER.on) putBack(); return 0; }   // too few to gather: the lit field says as much
+  const o = openOffset(R.camera.radius, 0.5), c = GATHER.on ? GATHER.centre   // a new thought gathers where the last did
+    : [0, 1, 2].map(k => R.camera.target[k] - o[k]);                            // else in the middle of what is open
+  S.pulled.clear();
+  hits.forEach((x, k) => {
+    const r = GATHER_IN + GATHER_SPAN * (1 - S.search.get(x.i)) / (1 - LIT_AT);   // the closer, the nearer the centre
+    const y = 1 - 2 * (k + 0.5) / hits.length, ring = Math.sqrt(1 - y * y), turn = k * 2.399963;   // the golden angle
+    S.pulled.set(x.i, [c[0] + Math.cos(turn) * ring * r, c[1] + y * r, c[2] + Math.sin(turn) * ring * r]);
+  });
+  GATHER.on = true; GATHER.n = hits.length; GATHER.centre = c;
+  GATHER.spot = S.spot = new Set(S.pulled.keys()); S.spotTo = 1;   // what did not gather dims (the talk's spotlight)
+  R.updateTargets("entities", R.currentPositions("entities"), applyPulled(formPositions(S.form).ent.slice()));
+  R.startMorph(REDUCED.matches ? 450 : 2200); buildLines(); pulledUi();
+  return hits.length;
+}
+function gatherFrame() {                                   // the whole gathering, in the open part of the page
+  if (!GATHER.on) return;
+  const { H, x0, x1, y0, y1 } = freeArea(), fit = Math.min(x1 - x0, y1 - y0) / H;
+  const r = 1.15 * (GATHER_IN + GATHER_SPAN) / (Math.tan(0.31) * fit);
+  frameAt(GATHER.centre, Math.max(1.2, Math.min(6, r)), REDUCED.matches ? 400 : 2200, 0.5);
+}
+function ungather() {
+  if (!GATHER.on) return;
+  if (S.spot === GATHER.spot) S.spotTo = 0;                // only the gathering's own spotlight goes out
+  GATHER.on = false; GATHER.n = 0; GATHER.spot = null;
+  const li = $("#intent li[data-gathered]");
+  if (li) { li.textContent = "The field is back in its form."; li.removeAttribute("data-gathered"); }
+  const b = $("#intent button[data-back]");
+  if (b) { const p = b.parentElement; b.remove(); if (!p.children.length) p.remove(); }
+}
 function putBack() {
+  ungather();
   S.pulled.clear(); pulledUi(); LENS.on = null;
   const cur = R.currentPositions("entities"), t = formPositions(S.form);
   R.updateTargets("entities", cur, t.ent.slice()); R.updateTargets("substrate", R.currentPositions("substrate"), t.sub.slice());
   R.startMorph(1600); buildLines();
 }
 function pulledUi() {
-  const b = $("#putback"); b.style.display = S.pulled.size ? "block" : "none";
+  const b = $("#putback"); b.style.display = S.pulled.size && !GATHER.on ? "block" : "none";   // gathered: the strip has it
   b.textContent = `put back ${S.pulled.size} ${S.pulled.size === 1 ? "entry" : "entries"}`;
 }
 
@@ -1713,7 +1769,7 @@ document.addEventListener("keydown", e => {
   const n = e.key === "0" ? 10 : +e.key;
   if (n >= 1 && n <= FORMS.length) { stopStory(); setForm(FORMS[n - 1]); chooseForm(FORMS[n - 1]); hintOnce("form", "The same records, arranged another way. Keys 1 to 0 switch between the ten forms."); }
   else if (e.key === "/" || e.key === ":") { e.preventDefault(); q.focus(); if (e.key === ":") { q.value = ":"; showCommands(":"); } }   // typing is one key away from anywhere
-  else if (e.key === "Escape") { if (TALK.on) endTalk(); else if (listening) listening.abort(); if (KER.open) closeKernel(); if ($("#weeks").classList.contains("show")) closeWeeks(); stopStory(); if (R.immersive) setImmersive(false); setMore(false); hideNotice(); stopSpeech(); S.isolate = false; select(-1); clearSearch(); }
+  else if (e.key === "Escape") { if (TALK.on) endTalk(); else if (listening) listening.abort(); if (KER.open) closeKernel(); if ($("#weeks").classList.contains("show")) closeWeeks(); stopStory(); if (R.immersive) setImmersive(false); setMore(false); hideNotice(); stopSpeech(); if (GATHER.on) putBack(); S.isolate = false; select(-1); clearSearch(); }
   else if (e.key === "i" || e.key === "I") toggleIsolate();
   else if (e.key === "e" || e.key === "E") expand();
   else if (e.key === "p" || e.key === "P") putBack();
@@ -3560,6 +3616,7 @@ async function refresh() {
   const old = S.model, prev = new Map(), selId = S.selected >= 0 ? old.entities[S.selected].id : null;
   const pulledIds = new Map([...S.pulled].map(([i, p]) => [old.entities[i].id, p]));
   const litIds = [...S.search].map(([i, v]) => [old.entities[i]?.id, v]).filter(([id]) => id);   // what is lit stays lit
+  const spot = S.spot, spotIds = spot ? [...spot].map(i => old.entities[i]?.id).filter(Boolean) : null;
   old.entities.forEach((e, i) => prev.set(e.id, R.entityPos(i)));
   const sameShape = field.entities.length === old.entities.length && field.entities.every((e, i) => e.id === old.entities[i].id)
     && field.links.length === old.links.length;
@@ -3581,6 +3638,7 @@ async function refresh() {
   S.pendingActivate.clear();
   S.selected = selId && S.model.byId.has(selId) ? S.model.byId.get(selId) : -1;
   S.search = new Map(litIds.filter(([id]) => S.model.byId.has(id)).map(([id, v]) => [S.model.byId.get(id), v]));
+  if (spotIds) { S.spot = new Set(spotIds.map(id => S.model.byId.get(id)).filter(i => i != null)); if (GATHER.spot === spot) GATHER.spot = S.spot; }
   if (TL.on) { TL.tnum = S.model.entities.map(e => e.t ? Date.parse(e.t) : null); TL.tend = S.model.entities.map(e => e.t_end ? Date.parse(e.t_end) : null); }
   $("#formnote").textContent = FORM_NOTE[S.form]();
   buildLines(); updateState(); if (S.selected >= 0) inspector();
@@ -3640,6 +3698,8 @@ function frame(now) {
       if (!S.spotK && !S.spotTo) S.spot = null;
       any = true;
     }
+    const subTo = GATHER.on ? GATHER_SUB : 1;   // a gathering: the structure recedes with the rest, over about 0.9 s
+    if (R.subLight !== subTo) R.subLight = REDUCED.matches ? subTo : subTo < R.subLight ? Math.max(subTo, R.subLight - dt / 0.9) : Math.min(subTo, R.subLight + dt / 0.9);
     if (any || R.morphing) updateState();
     tickTimelapse(dt);
     if (!CAM.hands.on) updateHands(now, dt);
@@ -4064,17 +4124,23 @@ function freeArea() {
   const W = innerWidth, H = innerHeight, insp = $("#inspector"), shown = getComputedStyle(insp).display !== "none", open = !SMALL && shown;
   const cap = $("#story").classList.contains("show") ? $("#story").getBoundingClientRect().top : H - (SMALL ? 140 : 110);
   const x0 = SMALL ? 12 : 330, x1 = open ? insp.getBoundingClientRect().left - 24 : W - (SMALL ? 12 : 230);
-  const y0 = SMALL ? 150 : Math.round(0.1 * H) + 70, y1 = Math.max(y0 + 120, Math.min(cap, SMALL && shown ? insp.getBoundingClientRect().top : H) - 24);
+  const strip = $("#intent").classList.contains("show") ? $("#intent").getBoundingClientRect().bottom + 12 : 0;   // below a thought's strip
+  const y0 = Math.max(strip, SMALL ? 150 : Math.round(0.1 * H) + 70), y1 = Math.max(y0 + 120, Math.min(cap, SMALL && shown ? insp.getBoundingClientRect().top : H) - 24);
   return { W, H, x0, x1, y0, y1 };
 }
 // a record, brought close and placed in the open part of the page (a little left of its middle: its label runs right),
 // at the angle the camera has now
-function flyTo(i, r, ms = 1300) {
-  const p = R.entityPos(i), { W, H, x0, x1, y0, y1 } = freeArea(), th = R.camera.theta, ph = R.camera.phi;
+function flyTo(i, r, ms = 1300) { frameAt(R.entityPos(i), r, ms); }
+function frameAt(p, r, ms = 1300, at) {                 // a point, r away, in the open part of the page
+  const o = openOffset(r, at);
+  R.camera.frame(null, null, r, [0, 1, 2].map(k => p[k] + o[k]), ms);
+}
+function openOffset(r, at = SMALL ? 0.5 : 0.44) {       // the camera's target, less the point the open part centres on
+  const { W, H, x0, x1, y0, y1 } = freeArea(), th = R.camera.theta, ph = R.camera.phi;
   const right = [Math.cos(th), 0, -Math.sin(th)], d = [Math.sin(ph) * Math.sin(th), Math.cos(ph), Math.sin(ph) * Math.cos(th)];
   const up = [d[1] * right[2], d[2] * right[0] - d[0] * right[2], -d[1] * right[0]], wpp = 2 * r * Math.tan(0.31) / H;
-  const dx = x0 + (SMALL ? 0.5 : 0.44) * (x1 - x0) - W / 2, dy = (y0 + y1) / 2 - H / 2;
-  R.camera.frame(null, null, r, [0, 1, 2].map(k => p[k] - right[k] * dx * wpp + up[k] * dy * wpp), ms);
+  const dx = x0 + at * (x1 - x0) - W / 2, dy = (y0 + y1) / 2 - H / 2;
+  return [0, 1, 2].map(k => -right[k] * dx * wpp + up[k] * dy * wpp);
 }
 function chainView(idx, minR = 0.8) {
   if (!idx.length) return null;
@@ -4219,7 +4285,7 @@ function startTry() {
 const HOME = { open: false, intent: "explore", timer: 0, seq: 0 };
 const HOME_PLACEHOLDER = { explore: "Start with anything…", challenge: "A belief of yours to test…", build: "Something you want to build…" };
 function homeOpen(open = true, { asked = false } = {}) {   // asked: the person went home (the wordmark): what was showing ends
-  if (open && asked) { if (story) stopStory(); if (TRY.on) tryRestore(true); document.body.classList.remove("turn"); }
+  if (open && asked) { if (story) stopStory(); if (TRY.on) tryRestore(true); if (GATHER.on) putBack(); document.body.classList.remove("turn"); }
   if (open && (story || TRY.on || R.immersive || !S.model)) return;
   HOME.open = open;
   $("#home").classList.toggle("show", open); document.body.classList.toggle("home", open);
@@ -4239,6 +4305,7 @@ function homeIntent(intent) {
   $("#home-in").placeholder = HOME_PLACEHOLDER[intent];
 }
 // the records closest to a thought (the search MAYANK has: meaning with an embedder, words in this demonstration)
+const LIT_AT = 0.35;                                    // a search lights what is at least this close, as a share of the closest
 async function homeSearch(text) {
   const seq = ++HOME.seq, r = await api(`/v1/mayank/search?q=${encodeURIComponent(text)}&k=40`);
   if (seq !== HOME.seq) return null;                    // a later keystroke has asked since
@@ -4247,7 +4314,7 @@ async function homeSearch(text) {
   for (const x of r.results) {
     const i = S.model.byId.get(x.id); if (i == null) continue;
     const s = Math.max(0, Math.min(1, x.score / Math.max(0.05, top)));
-    if (s > 0.35) S.search.set(i, s);
+    if (s > LIT_AT) S.search.set(i, s);
     found.push({ i, score: x.score });
   }
   updateState();
@@ -4265,11 +4332,13 @@ function intentStrip(h) {
   const el = $("#intent");
   if (!h) { el.classList.remove("show"); el.innerHTML = ""; return; }
   el.innerHTML = `<button class="x" id="intent-x" aria-label="Clear this thought">×</button><span class="caps">your thought · ${esc(h.intent)}</span>`
-    + `<h3>${esc(trunc(h.text, 120))}</h3><ol>${h.steps.map(s => `<li${s.note ? ' class="note"' : ""}>${s.html || esc(s.text)}</li>`).join("")}</ol>`
-    + (h.acts && h.acts.length ? `<div class="acts">${h.acts.map((x, k) => `<button data-a="${k}">${esc(x.label)}</button>`).join("")}</div>` : "");
+    + `<h3>${esc(trunc(h.text, 120))}</h3><ol>${h.steps.map(s => `<li${s.note ? ' class="note"' : ""}${s.gathered && GATHER.on ? " data-gathered" : ""}>${s.html || esc(s.text)}</li>`).join("")}</ol>`
+    + (h.acts && h.acts.length || GATHER.on ? `<div class="acts">${(h.acts || []).map((x, k) => `<button data-a="${k}">${esc(x.label)}</button>`).join("")}`
+      + `${GATHER.on ? "<button data-back>put the field back</button>" : ""}</div>` : "");
   el.classList.add("show");
-  $("#intent-x").onclick = () => { intentStrip(null); S.answerSent = null; clearSearch(); if (TRY.on) tryRestore(true); };
+  $("#intent-x").onclick = () => { intentStrip(null); S.answerSent = null; clearSearch(); if (TRY.on) tryRestore(true); if (GATHER.on) putBack(); };
   el.querySelectorAll("button[data-a]").forEach(b => { b.onclick = () => h.acts[+b.dataset.a].go(); });
+  const back = el.querySelector("button[data-back]"); if (back) back.onclick = () => putBack();
 }
 function hintOnce(key, text, ms = 6500) {             // learning by doing: one line, once, right after the thing it explains
   let seen = []; try { seen = JSON.parse(localGet("mayank.hints", "[]")) || []; } catch { seen = []; }
@@ -4356,6 +4425,7 @@ async function homeGo(intent, text) {
   let res;
   try { res = await homeSearch(text); } catch (err) { intentStrip({ intent, text, steps: [{ text: err.message }] }); return; }
   if (!res) return;
+  if (GATHER.on && intent !== "explore") putBack();        // only an exploration holds the field gathered
   const lit = S.search.size, top = res.found[0];
   if (intent === "build") {
     if (STATIC) {
@@ -4400,13 +4470,19 @@ async function homeGo(intent, text) {
       acts: [{ label: "argue against it (a routed model call)", go: () => challengeClaim(e.label) }] });
     return;
   }
-  select(top.i, { fly: true });                         // explore
+  const gathered = gatherAround(res.found);              // explore: the field comes to the thought
+  const open = !(gathered && SMALL);                     // a phone keeps its screen for the gathering: a tap opens one
+  if (open) select(top.i, { fly: !gathered }); else select(-1);
   const ask = !STATIC && QUESTION.test(text);
   intentStrip({ intent, text, steps: [
-    { text: `The ${lit} record${lit === 1 ? "" : "s"} closest to it ${lit === 1 ? "is" : "are"} lit, brighter and larger the closer${words}.` },
-    { text: `The closest, “${trunc(S.model.entities[top.i].label, 90)}”, is open: what it is, and what it rests on.` }],
+    gathered ? { gathered: true, text: `The ${gathered} records closest to it have gathered around it: the closer a record is to your thought, the nearer the centre it sits${words}. The rest of the field has stepped back.` }
+      : { text: `The ${lit} record${lit === 1 ? "" : "s"} closest to it ${lit === 1 ? "is" : "are"} lit, brighter and larger the closer${words}.` },
+    { text: open ? `The closest, “${trunc(S.model.entities[top.i].label, 90)}”, is open: what it is, and what it rests on.`
+      : `The closest, “${trunc(S.model.entities[top.i].label, 90)}”, is nearest the centre: tap it to see what it is.` }],
     acts: ask ? [{ label: "ask MAYANK (a routed model call)", go: () => askMayank(text) }] : [] });
-  hintOnce("explore", "The brighter and larger a point, the closer it is to your thought. Click any of them to see what it is.");
+  gatherFrame();                                         // after the strip and the panel have taken their places
+  if (gathered) hintOnce("gather", "The nearer the centre, and the brighter and larger, the closer a point is to your thought. Click any of them to see what it is.");
+  else hintOnce("explore", "The brighter and larger a point, the closer it is to your thought. Click any of them to see what it is.");
 }
 function homeWire() {
   const inp = $("#home-in");
@@ -4446,6 +4522,9 @@ window.__mayank = {
   get adapt() { return { form: localGet("mayank.form", ""), signals: +localGet("mayank.adapt.architect", "0") || 0, asked: localGet("mayank.adapt.asked", "") }; }, architectSignal,   // adaptive
   get replay() { return { bid: REPLAY.bid, k: REPLAY.k, playing: !!REPLAY.timer }; },   // replay
   get weeks() { return S.model ? weeksOf(S.model).map(w => ({ key: w.key, n: w.n, doing: w.doing, about: w.about, fresh: w.fresh, notable: w.notable.map(i => S.model.entities[i].id) })) : []; }, toggleWeeks,   // week by week
+  get gather() { return { on: GATHER.on, n: GATHER.n, centre: GATHER.centre, own: !!GATHER.spot && S.spot === GATHER.spot,   // gather
+                         spot: GATHER.spot ? [...GATHER.spot].map(i => S.model.entities[i]?.id) : null }; },
+  get subLight() { return R.subLight; },   // the form's structure: dims while gathered
   get zoom() { return LAB.zoom || "far"; }, get deepLabels() { const shown = LAB.prev || new Set(); return (LAB.deep || []).filter(d => shown.has(d.key)).map(d => ({ id: d.id, deep: d.deep })); },   // cognitive zoom
   get events() { return S.lastEvents.slice(); }, get morphing() { return R.morphing; }, get drawMs() { return R.drawMs; },
   setForm, select: id => select(S.model.byId.get(id) ?? -1, { fly: true }),

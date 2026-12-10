@@ -218,6 +218,20 @@ answered from the records' own structure, with no model and no search:
 A question nothing answers is not offered, and the home itself names no record: what is shown is chosen by the
 person's click. In a demonstration the questions speak of "these records".
 
+**Explored, a thought gathers the field around it.** The records its search lights (the closest 36 at most) come to
+the middle of the open part of the page, below the strip and beside the inspector. Each sits exactly as near the
+centre as it is close to the thought: the distance is the search's own closeness and nothing else. The closest is
+innermost; a record only just lit sits at the edge. They are spread on a golden spiral so none hides another. The
+rest of the field steps back past the gathering, never nearer than it was, and dims, and the form's structure dims
+with it.
+
+The strip says what the distance means and carries "put the field back". That button, Esc, the strip's ×, another
+form, going home, another intent, or a thought too thin to gather (fewer than three records lit) each return the
+field to its form, and the strip then says so. A second thought gathers in the same place without pushing anything
+further. A live refresh keeps the gathering, and its spotlight follows its records. The gathered are named closest
+first, none over another. On a phone the inspector stays closed, so the gathering has the screen; tapping the
+closest opens it.
+
 **Learning by doing:** one line, once, right after the first time a person clicks a record, changes the form or
 gets an answer, saying what they are looking at and one thing to do next. Never over the narrated story, and not
 on a phone.
