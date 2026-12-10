@@ -52,6 +52,7 @@ superseded them. Dates are the last commit date.
 
 ## Release and operations
 
+- `docs/RELEASE.md`: how the public demonstration is released: the gates, automatic rollback, the rollback drill, and why merges do not deploy it (2026-12-10).
 - `docs/release/READINESS.md`: release readiness and the CONDITIONAL gate decision (2026-12-01).
 - `docs/release/RELEASE_NOTES_0.3.0a2.md`: current release notes (2026-12-01).
 - `docs/release/PR_DESCRIPTION_0.3.0a1.md`: the 0.3.0a1 pull request text.
