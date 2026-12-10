@@ -110,6 +110,7 @@ class Release:
     credit: str | None
     commit: str | None = None
     promote: bool = False
+    drill: bool = False                 # after the public URL serves the release, fail on purpose: the real rollback runs
     node_path: str = ""
     sh: callable = None                 # (argv, cwd, timeout) -> stdout bytes; raises on failure
     smoke: callable = None              # (base_url, site) -> dict with "pass"
@@ -213,6 +214,8 @@ class Release:
                     self.vercel("promote", prod, "--yes", "--timeout", "3m", cwd=site, timeout=400)
                 ok = wait_for(lambda: hashlib.sha256(_get(PUBLIC + "/")).hexdigest() == want, 180)
                 self.note("public URL serves the release", ok)
+                if self.drill:
+                    self.note("drill: a failure on the public URL, raised on purpose", False)
                 res = self.smoke(PUBLIC + "/", site)
                 self.note("journeys on the public URL", res.get("pass", False),
                           failed=[c["name"] for c in res.get("checks", []) if not c["pass"]])
@@ -315,11 +318,14 @@ def main(argv=None) -> int:
     ap.add_argument("--credit", help="who made it (shown on the page); given here, never kept in the repository")
     ap.add_argument("--commit", help="the commit to release (default: origin/main)")
     ap.add_argument("--promote", action="store_true", help="promote the tested preview to production")
+    ap.add_argument("--drill-rollback", action="store_true",
+                    help="with --promote: once the public URL serves the release, fail on purpose so the real rollback runs and is checked")
     ap.add_argument("--node-path", default=os.environ.get("NODE_PATH", ""), help="node_modules holding playwright")
     ap.add_argument("--record", type=Path, default=Path.home() / ".alter" / "releases",
                     help="where the release record goes (outside the repository)")
     a = ap.parse_args(argv)
-    rel = Release(link=a.link.expanduser(), credit=a.credit, commit=a.commit, promote=a.promote, node_path=a.node_path)
+    rel = Release(link=a.link.expanduser(), credit=a.credit, commit=a.commit, promote=a.promote, drill=a.drill_rollback,
+                  node_path=a.node_path)
     code = 0
     try:
         rel.run()

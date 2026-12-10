@@ -23,7 +23,8 @@ the first that fails stops the release:
 | journeys on the public URL | the same journeys pass on the real public URL |
 
 If either of the last two fails, production goes back to the deployment it had before, and the script checks that it
-did. A record of each release goes to `~/.alter/releases/`, outside the repository, because deployment URLs carry the
+did. `--drill-rollback` proves that path on the real infrastructure: once the public URL serves the release, it
+fails on purpose, and the real rollback runs and is checked. Release again afterwards. A record of each release goes to `~/.alter/releases/`, outside the repository, because deployment URLs carry the
 Vercel team's name. It holds the commit, every file's sha256, the deployments and every gate's result.
 
 `smoke.cjs` checks, on desktop and phone:

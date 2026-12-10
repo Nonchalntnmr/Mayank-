@@ -168,3 +168,13 @@ def test_a_refused_rollback_of_the_current_deployment_means_nothing_moved(world)
         rel.run()
     assert fake.alias == Fake.OLD and rel.record["rolled_back"] is True
     assert [c[4] for c in fake.calls if c[0] == "npx" and c[3] == "promote"] == [Fake.PREVIEW]
+
+
+def test_a_drill_fails_on_purpose_once_public_and_the_real_rollback_runs(world):
+    rel, fake = world()
+    rel.promote, rel.drill = True, True
+    with pytest.raises(R.GateFailed, match="drill"):
+        rel.run()
+    assert fake.alias == Fake.OLD and rel.record["rolled_back"] is True and "rollback" in fake.verbs()
+    gates = [g["gate"] for g in rel.log]
+    assert gates.index("public URL serves the release") < gates.index("drill: a failure on the public URL, raised on purpose")
