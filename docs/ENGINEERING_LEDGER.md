@@ -20,6 +20,8 @@ Last updated: 2026-12-09.
 | Code-plan latency, overlapping the test writer with the draft | p50 8.7 s to 5.9 s, faster on 11 of 12 (#107; `live-code-overlap.json`) | live |
 | The sandbox holds | denials probed per machine; escape attempts contained on macOS and on GitHub's macOS and Linux runners | measured |
 | Camera hands, on the interaction gauntlet | engine: 14 of 15 tests pass, the miss being latency (100/200 ms to 63/90% of a step against 50 ms); page: 11 of 11, among them a diagram held one to one within 0.92 px at rest and 0.30 px of drift after a move, and one record picked inside the densest clusters through the lens, 5 of 5 (`scripts/mayank_gauntlet.mjs`, #130) | fixture: synthetic hands |
+| A first action within 5 s of arriving | the home ready at 2.5 s, its box focused at once, on a first visit (#133) | fixture: static build, headless browser |
+| A private demonstration exposes nothing | 0 requests reached the person's store, and 0 carried their token, over search, select, three forms and the *more* panel (#135) | fixture: throwaway home, headless browser |
 
 Not demonstrated: any outcome for a real person. The pilot has not run, so "hours saved" is unmeasured and the gate stays CONDITIONAL.
 
@@ -54,7 +56,8 @@ An audit of the public demo site (which holds made-up data only) listed missing 
    also passed a commit whose committer was the local identity, which a rebase stamps; it caught one before any push.
 7. **Camera hands are measured on synthetic hands only:** the gauntlet's landmarks carry Gaussian jitter, and no recording of
    real hands has been measured. Its one missed target, latency, has to be tuned on real recordings: lighter smoothing cut it
-   to 67/100 ms but broke rest detection on synthetic jitter.
+   to 67/100 ms but broke rest detection on synthetic jitter. Since #132 the person chooses: the quickest smoothing reaches
+   67/100 ms with a diagram 3.0 px from rest after a move, against 0.92 px at the default.
 
 Fixed in this cycle, each found by an independent review and reproduced first:
 - the symlink leak in file answers (#102);
@@ -85,7 +88,9 @@ Found by the owner, then measured and reproduced first:
 
 Found by measuring, and reproduced first:
 - the kernel's forecast scoring whether a plan's steps would run, not the verified end a run is scored on (#125: in a replay, a Brier score above 0.55 fell below 0.05);
-- camera hands (#128 to #130), by tests written against the previous engine and then by the interaction gauntlet: a label swap spinning the view, a hand coming into view or going out of it taking a hold over, crossing hands switching identity, a diagram turned on letting go of a pan, drift from a reference taken from lagging smoothing, repeated scaling drifting across holds, the mouse blocked after a hand hold, the field turning by itself while hands were tracked, and dense clusters where one record could not be picked.
+- camera hands (#128 to #130), by tests written against the previous engine and then by the interaction gauntlet: a label swap spinning the view, a hand coming into view or going out of it taking a hold over, crossing hands switching identity, a diagram turned on letting go of a pan, drift from a reference taken from lagging smoothing, repeated scaling drifting across holds, the mouse blocked after a hand hold, the field turning by itself while hands were tracked, and dense clusters where one record could not be picked;
+- a record held by camera hands wandering 1.90 px at rest, now under 0.5 px (#132);
+- the dashboard's syntax check passing a script the browser refuses, an `else` that had lost its `if` (#135).
 
 All of these are merged.
 
@@ -126,3 +131,7 @@ Ranked by capability gain and defensibility against cost, with security and priv
 2. Propose the keyed-hash trade-off for refusing erased ids (risk 1).
 3. Background MAYANK runs (asynchronous work), on the goals worker's pattern.
 4. Camera hands on a real recording ("record hands", replayed by the gauntlet's `--recording`), to tune the latency.
+5. The public demo site has served 404 since #131: its Vercel project builds this repository on every merge to main.
+   Restoring the last good build, and disconnecting that link, are the owner's decision.
+6. The product review's remaining priorities: a field whose every visual property means one thing, and intellectual
+   amplification.
