@@ -187,10 +187,15 @@ def test_a_catastrophic_regex_is_stopped_not_left_running(tmp_path, repo):
     p = ws.create_project("u", "P")
     (repo / "big.txt").write_text("a" * 3000 + "\n")
     ws.authorize_workspace("u", p.id, str(repo))
-    q = TaskQueue(ws, Governor(ws), executor=Executor(search_timeout_s=1.0))
+    ex = Executor(search_timeout_s=1.0)
+    q = TaskQueue(ws, Governor(ws), executor=ex)
     t0 = time.monotonic()
     t = q.propose("u", p.id, "search_code", {"pattern": "(a+)+b", "glob": "**/*"})  # exponential backtracking
     assert t.status == "failed" and "longer than 1s" in t.reason and time.monotonic() - t0 < 10
+    # Each search runs in a fresh child interpreter, killed at its deadline. Starting one on a slow runner has itself
+    # taken longer than the 1 s the pattern above was given (a macOS runner, #135), so the next search gets room to
+    # start: what this checks is that the queue goes on working, not how fast a Python starts.
+    ex.search_timeout_s = 30.0
     ok = q.propose("u", p.id, "search_code", {"pattern": "alpha", "glob": "**/*"})
     assert ok.status == "succeeded" and ok.result["matches"] == ["a.txt:1: alpha"]
 
