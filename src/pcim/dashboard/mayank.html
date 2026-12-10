@@ -497,6 +497,11 @@ select { font: inherit; font-size: var(--t-small); color: var(--ink); background
 #inspector .belief { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
 #inspector .bnum { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; color: var(--ink3); font-size: var(--t-small); margin-top: 6px; }
 #inspector .bnum b { font-size: 24px; font-weight: 300; color: var(--ink); font-variant-numeric: tabular-nums; }
+#inspector .bline { margin-top: 4px; color: var(--ink2); }
+#inspector .bwhy { margin-top: 8px; } #inspector .bwhy summary { cursor: pointer; color: var(--ink2); font-size: var(--t-small); }
+#inspector .bwhy dl { margin: 6px 0 0; } #inspector .bwhy dt { color: var(--ink); font-size: var(--t-small); margin-top: 6px; font-variant-numeric: tabular-nums; }
+#inspector .bwhy dd { margin: 1px 0 0; color: var(--ink3); font-size: var(--t-small); line-height: 1.5; }
+body:not(.depth-architect) .arch-only, body:not(.depth-architect) #inspector .arch-only { display: none; }
 #inspector .resolveby { margin-top: 12px; }
 #inspector .resolveby label { color: var(--ink2); font-size: var(--t-small); display: block; }
 #inspector .resolveby label i { color: var(--ink3); font-style: normal; }

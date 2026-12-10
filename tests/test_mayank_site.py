@@ -183,7 +183,7 @@ def test_the_demo_tells_one_story_in_plain_words():
     assert len(steps) == len(re.findall(r'\{ form: "', story)), "every step shows an overlay"
     assert set(steps) <= forms and {"human", "network", "hypotheses", "execution", "you"} <= set(steps)
     overlays = story + "".join(re.search(rf"function {f}\(.*?\n\}}", APP, re.S).group(0)
-                               for f in ("chainPlain", "evidencePlain", "scorePlain"))
+                               for f in ("chainPlain", "checkedPlain", "evidencePlain", "scorePlain"))
     for notation in ("logit", "PCA", "SHA-256", "Σ", "Brier", "Bayes", " BF", "P(", "odds", "<sub>", "<sup>", "⁄", " × "):
         assert notation not in overlays, notation
     acts = re.search(r"const STORY_ACTS = \{(.*?)\n\};", APP, re.S).group(1)

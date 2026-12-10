@@ -49,7 +49,7 @@ def test_each_answer_says_what_was_done():
     go = fn("homeStart")
     assert "still open, and lit." in go and "The one with the most relations," in go
     assert 'go: () => tryWhatIf(e.id, "contradicts", "strong")' in go and "nothing is saved" in go                 # a demonstration
-    assert 'acts: [{ label: "argue against it (a routed model call)", go: () => challengeClaim(e.label) }]' in go   # with ALTER
+    assert 'acts: [{ label: `argue against it (${MODEL_CALL()})`, go: () => challengeClaim(e.label) }]' in go   # with ALTER
     assert "pair${sets.pairs === 1 ? \"\" : \"s\"} of records contradict each other" in go
     assert go.count("select(top, { fly: true });") == 4      # each answer opens its record (the demo too: the what-if is a choice)
 

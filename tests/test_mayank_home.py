@@ -48,8 +48,8 @@ def test_the_demonstration_starts_nothing_and_calls_no_model():
 
 
 def test_with_alter_a_model_call_is_only_offered_behind_a_labelled_button():
-    assert 'acts: [{ label: "argue against it (a routed model call)", go: () => challengeClaim(e.label) }]' in HOME
-    assert 'acts: ask ? [{ label: "ask MAYANK (a routed model call)", go: () => askMayank(text) }] : []' in HOME
+    assert 'acts: [{ label: `argue against it (${MODEL_CALL()})`, go: () => challengeClaim(e.label) }]' in HOME
+    assert 'acts: ask ? [{ label: `ask MAYANK (${MODEL_CALL()})`, go: () => askMayank(text) }] : []' in HOME
     calls = [line for line in HOME.splitlines() if ("challengeClaim(" in line or "askMayank(" in line) and "go: () =>" not in line]
     assert not calls, calls                                                     # never called outright from the home
 
