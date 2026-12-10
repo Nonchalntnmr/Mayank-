@@ -30,6 +30,7 @@ Last updated: 2026-12-09.
 | Amplify Mode's loop, end to end | nothing sent before the person's own answer and confidence; that answer carried out through routing; a reply in three parts shown part by part (the stand-in's reply, relabelled in the browser, since the stand-in writes none); the verdict recorded by the server and counted in calibration (#145) | fixture: the offline stand-in model; a real model's replies not yet measured |
 | Actions taken back exactly, or asked about twice | each undo returned the server's state to what it was: a pin, a retraction, a confidence (60% → 70% → 60%, all three kept in its history), a rests-on link, and evidence just added (set aside, every dependent number back); denying, cancelling and setting aside your own evidence waited for a second click (#147) | fixture: throwaway demonstration home, headless browser |
 | Zooming in moves from concepts to evidence | in four forms, 4 to 8 records named at the form's framing, 9 to 15 closer and 11 to 18 close in, regions giving way; every "rests on" line (6 of 6) named a record linked to it; 0 overlapping labels at any distance (#148) | fixture: throwaway demonstration home, headless browser |
+| How thinking moved, week by week | checked against the field itself: all 12 weeks' record counts and what was done matched; every "about" word was in at least two of the person's own titles that week, and every "new" word in none of an earlier week's; what models wrote is counted apart from what the person did (#149) | fixture: throwaway demonstration home, headless browser |
 
 Not demonstrated: any outcome for a real person. The pilot has not run, so "hours saved" is unmeasured and the gate stays CONDITIONAL.
 
@@ -66,6 +67,9 @@ An audit of the public demo site (which holds made-up data only) listed missing 
    real hands has been measured. Its one missed target, latency, has to be tuned on real recordings: lighter smoothing cut it
    to 67/100 ms but broke rest detection on synthetic jitter. Since #132 the person chooses: the quickest smoothing reaches
    67/100 ms with a diagram 3.0 px from rest after a move, against 0.92 px at the default.
+8. **Some tests still lean on timing:** `tests/test_hardening.py`'s catastrophic-regex test allows the benign search after it 1 s,
+   and failed once on a slow macOS runner (#135; a rerun passed). The kernel's abandoned-attempt test leaned on a sleep
+   and now waits on the scheduler instead (#152).
 
 Fixed in this cycle, each found by an independent review and reproduced first:
 - the symlink leak in file answers (#102);
@@ -105,7 +109,17 @@ Found by measuring, and reproduced first:
 - the key to the network's lines overlapping the status block by 7 px since #141, and a phone's demonstration badge covering the status buttons (#144);
 - a `pcim serve` started before Amplify Mode silently answering without the person's answer, found by testing the merged build against an old server: the page now says so (#145);
 - four one-way actions acting on a single click, with nothing saying they were final, and a retracted memory the page could not restore though the server can (#147);
-- a new zoom variable shadowing #144's zone type inside the zone loop, a temporal-dead-zone error only the browser caught (#148, before review).
+- a new zoom variable shadowing #144's zone type inside the zone loop, a temporal-dead-zone error only the browser caught (#148, before review);
+- on a real store made mostly of commits, the first week-by-week words were merge-line noise and a model's debate wording: the words now come only from the person's own records, and what models wrote is counted apart (#149, before review);
+- cognitive zoom crowding the narrated story's calm screen when the story's camera came close: at step 4, 11 labels and a "rests on" line (#151, found by measuring the story after #148 merged).
+
+Found reading a pull request before it merged, and fixed in it:
+- a week's notable-record buttons holding list positions that a refresh could reorder, and Escape missing the panel once
+  focus had left it (#149).
+
+Seen once on CI and not reproduced here, even under load:
+- a kernel test racing the scheduler's own timeout on a starved runner (#150's ubuntu job). It now waits for the scheduler
+  instead of a fixed sleep (#152).
 
 All of these are merged.
 
@@ -148,9 +162,9 @@ Ranked by capability gain and defensibility against cost, with security and priv
 4. Camera hands on a real recording ("record hands", replayed by the gauntlet's `--recording`), to tune the latency.
 5. The public demo site has served 404 since #131: its Vercel project builds this repository on every merge to main.
    Restoring the last good build, and disconnecting that link, are the owner's decision.
-6. The product review's remaining priorities: a personal knowledge timeline (#149, open), an adaptive interface, and
-   contradictions found as well as recorded. The last finds nothing in this data yet: none of its 38 contradictions joins
-   two records that both hold a belief.
+6. The product review's remaining priorities: an adaptive interface; contradictions found as well as recorded (nothing to
+   find in this data yet: none of its 38 contradictions joins two records that both hold a belief); and its P2s, spatial
+   bookmarks (#153, open), cognitive replay, collaborative thinking and measures of demonstrated learning.
 7. Amplify Mode on a real model: about a dozen questions on Haiku (about $0.02), measuring whether replies keep the three
    parts and whether *on yours* calls a right answer right. It waits for the owner's word.
 8. Restart the owner's `pcim serve` (port 8765), which predates #134 and #145: until then the page marks no inferred
