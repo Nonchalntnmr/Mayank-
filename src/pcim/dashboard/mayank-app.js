@@ -804,6 +804,7 @@ function buildChrome() {
   $("#tlbtn").onclick = toggleTimelapse; $("#talkbtn").onclick = toggleTalk; $("#cambtn").onclick = toggleCamera;
   $("#agentsbtn").onclick = () => toggleKernel();
   $("#weeksbtn").onclick = () => { setMore(false); toggleWeeks(); };
+  renderPlaces();
   $("#helpbtn").onclick = help; $("#morebtn").onclick = () => setMore(!$("#morepanel").classList.contains("show"));
   document.addEventListener("pointerdown", e => { if ($("#morepanel").classList.contains("show") && !e.target.closest("#perf")) setMore(false); });
 }
@@ -1663,7 +1664,7 @@ function help() {
       <h3>Talk</h3><dl>${k("K", "start or end a spoken conversation")}${k("V", "speak one search or question")}${k("/ :", "type instead: search, end with ? to ask, : for commands")}${k("Esc", "stop talking, close this")}</dl>
       <h3>Move</h3><dl>${k("drag", "turn")}${k("right-drag", "move")}${k("wheel", "zoom")}${k("R", "reset view")}${k("U", "undo a hand move")}${STATIC ? "" : k(`${MODKEY}Z`, "take back the last action that can be")}${k("[ ]", "point size")}${k("L", "light")}</dl>
     </div><div>
-      <h3>Forms</h3><dl>${k("1 – 9, 0", "switch form")}${k("Z", "time-lapse")}${k("W", "week by week")}${k("B", "calibration")}</dl>
+      <h3>Forms</h3><dl>${k("1 – 9, 0", "switch form")}${k("Z", "time-lapse")}${k("W", "week by week")}${k("S", "keep this place (more → places)")}${k("B", "calibration")}</dl>
       <h3>Records</h3><dl>${k("click", "inspect")}${k("⌘ click", "path to a second record")}${k("I E P", "isolate, expand, put back")}${k("T", "test a skill (select it first)")}</dl>
       <h3>More</h3><dl>${k("G H", "hands, gesture tour")}${k("C", "camera hands")}${k("X", "headset preview")}</dl>
     </div></div>
@@ -1702,6 +1703,7 @@ document.addEventListener("keydown", e => {
   else if (e.key === "g" || e.key === "G") setHands(!XR.hands);
   else if (e.key === "z" || e.key === "Z") toggleTimelapse();
   else if (e.key === "w" || e.key === "W") toggleWeeks();
+  else if (e.key === "s" || e.key === "S") keepPlace();
   else if (e.key === "k" || e.key === "K") toggleTalk();
   else if ((e.key === "a" || e.key === "A") && !STATIC) toggleKernel();
   else if (e.key === "c" || e.key === "C") toggleCamera();
@@ -3061,6 +3063,40 @@ function weeksOf(m, max = 12) {
 }
 const fmtDay = d => d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
 let weeksReturn = null;
+
+// ------------------------------------------------------------------ places: where you were, kept
+// S keeps the place you are at: the form, where the camera is, and the record open there. "places" under "more" takes
+// you back (the form, then a flight to the same view, then the record, if it is still there). Kept in this browser,
+// twelve at most, newest first; a demonstration's places are kept apart from your own. Keeping one can be taken back.
+const PLACES_KEY = STATIC ? "mayank.places.demo" : "mayank.places", PLACES_MAX = 12;
+const placesAll = () => { try { const v = JSON.parse(localGet(PLACES_KEY, "[]")); return Array.isArray(v) ? v : []; } catch { return []; } };
+const placesKeep = list => localSet(PLACES_KEY, JSON.stringify(list.slice(0, PLACES_MAX)));
+function keepPlace() {
+  if (!S.model) return;
+  const c = R.camera, sel = S.selected >= 0 ? S.model.entities[S.selected] : null;
+  const name = sel ? trunc(clean(sel.label), 40) : `${S.form}, ${new Date().toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}`;
+  const place = { id: `p${Date.now().toString(36)}`, name, form: S.form, view: [c.theta, c.phi, c.radius, [...c.target]], record: sel ? sel.id : null, at: new Date().toISOString() };
+  placesKeep([place, ...placesAll()]); renderPlaces();
+  canUndo(`Kept this place: “${name}”`, async () => { placesKeep(placesAll().filter(p => p.id !== place.id)); renderPlaces(); });
+}
+function goPlace(id) {
+  const p = placesAll().find(x => x.id === id); if (!p || !S.model) return;
+  setMore(false);
+  if (p.form !== S.form) setForm(p.form, { frame: false });
+  const [theta, phi, radius, target] = p.view;
+  R.camera.frame(theta, phi, radius, target, REDUCED.matches ? 400 : 1400);
+  const i = p.record != null ? S.model.byId.get(p.record) : null;
+  if (p.record != null && i == null) toast(`Back at “${p.name}”; its record is no longer shown.`);
+  else { select(i == null ? -1 : i); toast(`Back at “${p.name}”.`, 2200); }
+}
+function renderPlaces() {
+  const el = $("#places"); if (!el) return;
+  const list = placesAll();
+  el.innerHTML = list.length ? list.map(p => `<span class="place"><button data-go="${esc(p.id)}" title="${esc(p.form)}">${esc(p.name)}</button><button class="x" data-rm="${esc(p.id)}" aria-label="Forget the place ${esc(p.name)}">×</button></span>`).join("")
+    : `<span class="none">None yet: press S to keep the place you are at.</span>`;
+  el.querySelectorAll("button[data-go]").forEach(b => b.onclick = () => goPlace(b.dataset.go));
+  el.querySelectorAll("button[data-rm]").forEach(b => b.onclick = () => { placesKeep(placesAll().filter(p => p.id !== b.dataset.rm)); renderPlaces(); });
+}
 function toggleWeeks() {
   const el = $("#weeks");
   if (el.classList.contains("show")) { closeWeeks(); return; }
@@ -4340,6 +4376,7 @@ window.__mayank = {
   tryIt: (id, direction = "contradicts", strength = "strong") => tryWhatIf(id, direction, strength), tryRestore: () => tryRestore(true), startTry,
   get ghosts() { return { held: S.ghosts.size, drawn: R.ghostPts ? R.ghostPts.count : 0 }; }, get selected() { return S.selected >= 0 ? S.model.entities[S.selected].id : null; },
   get counts() { return { entities: S.model?.entities.length || 0, links: S.model?.links.length || 0, substrate: N_SUB }; },
+  get places() { return placesAll(); }, keepPlace, goPlace,   // places
   get weeks() { return S.model ? weeksOf(S.model).map(w => ({ key: w.key, n: w.n, doing: w.doing, about: w.about, fresh: w.fresh, notable: w.notable.map(i => S.model.entities[i].id) })) : []; }, toggleWeeks,   // week by week
   get zoom() { return LAB.zoom || "far"; }, get deepLabels() { const shown = LAB.prev || new Set(); return (LAB.deep || []).filter(d => shown.has(d.key)).map(d => ({ id: d.id, deep: d.deep })); },   // cognitive zoom
   get events() { return S.lastEvents.slice(); }, get morphing() { return R.morphing; }, get drawMs() { return R.drawMs; },
