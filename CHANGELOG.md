@@ -62,6 +62,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ### Fixed
 
+- MAYANK: a sentence typed with no box focused goes to the search box instead of firing a dozen single-key shortcuts (the camera, the microphone, the tour among them); a key on its own is still its shortcut, and the dock's words now act ([#168](https://github.com/Nonchalntnmr/Mayank-/pull/168)).
 - MAYANK's search results are a listbox a screen reader can use: every result is an option, the chosen one selected, and the search box is a combobox that says whether the list is open and which result is chosen as the arrows move. An axe sweep had found the list's rows were not options (aria-required-children, critical). ([#155](https://github.com/Nonchalntnmr/Mayank-/pull/155))
 - MAYANK's "put back N entries" can always be reached: while a thought's strip shows, the strip carries it, since the floating button sat under the strip where it could not be clicked; closing the strip hands it back to the floating button ([#165](https://github.com/Nonchalntnmr/Mayank-/pull/165)).
 - Cognitive zoom no longer adds records and a "rests on" line to the narrated story's calm screen, where the story's own camera had come close; during the story and the visitor's turn the field stays at its overview. ([#151](https://github.com/Nonchalntnmr/Mayank-/pull/151))
