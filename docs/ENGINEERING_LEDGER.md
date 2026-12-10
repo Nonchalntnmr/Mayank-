@@ -28,6 +28,8 @@ Last updated: 2026-12-09.
 | A first meaningful action with no typing | the home's three questions are answered from the records' own structure: one click had the field answer in 0.15 to 1.3 s, 1.2 to 4.5 s after arriving, and the home card names no record (#143) | fixture: throwaway demonstration home, headless browser |
 | Text readable at every size | 0 of 8,218 visible texts under 11 px (main: 3,988 of 8,210), 0 in ordinary case under 12 px (1,624), 0 under 4.5:1 against what is behind it (828), and field labels never overlapping, at four window sizes (every depth at 1440 px, human and architect at the other three) (#144) | fixture: headless browser |
 | Amplify Mode's loop, end to end | nothing sent before the person's own answer and confidence; that answer carried out through routing; a reply in three parts shown part by part (the stand-in's reply, relabelled in the browser, since the stand-in writes none); the verdict recorded by the server and counted in calibration (#145) | fixture: the offline stand-in model; a real model's replies not yet measured |
+| Actions taken back exactly, or asked about twice | each undo returned the server's state to what it was: a pin, a retraction, a confidence (60% → 70% → 60%, all three kept in its history), a rests-on link, and evidence just added (set aside, every dependent number back); denying, cancelling and setting aside your own evidence waited for a second click (#147) | fixture: throwaway demonstration home, headless browser |
+| Zooming in moves from concepts to evidence | in four forms, 4 to 8 records named at the form's framing, 9 to 15 closer and 11 to 18 close in, regions giving way; every "rests on" line (6 of 6) named a record linked to it; 0 overlapping labels at any distance (#148) | fixture: throwaway demonstration home, headless browser |
 
 Not demonstrated: any outcome for a real person. The pilot has not run, so "hours saved" is unmeasured and the gate stays CONDITIONAL.
 
@@ -101,7 +103,9 @@ Found by measuring, and reproduced first:
 - Escape leaving the microphone open in a conversation, though the chip said it ended it (#138);
 - the legend's line about solid and dashed lines running under the talk dock at 1280×800 (#140), and the agents button overlapping the dock by 56 to 66 px at 1180 to 1280 px wide (#141);
 - the key to the network's lines overlapping the status block by 7 px since #141, and a phone's demonstration badge covering the status buttons (#144);
-- a `pcim serve` started before Amplify Mode silently answering without the person's answer, found by testing the merged build against an old server: the page now says so (#145).
+- a `pcim serve` started before Amplify Mode silently answering without the person's answer, found by testing the merged build against an old server: the page now says so (#145);
+- four one-way actions acting on a single click, with nothing saying they were final, and a retracted memory the page could not restore though the server can (#147);
+- a new zoom variable shadowing #144's zone type inside the zone loop, a temporal-dead-zone error only the browser caught (#148, before review).
 
 All of these are merged.
 
@@ -144,8 +148,9 @@ Ranked by capability gain and defensibility against cost, with security and priv
 4. Camera hands on a real recording ("record hands", replayed by the gauntlet's `--recording`), to tune the latency.
 5. The public demo site has served 404 since #131: its Vercel project builds this repository on every merge to main.
    Restoring the last good build, and disconnecting that link, are the owner's decision.
-6. The product review's remaining priorities: reversible actions, cognitive zoom, a personal knowledge timeline,
-   contradictions found as well as recorded, and an adaptive interface.
+6. The product review's remaining priorities: a personal knowledge timeline (#149, open), an adaptive interface, and
+   contradictions found as well as recorded. The last finds nothing in this data yet: none of its 38 contradictions joins
+   two records that both hold a belief.
 7. Amplify Mode on a real model: about a dozen questions on Haiku (about $0.02), measuring whether replies keep the three
    parts and whether *on yours* calls a right answer right. It waits for the owner's word.
 8. Restart the owner's `pcim serve` (port 8765), which predates #134 and #145: until then the page marks no inferred
