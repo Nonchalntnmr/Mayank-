@@ -177,8 +177,18 @@ class DebateIn(BaseModel):
     about: str | None = Field(default=None, max_length=200)  # the record (and so the belief) it is about
 
 
+class MayankFirstIn(BaseModel):
+    answer: str = Field(min_length=1, max_length=2000)
+    confidence: float = Field(ge=0.5, le=0.99)  # one of 0.5, 0.6, 0.7, 0.8, 0.9, 0.99
+
+
 class MayankAskIn(BaseModel):
     question: str = Field(min_length=1, max_length=4000)
+    first: MayankFirstIn | None = None  # Amplify Mode: the person's own answer, written before MAYANK's
+
+
+class AmplifyMarkIn(BaseModel):
+    correct: bool
 
 
 class HypothesisIn(BaseModel):
@@ -750,7 +760,13 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
 
     @app.post("/v1/mayank/ask")
     def mayank_ask(body: MayankAskIn, uid: str = Depends(user)):
-        return guard(mayank.ask, ci, uid, body.question)  # 409 when routing refuses, with its reason
+        first = body.first.model_dump() if body.first else None
+        return guard(mayank.ask, ci, uid, body.question, first=first)  # 409 when routing refuses, with its reason
+
+    @app.post("/v1/mayank/amplify/{iid}/mark")
+    def mayank_amplify_mark(iid: str, body: AmplifyMarkIn, uid: str = Depends(user)):
+        """The person's verdict on their own first answer, once they have read MAYANK's. No model is called."""
+        return guard(beliefs.mark_amplify, ci, uid, iid, body.correct)
 
     @app.post("/v1/mayank/hypotheses/{cid}/assumptions/{k}/challenge")
     def mayank_interrogate(cid: str, k: int, uid: str = Depends(user)):

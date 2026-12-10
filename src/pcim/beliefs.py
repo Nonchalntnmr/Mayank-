@@ -43,6 +43,7 @@ from .types import new_id, utcnow
 
 BELIEFS_STATE = "mayank_beliefs"
 SELFCHECK_STATE = "mayank_test_confidence"  # how sure the person was in each self-marked check, keyed by attempt
+AMPLIFY_STATE = "mayank_amplify"  # Amplify Mode: how sure the person was of their own answer, and whether it held
 FORMAT = "mayank-beliefs/1"
 
 BF = {"slight": 1.5, "moderate": 3.0, "strong": 10.0}  # Bayes factor per stated strength
@@ -836,7 +837,7 @@ def calibration(ci, uid: str) -> dict:
             "brier_first": _mean(r["brier_first"] for r in rows), "brier_final": _mean(r["brier_final"] for r in rows),
             "updating_helped": _mean(r["brier_first"] - r["brier_final"] for r in rows),
             "bins": _bins(rows) if n >= MIN_FOR_BINS else None, "rows": rows,
-            "selfchecks": selfcheck_calibration(ci, uid),
+            "selfchecks": selfcheck_calibration(ci, uid), "amplify": amplify_calibration(ci, uid),
             "challenger": challenge.metrics(challenge.records(ci, uid)),
             "explain": ("Brier is the mean of (probability - outcome)^2, with held = 1 and failed = 0: 0 is perfect, and "
                         "always saying 50% scores 0.25. 'Updating helped' is the mean of (Brier of your first stated "
@@ -903,6 +904,52 @@ def _summary(rs: list[dict]) -> dict:
     return {"n": len(rs), "accuracy": acc, "mean_confidence": mc,
             "brier": _mean((r["confidence"] - (1.0 if r["correct"] else 0.0)) ** 2 for r in rs),
             "over": over, "reading": _reading(over)}
+
+
+# ---------------------------------------------------------------- Amplify Mode: the person's answer first
+def amplify_log(ci, uid: str) -> list[dict]:
+    return ci._state_json(uid, AMPLIFY_STATE, [])[1]
+
+
+def record_amplify_ask(ci, uid: str, interaction_id: str, confidence) -> dict:
+    """An ask in Amplify Mode: the person wrote their own answer before seeing MAYANK's and said how sure they were.
+    Kept here are the routed interaction it went out in and that confidence, stated before any answer was seen; not
+    the answer itself, which is in the interaction like any question. Whether it held is marked later, once."""
+    rec = {"interaction": str(interaction_id), "confidence": _level(confidence), "correct": None, "ts": utcnow().isoformat()}
+
+    def append(cur):
+        log = json.loads(cur) if cur else []
+        return json.dumps((log + [rec])[-SELFCHECK_MAX:]).encode()
+    ci.store.update_policy_state(uid, AMPLIFY_STATE, append, note="amplify: how sure, before the answer")
+    return rec
+
+
+def mark_amplify(ci, uid: str, interaction_id: str, correct: bool) -> dict:
+    """The person's verdict on their own first answer, after reading MAYANK's: right or not. Only for an Amplify ask
+    of theirs; the confidence they stated first cannot be changed here, and a second verdict replaces the first."""
+    found = {}
+
+    def mark(cur):
+        log = json.loads(cur) if cur else []
+        for r in log:
+            if r["interaction"] == interaction_id:
+                r["correct"], r["marked_at"] = bool(correct), utcnow().isoformat()
+                found["rec"] = dict(r)
+        if not found:
+            raise KeyError(interaction_id)
+        return json.dumps(log).encode()
+    ci.store.update_policy_state(uid, AMPLIFY_STATE, mark, note="amplify: marked")
+    return found["rec"] | {"calibration": amplify_calibration(ci, uid)}
+
+
+def amplify_calibration(ci, uid: str) -> dict:
+    """How sure the person was of their own answers, against how often they held: overall and per level, from the
+    answers they have marked. Asked but not yet marked are counted apart."""
+    log = amplify_log(ci, uid)
+    marked = [r for r in log if r.get("correct") is not None]
+    return {**_summary(marked), "asked": len(log), "unmarked": len(log) - len(marked), "small_n": len(marked) < MIN_FOR_BINS,
+            "levels": [{"confidence": c, "n": len(x), "accuracy": _mean(1.0 if r["correct"] else 0.0 for r in x)}
+                       for c in SELFCHECK_LEVELS for x in [[r for r in marked if r["confidence"] == c]]]}
 
 
 def selfcheck_calibration(ci, uid: str) -> dict:

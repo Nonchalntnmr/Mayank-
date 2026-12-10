@@ -811,6 +811,7 @@ class PersonalCI:
             "mayank": {"beliefs": section("mayank.beliefs", lambda: self._state_json(user_id, "mayank_beliefs", {})[1], {}),
                        "selfcheck_confidence": section("mayank.selfcheck_confidence",
                                                        lambda: self._state_json(user_id, "mayank_test_confidence", [])[1], []),
+                       "amplify": section("mayank.amplify", lambda: self._state_json(user_id, "mayank_amplify", [])[1], []),
                        "debates": section("mayank.debates", lambda: self._state_json(user_id, "mayank_debates", [])[1], []),
                        "runs": section("mayank.runs", lambda: self._export_kernel_runs(user_id), [])},
             "authorizations": section("authorizations", lambda: ws.all_auths(user_id), []),
