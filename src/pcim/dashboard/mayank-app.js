@@ -1441,6 +1441,10 @@ canvas.addEventListener("wheel", e => { e.preventDefault(); mouseTakesOver(); R.
 
 // ------------------------------------------------------------------ command line: search and commands
 const q = $("#q"), out = $("#cmdout");
+// the results are a listbox the input controls (the combobox pattern): a screen reader hears which result is chosen
+const showOut = () => { out.classList.add("show"); q.setAttribute("aria-expanded", "true");
+  const sel = out.querySelector(".r.sel"); if (sel && sel.id) q.setAttribute("aria-activedescendant", sel.id); else q.removeAttribute("aria-activedescendant"); };
+const hideOut = () => { out.classList.remove("show"); q.setAttribute("aria-expanded", "false"); q.removeAttribute("aria-activedescendant"); };
 let searchTimer = 0, results = [], resultSel = 0;
 q.addEventListener("input", () => {
   clearTimeout(searchTimer);
@@ -1454,7 +1458,7 @@ q.addEventListener("keydown", e => {
   if (e.key === "ArrowDown" || e.key === "ArrowUp") { resultSel = Math.max(0, Math.min(results.length - 1, resultSel + (e.key === "ArrowDown" ? 1 : -1))); drawResults(); e.preventDefault(); }
   if (e.key === "Enter") {
     const v = q.value.trim();
-    if (v.startsWith(":")) { command(v.slice(1)); q.value = ""; out.classList.remove("show"); return; }
+    if (v.startsWith(":")) { command(v.slice(1)); q.value = ""; hideOut(); return; }
     if (results[resultSel]?.ask) askMayank(v);
     else if (results[resultSel]) select(results[resultSel].i, { fly: true });
   }
@@ -1479,7 +1483,7 @@ function applyAmp() {
   const r = $("#amprow"); if (r) r.querySelectorAll("button").forEach(b => b.classList.toggle("on", (b.dataset.amp === "on") === ampOn()));
 }
 function amplifyFirst(question) {
-  out.classList.remove("show"); q.value = "";
+  hideOut(); q.value = "";
   const el = $("#answer");
   el.innerHTML = `<button class="x" id="ans-close" aria-label="Close">×</button><span class="caps">mayank · your answer first</span><h3>${esc(question)}</h3>
     <div class="note">Before MAYANK answers: what do you think? The records closest to the question are lit: what you already hold.</div>
@@ -1504,7 +1508,7 @@ async function askMayank(question, { spoken = false, first = null, direct = fals
   if (!question) return;
   if (!spoken && !first && !direct && ampOn()) { amplifyFirst(question); return; }
   if (!confirmModel()) return;
-  out.classList.remove("show"); q.value = "";   // the question moves to the answer panel
+  hideOut(); q.value = "";   // the question moves to the answer panel
   showAnswer({ question, pending: true });
   S.inflight++; if (spoken) VS.asked++;
   try {
@@ -1574,19 +1578,19 @@ async function runSearch(v) {
     results = results.slice(0, 9); resultSel = 0;
     if (QUESTION.test(v)) results.unshift({ ask: v });   // a question: offer to ask, first
     drawResults(); updateState();
-  } catch (err) { out.innerHTML = `<div class="r">${esc(err.message)}</div>`; out.classList.add("show"); }
+  } catch (err) { out.innerHTML = `<div class="r" role="option" aria-disabled="true" aria-selected="false">${esc(err.message)}</div>`; showOut(); }
 }
 function drawResults() {
   out.innerHTML = results.map((x, k) => {
-    if (x.ask) return `<div class="r${k === resultSel ? " sel" : ""}" data-ask="1"><i style="background:var(--copper)"></i><span>Ask MAYANK: “${esc(trunc(x.ask, 60))}”</span><span class="s">${STATIC ? "needs ALTER running" : "a routed model call · Enter"}</span></div>`;
+    if (x.ask) return `<div class="r${k === resultSel ? " sel" : ""}" role="option" id="res-${k}" aria-selected="${k === resultSel}" data-ask="1"><i style="background:var(--copper)"></i><span>Ask MAYANK: “${esc(trunc(x.ask, 60))}”</span><span class="s">${STATIC ? "needs ALTER running" : "a routed model call · Enter"}</span></div>`;
     const e = S.model.entities[x.i];
-    return `<div class="r${k === resultSel ? " sel" : ""}" data-i="${x.i}"><i style="background:${css(entityColor(e, S.palette))}"></i><span>${esc(trunc(e.label, 70))}</span><span class="s">${esc(KIND_NAME[e.kind] || e.kind)} · ${x.score.toFixed(2)}</span></div>`;
-  }).join("") || `<div class="r" style="color:var(--ink3)">nothing close</div>`;
-  out.classList.add("show");
+    return `<div class="r${k === resultSel ? " sel" : ""}" role="option" id="res-${k}" aria-selected="${k === resultSel}" data-i="${x.i}"><i style="background:${css(entityColor(e, S.palette))}"></i><span>${esc(trunc(e.label, 70))}</span><span class="s">${esc(KIND_NAME[e.kind] || e.kind)} · ${x.score.toFixed(2)}</span></div>`;
+  }).join("") || `<div class="r" role="option" aria-disabled="true" aria-selected="false" style="color:var(--ink3)">nothing close</div>`;
+  showOut();
   out.querySelectorAll(".r[data-i]").forEach(r => r.onclick = () => select(+r.dataset.i, { fly: true }));
   out.querySelectorAll(".r[data-ask]").forEach(r => r.onclick = () => askMayank(q.value.trim()));
 }
-function clearSearch() { S.search = new Map(); results = []; out.classList.remove("show"); updateState(); }
+function clearSearch() { S.search = new Map(); results = []; hideOut(); updateState(); }
 
 const COMMANDS = {
   debate: "debate <claim>: two models argue opposite sides from your records; a third judges (5 model calls)",
@@ -1609,8 +1613,8 @@ const COMMANDS = {
 };
 function showCommands(v) {
   const w = v.slice(1).split(" ")[0];
-  out.innerHTML = Object.entries(COMMANDS).filter(([k]) => k.startsWith(w)).map(([k, d]) => `<div class="r"><span class="mono" style="color:var(--copper)">:${k}</span><span style="color:var(--ink2)">${esc(d.split(":").slice(1).join(":"))}</span></div>`).join("");
-  out.classList.add("show");
+  out.innerHTML = Object.entries(COMMANDS).filter(([k]) => k.startsWith(w)).map(([k, d]) => `<div class="r" role="option" aria-selected="false"><span class="mono" style="color:var(--copper)">:${k}</span><span style="color:var(--ink2)">${esc(d.split(":").slice(1).join(":"))}</span></div>`).join("");
+  showOut();
 }
 async function command(text) {
   const [cmd, ...rest] = text.trim().split(/\s+/), arg = rest.join(" ");
