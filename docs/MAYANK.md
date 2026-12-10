@@ -284,6 +284,10 @@ on a phone.
   the strip out of reach.
 - **Shortcuts:** `1`–`8` switch forms, `I` isolates, `E` expands, `[` and `]` change point size, `L`
   changes the light. `?` opens the help panel, which lists them all.
+  Typing a sentence with no box focused goes to the search box: a key that could start a word waits a quarter of
+  a second, and a second character that soon means typing, so no shortcut fires. A key on its own is its shortcut.
+  Keys no sentence starts with (`/`, `:`, `[`, `]`, `?`), held keys, Escape and the arrows act at once. The dock's
+  words act too: they start talking where that works, else they focus the box.
 - **The control tray** (bottom right) keeps the few controls you reach for: reset view (`R`), light
   (`L`), time-lapse (`Z`), help (`?`) and "more". "More" opens a panel with the palettes (copper, the
   default, lava, ocean, aurora and mono), point size (`[` `]`), camera hands (`C`), simulated hands

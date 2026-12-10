@@ -1806,6 +1806,39 @@ document.addEventListener("keydown", e => {
   }
   if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && (e.key === "z" || e.key === "Z") && !STATIC) { e.preventDefault(); undoLast(); return; }
   if (e.metaKey || e.ctrlKey || e.altKey) return;   // ⌘0, ⌘1… belong to the browser (zoom, tabs), not to the forms
+  if (typeahead(e)) return;          // a sentence typed where no box has focus goes to the box, not to the shortcuts
+  shortcut(e);
+});
+// Typing where no box has focus: almost every letter is a shortcut (C the camera, V and K the microphone, H the tour),
+// so a sentence typed there used to set off a dozen of them. A key that could start a word now waits a quarter of a
+// second: a second character that soon is typing, and both go to the search box with no shortcut fired; a key on its
+// own is the shortcut, a quarter of a second later. Keys no sentence starts with, held keys, and keys that are not
+// characters (Escape, the arrows) act at once.
+const TYPED = { held: "", timer: 0 };
+const TYPED_MS = 250;
+function typeahead(e) {
+  const k = e.key;
+  if (k.length !== 1 || k === " " || e.repeat || "/:[]?".includes(k)) {
+    if (TYPED.timer) { clearTimeout(TYPED.timer); TYPED.timer = 0; const held = TYPED.held; TYPED.held = ""; shortcut({ key: held, preventDefault() {} }); }
+    return false;
+  }
+  e.preventDefault();
+  if (TYPED.timer) {                                   // a second character this soon: typing
+    clearTimeout(TYPED.timer); TYPED.timer = 0;
+    q.focus(); q.value += TYPED.held + k; TYPED.held = "";
+    q.dispatchEvent(new Event("input", { bubbles: true }));
+    return true;
+  }
+  TYPED.held = k;
+  TYPED.timer = setTimeout(() => {
+    TYPED.timer = 0; const held = TYPED.held; TYPED.held = "";
+    const at = document.activeElement;                // the person went to a box meanwhile: not a shortcut
+    if (at && (at === q || ["TEXTAREA", "INPUT", "SELECT"].includes(at.tagName))) return;
+    shortcut({ key: held, preventDefault() {} });
+  }, TYPED_MS);
+  return true;
+}
+function shortcut(e) {
   const n = e.key === "0" ? 10 : +e.key;
   if (n >= 1 && n <= FORMS.length) { stopStory(); setForm(FORMS[n - 1]); chooseForm(FORMS[n - 1]); hintOnce("form", "The same records, arranged another way. Keys 1 to 0 switch between the ten forms."); }
   else if (e.key === "/" || e.key === ":") { e.preventDefault(); q.focus(); if (e.key === ":") { q.value = ":"; showCommands(":"); } }   // typing is one key away from anywhere
@@ -1836,7 +1869,7 @@ document.addEventListener("keydown", e => {
     if (e.key === "ArrowLeft") R.head.yaw -= 0.08; if (e.key === "ArrowRight") R.head.yaw += 0.08;
     if (e.key === "ArrowUp") R.head.pitch = Math.min(0.6, R.head.pitch + 0.06); if (e.key === "ArrowDown") R.head.pitch = Math.max(-0.7, R.head.pitch - 0.06);
   }
-});
+}
 
 // ------------------------------------------------------------------ assessments: written and marked by MAYANK
 let A = null;
@@ -1921,6 +1954,7 @@ if (!VOICE_OK) {
   $("#talksub").textContent = STATIC ? "Read-only snapshot: you can search, not ask or talk."
                                      : "This browser has no speech recognition (Chrome and Safari do).";
 }
+$("#voicetext").addEventListener("click", () => { if (VOICE_OK) $("#talkbtn").click(); else q.focus(); });   // the words were dead text
 const phBase = () => VOICE_OK ? "Type instead" : (SMALL ? "Search, or : for commands" : "Search what ALTER knows, ask, or : for a command");
 q.placeholder = phBase();
 q.addEventListener("focus", () => { $("#cmd").classList.add("typing"); q.placeholder = SMALL ? "Search, ask (end with ?), or :" : "Search what ALTER knows · end with ? to ask · : for commands"; });
