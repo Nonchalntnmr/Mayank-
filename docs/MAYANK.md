@@ -235,6 +235,10 @@ on a phone.
 
   The chain is also highlighted in the field.
 - **Find a path:** ⌘-click a second point to see the path between the two.
+- **It follows what you do,** and never changes behind your back. It opens in the form you last chose (a button
+  or a key; the gesture tour's passes do not count), in the live app only. And when you keep reaching for the
+  architect's detail at a simpler depth (the twenty agents, a `:` command), it suggests the architect depth once, three
+  times in, with *switch to architect* or *keep this depth*. Whatever you answer, it does not ask again.
 - **Places:** `S` keeps the place you are at (the form, where the camera is, and the record open there), and
   *places* under *more* takes you back: the form, a flight to the same view, then the record, if it is still shown.
   Kept in this browser, twelve at most, newest first; a demonstration's places are kept apart from your own. Keeping

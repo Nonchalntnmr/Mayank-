@@ -729,7 +729,7 @@ function buildChrome() {
   setLegend(localGet("mayank.legend", "closed") === "open", false);
   $("#legendtoggle").onclick = () => setLegend(!$("#legendwrap").classList.contains("open"));
   $("#forms").innerHTML = FORMS.map((f, i) => `<button data-form="${f}">${f}<span class="k">${(i + 1) % 10}</span></button>`).join("");   // the tenth is 0
-  $("#forms").querySelectorAll("button").forEach(b => b.onclick = () => { stopStory(); setForm(b.dataset.form); hintOnce("form", "The same records, arranged another way. Keys 1 to 0 switch between the ten forms."); });
+  $("#forms").querySelectorAll("button").forEach(b => b.onclick = () => { stopStory(); setForm(b.dataset.form); chooseForm(b.dataset.form); hintOnce("form", "The same records, arranged another way. Keys 1 to 0 switch between the ten forms."); });
   $("#palettes").innerHTML = Object.keys(PALETTES).map(p => `<button data-p="${p}" class="${p === S.palette ? "on" : ""}">${p}</button>`).join("");
   $("#palettes").querySelectorAll("button").forEach(b => b.onclick = () => {
     S.palette = b.dataset.p; localSet("mayank.palette", S.palette);
@@ -1071,6 +1071,30 @@ async function undoLast() {
 async function actUndo(desc, fn, inverse) {        // act(), and offer to take it back
   try { const r = await fn(); canUndo(desc, inverse); scheduleRefresh(200); return r; }
   catch (err) { toast(`${desc.split(":")[0]} failed: ${err.message}`, 7000); }
+}
+// ------------------------------------------------------------------ adaptive: what you do, offered back
+// The interface follows what the person does and never changes behind their back. It remembers the form they last
+// chose themselves (a button or a key; the gesture tour's passes do not count). And when they keep reaching for the
+// architect's detail at a simpler depth (the twenty agents, a : command), it suggests the architect depth, once, with a
+// way to say no. Counted in this browser only.
+const ADAPT_AT = 3;
+function chooseForm(form) { if (!STATIC && FORMS.includes(form)) localSet("mayank.form", form); }
+function toastChoice(msg, choices, ms = 14000) {
+  const t = $("#toast");
+  t.innerHTML = `${esc(msg)} ${choices.map(([label], k) => `<button class="undo" type="button" data-c="${k}">${esc(label)}</button>`).join("")}`;
+  t.classList.add("show");
+  t.querySelectorAll("button[data-c]").forEach(b => b.onclick = () => { t.classList.remove("show"); choices[+b.dataset.c][1](); });
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), ms);
+}
+function architectSignal(what) {
+  if (STATIC || depth() === "architect" || localGet("mayank.adapt.asked", "") === "yes") return;
+  const n = (+localGet("mayank.adapt.architect", "0") || 0) + 1;
+  localSet("mayank.adapt.architect", String(n));
+  if (n < ADAPT_AT) return;
+  localSet("mayank.adapt.asked", "yes");                     // asked once, whatever the answer
+  toastChoice(`You often ${what}. The architect depth shows the system's own detail first.`, [
+    ["switch to architect", () => { localSet("mayank.depth", "architect"); applyDepth(); toast("Depth: architect. Change it under more → depth.", 2600); }],
+    ["keep this depth", () => toast("Kept. MAYANK will not ask again.", 2200)]]);
 }
 function btnOnce(label, fn, cls = "", why = "it cannot be undone") {   // a one-way action: a second click to act
   const b = btn(label, () => {
@@ -1459,7 +1483,7 @@ q.addEventListener("keydown", e => {
   if (e.key === "ArrowDown" || e.key === "ArrowUp") { resultSel = Math.max(0, Math.min(results.length - 1, resultSel + (e.key === "ArrowDown" ? 1 : -1))); drawResults(); e.preventDefault(); }
   if (e.key === "Enter") {
     const v = q.value.trim();
-    if (v.startsWith(":")) { command(v.slice(1)); q.value = ""; hideOut(); return; }
+    if (v.startsWith(":")) { command(v.slice(1)); q.value = ""; hideOut(); architectSignal("type commands"); return; }
     if (results[resultSel]?.ask) askMayank(v);
     else if (results[resultSel]) select(results[resultSel].i, { fly: true });
   }
@@ -1687,7 +1711,7 @@ document.addEventListener("keydown", e => {
   if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && (e.key === "z" || e.key === "Z") && !STATIC) { e.preventDefault(); undoLast(); return; }
   if (e.metaKey || e.ctrlKey || e.altKey) return;   // ⌘0, ⌘1… belong to the browser (zoom, tabs), not to the forms
   const n = e.key === "0" ? 10 : +e.key;
-  if (n >= 1 && n <= FORMS.length) { stopStory(); setForm(FORMS[n - 1]); hintOnce("form", "The same records, arranged another way. Keys 1 to 0 switch between the ten forms."); }
+  if (n >= 1 && n <= FORMS.length) { stopStory(); setForm(FORMS[n - 1]); chooseForm(FORMS[n - 1]); hintOnce("form", "The same records, arranged another way. Keys 1 to 0 switch between the ten forms."); }
   else if (e.key === "/" || e.key === ":") { e.preventDefault(); q.focus(); if (e.key === ":") { q.value = ":"; showCommands(":"); } }   // typing is one key away from anywhere
   else if (e.key === "Escape") { if (TALK.on) endTalk(); else if (listening) listening.abort(); if (KER.open) closeKernel(); if ($("#weeks").classList.contains("show")) closeWeeks(); stopStory(); if (R.immersive) setImmersive(false); setMore(false); hideNotice(); stopSpeech(); S.isolate = false; select(-1); clearSearch(); }
   else if (e.key === "i" || e.key === "I") toggleIsolate();
@@ -3221,7 +3245,7 @@ function kernelStory(r, run, rec) {
 function kernelWire(el) {
   $("#kernel-close").onclick = closeKernel;
   el.querySelectorAll("[data-run]").forEach(b => b.onclick = () => { KER.current = b.dataset.run; KER.sig = ""; renderKernel(); });
-  const a = $("#kernel-agents"); if (a) a.onclick = () => { KER.agents = true; KER.sig = ""; renderKernel(); };
+  const a = $("#kernel-agents"); if (a) a.onclick = () => { KER.agents = true; KER.sig = ""; renderKernel(); architectSignal("open the twenty agents"); };
   const s = $("#kernel-story"); if (s) s.onclick = () => { KER.agents = false; KER.sig = ""; renderKernel(); };
 }
 function renderKernel() {
@@ -3637,8 +3661,9 @@ async function start() {
   S.field = field; S.model = buildModel(field); S.cursor = field.cursor; S.runCursor = field.run_cursor || 0;
   buildChrome(); buildFloor();
   initParticles(null);
+  if (!STATIC) { const last = localGet("mayank.form", "human"); if (FORMS.includes(last)) S.form = last; }   // where they left off
   setForm(S.form, { frame: false });
-  const f = frameFor("human"); R.camera.theta = 0.9; R.camera.radius = 5.2; R.camera.phi = 1.3; R.camera.frame(f[0], f[1], f[2], f[3], 3800);
+  const f = frameFor(S.form); R.camera.theta = 0.9; R.camera.radius = 5.2; R.camera.phi = 1.3; R.camera.frame(f[0], f[1], f[2], f[3], 3800);
   if (STATIC) { replayLoop(); staticChrome(); } else { setLive(true, "live"); liveLoop(); }
   fpsT = performance.now(); frames = 0;   // the first second is setup, not drawing
   window.__mayank.ready = true;
@@ -4387,6 +4412,7 @@ window.__mayank = {
   get ghosts() { return { held: S.ghosts.size, drawn: R.ghostPts ? R.ghostPts.count : 0 }; }, get selected() { return S.selected >= 0 ? S.model.entities[S.selected].id : null; },
   get counts() { return { entities: S.model?.entities.length || 0, links: S.model?.links.length || 0, substrate: N_SUB }; },
   get places() { return placesAll(); }, keepPlace, goPlace,   // places
+  get adapt() { return { form: localGet("mayank.form", ""), signals: +localGet("mayank.adapt.architect", "0") || 0, asked: localGet("mayank.adapt.asked", "") }; }, architectSignal,   // adaptive
   get weeks() { return S.model ? weeksOf(S.model).map(w => ({ key: w.key, n: w.n, doing: w.doing, about: w.about, fresh: w.fresh, notable: w.notable.map(i => S.model.entities[i].id) })) : []; }, toggleWeeks,   // week by week
   get zoom() { return LAB.zoom || "far"; }, get deepLabels() { const shown = LAB.prev || new Set(); return (LAB.deep || []).filter(d => shown.has(d.key)).map(d => ({ id: d.id, deep: d.deep })); },   // cognitive zoom
   get events() { return S.lastEvents.slice(); }, get morphing() { return R.morphing; }, get drawMs() { return R.drawMs; },
