@@ -801,6 +801,7 @@ function buildChrome() {
   $("#vrbtn").onclick = () => setImmersive(!R.immersive);
   $("#tlbtn").onclick = toggleTimelapse; $("#talkbtn").onclick = toggleTalk; $("#cambtn").onclick = toggleCamera;
   $("#agentsbtn").onclick = () => toggleKernel();
+  $("#weeksbtn").onclick = () => { setMore(false); toggleWeeks(); };
   $("#helpbtn").onclick = help; $("#morebtn").onclick = () => setMore(!$("#morepanel").classList.contains("show"));
   document.addEventListener("pointerdown", e => { if ($("#morepanel").classList.contains("show") && !e.target.closest("#perf")) setMore(false); });
 }
@@ -1656,7 +1657,7 @@ function help() {
       <h3>Talk</h3><dl>${k("K", "start or end a spoken conversation")}${k("V", "speak one search or question")}${k("/ :", "type instead: search, end with ? to ask, : for commands")}${k("Esc", "stop talking, close this")}</dl>
       <h3>Move</h3><dl>${k("drag", "turn")}${k("right-drag", "move")}${k("wheel", "zoom")}${k("R", "reset view")}${k("U", "undo a hand move")}${STATIC ? "" : k(`${MODKEY}Z`, "take back the last action that can be")}${k("[ ]", "point size")}${k("L", "light")}</dl>
     </div><div>
-      <h3>Forms</h3><dl>${k("1 – 9, 0", "switch form")}${k("Z", "time-lapse")}${k("B", "calibration")}</dl>
+      <h3>Forms</h3><dl>${k("1 – 9, 0", "switch form")}${k("Z", "time-lapse")}${k("W", "week by week")}${k("B", "calibration")}</dl>
       <h3>Records</h3><dl>${k("click", "inspect")}${k("⌘ click", "path to a second record")}${k("I E P", "isolate, expand, put back")}${k("T", "test a skill (select it first)")}</dl>
       <h3>More</h3><dl>${k("G H", "hands, gesture tour")}${k("C", "camera hands")}${k("X", "headset preview")}</dl>
     </div></div>
@@ -1668,11 +1669,11 @@ function closeHelp() { $("#help").classList.remove("show"); const b = $("#helpbt
 
 document.addEventListener("keydown", e => {
   if (e.target === q || ["TEXTAREA", "INPUT", "SELECT"].includes(e.target.tagName)) return;
-  const dialog = e.target.closest && e.target.closest("#assess, #calib, #help, #talknotice, #kernel");
+  const dialog = e.target.closest && e.target.closest("#assess, #calib, #weeks, #help, #talknotice, #kernel");
   if (dialog) {                          // keys inside a dialog stay there
-    if (e.key === "Escape" || (dialog.id === "calib" && (e.key === "b" || e.key === "B")) || (dialog.id === "kernel" && (e.key === "a" || e.key === "A"))) {
+    if (e.key === "Escape" || (dialog.id === "calib" && (e.key === "b" || e.key === "B")) || (dialog.id === "weeks" && (e.key === "w" || e.key === "W")) || (dialog.id === "kernel" && (e.key === "a" || e.key === "A"))) {
       e.preventDefault();
-      if (dialog.id === "kernel") closeKernel(); else if (dialog.id === "calib") closeCalibration(); else if (dialog.id === "help") closeHelp(); else if (dialog.id === "talknotice") hideNotice(); else endAssessment();
+      if (dialog.id === "kernel") closeKernel(); else if (dialog.id === "calib") closeCalibration(); else if (dialog.id === "weeks") closeWeeks(); else if (dialog.id === "help") closeHelp(); else if (dialog.id === "talknotice") hideNotice(); else endAssessment();
     }
     return;
   }
@@ -1694,6 +1695,7 @@ document.addEventListener("keydown", e => {
   else if (e.key === "v" || e.key === "V") listen();
   else if (e.key === "g" || e.key === "G") setHands(!XR.hands);
   else if (e.key === "z" || e.key === "Z") toggleTimelapse();
+  else if (e.key === "w" || e.key === "W") toggleWeeks();
   else if (e.key === "k" || e.key === "K") toggleTalk();
   else if ((e.key === "a" || e.key === "A") && !STATIC) toggleKernel();
   else if (e.key === "c" || e.key === "C") toggleCamera();
@@ -3000,6 +3002,87 @@ function finishPropagation() {
 
 // ------------------------------------------------------------------ calibration: how sure you were, against what happened
 let calibReturn = null;
+
+// ------------------------------------------------------------------ week by week: how your thinking moved
+// A reading panel (W): each week's records, newest first, as what was done (asked, discussed, challenged, decided,
+// noted, built), what it was about (the words most particular to that week's titles, against every other week's), what
+// was new that week (words in its titles that no earlier week has), and its notable records, each one click from the
+// field. Computed here from the records' own dates and titles: no model, nothing invented. Weeks start on Monday.
+// what the person did, and apart from it what models wrote for them (a debate's arguments, a challenge's counterexamples,
+// assumptions and alternatives), so a model's words are never counted as the person's thinking (the evidence/inference
+// line #134 draws)
+const WEEK_DOING = [
+  ["asked", ["exchange", "request"]], ["debated", ["debate"]], ["challenged", ["hypothesis"]],
+  ["decided", ["decision", "goal", "objective", "project", "plan"]], ["noted", ["note", "knowledge", "memory"]],
+  ["built", ["commit", "task", "run", "agent"]], ["models wrote", ["argument", "counter", "alternative", "assumption", "experiment"]],
+];
+// the words come only from what the person wrote or asked: not from work (a commit's subject is mostly its merge line),
+// and not from what models wrote
+const THINK_KINDS = new Set(["exchange", "request", "note", "knowledge", "memory", "decision", "goal", "objective", "project", "plan", "hypothesis", "debate"]);
+const WEEK_NOTABLE = ["debate", "decision", "goal", "objective", "hypothesis", "project"];
+const STOPWORDS = new Set(("about above after again against also among another because been before being below between both "
+  + "could does doing down during each from further have having here into just like made make more most much must only other "
+  + "over same should since some such than that their them then there these they this those through under until very were what "
+  + "when where which while will with would your yours demo mayank alter well good need want best back even ever every last "
+  + "next once still take used uses using thing things really today week year time").split(" "));
+// a plural counts as its singular: "blocks" and "block" are one word (and "studies" is "study")
+const singular = w => /ies$/.test(w) && w.length > 5 ? w.slice(0, -3) + "y" : /[^su]s$/.test(w) && w.length > 4 ? w.slice(0, -1) : w;
+const titleWords = s => (clean(s).toLowerCase().match(/[a-z][a-z0-9]{3,}/g) || []).map(singular).filter(w => !STOPWORDS.has(w));
+const weekStart = t => { const d = new Date(t); if (isNaN(d)) return null; d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
+function weeksOf(m, max = 12) {
+  const by = new Map();
+  m.entities.forEach((e, i) => {
+    const d = e.t ? weekStart(e.t) : null; if (!d) return;
+    const k = d.toISOString().slice(0, 10), w = by.get(k) || by.set(k, { start: d, key: k, idx: [] }).get(k); w.idx.push(i);
+  });
+  const all = [...by.values()].sort((x, y) => x.start - y.start);       // oldest first, to know what was new when
+  const tf = all.map(w => { const c = new Map(); for (const i of w.idx) if (THINK_KINDS.has(m.entities[i].kind)) for (const t of new Set(titleWords(m.entities[i].label))) c.set(t, (c.get(t) || 0) + 1); return c; });
+  const df = new Map(); for (const c of tf) for (const t of c.keys()) df.set(t, (df.get(t) || 0) + 1);
+  const seen = new Set(), N = all.length, out = [];
+  all.forEach((w, k) => {
+    const c = tf[k], scored = [...c.entries()].filter(([, n]) => n >= 2).map(([t, n]) => [t, n * Math.log(1 + N / df.get(t))]).sort((p, q) => q[1] - p[1]);
+    const fresh = [...c.entries()].filter(([t, n]) => n >= 2 && !seen.has(t)).sort((p, q) => q[1] - p[1]).map(([t]) => t);
+    for (const t of c.keys()) seen.add(t);
+    const deg = i => m.out[i].length + m.inn[i].length;
+    const named = new Set(), notable = w.idx.filter(i => WEEK_NOTABLE.includes(m.entities[i].kind)).sort((p, q) => deg(q) - deg(p))
+      .filter(i => { const t = clean(m.entities[i].label).trim().toLowerCase(); return !named.has(t) && named.add(t); }).slice(0, 4);   // one button per title
+    const end = new Date(w.start); end.setDate(end.getDate() + 6);
+    out.push({ key: w.key, start: w.start, end, n: w.idx.length,
+      doing: WEEK_DOING.map(([verb, kinds]) => [verb, w.idx.filter(i => kinds.includes(m.entities[i].kind)).length]).filter(([, n]) => n),
+      about: scored.slice(0, 6).map(([t]) => t), fresh: k ? fresh.slice(0, 5) : [], notable });   // the first week has nothing earlier to be new against
+  });
+  return out.reverse().slice(0, max);                                    // newest first
+}
+const fmtDay = d => d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+let weeksReturn = null;
+function toggleWeeks() {
+  const el = $("#weeks");
+  if (el.classList.contains("show")) { closeWeeks(); return; }
+  if (!S.model) return;
+  weeksReturn = document.activeElement;
+  const m = S.model, ws = weeksOf(m), whose = STATIC ? "these records" : "your thinking";
+  let h = `<button class="x" id="weeks-close" aria-label="Close week by week">×</button><span class="caps">week by week</span>
+    <h2>How ${whose} moved</h2>
+    <div class="note">Each week's records, newest first: what was done (and, apart, what models wrote), the words most particular to that week's own questions, notes and decisions, what was new then, and its notable records. From the records' own dates and titles; no model.</div>`;
+  if (!ws.length) h += `<div class="note">No dated records yet.</div>`;
+  for (const w of ws) {
+    h += `<section class="wk"><h3>${esc(fmtDay(w.start))} – ${esc(fmtDay(w.end))}<span class="n">${w.n} record${w.n === 1 ? "" : "s"}</span></h3>
+      <div class="doing">${w.doing.map(([verb, n]) => `<span>${verb} <b>${n}</b></span>`).join("")}</div>`
+      + (w.about.length ? `<div class="about"><span class="caps">about</span>${w.about.map(esc).join(" · ")}</div>` : "")
+      + (w.fresh.length ? `<div class="about"><span class="caps">new that week</span>${w.fresh.map(esc).join(" · ")}</div>` : "")
+      + (w.notable.length ? `<div class="acts">${w.notable.map(i => `<button data-i="${i}">${esc(trunc(clean(m.entities[i].label), 52))}</button>`).join("")}</div>` : "")
+      + `</section>`;
+  }
+  el.innerHTML = h; el.classList.add("show");
+  $("#weeks-close").onclick = closeWeeks;
+  el.querySelectorAll("button[data-i]").forEach(b => b.onclick = () => { closeWeeks(); select(+b.dataset.i, { fly: true }); });
+  $("#weeks-close").focus();
+}
+function closeWeeks() {
+  $("#weeks").classList.remove("show");
+  if (weeksReturn && weeksReturn.focus && document.contains(weeksReturn)) weeksReturn.focus();
+  weeksReturn = null;
+}
 // ------------------------------------------------------------------ the kernel's twenty agents (`mayank`)
 // Read from kernel.db through /v1/mayank/kernel, every 1.2 s while open: a chip lights when its agent starts and
 // settles when it finishes, the timeline is the run's own events, and the answer and checks are the run's record.
@@ -4248,6 +4331,7 @@ window.__mayank = {
   tryIt: (id, direction = "contradicts", strength = "strong") => tryWhatIf(id, direction, strength), tryRestore: () => tryRestore(true), startTry,
   get ghosts() { return { held: S.ghosts.size, drawn: R.ghostPts ? R.ghostPts.count : 0 }; }, get selected() { return S.selected >= 0 ? S.model.entities[S.selected].id : null; },
   get counts() { return { entities: S.model?.entities.length || 0, links: S.model?.links.length || 0, substrate: N_SUB }; },
+  get weeks() { return S.model ? weeksOf(S.model).map(w => ({ key: w.key, n: w.n, doing: w.doing, about: w.about, fresh: w.fresh, notable: w.notable.map(i => S.model.entities[i].id) })) : []; }, toggleWeeks,   // week by week
   get zoom() { return LAB.zoom || "far"; }, get deepLabels() { const shown = LAB.prev || new Set(); return (LAB.deep || []).filter(d => shown.has(d.key)).map(d => ({ id: d.id, deep: d.deep })); },   // cognitive zoom
   get events() { return S.lastEvents.slice(); }, get morphing() { return R.morphing; }, get drawMs() { return R.drawMs; },
   setForm, select: id => select(S.model.byId.get(id) ?? -1, { fly: true }),
