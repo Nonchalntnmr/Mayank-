@@ -47,7 +47,7 @@ from pcim.tasks import TaskQueue  # noqa: E402
 from pcim.workspace import Workspace  # noqa: E402
 
 DASH = REPO / "src" / "pcim" / "dashboard"
-ASSETS = ("mayank-app.js", "mayank-gl.js", "mayank-forms.js", "mayank-learn.js", "mayank-xr.js", "mayank-hands.js")
+ASSETS = ("mayank-app.js", "mayank-gl.js", "mayank-forms.js", "mayank-learn.js", "mayank-xr.js", "mayank-hands.js", "mayank-body-worker.js")
 SITE_DIR = REPO / "scripts" / "mayank_site"          # the page around the demo, and its media
 SITE_URL = "https://mayank-site-orcin.vercel.app"    # where the site is published: link previews need absolute URLs
 SOURCE_URL = "https://github.com/Nonchalntnmr/Mayank-"

@@ -32,6 +32,10 @@ const a = F.assignParents(pos, ent, E), b = F.assignParentsMap(pos, ent, E);
 assert.ok(same(a, b), "assignParents equals the original");
 assert.ok(a.some(v => v === -1), "the test reaches particles with no record in range");
 assert.ok(same(F.assignParents(pos, ent, 0), F.assignParentsMap(pos, ent, 0)), "no records");
+// no file and no worker (node has none): computed, and the same
+const fb = await F.loadBody(26000, 11, "http://127.0.0.1:1/missing.bin.gz");
+const ref = F.sampleBody(26000, 11);
+for (const k of ["pos", "normal", "info", "anat", "layer"]) assert.ok(same(fb[k], ref[k]), `fallback ${k}`);
 console.log("body ok");
 """
 
@@ -48,3 +52,5 @@ def test_shipped_body_equals_the_computed_one(tmp_path):
 def test_the_app_falls_back_to_computing_the_body():
     app = (DASH / "mayank-app.js").read_text()
     assert "loadBody(N_SUB" in app and "sampleBody(N_SUB, 11)" in app   # fetched first; computed when it is not there
+    worker = (DASH / "mayank-body-worker.js").read_text()   # the race: a worker computing the same points beside the fetch
+    assert "sampleBody(e.data.n, e.data.seed)" in worker and "new Worker(workerUrl" in (DASH / "mayank-forms.js").read_text()

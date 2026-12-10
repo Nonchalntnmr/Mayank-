@@ -345,19 +345,35 @@ export function unpackBody(buf, n) {
   for (let i = 0; i < n; i++) { region[i] = BODY_REGIONS[codes[i]]; if (!region[i]) return null; }
   return { pos, region, normal, info, anat, layer };
 }
-// the body for n points: from the shipped file when there is one for n, else computed
-export async function loadBody(n, seed = 11, url = `/static/mayank-body-${n}.bin.gz`) {
-  if (seed === 11 && url && typeof fetch === "function" && typeof DecompressionStream === "function") {
-    try {
-      const r = await fetch(url);
-      if (r.ok) {
-        const buf = await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-        const b = unpackBody(new Uint8Array(buf), n);
-        if (b) return b;
-      }
-    } catch (_) { /* fall through to computing it */ }
-  }
-  return sampleBody(n, seed);
+// the body for n points. A worker that computes the points and a fetch of the shipped file run side by side and
+// the first to finish wins, so a slow connection never waits longer than computing would take, and neither path
+// blocks the main thread. The worker goes first and the fetch starts once the worker's code has arrived (or
+// at once, with no worker), at low priority, so the 1.2 MB download does not starve the page's own files on a
+// slow link; whichever loses is stopped. Without fetch, a worker or the file: computed here, as before.
+export function loadBody(n, seed = 11, url = `/static/mayank-body-${n}.bin.gz`, workerUrl = "/static/mayank-body-worker.js") {
+  return new Promise(resolve => {
+    let done = false, worker = null, failed = 0, started = false;
+    const abort = typeof AbortController === "function" ? new AbortController() : null;
+    const finish = b => { if (done) return; done = true; if (worker) worker.terminate(); if (abort) abort.abort(); resolve(b); };
+    const lose = () => { if (!done && ++failed === 2) finish(sampleBody(n, seed)); };   // both ways failed: compute here
+    const get = () => {
+      if (started) return; started = true;
+      if (!(seed === 11 && url && typeof fetch === "function" && typeof DecompressionStream === "function")) return lose();
+      fetch(url, { priority: "low", signal: abort && abort.signal }).then(r => r.ok ? new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : null)
+        .then(buf => { const b = buf && unpackBody(new Uint8Array(buf), n); b ? finish(b) : lose(); }, lose);
+    };
+    if (typeof Worker === "function" && workerUrl) {
+      try {
+        worker = new Worker(workerUrl, { type: "module" });
+        worker.onmessage = e => { if (e.data && e.data.hello) get(); else finish(e.data); };
+        worker.onerror = () => { if (worker) worker.terminate(); worker = null; get(); lose(); };
+        worker.postMessage({ n, seed });
+        setTimeout(get, 400);        // the worker's code is slow to arrive: the file is not waiting on it any longer
+        return;
+      } catch (_) { worker = null; }
+    }
+    lose(); get();
+  });
 }
 
 // Region volumes for entity anchors: points well inside each part of the body.
