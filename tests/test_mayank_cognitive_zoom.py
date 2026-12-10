@@ -43,3 +43,9 @@ def test_close_in_a_record_at_the_centre_says_what_it_rests_on_from_its_own_link
     assert 'zl === "near" && Math.abs(x - W / 2) < 0.3 * W && Math.abs(y - H / 2) < 0.3 * H' in lab
     assert "(deep ? T.deepH - T.h : 0) + 2" in lab and "textW(deep, T.deepPx)" in lab   # its box measured, like the rest
     assert ".lab em { display: block; font-style: normal; font-size: var(--t-data);" in HTML
+
+
+def test_the_story_and_the_visitors_turn_keep_their_calm():
+    z = fn("zoomLevel")
+    assert 'if (story || document.body.classList.contains("turn")) return "far";' in z
+    assert z.index('return "far";') < z.index("R.camera.radius")              # before any distance is read

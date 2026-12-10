@@ -544,6 +544,8 @@ function labelRank() {
 // invented). Measured against each form's own framing, so every form zooms the same way.
 const ZOOM_AT = { mid: 0.72, near: 0.42 }, ZOOM_MARGIN = 0.04;
 function zoomLevel() {
+  // the narrated story and the visitor's turn keep their calm: the camera there is the story's, not a reader zooming in
+  if (story || document.body.classList.contains("turn")) return "far";
   const z = R.camera.radius / Math.max(0.1, frameFor(S.form)[2]), was = LAB.zoom || "far";
   const level = z >= ZOOM_AT.mid ? "far" : z >= ZOOM_AT.near ? "mid" : "near";
   const order = ["far", "mid", "near"], edge = { far: ZOOM_AT.mid, mid: ZOOM_AT.near };
