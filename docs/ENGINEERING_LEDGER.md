@@ -6,6 +6,15 @@ what comes next. Updated with the pull requests that change it. Numbers come fro
 
 Last updated: 2026-12-09.
 
+## Production
+
+| what | state (2026-12-10) |
+|---|---|
+| public demonstration | main 144b68c (#102 to #166), released through the gate in `scripts/mayank_site/release.py` (docs/RELEASE.md). 13 of 13 browser journeys pass on the public URL, desktop and phone. The rollback target is the 2026-12-05 build. |
+| how it is released | by that script only. The Vercel project was unlinked from this repository on 2026-12-10, after its merges had deployed an empty build for a week (see "Why merges don't deploy" in docs/RELEASE.md). |
+| the owner's local ALTER | installed from 144b68c and validated: 0 kernel, api or goals files differ from the merged source. `pcim serve` on port 8765 was restarted on it, after a backup of the data folder (without the key). |
+| model access used for checks | `claude-cli` (the Claude Code login); no API key is set on this machine |
+
 ## Demonstrated, with evidence
 
 | capability | evidence | kind |
@@ -33,6 +42,7 @@ Last updated: 2026-12-09.
 | How thinking moved, week by week | checked against the field itself: all 12 weeks' record counts and what was done matched; every "about" word was in at least two of the person's own titles that week, and every "new" word in none of an earlier week's; what models wrote is counted apart from what the person did (#149) | fixture: throwaway demonstration home, headless browser |
 | A place kept, and returned to | `S` kept the form, the view and the record open; *places* brought back the form, the record and the view exactly in height, distance and target, the angle then moving only with the field's idle turn; `⌘Z` took a kept place back; places lasted a reload; twelve at most (#153) | fixture: throwaway demonstration home, headless browser |
 | No accessibility violations in the new states | every axe rule for WCAG 2.0 and 2.1, A and AA, on the home, the field, the inspector with its undo toast, *more* with places, week by week, Amplify's *your answer first* and calibration: 0 violations, once the search results became options in a listbox the box controls (they had one critical) (#155) | fixture: headless browser, axe |
+| A release that cannot ship what it has not tested | the first release of main through the gate: 25 of 25 files byte for byte on the preview and on the production copy, 0 artifact findings across this machine's 18 identifier kinds, 12 of 12 journeys on the build, then 13 of 13 on the public URL. An earlier run stopped before anything public moved, when the domain stayed pinned after a rollback; the script now promotes the production copy itself (#167) | live: Vercel and the public URL, headless browser |
 | What you can show you learned | the calibration panel showed the server's own three measures: 74 of 103 unassisted checks right, 1 of 1 marked answers not holding, no check yet a week after another (#157) | fixture: throwaway demonstration home, headless browser |
 | The field opens where you left it, and asks before changing more | after a reload the field opened in the form chosen by hand (one the page set was not kept); the third reach for the architect's detail at the human depth brought one suggestion, whose two answers each held (switch: the depth changed; keep: it did not), and neither asked again (#158) | fixture: throwaway demonstration home, headless browser |
 | How a belief came to be, step by step | all 15 steps of one belief's history matched the server's record: its value after each change, when, and what made it change; *because* opened the belief a change came from, a redraw kept the step, and play advanced (#160) | fixture: throwaway demonstration home, headless browser |
@@ -176,12 +186,32 @@ Ranked by capability gain and defensibility against cost, with security and priv
 2. Propose the keyed-hash trade-off for refusing erased ids (risk 1).
 3. Background MAYANK runs (asynchronous work), on the goals worker's pattern.
 4. Camera hands on a real recording ("record hands", replayed by the gauntlet's `--recording`), to tune the latency.
-5. The public demo site has served 404 since #131: its Vercel project builds this repository on every merge to main.
-   Restoring the last good build, and disconnecting that link, are the owner's decision.
+5. Done 2026-12-10, at the owner's word: the public site was rolled back, unlinked from this repository, and then
+   released from main through the gate (#167).
 6. The product review's remaining priorities: an adaptive interface (#158, open); contradictions found as well as
    recorded (nothing to find in this data yet: none of its 38 contradictions joins two records that both hold a belief);
    and of its P2s, cognitive replay and collaborative thinking.
-7. Amplify Mode on a real model: about a dozen questions on Haiku (about $0.02), measuring whether replies keep the three
-   parts and whether *on yours* calls a right answer right. It waits for the owner's word.
-8. Restart the owner's `pcim serve` (port 8765), which predates #134 and #145: until then the page marks no inferred
-   relations, and Amplify Mode says the person's answer did not go with the question.
+7. Amplify Mode on a real model: one question so far, on Haiku through the Claude Code login, in a throwaway home.
+   It kept the three parts, called a right answer right without inventing a flaw, was recorded for calibration, and
+   cost $0.00058. The dozen-question measurement is still to do.
+8. Done 2026-12-10: the owner's `pcim serve` runs the current code.
+
+## Backlog from the 2026-12-10 audits
+
+Three independent audits ran against main's code: product experience (four personas, desktop and phone), security
+and privacy (the public build, the live site, the local API), and performance. Priority = user impact × severity ×
+confidence / complexity, each scored 1 to 5.
+
+| # | finding (evidence in the audit's report) | priority |
+|---|---|---|
+| 1 | Clicking "Type to MAYANK" does not focus the box, so typing a sentence fires single-key shortcuts: help, keep a place, light, forms | 5×5×5/2 = 62 |
+| 2 | A thought with no real match still "gathers" its "closest" records and opens the first, with no "nothing here is about this" | 5×5×5/2 = 62 |
+| 3 | On a phone, the thought's strip covers the form switcher and Esc does not close it; form buttons are 20 px tall | 4×4×5/2 = 40 |
+| 4 | "Build something" says it started, then a toast says it cannot (it needs a project selected) | 4×4×5/2 = 40 |
+| 5 | The public site sends no CSP, frame-ancestors, Referrer-Policy, Permissions-Policy or nosniff header | 3×3×5/2 = 22 |
+| 6 | The public demo's activity feed reads as live, though it replays a recording | 3×3×4/2 = 18 |
+| 7 | Challenge and question strips ask "what would it take to change your mind?" with nowhere to answer | 4×3×4/3 = 16 |
+| 8 | One belief shows four probabilities (sure, effective, own, model) and unexplained terms (Brier, knowledge tracing) | 4×3×4/3 = 16 |
+| 9 | The local app's retrieval is dominated by the person's own past requests and stand-in text | 4×4×4/4 = 16 |
+| 10 | The public repository's history carries the owner's real e-mail in author fields; only a history rewrite removes it, which is the owner's decision | 3×4×5/5 = 12 |
+
