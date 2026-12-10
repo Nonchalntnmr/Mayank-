@@ -128,12 +128,12 @@ def test_every_way_out_returns_the_field_and_tidies_the_strip():
     assert 'if (TRY.on) tryRestore(true); if (GATHER.on) putBack(); };' in fn("intentStrip")            # the strip's x
     assert "if (TRY.on) tryRestore(true); if (GATHER.on) putBack(); document.body" in fn("homeOpen")    # going home
     assert 'if (GATHER.on && intent !== "explore") putBack();' in fn("homeGo")                          # another intent
-    strip = fn("intentStrip")
-    assert '${GATHER.on ? "<button data-back>put the field back</button>" : ""}' in strip              # the strip carries it
-    assert 'const back = el.querySelector("button[data-back]"); if (back) back.onclick = () => putBack();' in strip
-    off = fn("ungather")
-    assert 'li.textContent = "The field is back in its form.";' in off and '$("#intent button[data-back]")' in off
-    assert 'b.style.display = S.pulled.size && !GATHER.on ? "block" : "none";' in fn("pulledUi")       # the one under the strip gives way
+    strip, ui = fn("intentStrip"), fn("pulledUi")
+    assert "pulledUi();" in strip and 'if (!h) { el.classList.remove("show"); el.innerHTML = ""; pulledUi(); return; }' in strip
+    assert 'back.textContent = GATHER.on ? "put the field back" : b.textContent;' in ui                  # the strip carries it
+    assert "back.onclick = () => putBack();" in ui and 'b.style.display = n && !strip ? "block" : "none";' in ui   # the one under it gives way
+    assert "if (!n || !strip) { if (back) {" in ui                                                      # gone with what was pulled
+    assert 'li.textContent = "The field is back in its form.";' in fn("ungather")
 
 
 def test_a_live_refresh_keeps_the_gathering_and_its_spotlight_follows_the_records():

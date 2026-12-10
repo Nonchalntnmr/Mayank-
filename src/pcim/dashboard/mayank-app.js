@@ -1255,10 +1255,8 @@ function ungather() {
   if (!GATHER.on) return;
   if (S.spot === GATHER.spot) S.spotTo = 0;                // only the gathering's own spotlight goes out
   GATHER.on = false; GATHER.n = 0; GATHER.spot = null;
-  const li = $("#intent li[data-gathered]");
+  const li = $("#intent li[data-gathered]");                // (its put-back goes with what was pulled: pulledUi)
   if (li) { li.textContent = "The field is back in its form."; li.removeAttribute("data-gathered"); }
-  const b = $("#intent button[data-back]");
-  if (b) { const p = b.parentElement; b.remove(); if (!p.children.length) p.remove(); }
 }
 function putBack() {
   ungather();
@@ -1267,9 +1265,20 @@ function putBack() {
   R.updateTargets("entities", cur, t.ent.slice()); R.updateTargets("substrate", R.currentPositions("substrate"), t.sub.slice());
   R.startMorph(1600); buildLines();
 }
+// Putting back what was pulled or gathered: the floating button, or, while a thought's strip shows (the button would sit
+// under it, out of reach), the strip's own, so whatever is pulled can always be put back from what is on top.
 function pulledUi() {
-  const b = $("#putback"); b.style.display = S.pulled.size && !GATHER.on ? "block" : "none";   // gathered: the strip has it
-  b.textContent = `put back ${S.pulled.size} ${S.pulled.size === 1 ? "entry" : "entries"}`;
+  const b = $("#putback"), el = $("#intent"), n = S.pulled.size, strip = el.classList.contains("show");
+  b.style.display = n && !strip ? "block" : "none";
+  b.textContent = `put back ${n} ${n === 1 ? "entry" : "entries"}`;
+  let back = el.querySelector("button[data-back]");
+  if (!n || !strip) { if (back) { const p = back.parentElement; back.remove(); if (!p.children.length) p.remove(); } return; }
+  if (!back) {
+    let acts = el.querySelector(".acts");
+    if (!acts) { acts = document.createElement("div"); acts.className = "acts"; el.appendChild(acts); }
+    back = document.createElement("button"); back.dataset.back = ""; back.onclick = () => putBack(); acts.appendChild(back);
+  }
+  back.textContent = GATHER.on ? "put the field back" : b.textContent;
 }
 
 function pathBetween(a, b) {
@@ -4330,15 +4339,14 @@ function homeLive() {                                   // as it is typed: the f
 }
 function intentStrip(h) {
   const el = $("#intent");
-  if (!h) { el.classList.remove("show"); el.innerHTML = ""; return; }
+  if (!h) { el.classList.remove("show"); el.innerHTML = ""; pulledUi(); return; }
   el.innerHTML = `<button class="x" id="intent-x" aria-label="Clear this thought">×</button><span class="caps">your thought · ${esc(h.intent)}</span>`
     + `<h3>${esc(trunc(h.text, 120))}</h3><ol>${h.steps.map(s => `<li${s.note ? ' class="note"' : ""}${s.gathered && GATHER.on ? " data-gathered" : ""}>${s.html || esc(s.text)}</li>`).join("")}</ol>`
-    + (h.acts && h.acts.length || GATHER.on ? `<div class="acts">${(h.acts || []).map((x, k) => `<button data-a="${k}">${esc(x.label)}</button>`).join("")}`
-      + `${GATHER.on ? "<button data-back>put the field back</button>" : ""}</div>` : "");
+    + (h.acts && h.acts.length ? `<div class="acts">${h.acts.map((x, k) => `<button data-a="${k}">${esc(x.label)}</button>`).join("")}</div>` : "");
   el.classList.add("show");
   $("#intent-x").onclick = () => { intentStrip(null); S.answerSent = null; clearSearch(); if (TRY.on) tryRestore(true); if (GATHER.on) putBack(); };
   el.querySelectorAll("button[data-a]").forEach(b => { b.onclick = () => h.acts[+b.dataset.a].go(); });
-  const back = el.querySelector("button[data-back]"); if (back) back.onclick = () => putBack();
+  pulledUi();                                              // what is pulled or gathered is put back from the strip
 }
 function hintOnce(key, text, ms = 6500) {             // learning by doing: one line, once, right after the thing it explains
   let seen = []; try { seen = JSON.parse(localGet("mayank.hints", "[]")) || []; } catch { seen = []; }
