@@ -125,7 +125,7 @@ body.story #ticker, body.story #status, body.story #forms, body.story #legendwra
 body.story #brand .sub, body.story #labels .zone, body.story #inspector { opacity: 0 !important; pointer-events: none !important; }
 body.turn #ticker, body.turn #status, body.turn #forms, body.turn #legendwrap, body.turn #cmd, body.turn #brand .sub,
 body.turn #labels .zone { opacity: 0 !important; pointer-events: none !important; }
-#ticker { position: fixed; left: var(--edge); top: 176px; width: 304px; display: grid; gap: 2px; pointer-events: none; }
+#ticker { position: fixed; left: var(--edge); top: 210px; width: 304px; display: grid; gap: 2px; pointer-events: none; }
 #ticker div { color: var(--ink3); font: var(--t-data)/1.5 var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   transition: color 1.5s; }
 #ticker div:nth-child(n+7) { opacity: .6; } #ticker div:nth-child(n+9) { opacity: .35; }
@@ -326,7 +326,7 @@ body.typing-first #typewrap { width: 230px; }
 body:not(.depth-architect) .lab { font-size: 12.5px; }
 body:not(.depth-architect) .lab small { font-size: 11.5px; letter-spacing: .02em; text-transform: none; color: var(--ink2); }
 body:not(.depth-architect) #ticker div { font: var(--t-small)/1.55 var(--sans); }
-body.depth-human #agentsbtn, body:not(.depth-architect) #perfline, body:not(.depth-architect) #inspector > .note.mono { display: none; }
+body:not(.depth-architect) #perfline, body:not(.depth-architect) #inspector > .note.mono { display: none; }
 #depthrow button[data-d] { text-transform: none; }
 /* labels are placed in screen space by layoutLabels (no two overlap, none under the HUD): positioned by their top-left corner */
 .lab.at, .zone.at { transform: none; }
@@ -475,6 +475,9 @@ select { font: inherit; font-size: var(--t-small); color: var(--ink); background
 #inspector .resolveby .duenote { color: var(--copper); font-size: var(--t-small); margin-bottom: 4px; }
 #duebtn { pointer-events: auto; justify-self: start; margin-top: 4px; color: var(--copper); border-color: rgba(214, 147, 95, .55); font-size: var(--t-small); padding: 2px 12px; }
 #duebtn[hidden] { display: none; }
+#status .acts { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+/* what MAYANK did, beside what it holds (it had sat in the tray, which then ran into the talk dock below 1440 px) */
+#agentsbtn { pointer-events: auto; justify-self: start; margin-top: 4px; color: var(--ink2); font-size: var(--t-small); padding: 2px 12px; }
 #inspector .conf { margin-top: 12px; }
 #inspector .conf label { color: var(--ink2); font-size: var(--t-small); display: block; }
 #inspector .conf label i { color: var(--ink3); font-style: normal; }
@@ -526,6 +529,12 @@ body.static #agentsbtn { display: none; }
 #kernel .ag.skip { opacity: .45; }
 #kernel .runbox { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 #kernel .instr { color: var(--ink); font-size: 14px; margin: 4px 0 6px; white-space: pre-wrap; }
+/* one intelligence: the run as what MAYANK did (below the architect's depth) */
+#kernel.story { width: min(640px, calc(100vw - 32px)); }
+#kernel ol.story { margin: 8px 0 4px; padding-left: 20px; color: var(--ink2); font-size: 13.5px; line-height: 1.45; }
+#kernel ol.story li { margin: 4px 0; }
+#kernel .outcome { color: var(--ink); font-size: 15px; margin: 10px 0 2px; }
+#kernel #kernel-agents, #kernel #kernel-story { margin-left: 6px; padding: 2px 9px; font-size: var(--t-small); }
 #kernel .ans { white-space: pre-wrap; color: var(--ink2); font-size: 13px; margin: 6px 0; overflow-x: auto; }
 #kernel .tl { display: grid; grid-template-columns: 120px 1fr 56px; gap: 3px 10px; align-items: center; margin-top: 10px; font-size: 11.5px; color: var(--ink3); }
 #kernel .tl .track { position: relative; height: 8px; background: rgba(239, 232, 219, .05); border-radius: 4px; }
@@ -615,7 +624,10 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
 <div id="status">
   <div class="live"><span class="dot" id="livedot"></span><span id="livetext">connecting</span></div>
   <div class="mono" id="counts"></div>
-  <button id="duebtn" hidden aria-label="Open the beliefs whose resolve-by date has come">0 due</button>
+  <div class="acts">
+    <button id="agentsbtn" title="what MAYANK did on a run, step by step (A)" aria-keyshortcuts="A">what it did</button>
+    <button id="duebtn" hidden aria-label="Open the beliefs whose resolve-by date has come">0 due</button>
+  </div>
 </div>
 <div id="ticker" role="log" aria-live="off" aria-label="Recent activity"></div>
 
@@ -653,7 +665,6 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
     <button id="reset" title="reset view (R)" aria-keyshortcuts="R">reset view</button>
     <button id="light" title="light (L)" aria-keyshortcuts="L">light: full</button>
     <button id="tlbtn" title="time-lapse (Z)" aria-keyshortcuts="Z">time-lapse</button>
-    <button id="agentsbtn" title="the twenty agents, from what they did (A)" aria-keyshortcuts="A">agents</button>
     <span class="sep" aria-hidden="true"></span>
     <button id="helpbtn" title="help and shortcuts (?)" aria-label="Help and shortcuts" aria-keyshortcuts="?">?</button>
     <button id="morebtn" aria-expanded="false" aria-controls="morepanel" title="more controls">more</button>
