@@ -40,7 +40,7 @@ def test_the_demonstration_starts_nothing_and_calls_no_model():
     build = HOME[HOME.index('if (intent === "build") {'):HOME.index("if (!top) {")]
     static = build[build.index("if (STATIC) {"):build.index("return;") + len("return;")]
     assert "nothing was started" in static and "startAmbition" not in static and "askMayank" not in static
-    challenge = HOME[HOME.index('if (intent === "challenge") {'):HOME.index("select(top.i, { fly: true });                         // explore")]
+    challenge = HOME[HOME.index('if (intent === "challenge") {'):HOME.index("const gathered = gatherAround(res.found);")]
     s2 = challenge[challenge.index("if (STATIC) {"):]
     s2 = s2[:s2.index("return;")]
     assert "tryWhatIf(e.id" in s2 and "challengeClaim" not in s2 and "Nothing is saved." in s2

@@ -22,7 +22,7 @@ layout(location=11) in vec4 aLookTA;   // and in the form it enters
 layout(location=12) in vec4 aLookTB;
 layout(location=13) in float aRefT;    // the record it belongs to in the form it enters
 uniform mat4 uProj, uView;
-uniform float uTime, uMix, uScale, uEntities, uLight, uFlow, uSubFollow;
+uniform float uTime, uMix, uScale, uEntities, uLight, uFlow, uSubFollow, uSubLight;
 uniform float uBody, uBA, uAwake, uReduced, uFocus, uXfade;   // body-form weight, breath amplitude, awakening, reduced motion, camera distance
 uniform vec3 uEye, uTint;
 uniform vec4 uB0;      // breath: curve (0 exhaled .. 1 full), velocity, abdomen curve (lagged), glow (settles slowly)
@@ -113,7 +113,7 @@ void main() {
   bool selected = mod(flags, 2.0) >= 1.0, hovered = mod(floor(flags / 2.0), 2.0) >= 1.0;
   bool trail = mod(floor(flags / 4.0), 2.0) >= 1.0, pending = mod(floor(flags / 8.0), 2.0) >= 1.0;
   bool conflict = mod(floor(flags / 16.0), 2.0) >= 1.0, contested = mod(floor(flags / 32.0), 2.0) >= 1.0;
-  if (!ent) vis = mix(1.0, vis, uSubFollow);   // structure of a form shows whatever it belongs to
+  if (!ent) vis = mix(1.0, vis, uSubFollow) * uSubLight;   // structure of a form shows whatever it belongs to (a gathering dims it)
   float boost = 1.0 + act * 1.6 + search * 1.2 + (hovered ? 0.8 : 0.0) + (selected ? 1.4 : 0.0) + (trail ? 0.5 : 0.0);
   float size = aSize * uScale * boost / max(0.25, -mv.z);
   if (!ent) size *= mix(0.55, 1.0, vis) * lB.x;
@@ -515,7 +515,7 @@ export class Renderer {
     this.state = gl.createTexture();
     this.layers = {}; this.lines = null; this.floor = null;
     this.mix = 1; this.morphStart = 0; this.morphMs = 2400;
-    this.camera = new Camera(); this.scale = 1; this.light = 1; this.breath = true; this.flow = 0; this.subFollow = 1;
+    this.camera = new Camera(); this.scale = 1; this.light = 1; this.breath = true; this.flow = 0; this.subFollow = 1; this.subLight = 1;
     this.embody = new Embody(); this.cog = cognitiveState({}); this.waves = []; this.humanW = 0; this.fromW = 0;
     this.tint = [1.2, 0.78, 0.52]; this.reduced = false; this.awakenAt = null; this.awake = 1; this.attn = [0, 0, 0]; this.unc = [-1, 0]; this.clock = 0;
     this.frames = []; this.drawMs = 0; this.xfade = false; this.floorOn = true; this.floorK = 1;
@@ -764,7 +764,7 @@ export class Renderer {
     this.waves = this.waves.filter(w => this.clock - w.t0 < 2.2);
     this.waves.forEach((w, i) => { wv.set([w.t0, w.s, w.kind, 0], i * 4); });
     gl.uniform4fv(u["uWaves[0]"], wv);
-    gl.uniform1f(u.uLight, this.light); gl.uniform1f(u.uFlow, this.flow); gl.uniform1f(u.uSubFollow, this.subFollow);
+    gl.uniform1f(u.uLight, this.light); gl.uniform1f(u.uFlow, this.flow); gl.uniform1f(u.uSubFollow, this.subFollow); gl.uniform1f(u.uSubLight, this.subLight);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.state); gl.uniform1i(u.uState, 0);
     const pxScale = vp[3] / 900 * (this.immersive ? 0.7 : 1);
     if (this.layers.substrate) {
