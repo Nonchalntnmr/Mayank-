@@ -661,7 +661,7 @@ function buildChrome() {
   setLegend(localGet("mayank.legend", "closed") === "open", false);
   $("#legendtoggle").onclick = () => setLegend(!$("#legendwrap").classList.contains("open"));
   $("#forms").innerHTML = FORMS.map((f, i) => `<button data-form="${f}">${f}<span class="k">${(i + 1) % 10}</span></button>`).join("");   // the tenth is 0
-  $("#forms").querySelectorAll("button").forEach(b => b.onclick = () => { stopStory(); setForm(b.dataset.form); });
+  $("#forms").querySelectorAll("button").forEach(b => b.onclick = () => { stopStory(); setForm(b.dataset.form); hintOnce("form", "The same records, arranged another way. Keys 1 to 0 switch between the ten forms."); });
   $("#palettes").innerHTML = Object.keys(PALETTES).map(p => `<button data-p="${p}" class="${p === S.palette ? "on" : ""}">${p}</button>`).join("");
   $("#palettes").querySelectorAll("button").forEach(b => b.onclick = () => {
     S.palette = b.dataset.p; localSet("mayank.palette", S.palette);
@@ -1319,7 +1319,7 @@ canvas.addEventListener("pointerup", e => {
   canvas.classList.remove("grabbing");
   if (drag && !drag.moved) {
     if (drag.meta && S.selected >= 0 && drag.hit >= 0) { S.path = pathBetween(S.selected, drag.hit); S.trail = new Set(S.path); buildLines(); updateState(); inspector(); }
-    else select(drag.hit);
+    else { select(drag.hit); if (drag.hit >= 0) hintOnce("inspect", "Why it is here, and what it rests on. Click another point to move on, or Esc to close."); }
   }
   drag = null;
 });
@@ -1364,6 +1364,7 @@ async function askMayank(question, { spoken = false } = {}) {
     const r = await api("/v1/mayank/ask", { method: "POST", body: { question } });
     showAnswer({ question, ...r });
     S.answerSent = r.sent; showFoundations();
+    hintOnce("answer", "“light what it drew on” makes the records sent with the question glow.");
     if (spoken && window.speechSynthesis) speak(r.test_double ? NO_MODEL_LINE : speakable(r.text));
     scheduleRefresh(400);
   } catch (err) { showAnswer({ question, error: err.message }); }
@@ -1516,7 +1517,7 @@ document.addEventListener("keydown", e => {
   }
   if (e.metaKey || e.ctrlKey || e.altKey) return;   // ⌘0, ⌘1… belong to the browser (zoom, tabs), not to the forms
   const n = e.key === "0" ? 10 : +e.key;
-  if (n >= 1 && n <= FORMS.length) { stopStory(); setForm(FORMS[n - 1]); }
+  if (n >= 1 && n <= FORMS.length) { stopStory(); setForm(FORMS[n - 1]); hintOnce("form", "The same records, arranged another way. Keys 1 to 0 switch between the ten forms."); }
   else if (e.key === "/" || e.key === ":") { e.preventDefault(); q.focus(); if (e.key === ":") { q.value = ":"; showCommands(":"); } }   // typing is one key away from anywhere
   else if (e.key === "Escape") { if (TALK.on) endTalk(); else if (listening) listening.abort(); if (KER.open) closeKernel(); stopStory(); if (R.immersive) setImmersive(false); setMore(false); hideNotice(); stopSpeech(); S.isolate = false; select(-1); clearSearch(); }
   else if (e.key === "i" || e.key === "I") toggleIsolate();
@@ -3839,7 +3840,7 @@ function homeOpen(open = true, { asked = false } = {}) {   // asked: the person 
   $("#home-mem").textContent = STATIC ? "This demonstration runs in your browser and keeps nothing."
     : "You control what MAYANK remembers: every record can be read, exported and erased.";
   $("#home-story").hidden = !STATIC;
-  homeIntent(HOME.intent);
+  homeIntent(HOME.intent); homeStarters();
   $("#home-in").focus(); requestAnimationFrame(() => { if (HOME.open) $("#home-in").focus(); });
 }
 function homeIntent(intent) {
@@ -3882,10 +3883,80 @@ function intentStrip(h) {
 }
 function hintOnce(key, text, ms = 6500) {             // learning by doing: one line, once, right after the thing it explains
   let seen = []; try { seen = JSON.parse(localGet("mayank.hints", "[]")) || []; } catch { seen = []; }
-  if (seen.includes(key) || SMALL) return;
+  if (seen.includes(key) || SMALL || story) return;      // never over the narrated story
   localSet("mayank.hints", JSON.stringify([...seen, key])); toast(text, ms);
 }
 const beliefOf = i => S.model.entities[i].meta.belief;
+// Three questions about the records, each answered from their own structure (no model, no search, nothing invented):
+// what is being worked on (the goals, objectives and projects still open), what is held most surely (the unresolved
+// belief with the highest confidence), and where two records disagree (the records in a contradiction). One click and
+// the field answers, so the first meaningful action needs no typing. A question nothing answers is not offered, and the
+// home itself names no record: what is shown is chosen by the person's click.
+const STARTERS = [
+  { key: "work", mine: "What am I working on?", demo: "What is being worked on here?" },
+  { key: "sure", mine: "What am I most sure of?", demo: "What is held most surely here?" },
+  { key: "disagree", mine: "Where do my records disagree?", demo: "Where do these records disagree?" },
+];
+const AMBITION_KINDS = ["goal", "objective", "project"];
+const CLOSED = new Set(["done", "closed", "complete", "completed", "abandoned", "cancelled", "canceled", "archived", "retracted",
+  "superseded", "failed", "denied", "resolved"]);
+const degreeOf = i => S.model.out[i].length + S.model.inn[i].length;
+function starterSets() {
+  const m = S.model, work = [], sure = [], against = new Map();
+  m.entities.forEach((e, i) => {
+    if (AMBITION_KINDS.includes(e.kind) && !CLOSED.has(String(e.status || "").toLowerCase())) work.push(i);
+    const b = e.meta && e.meta.belief;
+    if (b && b.effective != null && !b.resolution) sure.push(i);
+  });
+  for (const l of m.links) if (l.rel === "contradicts") for (const i of [l.ai, l.bi]) against.set(i, (against.get(i) || 0) + 1);
+  work.sort((x, y) => degreeOf(y) - degreeOf(x));
+  sure.sort((x, y) => beliefOf(y).effective - beliefOf(x).effective || degreeOf(y) - degreeOf(x));
+  const disagree = [...against.keys()].sort((x, y) => against.get(y) - against.get(x) || degreeOf(y) - degreeOf(x));
+  return { work, sure, disagree, against, pairs: m.links.filter(l => l.rel === "contradicts").length };
+}
+function homeStarters() {
+  const el = $("#home-starters"); if (!el || !S.model) return;
+  const sets = starterSets(), shown = STARTERS.filter(s => sets[s.key].length);
+  el.innerHTML = shown.length ? `<span class="lead">or ask</span>${shown.map(s => `<button data-s="${s.key}">${esc(STATIC ? s.demo : s.mine)}</button>`).join("")}` : "";
+  el.querySelectorAll("button").forEach(b => { b.onclick = () => homeStart(b.dataset.s); });
+}
+function homeStart(key) {
+  const s = STARTERS.find(x => x.key === key), sets = starterSets(), set = s ? sets[key] : null;
+  if (!set || !set.length) return;
+  const q = STATIC ? s.demo : s.mine, top = set[0], name = `“${trunc(S.model.entities[top].label, 90)}”`;
+  clearTimeout(HOME.timer); HOME.seq++;                 // a thought being typed is not answered after this
+  $("#home-in").value = "";
+  homeOpen(false);
+  if (key === "work") {
+    S.search = new Map(set.map((i, k) => [i, k ? 0.75 : 1])); updateState();
+    select(top, { fly: true });
+    intentStrip({ intent: "a question", text: q, steps: [
+      { text: `${set.length} ${set.length === 1 ? "goal, objective or project is" : "goals, objectives and projects are"} still open, and lit.` },
+      { text: `The one with the most relations, ${name}, is open: what it is, and what it rests on.` }] });
+  } else if (key === "sure") {
+    const e = S.model.entities[top], pct = Math.round(100 * beliefOf(top).effective);
+    if (STATIC) {
+      intentStrip({ intent: "a question", text: q, steps: [
+        { text: `The belief held most surely here: ${name}, ${pct}% sure.` },
+        { text: "What if a strong fact went against it? Everything that rests on it moves, as ALTER's own rule says it should. Nothing is saved." },
+        { text: "Before you look: what would it take to change your mind?", note: true }] });
+      tryWhatIf(e.id, "contradicts", "strong");
+      return;
+    }
+    select(top, { fly: true });
+    intentStrip({ intent: "a question", text: q, steps: [
+      { text: `The belief you hold most surely: ${name}, ${pct}% sure. It is open, with what it rests on.` },
+      { text: "Before MAYANK argues: what would it take to change your mind?", note: true }],
+      acts: [{ label: "argue against it (a routed model call)", go: () => challengeClaim(e.label) }] });
+  } else {
+    S.search = new Map(set.map(i => [i, i === top ? 1 : 0.75])); updateState();
+    select(top, { fly: true });
+    const n = sets.against.get(top);
+    intentStrip({ intent: "a question", text: q, steps: [
+      { text: `${sets.pairs} pair${sets.pairs === 1 ? "" : "s"} of records contradict each other; the ${set.length} records in them are lit.` },
+      { text: `${name} is in the most (${n}). It is open, with the records that argue against it.` }] });
+  }
+}
 async function homeGo(intent, text) {
   text = (text || "").trim();
   if (!text) { homeIntent(intent); $("#home-in").focus(); return; }
@@ -4003,6 +4074,7 @@ window.__mayank = {
   setHands, setImmersive, startTour,
   get home() { return { open: HOME.open, intent: HOME.intent, strip: $("#intent").classList.contains("show") ? $("#intent").innerText : null }; },
   homeGo: (intent, text) => homeGo(intent, text), homeOpen: (open = true) => homeOpen(open, { asked: true }),
+  get starters() { return [...document.querySelectorAll("#home-starters button")].map(b => b.dataset.s); }, homeStart,
   get timelapse() { return TL.on ? { u: TL.u, now: TL.now, shown: TL.tnum.filter(x => x == null || x <= TL.now).length, playing: TL.playing } : null; },
   timelapseTo: u => setTimelapse(u), toggleTimelapse, toggleTalk, startDebate, startAmbition,
   camera: { inject: f => CAM.hands.process(f), get gestures() { return CAM.hands.gestures.slice(); }, get status() { return CAM.hands.status; },
