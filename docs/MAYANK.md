@@ -629,6 +629,11 @@ its assumptions and what is not implemented are in [BELIEFS.md](BELIEFS.md); thi
   diagram from 10 resolved beliefs with a table of the same numbers, your self-marked checks (how sure
   against how often right, per skill and per level), and the challenger's calibration beside yours.
   Small numbers say so.
+- **What you can show you learned** opens the calibration panel: the product review's three measures, each read from
+  what ALTER records. *Explained it yourself*: your unassisted checks, and how many were right (an assisted one never
+  counts). *Mistakes you found yourself*: your answers before MAYANK's that you marked as not holding. *Kept it*: a check
+  at a skill a week or more after you first got it right, and how often it was still right. A belief the evidence moved
+  toward what happened is updating, shown in the panel's own tiles, not counted as a mistake found.
 - **Self-marked checks** ask how sure you are (50 to 99%) before you check an answer; it is recorded
   beside the attempt, and mastery moves exactly as before.
 

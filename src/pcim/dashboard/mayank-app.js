@@ -3322,6 +3322,16 @@ function renderCalibration(c) {
   let h = `<button class="x" id="calib-close" aria-label="Close calibration">×</button><span class="caps">calibration</span>
     <h2>How sure you were, against what happened</h2>
     <div class="note">From resolved beliefs only: your first stated confidence, and your effective probability when the belief resolved, scored against the outcome.</div>`;
+  const L = c.learning;
+  if (L) {                                   // the review's three measures of demonstrated learning, from the records
+    const of = (k, n) => n ? `${k} of ${n}` : "—";
+    h += `<h3 style="margin-top:14px">What you can show you learned</h3><div class="tiles">
+      <div class="tile"><b>${of(L.explained.right, L.explained.checks)}</b><span>unassisted checks right: explained it yourself</span></div>
+      <div class="tile"><b>${of(L.mistakes.amplify_wrong, L.mistakes.amplify_marked)}</b><span>of your answers before MAYANK's, marked as not holding: mistakes you found yourself</span></div>
+      <div class="tile"><b>${of(L.kept.right, L.kept.checks)}</b><span>still right a week or more after you first were: kept it</span></div></div>`;
+    if (!L.explained.checks && !L.mistakes.amplify_marked)
+      h += `<div class="note">None of these yet: take an unassisted check on a skill (select it, T), or answer before MAYANK with “let me think first”. A skill checked again a week after you first get it right counts as kept.</div>`;
+  }
   if (!c.n) h += `<div class="smalln">No resolved beliefs with a number of your own yet. Resolve a belief (it held, it failed) to start; ${c.min_for_bins} make a reliability diagram.</div>`;
   else if (c.small_n) h += `<div class="smalln">From ${c.n} resolved belief${c.n > 1 ? "s" : ""}: too few to read much into.</div>`;
   if (c.unscored) h += `<div class="note">${c.unscored} resolved without a number of your own: not scored.</div>`;
