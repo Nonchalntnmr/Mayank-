@@ -486,10 +486,11 @@ function labelType() {
   const probe = document.createElement("div");
   probe.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden";
   probe.innerHTML = '<div class="lab at"><small>Ag</small>Ag</div><div class="lab at big"><small>Ag</small>Ag</div>'
+    + '<div class="lab at"><small>Ag</small>Ag<em>Ag</em></div>'
     + '<div class="zone at keep">AG</div><div class="zone at keep">AG<small>ag</small></div>'    // kept: a phone hides the rest
     + '<div class="zone at tight keep">AG</div><div class="zone at tight keep">AG<small>ag</small></div><div class="key"><div>Ag</div></div>';
   labelsEl.appendChild(probe);
-  const [rec, big, zone, zoneSub, tight, tightSub, keyEl] = probe.children;
+  const [rec, big, deepEl, zone, zoneSub, tight, tightSub, keyEl] = probe.children;
   const px = el => parseFloat(getComputedStyle(el).fontSize);
   const em = el => { const s = getComputedStyle(el).letterSpacing; return s === "normal" ? 0 : parseFloat(s) / px(el); };
   const caps = el => getComputedStyle(el).textTransform === "uppercase";
@@ -497,7 +498,7 @@ function labelType() {
     sub: px(two.lastElementChild), subEm: em(two.lastElementChild) });
   Object.assign(LABT, { key, name: px(rec), bigName: px(big), tag: px(rec.firstElementChild), tagEm: em(rec.firstElementChild),
     tagCaps: caps(rec.firstElementChild), h: rec.offsetHeight, bigH: big.offsetHeight, zone: z(zone, zoneSub), tight: z(tight, tightSub),
-    keyPx: px(keyEl), keyRow: keyEl.firstElementChild.offsetHeight });
+    keyPx: px(keyEl), keyRow: keyEl.firstElementChild.offsetHeight, deepPx: px(deepEl.lastElementChild), deepH: deepEl.offsetHeight });
   probe.remove();
   return LABT;
 }
@@ -537,6 +538,25 @@ function labelRank() {
   const order = [...Array(E).keys()].sort((a, b) => score[b] - score[a]).slice(0, 24), top = score[order[0]] || 1;
   LAB.rankFor = m; return (LAB.rank = order.map(i => [i, 1 + 3 * score[i] / top]));
 }
+// ------------------------------------------------------------------ cognitive zoom
+// The closer the camera, the finer the grain. Far out, the field names its regions (concepts); closer, the records in
+// view; close in, the records at the centre also say what they rest on, read from their own links (no model, nothing
+// invented). Measured against each form's own framing, so every form zooms the same way.
+const ZOOM_AT = { mid: 0.72, near: 0.42 }, ZOOM_MARGIN = 0.04;
+function zoomLevel() {
+  const z = R.camera.radius / Math.max(0.1, frameFor(S.form)[2]), was = LAB.zoom || "far";
+  const level = z >= ZOOM_AT.mid ? "far" : z >= ZOOM_AT.near ? "mid" : "near";
+  const order = ["far", "mid", "near"], edge = { far: ZOOM_AT.mid, mid: ZOOM_AT.near };
+  // a step back toward the overview waits until the camera is a margin past the edge it crossed
+  if (order.indexOf(level) < order.indexOf(was) && z < edge[order[order.indexOf(was) - 1]] + ZOOM_MARGIN) return was;
+  return level;
+}
+function deepLine(i) {        // close in: what a record rests on, or what argues against it, from its own links
+  const m = S.model, t = foundations(i, 1).tree;
+  if (t.length) return `rests on “${trunc(clean(m.entities[t[0].i].label), 34)}”${t.length > 1 ? ` and ${t.length - 1} more` : ""}`;
+  const against = m.inn[i].filter(l => l.rel === "contradicts").length;
+  return against ? `argued against by ${against} record${against === 1 ? "" : "s"}` : "";
+}
 function labelCandidates() {
   const m = S.model, c = new Map();
   const add = (i, prio, must = false, big = false) => {
@@ -560,6 +580,15 @@ function labelCandidates() {
   for (const [i, n] of S.beliefNotes) { if (n.until > performance.now()) add(i, 20, true, roomy); else S.beliefNotes.delete(i); }
   for (const i of S.pulled.keys()) add(i, 20, true, true);
   for (const [i] of [...S.search.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)) add(i, 9);
+  if (LAB.zoom !== "far") {           // closer in: the records nearest the centre of the view, nearest first
+    const W = innerWidth, H = innerHeight, near = [];
+    m.entities.forEach((e, i) => {
+      if (visibility(i) <= 0.1) return;
+      const [x, y, w] = R.toScreen(R.entityPos(i));
+      if (w > 0 && x > 0 && y > 0 && x < W && y < H) near.push([Math.hypot(x - W / 2, y - H / 2), i]);
+    });
+    near.sort((p, q) => p[0] - q[0]).slice(0, LAB.zoom === "near" ? 24 : 16).forEach(([, i], k) => add(i, 4.6 - 0.1 * k));
+  }
   S.path.forEach(i => add(i, 8));
   add(S.hovered, 30, true, true); add(S.selected, 30, true, true);
   return c;
@@ -580,7 +609,9 @@ function renderLabels() {
   if (!S.model) return;
   const now = performance.now(), m = S.model, W = innerWidth, H = innerHeight, small = W <= 800;
   if (++LAB.frame % 2) return;            // names need not move at 60 fps
-  const items = [], meta = new Map(), T = labelType();
+  const items = [], meta = new Map(), T = labelType(), zl = zoomLevel();   // the zoom level (Z, below, is a zone's type)
+  if (zl === "near" && LAB.zoom !== "near") hintOnce("zoom", "Close in, a record at the centre says what it rests on. Scroll out for the regions it sits in.");
+  LAB.zoom = zl; LAB.deep = [];
   for (const [i, o] of labelCandidates()) {
     const e = m.entities[i], [x, y, w] = R.toScreen(R.entityPos(i));
     if (w <= 0 || x < -40 || y < -40 || x > W + 40 || y > H + 40) continue;
@@ -596,15 +627,19 @@ function renderLabels() {
     const plain = document.body.classList.contains("story") || document.body.classList.contains("turn") || depth() !== "architect";
     const small1 = plain ? plainTag(e, note, b)   // plain words, unless the architect asks for the system's own
       : `${KIND_NAME[e.kind] || e.kind}${e.status ? " · " + e.status : ""}${tail}`;
-    const w1 = Math.max(textW(name, big ? T.bigName : T.name), textW(T.tagCaps ? small1.toUpperCase() : small1, T.tag, T.tagEm)) * 1.06 + 18;
+    const centre = zl === "near" && Math.abs(x - W / 2) < 0.3 * W && Math.abs(y - H / 2) < 0.3 * H, deep = centre ? deepLine(i) : "";
+    const w1 = Math.max(textW(name, big ? T.bigName : T.name), textW(T.tagCaps ? small1.toUpperCase() : small1, T.tag, T.tagEm),
+                        deep ? textW(deep, T.deepPx) : 0) * 1.06 + 18;
     const key = "r" + i;
-    items.push({ key, x, y, w: w1, h: (big ? T.bigH : T.h) + 2, prio: o.prio, must: o.must, kind: "rec" });
-    meta.set(key, `<div class="lab at${big ? " big" : ""}" style="left:%Xpx;top:%Ypx"><small>${esc(small1)}</small>${esc(name)}</div>`);
+    if (deep) LAB.deep.push({ key, id: e.id, deep });
+    items.push({ key, x, y, w: w1, h: (big ? T.bigH : T.h) + (deep ? T.deepH - T.h : 0) + 2, prio: o.prio, must: o.must, kind: "rec" });
+    meta.set(key, `<div class="lab at${big ? " big" : ""}" style="left:%Xpx;top:%Ypx"><small>${esc(small1)}</small>${esc(name)}${deep ? `<em>${esc(deep)}</em>` : ""}</div>`);
   }
   if ((!R.morphing || R.mix > 0.85) && !(small && S.form === "human")) {
     const res = formPositions(S.form);
     if (!res.zones) res.zones = zoneLabelData(S.form, m, res.ent, res.layout, k => KIND_NAME[k] || k);
     for (const z of res.zones) {
+      if (zl === "near" && !z.keep) continue;          // close in, the records speak for themselves
       const [x, y, w] = R.toScreen(z.p); if (w <= 0) continue;
       const tight = S.form !== "human", Z = tight ? T.tight : T.zone;
       const w1 = Math.max(textW(z.text.toUpperCase(), Z.px, Z.em), z.sub ? textW(z.sub, Z.sub, Z.subEm) : 0) * 1.06 + 16;
@@ -623,7 +658,9 @@ function renderLabels() {
   // a panel at the right (on a phone, its sheet at the bottom) is the edge of the room labels have: none goes under it,
   // and one that must show is set beside it
   const E = LAB.edge, LW = E && !SMALL ? Math.min(W, E.left - 6) : W, LH = E && SMALL ? Math.min(H, E.top - 6) : H;
-  const placed = layoutLabels(items, { W: LW, H: LH, cap: small ? 4 : ({ hypotheses: 8, execution: 12, mastery: 9 }[S.form] || 6), zoneCap: small ? 12 : 40, avoid, prev: LAB.prev });
+  const capBase = small ? 4 : ({ hypotheses: 8, execution: 12, mastery: 9 }[S.form] || 6), more = { far: 1, mid: 2, near: 3 }[zl];
+  const cap = small ? capBase + (more - 1) : Math.min(24, capBase * more), zoneCap = zl === "far" ? (small ? 12 : 40) : zl === "mid" ? 6 : 12;
+  const placed = layoutLabels(items, { W: LW, H: LH, cap, zoneCap, avoid, prev: LAB.prev });
   LAB.prev = new Set(placed.keys());
   let html = "";
   if (keyed) {
@@ -4151,7 +4188,7 @@ window.__mayank = {
   search: v => { q.value = v; return runSearch(v); }, activation: id => S.act[S.model.byId.get(id)] || 0,
   pulled: () => [...S.pulled.keys()].map(i => S.model.entities[i].id),
   ask: (text, opts) => askMayank(text, opts), assess: id => startAssessment(S.model.entities[S.model.byId.get(id)]),
-  get amplify() { return ampOn(); },
+  get amplify() { return ampOn(); }, get zoom() { return LAB.zoom || "far"; }, get deepLabels() { const shown = LAB.prev || new Set(); return (LAB.deep || []).filter(d => shown.has(d.key)).map(d => ({ id: d.id, deep: d.deep })); },
   get assessment() { return A ? { q: A.item.q, answer: A.item.answer, kind: A.item.kind, d: A.d, n: A.n, right: A.right, conf: A.conf } : null; },
   belief: id => { const i = S.model.byId.get(id); return i == null ? null : S.model.entities[i].meta.belief || null; },
   get propagation() { return PROP.log ? { ...PROP.log, active: !!PROP.run } : null; },
