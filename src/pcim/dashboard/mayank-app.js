@@ -2861,6 +2861,12 @@ function beliefPanel(e, box) {
     h += `<div class="conf"><label for="b-conf">How sure are you? <i>assuming what it rests on holds</i></label>
       <div class="row"><input type="range" id="b-conf" min="1" max="99" step="1" value="${v}" aria-valuetext="${v}%" aria-label="How sure you are, assuming what it rests on holds">
       <output id="b-conf-out" for="b-conf">${v}%</output><button id="b-conf-set" class="primary">${b && b.stated ? "change it" : "say it"}</button></div></div>`;
+    if (b && b.stated && b.rests_on.length) {
+      const w = Math.round(100 * (b.otherwise || 0));
+      h += `<div class="conf"><label for="b-oth">And if what it rests on fails? <i>its other support; 0 means it needs all of it</i></label>
+        <div class="row"><input type="range" id="b-oth" min="0" max="99" step="1" value="${w}" aria-valuetext="${w}%" aria-label="How likely it is even if something it rests on fails">
+        <output id="b-oth-out" for="b-oth">${w}%</output><button id="b-oth-set">say it</button></div></div>`;
+    }
   }
   if (b && b.arithmetic) h += arithmeticHtml(b.arithmetic, closed);
   if (b && b.history.length) h += sparkline(b.history, REPLAY.bid === e.id ? REPLAY.k : -1);
@@ -2868,7 +2874,8 @@ function beliefPanel(e, box) {
   if (live) {
     h += `<form class="evform" id="b-ev" aria-label="Add your own evidence"><span class="caps">add evidence</span>
       <div class="row"><select id="b-ev-dir" aria-label="Does it support or contradict the claim?"><option value="supports">supports</option><option value="contradicts">contradicts</option></select>
-      <select id="b-ev-str" aria-label="How strong is it?"><option value="slight">slight (×1.5)</option><option value="moderate" selected>moderate (×3)</option><option value="strong">strong (×10)</option></select></div>
+      <select id="b-ev-str" aria-label="How strong is it?"><option value="slight">slight (×1.5)</option><option value="moderate" selected>moderate (×3)</option><option value="strong">strong (×10)</option></select>
+      <select id="b-ev-rel" aria-label="How far do you trust the source?"><option value="1" selected>source sound</option><option value="0.7">some doubt (counts as BF^0.7)</option><option value="0.4">shaky (counts as BF^0.4)</option></select></div>
       <input type="text" id="b-ev-text" maxlength="300" placeholder="what you know, in a few words" aria-label="Your evidence, in a few words">
       <div class="row"><button type="submit" id="b-ev-add">add it</button></div></form>`;
     const runs = S.model.entities.filter(x => x.kind === "task" && x.meta.tool === "run_tests" && x.status === "succeeded" && x.meta.exit_code != null);
@@ -2909,6 +2916,15 @@ function beliefPanel(e, box) {
     $("#b-conf-set").onclick = say;
     conf.addEventListener("keydown", ev => { if (ev.key === "Enter") say(); });
   }
+  const oth = $("#b-oth");
+  if (oth) {
+    oth.oninput = () => { $("#b-oth-out").textContent = `${oth.value}%`; oth.setAttribute("aria-valuetext", `${oth.value}%`); };
+    const prevQ = b.otherwise || 0;
+    const sayQ = () => beliefAct(`Even if what it rests on fails: ${oth.value}%`, "say how likely it is without what it rests on",
+                                 bpath(bid, "/otherwise"), { p: +oth.value / 100 }, "POST", [bpath(bid, "/otherwise"), { p: prevQ }]);
+    $("#b-oth-set").onclick = sayQ;
+    oth.addEventListener("keydown", ev => { if (ev.key === "Enter") sayQ(); });
+  }
   box.querySelectorAll("[data-acc]").forEach(x => x.onclick = () => {
     const s = box.querySelector(`[data-str="${CSS.escape(x.dataset.acc)}"]`);
     beliefAct("Accepted: it counts now", "accept", bpath(bid, `/evidence/${x.dataset.acc}/accept`), s ? { strength: s.value } : {}, "POST",
@@ -2933,7 +2949,7 @@ function beliefPanel(e, box) {
     if (!text) { toast("Say what the evidence is, in a few words."); box.focus(); return; }
     box.value = "";   // sent: a redraw must not bring it back
     beliefAct("Added: your evidence counts", "add evidence", bpath(bid, "/evidence"),
-              { provenance: "stated", direction: $("#b-ev-dir").value, strength: $("#b-ev-str").value, text }, "POST", addedBack)
+              { provenance: "stated", direction: $("#b-ev-dir").value, strength: $("#b-ev-str").value, reliability: +$("#b-ev-rel").value, text }, "POST", addedBack)
       .then(r => { if (!r && $("#b-ev-text") && !$("#b-ev-text").value) $("#b-ev-text").value = text; });
   };
   const link = $("#b-ev-link");
@@ -2962,18 +2978,21 @@ function beliefPanel(e, box) {
 }
 
 function arithmeticHtml(a, closed) {
-  const why = s => `${s.strength} ${s.direction === "supports" ? "support" : "contradiction"} · ${s.provenance === "what-if" ? "the demo's what-if, not saved" : s.provenance === "proposed" ? `accepted from ${trunc(s.by || "a model", 24)}` : s.provenance === "observed" ? "observed" : "yours"}`;
+  const why = s => `${s.strength} ${s.direction === "supports" ? "support" : "contradiction"}${s.reliability != null && s.reliability < 1 ? ` · source trusted ${pct(s.reliability)}` : ""} · ${s.provenance === "what-if" ? "the demo's what-if, not saved" : s.provenance === "proposed" ? `accepted from ${trunc(s.by || "a model", 24)}` : s.provenance === "observed" ? "observed" : "yours"}`;
   let odds = a.prior_odds;
   const rows = [`<tr><td>prior</td><td class="n">${pct(a.prior_used)}</td><td class="o">odds ${fmtOdds(odds)}</td><td>${a.prior !== a.prior_used ? `you said ${pct(a.prior)}, read as ${pct(a.prior_used)}` : "you said"}</td></tr>`];
   for (const s of a.steps) {
     odds *= s.factor;
-    rows.push(`<tr><td>${s.factor >= 1 ? "×" : "÷"} ${+s.bf}</td><td class="n"></td><td class="o">odds ${fmtOdds(odds)}</td><td>${esc(why(s))}</td></tr>`);
+    const f = s.factor >= 1 ? s.factor : 1 / s.factor;
+    rows.push(`<tr><td>${s.factor >= 1 ? "×" : "÷"} ${s.reliability != null && s.reliability < 1 ? +f.toFixed(2) : +s.bf}</td><td class="n"></td><td class="o">odds ${fmtOdds(odds)}</td><td>${esc(why(s))}</td></tr>`);
   }
   rows.push(`<tr class="tot"><td>= own</td><td class="n">${pct(a.own)}</td><td class="o"></td><td>${a.own_clamped ? "kept short of certainty" : "odds ÷ (1 + odds)"}</td></tr>`);
   for (const x of a.assumptions) rows.push(`<tr><td>×</td><td class="n">${pct(x.p)}</td><td class="o"></td><td>rests on ${esc(trunc(clean(x.label), 40))}${x.resolved ? ` (it ${x.resolved})` : ""}</td></tr>`);
-  if (a.assumptions.length) rows.push(`<tr class="tot"><td>= effective</td><td class="n">${pct(a.effective)}</td><td class="o"></td><td>own × each assumption</td></tr>`);
+  const q = a.otherwise_used || 0;
+  if (a.assumptions.length && q > 0) rows.push(`<tr><td>+</td><td class="n">${pct(q)}</td><td class="o"></td><td>× the chance not all of it holds: its other support</td></tr>`);
+  if (a.assumptions.length) rows.push(`<tr class="tot"><td>= effective</td><td class="n">${pct(a.effective)}</td><td class="o"></td><td>${q > 0 ? "own × all it rests on, + other support × the rest" : "own × each assumption"}</td></tr>`);
   return `<div class="sect"><span class="caps">the arithmetic${closed ? " · when it resolved" : ""}</span><table class="arith"><caption class="caps" style="position:absolute;left:-9999px">From your stated confidence to the effective probability</caption>${rows.join("")}</table>
-    <div class="note">Each factor multiplies the odds (Bayes' rule): slight 1.5, moderate 3, strong 10. What it rests on is read as necessary and independent.</div></div>`;
+    <div class="note">Each factor multiplies the odds (Bayes' rule): slight 1.5, moderate 3, strong 10. A less trusted source counts for less. What it rests on is read as necessary and independent, unless you say how likely it is without it.</div></div>`;
 }
 
 function sparkline(hist, at = -1) {
@@ -3674,7 +3693,7 @@ const EVENT_PLAIN = {
   "project.note": "wrote a project note", "project.note_resolved": "settled a project note", "project.note_release": "let go of a project note",
   "claim.add": "recorded a claim", "claim.resolve": "settled a claim", "claim.release": "let go of a claim",
   "challenge.new": "challenged a belief", "challenge.resolve": "settled a challenge", "challenge.forget": "forgot a challenge",
-  "belief.evidence": "weighed new evidence", "belief.confidence": "said how sure you are", "belief.accept": "accepted evidence",
+  "belief.evidence": "weighed new evidence", "belief.confidence": "said how sure you are", "belief.otherwise": "said what else supports a belief", "belief.accept": "accepted evidence",
   "belief.reject": "rejected evidence", "belief.resolve": "settled a belief", "belief.resolve_by": "set a date to settle a belief",
   "belief.rests_on": "said what a belief rests on", "belief.rests_on_removed": "took away what a belief rested on",
   "belief.delete": "deleted a belief", "belief.proposal_deferred": "put a proposal off", "belief.goal_unsettled": "a goal's belief is unsettled",

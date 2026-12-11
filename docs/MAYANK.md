@@ -637,12 +637,13 @@ its assumptions and what is not implemented are in [BELIEFS.md](BELIEFS.md); thi
   sure you are of it. Each hill's contours belong to its peak, so they dim and light with it. Labels say
   "yours 47%" or "est. 34%".
 - **The inspector's belief panel** has:
-  - a confidence slider labelled "assuming what it rests on holds";
-  - the arithmetic, plainly: prior → ×BF … → own; × each assumption → effective;
+  - a confidence slider labelled "assuming what it rests on holds", and, once it rests on something, a second one
+    for how likely it is even if what it rests on fails (its other support; 0 means it needs all of it);
+  - the arithmetic, plainly: prior → ×BF … → own; × each assumption (+ other support × the rest) → effective;
   - a history sparkline, with the latest causes in words;
   - the evidence ledger, each item badged `stated`, `observed` (a test run ALTER executed) or
     `proposed · <model>`, with accept (at a strength you pick) or reject for proposals;
-  - forms to add your own evidence and to link a test run;
+  - forms to add your own evidence (with how far you trust its source: sound, some doubt, shaky) and to link a test run;
   - what it rests on (add, remove) and what rests on it; a link that would loop is not offered;
   - a "Resolve by" date (set, clear; today to five years ahead) once you have said how sure you are, and
     a copper-ruled "Due" note on a belief whose date has come (see Resolve-by dates in
@@ -674,6 +675,38 @@ its assumptions and what is not implemented are in [BELIEFS.md](BELIEFS.md); thi
   toward what happened is updating, shown in the panel's own tiles, not counted as a mistake found.
 - **Self-marked checks** ask how sure you are (50 to 99%) before you check an answer; it is recorded
   beside the attempt, and mastery moves exactly as before.
+
+### Show the rule
+
+Two formulas move every number. Nothing else does: no hidden weights, no model call.
+
+**Evidence on a belief** is Bayes' rule in odds. Each item multiplies the odds by its factor: slight 1.5,
+moderate 3, strong 10 (divided, not multiplied, when it contradicts). These are the usual Bayes-factor
+thresholds (Jeffreys; Lee and Wagenmakers: 3 to 10 moderate, 10 to 30 strong). A source you only partly trust
+counts as the factor to the power r, your reliability for it (1 by default):
+
+    odds(own) = odds(stated) × Π BF^(±r)        own = odds ÷ (1 + odds)
+
+The demo's assumption: Sam said 60% (odds 1.5) and added slight support (× 1.5), giving odds 2.25, which is 69.2%.
+A strong contradiction divides by 10, giving odds 0.225, which is **18.4%**. The same fact at other strengths:
+moderate gives 42.9%, and slight gives 60.0%. A strong one from a shaky source (r = 0.4, so it counts as 10^0.4 ≈ 2.5)
+gives 47.3%.
+
+**What rests on a belief** is total probability over whether everything it rests on holds. H is the product of
+those beliefs' probabilities, own is how sure you are assuming they hold, and *otherwise* is how likely the claim is
+even if one of them fails (its other support, 0 unless you say so, and never above own):
+
+    P(claim) = own × H + otherwise × (1 − H)
+
+With otherwise = 0, P(claim) = own × H. A change in one assumption then scales the claim, and everything
+resting on it, by the same ratio. In the demo that ratio is 18.4 ÷ 69.2 = 0.265, and fourteen of the fifteen
+beliefs resting on the assumption move by exactly that factor. That is the rule applied to how the demo is built:
+each step was stated "given the one beneath it", with no other support, so each one needs the assumption. A belief
+with other support moves less. The ambulance-calls claim keeps 30% even if the cooling hypothesis it rests on fails
+(shade cuts people's exposure whatever it does to a block's temperature), so the same fact takes it only from 35.5%
+to 31.4% (× 0.887). Two necessary assumptions still give the same ratio, because a claim that needs both falls with
+either. Only other support breaks the ratio. Set it in the belief panel ("And if what it rests on fails?"), or with
+`POST …/{id}/otherwise {p}`.
 
 Every belief control is a button, select or input reachable with Tab, with a visible focus ring and an
 accessible name. The demo seeder (`scripts/mayank_demo.py`) makes beliefs with every provenance, two

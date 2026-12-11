@@ -212,7 +212,7 @@ import * as F from "./forms.mjs";
 const views = JSON.parse(readFileSync(process.argv[2], "utf8")), beliefs = new Map(Object.entries(views));
 const before = JSON.stringify(views), out = {};
 for (const id of beliefs.keys()) for (const d of ["supports", "contradicts"]) for (const s of ["slight", "moderate", "strong"])
-  out[`${id}|${d}|${s}`] = F.whatIf(beliefs, id, d, s);
+  for (const r of [1, 0.4]) out[`${id}|${d}|${s}|${r}`] = F.whatIf(beliefs, id, d, s, r);
 assert.equal(JSON.stringify(views), before, "whatIf changes nothing it is given");
 console.log(JSON.stringify(out));
 """
@@ -221,7 +221,8 @@ console.log(JSON.stringify(out));
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 def test_every_what_if_a_visitor_can_try_is_what_alter_would_do(tmp_path, monkeypatch):
     """On the static demo a visitor may hit any belief with evidence for or against it, slight, moderate or strong
-    (tryWhatIf in mayank-app.js, through whatIf in mayank-forms.js). For every one of those choices the browser
+    (tryWhatIf in mayank-app.js, through whatIf in mayank-forms.js), here from a sound source and from a shaky one
+    (reliability 0.4). For every one of those choices the browser
     gives what ALTER's own update gives (the steps of beliefs._change, on a copy of the freshly seeded store): the
     belief's own and effective probability, and everything resting on it, with the same depths, paths and numbers.
     Where the browser offers nothing, ALTER has nothing to move: the belief is closed or has no number of its own."""
@@ -242,7 +243,7 @@ def test_every_what_if_a_visitor_can_try_is_what_alter_would_do(tmp_path, monkey
     open_ = {k for k, b in doc["beliefs"].items() if b["stated"] and not b.get("resolution")}
     tried = reached = 0
     for key, w in js.items():
-        bid, direction, strength = key.split("|")
+        bid, direction, strength, r = key.split("|")
         if w is None:
             assert bid not in open_, key
             continue
@@ -250,7 +251,8 @@ def test_every_what_if_a_visitor_can_try_is_what_alter_would_do(tmp_path, monkey
         d = copy.deepcopy(doc)
         before = beliefs._values(d)
         d["beliefs"][bid]["evidence"].append({"id": "bev_whatif", "direction": direction, "strength": strength, "text": "a what-if",
-                                              "provenance": "stated", "by": "you", "status": "accepted", "ts": now})
+                                              "provenance": "stated", "by": "you", "status": "accepted", "ts": now}
+                                             | ({} if float(r) == 1 else {"reliability": float(r)}))
         after = beliefs._values(d)
         prop = beliefs._propagate(d, bid, before, after, now)
         assert w["belief"]["own"] == pytest.approx(after[bid][0], abs=1e-12), key
@@ -263,7 +265,7 @@ def test_every_what_if_a_visitor_can_try_is_what_alter_would_do(tmp_path, monkey
             assert br[k]["before"] == pytest.approx(p["before"], abs=1e-12) and br[k]["after"] == pytest.approx(p["after"], abs=1e-12), (key, k)
         tried += 1
         reached += len(py)
-    assert tried == 6 * len(open_) and len(open_) >= 15 and reached >= 6 * 15, (tried, len(open_), reached)   # 19 beliefs, 114 what-ifs
+    assert tried == 12 * len(open_) and len(open_) >= 15 and reached >= 12 * 15, (tried, len(open_), reached)   # 19 beliefs, 228 what-ifs
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")

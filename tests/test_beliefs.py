@@ -225,6 +225,98 @@ def test_a_change_propagates_transitively_in_topological_order(world):
     assert r["belief"]["effective"] == pytest.approx(0.5) and r["belief"]["rests_on"] == []
 
 
+def _odds(p):
+    return p / (1 - p)
+
+
+def test_direct_evidence_is_odds_form_bayes_and_weaker_evidence_moves_less():
+    """The demo's assumption: 60%, one slight support (69.2%), then one contradiction. Each strength multiplies the
+    odds by exactly 1/BF; a source trusted with reliability r multiplies them by BF^-r. Weaker moves less."""
+    base = [("supports", "slight")]
+    before = beliefs.own(0.6, base)
+    assert before == pytest.approx(0.6923077, abs=1e-6)
+    after = {s: beliefs.own(0.6, base + [("contradicts", s)]) for s in ("slight", "moderate", "strong")}
+    assert after == pytest.approx({"slight": 0.6, "moderate": 0.4285714, "strong": 0.1836735}, abs=1e-6)   # 69 -> 18
+    for s, p in after.items():
+        assert _odds(p) == pytest.approx(_odds(before) / beliefs.BF[s], rel=1e-12)
+    assert before - after["slight"] < before - after["moderate"] < before - after["strong"]
+    # reliability: BF^r, so strong at r = 0.4 counts as 10^0.4 (about 2.5), and r = 1 is the old rule exactly
+    trusted = {r: beliefs.own(0.6, base + [("contradicts", "strong", r)]) for r in (1.0, 0.7, 0.4)}
+    assert trusted[1.0] == after["strong"]
+    assert trusted[1.0] < trusted[0.7] < trusted[0.4] < before
+    for r, p in trusted.items():
+        assert _odds(p) == pytest.approx(_odds(before) / 10 ** r, rel=1e-12)
+
+
+def test_probabilities_stay_in_range_and_a_belief_is_never_hurt_by_what_it_rests_on_holding():
+    grid = [0.0, 0.001, 0.2, 0.5, 0.8, 0.999, 1.0]
+    for p0 in grid:
+        for ev in ([], [("supports", "strong")] * 5, [("contradicts", "strong")] * 5, [("supports", "moderate", 0.3)]):
+            o = beliefs.own(p0, ev)
+            assert beliefs.POST_MIN <= o <= beliefs.POST_MAX
+            for q in grid:
+                prev = None
+                for a in grid:
+                    e = beliefs.effective(o, [a, 0.9], q)
+                    assert 0.0 <= e <= o + 1e-15
+                    assert e >= min(q, o) * (1 - a * 0.9) - 1e-15
+                    assert prev is None or e >= prev - 1e-15        # more likely to hold: never less likely
+                    prev = e
+    assert beliefs.effective(0.7, [0.5, 0.4]) == beliefs.effective(0.7, [0.5, 0.4], 0.0) == 0.7 * 0.5 * 0.4
+    assert beliefs.effective(0.7, [0.5], 0.3) == pytest.approx(0.7 * 0.5 + 0.3 * 0.5, abs=1e-15)
+    assert beliefs.effective(0.4, [0.5], 0.9) == pytest.approx(0.4, abs=1e-15)     # other support is capped at own
+    assert beliefs.effective(0.7, [], 0.3) == 0.7                                   # nothing to rest on: own
+
+
+def test_a_child_with_other_support_moves_less_than_one_without(world):
+    """A at 90%. B, C and D rest on A at 80%; D also rests on E. C has other support: 50% even if A fails.
+    One strong contradiction on A scales B, and D (two necessary assumptions), by exactly A's ratio; C moves less."""
+    w = world
+    a, b, c, d, e = (_challenge(w["ci"], f"claim {k}") for k in "abcde")
+    for bid, p in ((a, 0.9), (b, 0.8), (c, 0.8), (d, 0.8), (e, 0.7)):
+        conf(w, bid, p)
+    for x, on in ((b, a), (c, a), (d, a), (d, e)):
+        assert post(w, f"/v1/mayank/beliefs/{x}/rests_on", {"on": on}).status_code == 200
+    r = post(w, f"/v1/mayank/beliefs/{c}/otherwise", {"p": 0.5})
+    assert r.status_code == 200 and r.json()["belief"]["otherwise"] == 0.5
+    assert r.json()["belief"]["effective"] == pytest.approx(0.8 * 0.9 + 0.5 * 0.1, abs=1e-12)
+    assert r.json()["belief"]["arithmetic"]["otherwise_used"] == 0.5
+    assert "even if what it rests on fails" in stored(w, c)["history"][-1]["cause"]
+    assert post(w, f"/v1/mayank/beliefs/{c}/otherwise", {"p": 1.5}).status_code == 422
+    r = post(w, f"/v1/mayank/beliefs/{a}/evidence", {"direction": "contradicts", "strength": "strong", "text": "no"}).json()
+    pa = beliefs.own(0.9, [("contradicts", "strong")])
+    ratio = {p["id"]: p["after"] / p["before"] for p in r["propagated"]}
+    drop = {p["id"]: p["before"] - p["after"] for p in r["propagated"]}
+    assert ratio[b] == pytest.approx(pa / 0.9, abs=1e-12) and ratio[d] == pytest.approx(pa / 0.9, abs=1e-12)
+    assert ratio[c] > ratio[b] and drop[c] < drop[b]
+    after_c = next(p for p in r["propagated"] if p["id"] == c)["after"]
+    assert after_c == pytest.approx(0.8 * pa + 0.5 * (1 - pa), abs=1e-12)
+    # if A is settled as failed, C keeps its other support and B has none
+    post(w, f"/v1/mayank/beliefs/{a}/resolve", {"outcome": "failed"})
+    assert stored(w, b)["effective"] == 0.0 and stored(w, c)["effective"] == pytest.approx(0.5, abs=1e-12)
+
+
+def test_a_less_trusted_source_counts_for_less_through_the_api(world):
+    w = world
+    a, b = (_challenge(w["ci"], f"claim {k}") for k in "ab")
+    conf(w, a, 0.7)
+    conf(w, b, 0.7)
+    full = post(w, f"/v1/mayank/beliefs/{a}/evidence", {"direction": "contradicts", "strength": "strong", "text": "a study"}).json()
+    half = post(w, f"/v1/mayank/beliefs/{b}/evidence",
+                {"direction": "contradicts", "strength": "strong", "text": "a rumour", "reliability": 0.5}).json()
+    assert _odds(full["belief"]["own"]) == pytest.approx(_odds(0.7) / 10, rel=1e-12)
+    assert _odds(half["belief"]["own"]) == pytest.approx(_odds(0.7) / 10 ** 0.5, rel=1e-12)
+    step = half["belief"]["arithmetic"]["steps"][-1]
+    assert step["reliability"] == 0.5 and step["factor"] == pytest.approx(10 ** -0.5, rel=1e-12)
+    assert "reliability" not in full["belief"]["evidence"][-1]          # a fully trusted item is stored as before
+    assert "trusted 50%" in stored(w, b)["history"][-1]["cause"]
+    for bad in (0.0, 0.01, 1.2):
+        assert post(w, f"/v1/mayank/beliefs/{b}/evidence",
+                    {"direction": "supports", "strength": "slight", "text": "x", "reliability": bad}).status_code == 422
+    with pytest.raises(ValueError):
+        beliefs.add_evidence(w["ci"], "ana", b, direction="supports", strength="slight", text="x", reliability=0.0)
+
+
 def test_cycles_and_bad_links_are_refused(world):
     w = world
     a, b, c = (_challenge(w["ci"], f"claim {k}") for k in "abc")
