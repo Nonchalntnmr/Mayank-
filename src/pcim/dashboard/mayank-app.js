@@ -36,6 +36,19 @@ let staticField = null;
 const NO_SUBJECT = new Set("a about above after again all also am an and any are as at be because been being but by can could did do does doing done for from get got had has have having he her here hers him his how i if in into is it its just me more most my myself no nor not now of off on once only or other our ours out over own same she should so some such than that the their them then there these they this those through to too under until up very was we were what when where which while who whom why will with would you your yours yourself think know want need make thing things".split(" "));
 const stemWord = w => { for (const s of ["ing", "ed", "ly", "s"]) if (w.endsWith(s) && w.length - s.length >= 3) return w.slice(0, -s.length); return w; };
 const contentWords = t => new Set((String(t || "").toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => w.length >= 3 && !NO_SUBJECT.has(w)).map(stemWord));
+// What a person knows before what they once asked, as the local search orders it (pcim.mayank.known_first): requests
+// after the records about the query, three at most, and a record with the same kind and words as one shown folded in.
+const REQUESTS_SHOWN = 3;
+function knownFirst(results, entities) {
+  const by = new Map(entities.map(e => [e.id, e])), seen = new Map(), known = [], asked = [];
+  for (const r of results) {
+    const e = by.get(r.id) || { kind: "", label: "" }, key = `${e.kind}\u0000${e.label.toLowerCase().split(/\s+/).join(" ")}`;
+    if (seen.has(key)) { const k = seen.get(key); k.copies = (k.copies || 1) + 1; continue; }
+    seen.set(key, r); (e.kind === "exchange" ? asked : known).push(r);
+  }
+  const shown = [...asked.filter(r => r.about), ...asked.filter(r => !r.about)].slice(0, REQUESTS_SHOWN);
+  return [...known.filter(r => r.about), ...shown.filter(r => r.about), ...known.filter(r => !r.about), ...shown.filter(r => !r.about)];
+}
 async function staticApi(path, method) {
   if (method !== "GET") throw new Error(READONLY);
   if (path.startsWith("/v1/mayank/field")) {
@@ -50,8 +63,8 @@ async function staticApi(path, method) {
       const hit = words.filter(w => hay.includes(w)).length, cw = contentWords(hay);
       const shared = [...qw].filter(w => cw.has(w)).slice(0, 4);   // about it only if it shares a word with a subject
       return { id: e.id, score: hit ? hit / words.length + (words.some(w => label.includes(w)) ? 0.2 : 0) : 0, about: shared.length > 0, shared };
-    }).filter(r => r.score > 0).sort((a, b) => b.score - a.score).slice(0, 40);
-    return { query: q, embedder: "words", results };
+    }).filter(r => r.score > 0).sort((a, b) => b.score - a.score);
+    return { query: q, embedder: "words", results: knownFirst(results, staticField.entities).slice(0, 40) };
   }
   if (path.startsWith("/v1/mayank/calibration")) {   // computed when the snapshot was built, like the field
     staticField = staticField || await (await fetch(STATIC.field)).json();
@@ -960,7 +973,9 @@ function inspector() {
     <span class="caps"><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${css(entityColor(e, S.palette))};margin-right:8px"></i>${esc(KIND_NAME[e.kind] || e.kind)}${e.status ? " · " + esc(e.status) : ""}</span>
     <h2>${esc(e.label)}</h2>
     <div class="meta">${e.t ? `<span>${esc(when(e.t))}</span>` : ""}${proj ? `<span>in <b>${esc(trunc(proj, 40))}</b></span>` : ""}${e.source && !(e.demo && depth() !== "architect") ? `<span>${depth() === "architect" ? `source <b>${esc(trunc(e.source, 40))}</b>` : esc(sourceWords(e.source))}</span>` : ""}${e.demo ? `<span style="color:var(--copper)">${depth() === "architect" ? "demonstration record" : "sample record"}</span>` : ""}</div>`;
-  if (e.text && e.text !== e.label) h += `<div class="body">${esc(e.text)}</div>`;
+  if (e.text && e.text !== e.label) h += e.kind === "exchange"   // a model's answer, with the prompt it was built from: kept out of the way
+    ? `<details class="body said"><summary>what the model answered${/^\s*\[mock model\]/i.test(e.text) ? " (a stand-in, not a real model)" : ""}</summary>${esc(e.text)}</details>`
+    : `<div class="body">${esc(e.text)}</div>`;
   h += whyHere(i);
   h += kindDetail(e, meta);
   if (BELIEF_KINDS.has(e.kind)) h += `<section class="belief" id="beliefbox" aria-label="Your belief"></section>`;

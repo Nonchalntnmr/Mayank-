@@ -15,6 +15,9 @@ it, and writes:
                        (both made from a build by scripts/mayank_site/capture.mjs, and kept in the repo)
     data/field.json    the field, exactly as /v1/mayank/field returned it
     data/replay.json   the audit events of the recorded actions, with their timing, replayed as a loop
+    vercel.json        the response headers the host sends with every file: a content security policy that
+                       allows only this site's own scripts (inline ones by hash), no framing, nosniff, a referrer
+                       policy and a permissions policy (security_headers below)
 
 Nothing is read from ~/.pcim. It refuses to write any file that contains an absolute path, the
 throwaway home's path or this machine's user name.
@@ -22,11 +25,14 @@ throwaway home's path or this machine's user name.
 from __future__ import annotations
 
 import argparse
+import base64
+import hashlib
 import html
 import datetime as dt
 import getpass
 import json
 import math
+import re
 import shutil
 import statistics
 import sys
@@ -267,6 +273,50 @@ def build(out: Path, field: dict, replay: dict, site: str = SITE_URL, credit: st
     for f in out.rglob("*"):
         if f.is_file() and f.suffix in (".html", ".js", ".json"):
             check(f.read_text(), "/nonexistent-home")
+    write_headers(out)
+
+
+# The camera hands (mayank-hands.js) load MediaPipe's tracker from its CDN, and only when the visitor turns the camera on.
+CAMERA_SCRIPTS = "https://cdn.jsdelivr.net"
+CAMERA_MODELS = "https://storage.googleapis.com"
+INLINE_SCRIPT = re.compile(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", re.S | re.I)
+
+
+def inline_hashes(pages: list[str]) -> list[str]:
+    """The CSP source for every inline script of the pages, so those run and nothing injected does."""
+    found = {m.group(1) for page in pages for m in INLINE_SCRIPT.finditer(page)}
+    return sorted(f"'sha256-{base64.b64encode(hashlib.sha256(code.encode()).digest()).decode()}'" for code in found)
+
+
+def security_headers(pages: list[str]) -> list[dict]:
+    csp = "; ".join([
+        "default-src 'self'",
+        f"script-src 'self' {' '.join(inline_hashes(pages))} {CAMERA_SCRIPTS} 'wasm-unsafe-eval'",
+        "style-src 'self' 'unsafe-inline'",      # the renderer sets inline styles everywhere; scripts are what matter
+        "img-src 'self' data: blob:",
+        "media-src 'self' blob: mediastream:",
+        f"connect-src 'self' {CAMERA_SCRIPTS} {CAMERA_MODELS}",
+        "worker-src 'self' blob:",
+        "font-src 'self'",
+        "object-src 'none'",
+        "base-uri 'none'",
+        "form-action 'none'",
+        "frame-ancestors 'none'",
+    ])
+    return [
+        {"key": "Content-Security-Policy", "value": csp},
+        {"key": "X-Content-Type-Options", "value": "nosniff"},
+        {"key": "X-Frame-Options", "value": "DENY"},
+        {"key": "Referrer-Policy", "value": "strict-origin-when-cross-origin"},
+        {"key": "Permissions-Policy", "value": "camera=(self), microphone=(self), xr-spatial-tracking=(self), fullscreen=(self), "
+                                               "geolocation=(), payment=(), usb=(), browsing-topics=()"},
+        {"key": "Cross-Origin-Opener-Policy", "value": "same-origin"},
+    ]
+
+
+def write_headers(out: Path) -> None:
+    pages = [p.read_text() for p in sorted(out.glob("*.html"))]
+    (out / "vercel.json").write_text(json.dumps({"headers": [{"source": "/(.*)", "headers": security_headers(pages)}]}, indent=2) + "\n")
 
 
 def private_demo(field: dict, replay: dict, dash: Path = DASH) -> None:

@@ -287,6 +287,8 @@ button[data-armed] { color: var(--rose); border-color: var(--rose); }   /* a one
 #inspector .meta { color: var(--ink3); font-size: var(--t-small); display: flex; flex-wrap: wrap; gap: 4px 12px; }
 #inspector .meta b { color: var(--ink2); font-weight: 500; }
 #inspector .body { margin: 12px 0; color: var(--ink2); white-space: pre-wrap; }
+#inspector details.said > summary { cursor: pointer; color: var(--ink3); white-space: normal; }
+#inspector details.said[open] > summary { margin-bottom: 6px; }
 #inspector .sect { margin-top: 18px; }
 #inspector .sect > .caps { margin-bottom: 6px; display: block; }
 #inspector .rel { display: flex; gap: 8px; align-items: baseline; padding: 5px 8px; margin: 0 -8px; border-radius: 8px; cursor: pointer; color: var(--ink2); }
