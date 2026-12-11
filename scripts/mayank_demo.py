@@ -238,6 +238,9 @@ def seed_beliefs(ci, uid: str, *, hyps: list, web: list, debate: str, claims: li
     policy = hyps[-1]["id"]
     B.state_confidence(ci, uid, policy, 0.6, ledger=ledger)
     B.add_rests_on(ci, uid, policy, first, ledger=ledger)
+    # ...but not only on it: shade over pavements and bus stops cuts what people are exposed to, whatever it does to a
+    # block's temperature. So it keeps 30% even if the hypothesis fails, and the one fact barely moves it.
+    B.state_otherwise(ci, uid, policy, 0.3, ledger=ledger)
     # the debate: its four turns arrive as proposals; one accepted, one rejected, two left pending
     B.state_confidence(ci, uid, debate, 0.4, ledger=ledger)
     B.add_rests_on(ci, uid, debate, canopy_cause, ledger=ledger)
@@ -255,6 +258,9 @@ def seed_beliefs(ci, uid: str, *, hyps: list, web: list, debate: str, claims: li
         B.add_rests_on(ci, uid, bid, canopy_cause if on == "cause" else web[on], ledger=ledger)
     # the claims: one stated; one with a test run ALTER executed as observed evidence
     B.state_confidence(ci, uid, claims[0], 0.8, ledger=ledger)
+    # a strong-sounding claim from a source the person barely trusts: it counts as 10^0.4, about 2.5, not as 10
+    B.add_evidence(ci, uid, claims[0], direction="contradicts", strength="strong", reliability=0.4,
+                   text=D + "a forum post says the result does not reproduce", ledger=ledger)
     B.state_confidence(ci, uid, claims[1], 0.6, ledger=ledger)
     B.add_evidence(ci, uid, claims[1], provenance="observed", ref=test_run, strength="moderate", queue=queue, ledger=ledger)
     # resolved: the two decided challenges from before, and the calibration set

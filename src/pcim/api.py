@@ -216,6 +216,11 @@ class BeliefEvidenceIn(BaseModel):
     strength: Literal["slight", "moderate", "strong"] = "moderate"
     text: str = Field(default="", max_length=300)
     ref: str | None = Field(default=None, max_length=64)  # observed: the run_tests task, or a finished goal
+    reliability: float = Field(default=1.0, ge=0.05, le=1.0)  # how far you trust the source: it counts as BF^r
+
+
+class BeliefOtherwiseIn(BaseModel):
+    p: float = Field(ge=0.0, le=1.0)  # how likely even if something it rests on fails; 0: what it rests on is necessary
 
 
 class BeliefDecisionIn(BaseModel):
@@ -831,7 +836,12 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
     @app.post("/v1/mayank/beliefs/{bid:path}/evidence")
     def belief_evidence(bid: str, body: BeliefEvidenceIn, uid: str = Depends(user)):
         return guard(beliefs.add_evidence, ci, uid, bid, direction=body.direction, strength=body.strength,
-                     text=body.text, provenance=body.provenance, ref=body.ref, queue=queue, ledger=ledger)
+                     text=body.text, provenance=body.provenance, ref=body.ref, queue=queue, ledger=ledger,
+                     reliability=body.reliability)
+
+    @app.post("/v1/mayank/beliefs/{bid:path}/otherwise")
+    def belief_otherwise(bid: str, body: BeliefOtherwiseIn, uid: str = Depends(user)):
+        return guard(beliefs.state_otherwise, ci, uid, bid, body.p, ledger=ledger)
 
     @app.post("/v1/mayank/beliefs/{bid:path}/rests_on")
     def belief_rests_on(bid: str, body: BeliefRestsOnIn, uid: str = Depends(user)):

@@ -17,7 +17,7 @@ like every other policy state. Each belief holds:
 - `stated`: every confidence you stated, `{p, provenance: "stated", ts}`. The last is used; the first is
   scored. It is read as **"assuming what it rests on holds"**.
 - `evidence`: `{id, direction: supports|contradicts, strength: slight|moderate|strong, text, provenance,
-  by, status, ts}`. Provenance is one of:
+  by, status, ts}`, and `reliability` (0.05 to 1) when you trust the source less than fully. Provenance is one of:
   - `stated`: yours. Counts.
   - `observed`: a record ALTER holds: a `run_tests` task it executed. The result decides the direction
     (passed supports, failed contradicts), as when a test settles a claim in the ledger; or a goal that
@@ -25,6 +25,8 @@ like every other policy state. Each belief holds:
   - `proposed`: a model's, with its name. `pending` until you accept it (it then counts, at the strength
     you choose) or reject it. The API refuses to accept `proposed` evidence from a client.
 - `rests_on`: the beliefs this one needs. A link that would close a loop is refused.
+- `otherwise`: every `{p, provenance: "stated", ts}` you gave for how likely the claim is even if something it
+  rests on fails (its other support). The last is used; absent, it is 0.
 - `history`: append-only `{ts, own, effective, cause}` for every change, propagated ones included
   (with `via` and `root`).
 - `resolution`: `{outcome: held|failed, ts, own, effective, first}`, set by you.
@@ -42,22 +44,32 @@ engine reproduces every one to 1e-9.
 
 1. **Own probability**, P(claim | what it rests on holds):
 
-       own = sigmoid( logit(clamp(p0, 0.01, 0.99)) + Σ ±ln BF ),  clamped to [0.001, 0.999]
+       own = sigmoid( logit(clamp(p0, 0.01, 0.99)) + Σ ±r ln BF ),  clamped to [0.001, 0.999]
        BF: slight 1.5, moderate 3, strong 10;  + supports, − contradicts
+       r: the item's reliability, 1 unless you said you trust its source less (0.05 to 1)
 
-   Bayes' rule in log-odds: each counted item multiplies the odds by its factor. It drives the number on
+   Bayes' rule in log-odds: each counted item multiplies the odds by its factor, BF^r. The factors sit at the
+   usual Bayes-factor thresholds (3 to 10 "moderate", 10 to 30 "strong", Lee and Wagenmakers after Jeffreys).
+   Reliability tempers the likelihood (BF^r, as a power prior discounts data): a source you half trust moves the
+   log-odds half as far. It drives the number on
    the belief, the arithmetic the inspector shows (prior → ×BF … → own), and the peak's height.
 2. **Effective probability**, P(claim):
 
-       effective = own × Π effective(assumption)
+       H = Π effective(assumption)
+       effective = own × H + min(otherwise, own) × (1 − H)
 
-   A noisy-AND: every assumption is necessary, and independent of the others. It drives propagation:
+   Total probability over whether everything it rests on holds, the assumptions independent. With otherwise
+   = 0 (the default) it is a noisy-AND, own × H: every assumption is necessary, and a change in one scales the
+   claim, and all that rests on it, by the same ratio. A claim with other support (otherwise > 0) moves less,
+   and if what it rests on fails it keeps that support. It is capped at own, so an assumption holding never
+   makes a claim less likely. It drives propagation:
    a change to any belief recomputes every belief resting on it, transitively, in topological order
    (Kahn's algorithm), each with a history entry. The page draws this as a pulse along each `rests_on`
    link, one step per depth, and moves the dependent's peak when the pulse arrives.
 3. **A resolved belief** keeps the own and effective probability it had when it resolved (that is what is
    scored), and closes: its confidence, evidence and links no longer change. For what rests on it, it
-   counts as 1 if it held and 0 if it failed, conditioning on what was observed. Resolving a hypothesis
+   counts as 1 if it held and 0 if it failed, conditioning on what was observed (a failed one leaves what rests
+   on it at its `otherwise`). Resolving a hypothesis
    also settles its challenge record the same way, and a claim its ledger entry, so the challenger and
    the verifier models are scored on the same outcome; a record already settled the other way is a
    conflict (409).
@@ -75,12 +87,14 @@ engine reproduces every one to 1e-9.
 ## Assumptions, and how they fail
 
 - **The factors are a fixed scale, not learned likelihoods.** "Strong" means a likelihood ratio of 10
-  because you said so. Two people's "moderate" differ, and the scale cannot tell a weak study from a
-  strong one; that judgement is yours when you pick the strength.
+  because you said so. Two people's "moderate" differ. How diagnostic the finding would be is the strength;
+  how far you trust where it came from is the reliability. Both are your judgement.
 - **Evidence items are treated as independent.** Three items reporting the same fact count three times.
   Nothing detects double counting.
-- **Assumptions are necessary and independent.** A claim that survives one assumption failing is
-  understated; correlated assumptions (two that fail together) are double-penalised.
+- **Assumptions are independent, and necessary unless you give other support.** A claim that survives an
+  assumption failing is understated until you say how likely it is without it (`otherwise`), and that is one
+  number for "not everything holds", not one per assumption. Correlated assumptions (two that fail together)
+  are double-penalised. Evidence on a claim moves only its own probability, never what it rests on.
 - **The first stated confidence is conditional** ("assuming what it rests on holds"), but it is scored
   against the claim's outcome. For a belief with assumptions, Brier_first therefore mixes in the
   assumptions; Brier_final, from the effective probability, does not.
@@ -155,7 +169,8 @@ dependents. Bounds: 2,000 beliefs, 200 evidence items each, 16 assumptions each.
 | `GET /v1/mayank/beliefs` | full export: every belief with its evidence, history and computed numbers, and the self-check confidences |
 | `GET /v1/mayank/calibration` | the report above |
 | `POST /v1/mayank/beliefs/{id}/confidence` `{p}` | state or change your confidence |
-| `POST …/{id}/evidence` `{provenance: stated\|observed, direction, strength, text, ref}` | add evidence |
+| `POST …/{id}/evidence` `{provenance: stated\|observed, direction, strength, text, ref, reliability?}` | add evidence (reliability 0.05 to 1, default 1) |
+| `POST …/{id}/otherwise` `{p}` | how likely it is even if something it rests on fails (0: it needs all of it) |
 | `POST …/{id}/evidence/{eid}/accept` `{strength?}`, `…/reject` | decide on a proposal (reject also sets your own aside) |
 | `POST …/{id}/rests_on` `{on}`, `DELETE …/{id}/rests_on/{on}` | link and unlink |
 | `POST …/{id}/resolve` `{outcome}` | held or failed (again, to correct it) |
@@ -194,8 +209,8 @@ Nothing is resolved for you: the reminder is a line, not an action.
 ## Not implemented
 
 - No learned likelihoods: strengths are a fixed scale, not estimated from data.
-- No causal model: `rests_on` is a product of necessary conditions, not a causal graph; there is no
-  intervention, confounding or explaining away.
+- No causal model: `rests_on` is a product of necessary conditions with one "other support" term, not a
+  causal graph; there is no intervention, confounding or explaining away.
 - No dependence between evidence items, and no partial assumptions (an assumption either holds or not).
 - No hierarchical or time-decaying beliefs: old evidence counts as much as new.
 - Debate judges' verdicts are not proposals (only the turns are); challenges made in the terminal are
