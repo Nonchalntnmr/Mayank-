@@ -116,6 +116,8 @@ class Release:
     smoke: callable = None              # (base_url, site) -> dict with "pass"
     marks: callable = None              # () -> {label: identifier}; default: pcim.identity_scan.marks
     log: list = field(default_factory=list)
+    settle_pause: float = 5
+    settle_s: float = 60
 
     def __post_init__(self):
         self.sh = self.sh or _sh
@@ -126,6 +128,18 @@ class Release:
         print(f"[{'ok' if ok else 'FAILED'}] {gate}" + (f": {json.dumps(detail)[:300]}" if detail else ""), flush=True)
         if not ok:
             raise GateFailed(gate)
+
+    def differing(self, files: dict, site: Path, deployment: str) -> list[str]:
+        """The files a deployment serves differently from the build, after it has had time to settle: right after a
+        promotion, a fresh production copy can briefly answer a file with something else (seen on a real release).
+        A file counts only if it still differs after the retries."""
+        fetch = lambda rel: same_bytes((site / rel).read_bytes(), self.vercel("curl", "/" + rel, "--deployment", deployment, cwd=site, timeout=120), rel)
+        bad = [rel for rel in files if not fetch(rel)]
+        end = time.time() + self.settle_s
+        while bad and time.time() < end:
+            time.sleep(self.settle_pause)
+            bad = [rel for rel in bad if not fetch(rel)]
+        return bad
 
     def vercel(self, *args, cwd: Path, timeout=300) -> bytes:
         return self.sh(["npx", "--yes", "vercel", *args], cwd, timeout)
@@ -189,8 +203,7 @@ class Release:
             out = self.vercel("deploy", "--yes", cwd=site, timeout=600).decode()
             preview = record["preview"] = _last_url(out)
             self.note("preview deployed", bool(preview))
-            differ = [rel for rel in files
-                      if not same_bytes((site / rel).read_bytes(), self.vercel("curl", "/" + rel, "--deployment", preview, cwd=site, timeout=120), rel)]
+            differ = self.differing(files, site, preview)
             self.note("preview serves the tested bytes", not differ, files=len(files), differ=differ[:10])
             if not self.promote:
                 record["promoted"] = False
@@ -207,8 +220,7 @@ class Release:
             prod = record["production"] = _newest_production(self.vercel_said("ls", self.project(site), cwd=site), before)
             self.note("production copy made", bool(prod))
             try:
-                differ = [rel for rel in files
-                          if not same_bytes((site / rel).read_bytes(), self.vercel("curl", "/" + rel, "--deployment", prod, cwd=site, timeout=120), rel)]
+                differ = self.differing(files, site, prod)
                 self.note("production copy serves the tested bytes", not differ, differ=differ[:10])
                 if _production_deployment(self.vercel_said("inspect", PUBLIC.removeprefix("https://"), cwd=site)) != prod:
                     self.vercel("promote", prod, "--yes", "--timeout", "3m", cwd=site, timeout=400)
