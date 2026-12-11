@@ -1176,21 +1176,21 @@ function actions(e, box) {
   }
   if (e.kind === "hypothesis") {
     const ta = document.createElement("textarea"); ta.placeholder = "Bring evidence. MAYANK puts it to the same challenge again and must revise only as far as it warrants.";
-    box.append(ta, btn("challenge again with this evidence", () => {
+    box.append(ta, btn(`challenge again with this evidence (${MODEL_CALL()})`, () => {
       if (!ta.value.trim()) return toast("Write the evidence first.");
       if (!confirm("This sends the claim and your evidence to a model through ALTER's routing (consent and audit apply, and it may cost money). Go on?")) return;
       act("Challenged again: the revision is on the record", () => api(`/v1/mayank/hypotheses/${id}/evidence`, { method: "POST", body: { evidence: ta.value } }));
     }, "primary"));
   }
   if (["memory", "claim", "assumption", "decision", "goal"].includes(e.kind)) {
-    box.append(btn("challenge this", () => challengeClaim(e.label)));
+    box.append(btn(`challenge this (${MODEL_CALL()})`, () => challengeClaim(e.label)));   // each asks before it calls
   }
   if (["hypothesis", "memory", "claim", "knowledge", "decision"].includes(e.kind)) {
-    box.append(btn("two models debate it", () => startDebate(e.label, BELIEF_KINDS.has(e.kind) ? e.id : null)));
+    box.append(btn(`two models debate it (${MODEL_CALL()})`, () => startDebate(e.label, BELIEF_KINDS.has(e.kind) ? e.id : null)));
   }
   if (e.kind === "assumption") {
     const [cid, k] = [e.id.slice(0, e.id.lastIndexOf("/")), +e.id.slice(e.id.lastIndexOf("/a") + 2)];
-    box.append(btn("interrogate this assumption on its own", () => {
+    box.append(btn(`interrogate this assumption on its own (${MODEL_CALL()})`, () => {
       if (!confirmModel()) return;
       act("Challenge recorded: it is linked to the assumption it examines", () => api(`/v1/mayank/hypotheses/${cid}/assumptions/${k}/challenge`, { method: "POST" }));
     }));
@@ -1719,23 +1719,33 @@ async function runSearch(v) {
     r.results.forEach(x => {
       const i = S.model.byId.get(x.id); if (i == null) return;
       const s = Math.max(0, Math.min(1, x.score / Math.max(0.05, top)));
-      if (s > 0.35) S.search.set(i, s);
+      const about = x.about !== false;                   // a server from before `about` says nothing: as before
+      if (s > 0.35 && about) S.search.set(i, s);         // only what is about it lights, as on the home
       const same = results.some(r => { const o = S.model.entities[r.i], e = S.model.entities[i]; return o.kind === e.kind && clean(o.label) === clean(e.label); });
-      if (!same) results.push({ i, score: x.score });   // the same words twice are one row, not a rank
+      if (!same) results.push({ i, score: x.score, about });   // the same words twice are one row, not a rank
     });
-    results = results.slice(0, 9); resultSel = 0;
+    results = [...results.filter(x => x.about), ...results.filter(x => !x.about)].slice(0, 9); resultSel = 0;   // what is about it first
     if (QUESTION.test(v)) results.unshift({ ask: v });   // a question: offer to ask, first
     drawResults(); updateState();
   } catch (err) { out.innerHTML = `<div class="r" role="option" aria-disabled="true" aria-selected="false">${esc(err.message)}</div>`; showOut(); }
 }
-// How close a result is, in words. The architect depth still shows the raw score.
+// How close a result is, in words. The architect depth still shows the raw score. The words compare a result with the
+// best result that is about the search; one that is not about it at all (#169: no shared subject word, not close in
+// meaning) is never called close, only the nearest there is, and says so.
 const matchWord = (s, top) => s >= 0.7 * top ? "close" : s >= 0.4 * top ? "related" : "loosely related";   // against the best of this search
+const NOT_ABOUT = "not about this";
+function resultWord(x, topScore) {
+  if (x.about === false) return depth() === "architect" ? `${x.score.toFixed(2)} · ${NOT_ABOUT}` : NOT_ABOUT;
+  return depth() === "architect" ? x.score.toFixed(2) : matchWord(x.score, topScore);
+}
 function drawResults() {
-  const topScore = Math.max(0.05, ...results.filter(x => !x.ask).map(x => x.score));
-  out.innerHTML = results.map((x, k) => {
+  const rows = results.filter(x => !x.ask), topScore = Math.max(0.05, ...rows.filter(x => x.about !== false).map(x => x.score));
+  const none = rows.length > 0 && rows.every(x => x.about === false);
+  out.innerHTML = (none ? `<div class="r" role="option" id="res-none" aria-disabled="true" aria-selected="false" style="color:var(--ink3)">Nothing your records hold is about this yet. The nearest, for what it is worth:</div>` : "")
+    + results.map((x, k) => {
     if (x.ask) return `<div class="r${k === resultSel ? " sel" : ""}" role="option" id="res-${k}" aria-selected="${k === resultSel}" data-ask="1"><i style="background:var(--copper)"></i><span>Ask MAYANK: “${esc(trunc(x.ask, 60))}”</span><span class="s">${STATIC ? "needs ALTER running" : `${MODEL_CALL()} · Enter`}</span></div>`;
     const e = S.model.entities[x.i];
-    return `<div class="r${k === resultSel ? " sel" : ""}" role="option" id="res-${k}" aria-selected="${k === resultSel}" data-i="${x.i}"><i style="background:${css(entityColor(e, S.palette))}"></i><span>${esc(trunc(e.label, 70))}</span><span class="s">${esc(KIND_NAME[e.kind] || e.kind)} · <span title="how close its words are to what you typed">${depth() === "architect" ? x.score.toFixed(2) : matchWord(x.score, topScore)}</span></span></div>`;
+    return `<div class="r${k === resultSel ? " sel" : ""}" role="option" id="res-${k}" aria-selected="${k === resultSel}" data-i="${x.i}"><i style="background:${css(entityColor(e, S.palette))}"></i><span>${esc(trunc(e.label, 70))}</span><span class="s">${esc(KIND_NAME[e.kind] || e.kind)} · <span title="${x.about === false ? "it shares no subject word with what you typed, and is not close to it in meaning" : "how close its words are to what you typed"}">${resultWord(x, topScore)}</span></span></div>`;
   }).join("") || `<div class="r" role="option" aria-disabled="true" aria-selected="false" style="color:var(--ink3)">nothing close</div>`;
   showOut();
   out.querySelectorAll(".r[data-i]").forEach(r => r.onclick = () => select(+r.dataset.i, { fly: true }));
@@ -4809,5 +4819,23 @@ for (const id of ["calib", "weeks", "help", "kernel", "assess", "talknotice"]) {
 }
 new MutationObserver(toastPlace).observe($("#cmdout"), { attributes: true, attributeFilter: ["class"], childList: true });
 addEventListener("resize", toastPlace);
+// A phone: the thought strip sits at the top and the record's sheet rises from the bottom. A tall strip (a question to
+// think about, a button or two) reached down over the sheet's title, so the sheet takes only the room below the strip.
+function stripRoom() {
+  const st = $("#intent"), strip = st.classList.contains("show") && !HOME.open;
+  for (const id of ["inspector", "answer"]) {
+    const el = $("#" + id); if (!el) continue;
+    el.style.maxHeight = "";
+    if (!SMALL || !strip || !el.classList.contains("show")) continue;
+    const css = parseFloat(getComputedStyle(el).maxHeight) || Infinity, bottom = parseFloat(getComputedStyle(el).bottom) || 0;
+    const room = Math.floor(innerHeight - bottom - (st.offsetTop + st.offsetHeight) - 10);   // offsets: not moved by the strip's rise
+    el.style.maxHeight = `${Math.max(120, Math.min(css, room))}px`;
+  }
+}
+for (const id of ["intent", "inspector", "answer"]) {
+  const el = document.getElementById(id); if (el) new MutationObserver(stripRoom).observe(el, { attributes: true, attributeFilter: ["class"], childList: id === "intent" });
+}
+new MutationObserver(stripRoom).observe(document.body, { attributes: true, attributeFilter: ["class"] });   // a what-if's smaller sheet, the home
+addEventListener("resize", stripRoom);
 requestAnimationFrame(frame);
 start();

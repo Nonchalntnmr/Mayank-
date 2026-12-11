@@ -4,7 +4,11 @@ depth); the public replay shown as a replay, never as live work; no developer wo
 call always said to be one; search that does not show raw scores; a public build that does not offer what it cannot do;
 and a tour whose numbers are the screen's."""
 import re
+import shutil
+import subprocess
 from pathlib import Path
+
+import pytest
 
 DASH = Path(__file__).resolve().parents[1] / "src" / "pcim" / "dashboard"
 APP = (DASH / "mayank-app.js").read_text()
@@ -76,3 +80,35 @@ def test_the_tour_numbers_are_the_screens_and_the_sound_starts_off():
     checked = fn("checkedPlain")
     assert 'e.meta.tool === "run_tests"' in checked and "test runs passed" in checked    # a test result, counted from the data
     assert "math: () => checkedPlain()" in APP
+
+
+def test_a_search_row_that_is_not_about_the_query_is_not_called_close():
+    run = fn("runSearch")
+    assert "const about = x.about !== false;" in run and "if (s > 0.35 && about) S.search.set(i, s);" in run   # only what is about it lights
+    assert "results.push({ i, score: x.score, about })" in run
+    assert "[...results.filter(x => x.about), ...results.filter(x => !x.about)]" in run                       # what is about it first
+    draw = fn("drawResults")
+    assert "resultWord(x, topScore)" in draw and "Nothing your records hold is about this yet." in draw
+    assert 'rows.filter(x => x.about !== false).map(x => x.score)' in draw                                     # close to the best that is about it
+
+
+NODE = shutil.which("node")
+
+
+@pytest.mark.skipif(not NODE, reason="node is needed")
+def test_the_row_words_in_node(tmp_path):
+    words = APP[APP.index("const matchWord ="):APP.index("function drawResults(")]
+    script = "import assert from 'node:assert/strict';\nlet D = 'human'; const depth = () => D;\n" + words + """
+assert.equal(resultWord({ score: 0.9, about: true }, 0.9), "close");
+assert.equal(resultWord({ score: 0.5, about: true }, 0.9), "related");
+assert.equal(resultWord({ score: 0.1, about: true }, 0.9), "loosely related");
+assert.equal(resultWord({ score: 0.9 }, 0.9), "close");                          // a server from before `about`
+for (const s of [0.95, 0.5, 0.05]) assert.equal(resultWord({ score: s, about: false }, 0.9), "not about this");
+D = "architect";
+assert.equal(resultWord({ score: 0.5, about: true }, 0.9), "0.50");
+assert.equal(resultWord({ score: 0.5, about: false }, 0.9), "0.50 · not about this");
+console.log("words ok");
+"""
+    (tmp_path / "w.mjs").write_text(script)
+    r = subprocess.run([NODE, str(tmp_path / "w.mjs")], capture_output=True, text=True)
+    assert r.returncode == 0 and "words ok" in r.stdout, r.stderr + r.stdout

@@ -233,6 +233,7 @@ body:has(#inspector.show) #formnote { opacity: 0; }
 #voicetext { display: grid; gap: 1px; min-width: 0; flex: 1; cursor: pointer; }
 #talkline { font-size: 15px; font-weight: 400; color: var(--ink); letter-spacing: .005em; white-space: nowrap; }
 #talksub { color: var(--ink3); font-size: var(--t-small); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.static #talksub { white-space: normal; }   /* the demonstration's line says what it cannot do: whole, not cut */
 #cmd.typing #voicetext { display: none; }
 #typewrap { position: relative; flex: none; width: 168px; transition: width .35s var(--ease); }
 #cmd.typing #typewrap { flex: 1; width: auto; }
@@ -679,6 +680,7 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
   #timebar .speed { display: none; } #timebar .tl-info { min-width: 0; font-size: 12px; }   /* a phone: the date fits, the speeds go */
   #inspector { left: 12px; right: 12px; width: auto; top: auto; bottom: 126px; max-height: 46vh; padding: 18px; }
   #morepanel { max-height: calc(100dvh - 60px - 96px); }
+  #intent { max-height: 40dvh; overflow-y: auto; }   /* a tall thought scrolls in its strip; the record's sheet keeps the room below (stripRoom) */
   body.trying #inspector { max-height: 224px; }   /* a what-if on: the panel shows only the visitor's turn, the field gets the room */
   #answer { left: 12px; right: 12px; width: auto; top: auto; bottom: 126px; max-height: 46vh; }
   #debate { left: 12px; right: 12px; width: auto; top: 100px; max-height: 50vh; }

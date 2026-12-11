@@ -99,3 +99,36 @@ console.log("layout ok");
     (tmp_path / "t.mjs").write_text(script)
     r = subprocess.run([NODE, str(tmp_path / "t.mjs")], capture_output=True, text=True)
     assert r.returncode == 0 and "layout ok" in r.stdout, r.stderr + r.stdout
+
+
+def test_on_a_phone_the_thought_strip_and_the_records_sheet_do_not_overlap():
+    assert "#intent { max-height: 40dvh; overflow-y: auto; }" in PHONE           # a tall thought scrolls in its strip
+    room = re.search(r"\nfunction stripRoom\(.*?\n\}", APP, re.S).group(0)
+    assert "if (!SMALL || !strip || !el.classList.contains(\"show\")) continue;" in room
+    assert "innerHeight - bottom - (st.offsetTop + st.offsetHeight) - 10" in room and "Math.min(css, room)" in room   # never larger than its CSS
+    for id_ in ("intent", "inspector", "answer"):
+        assert f'"{id_}"' in APP[APP.index('for (const id of ["intent", "inspector", "answer"])'):][:60]
+    assert 'new MutationObserver(stripRoom).observe(document.body' in APP and 'addEventListener("resize", stripRoom);' in APP
+
+
+@pytest.mark.skipif(not NODE, reason="node is needed")
+def test_the_sheet_takes_the_room_below_the_strip_in_node(tmp_path):
+    script = r"""
+import assert from "node:assert/strict";
+let SMALL = true; const HOME = { open: false }; const innerHeight = 844;
+const mk = (cls, extra = {}) => { const c = new Set(cls); return { classList: { contains: x => c.has(x), add: x => c.add(x), remove: x => c.delete(x) }, style: {}, ...extra }; };
+const strip = mk(["show"], { offsetTop: 72, offsetHeight: 320 });
+const insp = mk(["show"], { css: { maxHeight: "388px", bottom: "126px" } }), answer = mk([], { css: { maxHeight: "388px", bottom: "126px" } });
+const $ = s => ({ "#intent": strip, "#inspector": insp, "#answer": answer })[s];
+const getComputedStyle = el => el.css;
+__ROOM__
+stripRoom(); assert.equal(insp.style.maxHeight, "316px");                    // 844 - 126 - (72 + 320) - 10: its top clears the strip
+assert.equal(answer.style.maxHeight, "");                                      // not showing: untouched
+strip.offsetHeight = 60; stripRoom(); assert.equal(insp.style.maxHeight, "388px");   // a short strip: the sheet's own cap
+strip.classList.remove("show"); stripRoom(); assert.equal(insp.style.maxHeight, "");
+strip.classList.add("show"); SMALL = false; stripRoom(); assert.equal(insp.style.maxHeight, "");   // a desktop: untouched
+console.log("room ok");
+""".replace("__ROOM__", re.search(r"\nfunction stripRoom\(.*?\n\}", APP, re.S).group(0))
+    (tmp_path / "r.mjs").write_text(script)
+    r = subprocess.run([NODE, str(tmp_path / "r.mjs")], capture_output=True, text=True)
+    assert r.returncode == 0 and "room ok" in r.stdout, r.stderr + r.stdout
