@@ -234,6 +234,18 @@ class BeliefResolveByIn(BaseModel):
     date: str | None  # YYYY-MM-DD, or null to remove it
 
 
+class ThirdEyePlanIn(BaseModel):
+    about: list[str] = Field(min_length=1, max_length=2)  # one hypothesis (its fracture) or two (their convergence)
+    questions: list[str] | None = Field(default=None, max_length=64)  # question ids; None: every open question
+    models: bool = False  # may the agents use a model (through ALTER's routing, consent and egress)
+    files: str | None = Field(default=None, max_length=64)  # a project whose authorised folder the agents may read
+    ttl_s: int = Field(default=300, ge=1, le=600)
+
+
+class ThirdEyeExecuteIn(BaseModel):
+    token: str | None = Field(default=None, max_length=200)  # the plan's confirmation; refused without it
+
+
 class HandoffIn(BaseModel):
     code: str = Field(min_length=1, max_length=200)
 
@@ -840,6 +852,48 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
     @app.delete("/v1/mayank/beliefs/{bid:path}/rests_on/{on:path}")
     def belief_rests_on_remove(bid: str, on: str, uid: str = Depends(user)):
         return guard(beliefs.remove_rests_on, ci, uid, bid, on)
+
+    # Third Eye (thirdeye_ops.py): invalidators, convergence, fracture and research plans, computed from the person's
+    # beliefs and links. Reading saves nothing and calls no model; only an execute with the plan's token starts work,
+    # and never while Stop-all is on.
+    from . import thirdeye_ops
+
+    @app.get("/v1/mayank/thirdeye/invalidators")
+    def thirdeye_invalidators(h: str = Query(..., min_length=1, max_length=300), uid: str = Depends(user)):
+        return guard(thirdeye_ops.invalidators, ci, uid, h, **field_kw())
+
+    @app.get("/v1/mayank/thirdeye/converge")
+    def thirdeye_converge(a: str = Query(..., min_length=1, max_length=300), b: str = Query(..., min_length=1, max_length=300),
+                          exclusive: bool = False, uid: str = Depends(user)):
+        return guard(thirdeye_ops.converge, ci, uid, a, b, exclusive=exclusive, **field_kw())
+
+    @app.get("/v1/mayank/thirdeye/fracture")
+    def thirdeye_fracture(h: str = Query(..., min_length=1, max_length=300), uid: str = Depends(user)):
+        return guard(thirdeye_ops.fracture, ci, uid, h, **field_kw())
+
+    @app.post("/v1/mayank/thirdeye/plan")
+    def thirdeye_plan(body: ThirdEyePlanIn, uid: str = Depends(user)):
+        return guard(thirdeye_ops.plan, ci, uid, body.about, body.questions, models=body.models, files=body.files,
+                     ttl_s=body.ttl_s, **field_kw())
+
+    @app.post("/v1/mayank/thirdeye/execute")
+    def thirdeye_execute(body: ThirdEyeExecuteIn, uid: str = Depends(user)):
+        try:
+            return thirdeye_ops.execute(ci, uid, body.token, ws=ws)
+        except thirdeye_ops.Halted as e:
+            raise HTTPException(423, str(e)) from None
+        except thirdeye_ops.Refused as e:
+            raise HTTPException(403, str(e)) from None
+        except RuntimeError as e:
+            raise HTTPException(409, str(e)) from None
+
+    @app.get("/v1/mayank/thirdeye/assignments")
+    def thirdeye_assignments(uid: str = Depends(user)):
+        return thirdeye_ops.assignments(ci, uid)
+
+    @app.get("/v1/mayank/thirdeye/assignments/{aid}")
+    def thirdeye_assignment(aid: str, uid: str = Depends(user)):
+        return guard(thirdeye_ops.assignment, ci, uid, aid)
 
     # `alter mayank`: a one-time code from this home becomes the token, once, so no URL carries it (handoff.py).
     @app.post("/v1/mayank/handoff")
