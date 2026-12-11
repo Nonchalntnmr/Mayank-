@@ -2635,6 +2635,28 @@ $("#cam-yes").onclick = async () => {
   catch (err) { CAM.hands.stop(); $("#cambtn").classList.remove("on"); toast(`Camera hands: ${err.message || err}`, 7000); }
 };
 
+// ------------------------------------------------------------------ Third Eye (research; off unless asked for)
+// ?thirdeye=1, or localStorage["mayank.thirdeye"] = "on" (?thirdeye=0 turns it off; a static build, or the private
+// demonstration, always has it off): the Third Eye engine (static/thirdeye/) reads the same frames as the hand engine
+// (the camera, a replay, or __mayank.camera.inject), beside it and in shadow: it moves nothing. Its latest output is
+// window.__mayank.thirdeye, and each frame's is a "thirdeye" event on window. Off, nothing is fetched and nothing changes.
+const THIRDEYE = { on: false, engine: null, last: null, error: null };
+THIRDEYE.on = !STATIC && (params.get("thirdeye") === "1" || (params.get("thirdeye") !== "0" && localGet("mayank.thirdeye", "") === "on"));
+if (THIRDEYE.on) {
+  import("/static/thirdeye/engine.js").then(m => {
+    let cal = null; try { cal = JSON.parse(localGet(m.CALIBRATION_KEY, "null")); } catch (_) { cal = null; }
+    THIRDEYE.engine = new m.ThirdEyeEngine({ controllers: "C", calibration: cal, screen: [canvas.clientWidth, canvas.clientHeight] });
+    const classic = CAM.hands.process.bind(CAM.hands);
+    CAM.hands.process = frame => {
+      classic(frame);
+      try {
+        THIRDEYE.last = THIRDEYE.engine.process(frame.t == null ? { ...frame, t: performance.now() / 1000 } : frame);
+        window.dispatchEvent(new CustomEvent("thirdeye", { detail: THIRDEYE.last }));
+      } catch (err) { THIRDEYE.error = String(err && err.message || err); }
+    };
+  }).catch(err => { THIRDEYE.error = String(err && err.message || err); });
+}
+
 // ------------------------------------------------------------------ two models debate
 async function startDebate(claim, about = null) {
   if (STATIC) { toast(READONLY); return; }
@@ -4656,6 +4678,9 @@ window.__mayank = {
   get starters() { return [...document.querySelectorAll("#home-starters button")].map(b => b.dataset.s); }, homeStart,
   get timelapse() { return TL.on ? { u: TL.u, now: TL.now, shown: TL.tnum.filter(x => x == null || x <= TL.now).length, playing: TL.playing } : null; },
   timelapseTo: u => setTimelapse(u), toggleTimelapse, toggleTalk, startDebate, startAmbition,
+  get thirdeye() { const L = THIRDEYE.last; return THIRDEYE.on ? { on: true, ready: !!THIRDEYE.engine, error: THIRDEYE.error,
+    intent: L ? L.intent.committed : null, preview: L && L.intent.preview ? L.intent.preview.state : null, posterior: L ? { ...L.intent.posterior } : null,
+    gestures: L ? Object.keys(L.gestures.active).filter(g => L.gestures.active[g]) : [], controller: L ? { active: { ...L.controller.active }, cursor: L.controller.cursor } : null } : { on: false }; },
   camera: { inject: f => CAM.hands.process(f), get gestures() { return CAM.hands.gestures.slice(); }, get status() { return CAM.hands.status; },
             get tune() { return { engine: { ...CAM.hands.tune }, gains: handGains(), follow: CAM.hands.follow, head: handsTune().head }; },
             get view() { const c = R.camera; return { theta: c.theta, phi: c.phi, radius: c.radius, target: [...c.target] }; } },

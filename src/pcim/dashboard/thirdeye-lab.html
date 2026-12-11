@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Third Eye lab</title>
+<style>
+  :root { color-scheme: dark; --bg: #0d0f12; --panel: #151920; --line: #262c36; --text: #e6e9ee; --dim: #9aa3b2; --accent: #86c9cf; --warn: #e6c29c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding: 14px 20px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
+  header p { margin: 0; color: var(--dim); max-width: 980px; }
+  main { display: grid; grid-template-columns: minmax(320px, 640px) minmax(320px, 1fr); gap: 16px; padding: 16px 20px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin-bottom: 16px; }
+  h2 { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); margin: 0 0 8px; font-weight: 600; }
+  .stage { position: relative; aspect-ratio: 4 / 3; background: #000; border-radius: 6px; overflow: hidden; }
+  .stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); opacity: .55; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  button { font: inherit; color: var(--text); background: #1f2530; border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  button.on { border-color: var(--accent); color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+  .bar { position: relative; height: 14px; background: #0f1217; border: 1px solid var(--line); border-radius: 3px; flex: 1; min-width: 80px; }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 2px; }
+  .bar.active i { background: var(--warn); }
+  .kv { display: grid; grid-template-columns: 150px 1fr 70px; gap: 4px 10px; align-items: center; font-variant-numeric: tabular-nums; }
+  .kv span:first-child { color: var(--dim); }
+  .live { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: #0d0f12; background: var(--warn); border-radius: 3px; padding: 0 5px; margin-right: 6px; }
+  .note { color: var(--dim); font-size: 12px; }
+  #calstep { min-height: 2.8em; }
+  pre { margin: 0; white-space: pre-wrap; font-size: 12px; color: var(--dim); }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Third Eye lab</h1>
+  <p>Calibrate a real camera for Third Eye and watch every layer of the engine live. Everything happens on this machine:
+     the video never leaves the browser and is never stored. The hand tracker (about 17 MB) is fetched once from jsdelivr
+     and Google when the camera starts. Calibration is kept only in this browser (localStorage). Figures marked
+     <span class="live">LIVE</span> are measured here, now, on your hands; nothing on this page is simulated.</p>
+</header>
+<main>
+  <div>
+    <section>
+      <h2>Camera</h2>
+      <div class="row">
+        <button id="cam">Start camera</button>
+        <span class="note">controller</span>
+        <button data-ctl="A">A precision</button><button data-ctl="B">B physics</button><button data-ctl="C" class="on">C predictive</button>
+        <button id="rec">Record</button>
+      </div>
+      <div class="stage"><video id="video" playsinline muted></video><canvas id="overlay" width="640" height="480"></canvas></div>
+      <p class="note" id="status">camera off</p>
+    </section>
+    <section>
+      <h2>Calibration</h2>
+      <div class="row">
+        <button id="calgo">Calibrate</button><button id="calreset">Forget calibration</button>
+        <span class="note">preferred hand</span><button data-hand="Right">Right</button><button data-hand="Left">Left</button>
+      </div>
+      <p id="calstep" class="note">Five short steps: preferred hand, resting position, comfortable reach, typical speed, pinch range.</p>
+      <pre id="calsaved"></pre>
+    </section>
+  </div>
+  <div>
+    <section>
+      <h2><span class="live">LIVE</span>Accidents and latency</h2>
+      <div class="row"><button id="idle">Idle test: I am not gesturing</button><button id="idlereset">Reset count</button></div>
+      <div class="kv" id="livekv"></div>
+      <p class="note">While the idle test is on, every action the controller commits is counted as a false activation. Latency is
+        from the camera's capture of a frame (when the browser reports it) to the engine's output; display latency is not included.</p>
+    </section>
+    <section><h2>Hand (dominant)</h2><div class="kv" id="handkv"></div></section>
+    <section><h2>Gestures</h2><div class="kv" id="gestkv"></div></section>
+    <section><h2>Intent posterior</h2><div class="kv" id="intentkv"></div></section>
+  </div>
+</main>
+<script type="module" src="/static/thirdeye/lab-page.js"></script>
+</body>
+</html>

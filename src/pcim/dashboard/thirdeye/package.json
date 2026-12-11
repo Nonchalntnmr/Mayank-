@@ -1,0 +1,6 @@
+{
+  "name": "mayank-thirdeye",
+  "private": true,
+  "type": "module",
+  "description": "Third Eye's ES modules are loaded by the page as they are (no build step); this file only tells node to read them as modules too."
+}
