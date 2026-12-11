@@ -8,11 +8,12 @@ Last updated: 2026-12-09.
 
 ## Production
 
-| what | state (2026-12-10) |
+| what | state (2026-12-11) |
 |---|---|
-| public demonstration | main 144b68c (#102 to #166), released through the gate in `scripts/mayank_site/release.py` (docs/RELEASE.md). 13 of 13 browser journeys pass on the public URL, desktop and phone. The rollback target is the 2026-12-05 build. |
+| public demonstration | main 1534db5 (#102 to #173), released 2026-12-11 through the gate in `scripts/mayank_site/release.py` (docs/RELEASE.md): 28 of 28 files byte for byte on the preview and the production copy, 0 artifact findings, the journeys passing on the build and on the public URL, the public deployment confirmed by Vercel's own record and three per-build files. A first attempt stopped closed when a fresh production copy briefly served a different file; production never moved, and the gate now lets a copy settle for a minute (#174). The rollback target is the 2026-12-10 release of 058e277. |
 | how it is released | by that script only. The Vercel project was unlinked from this repository on 2026-12-10, after its merges had deployed an empty build for a week (see "Why merges don't deploy" in docs/RELEASE.md). |
 | the owner's local ALTER | installed from 144b68c and validated: 0 kernel, api or goals files differ from the merged source. `pcim serve` on port 8765 was restarted on it, after a backup of the data folder (without the key). |
+| how pull requests merge | `scripts/merge_pr.py` (#172, docs/release/MERGING.md): a merge commit made locally under the noreply identity, every address in it checked (fail closed), CI run on that exact commit, then main fast-forwarded with no force; branch protection (4 required checks, enforce_admins) still decides. Proven first in a test repository: a clean merge, an unchecked push refused, a personal address refused before publishing, main moving mid-merge. #171 and #172 merged this way, every author and committer a noreply address. Web and API merges (`gh pr merge`, any method) put the owner's personal address on the merge commit, so they are no longer used. |
 | model access used for checks | `claude-cli` (the Claude Code login); no API key is set on this machine |
 
 ## Demonstrated, with evidence
@@ -43,6 +44,9 @@ Last updated: 2026-12-09.
 | A place kept, and returned to | `S` kept the form, the view and the record open; *places* brought back the form, the record and the view exactly in height, distance and target, the angle then moving only with the field's idle turn; `⌘Z` took a kept place back; places lasted a reload; twelve at most (#153) | fixture: throwaway demonstration home, headless browser |
 | No accessibility violations in the new states | every axe rule for WCAG 2.0 and 2.1, A and AA, on the home, the field, the inspector with its undo toast, *more* with places, week by week, Amplify's *your answer first* and calibration: 0 violations, once the search results became options in a listbox the box controls (they had one critical) (#155) | fixture: headless browser, axe |
 | A release that cannot ship what it has not tested | the first release of main through the gate: 25 of 25 files byte for byte on the preview and on the production copy, 0 artifact findings across this machine's 18 identifier kinds, 12 of 12 journeys on the build, then 13 of 13 on the public URL. An earlier run stopped before anything public moved, when the domain stayed pinned after a rollback; the script now promotes the production copy itself (#167) | live: Vercel and the public URL, headless browser |
+| A start six times faster, never worse on a slow link | `ready` 900 to about 150 ms unthrottled; Slow 4G 1632 to 1623 ms; Fast 3G 2683 to 2751 ms (+2%); the main-thread block at load 0.85 to 0.08 s. A precomputed body (byte-identical to the computed one, test-enforced) races a worker; a fetch-only first version measured 8 s on Fast 3G and was rejected (#171) | measured: headless Chrome on the GPU, throttled through CDP, 3 to 7 runs each |
+| Fifteen of nineteen product-audit findings fixed | each reproduced on main in a browser before the fix and checked after, desktop and phone; the combined stack passed 23 checks plus the follow-ups, and the full suite (#168 to #171) | fixture: static demo and a throwaway home, headless browser |
+| One fact no longer moves every belief by one ratio | before: all 15 beliefs of the demo cascade scaled by exactly 0.2653. After: support beyond what a belief rests on (`otherwise`) and a source's reliability (BF^r); a belief with 30% other support moves 35.5 to 31.4%, a strong contradiction from a shaky source (r = 0.4) moves 80 to 61.4%, not 28.6%; old numbers unchanged by default; 228 browser what-ifs equal the server's (#173) | recomputed by hand and by tests |
 | What you can show you learned | the calibration panel showed the server's own three measures: 74 of 103 unassisted checks right, 1 of 1 marked answers not holding, no check yet a week after another (#157) | fixture: throwaway demonstration home, headless browser |
 | The field opens where you left it, and asks before changing more | after a reload the field opened in the form chosen by hand (one the page set was not kept); the third reach for the architect's detail at the human depth brought one suggestion, whose two answers each held (switch: the depth changed; keep: it did not), and neither asked again (#158) | fixture: throwaway demonstration home, headless browser |
 | How a belief came to be, step by step | all 15 steps of one belief's history matched the server's record: its value after each change, when, and what made it change; *because* opened the belief a change came from, a redraw kept the step, and play advanced (#160) | fixture: throwaway demonstration home, headless browser |
@@ -214,4 +218,15 @@ confidence / complexity, each scored 1 to 5.
 | 8 | One belief shows four probabilities (sure, effective, own, model) and unexplained terms (Brier, knowledge tracing) | 4×3×4/3 = 16 |
 | 9 | The local app's retrieval is dominated by the person's own past requests and stand-in text | 4×4×4/4 = 16 |
 | 10 | The public repository's history carries the owner's real e-mail in author fields; only a history rewrite removes it, which is the owner's decision | 3×4×5/5 = 12 |
+
+## Experimental: Third Eye (research/third-eye-genesis, behind a flag, never in a static build)
+
+- **Engine** (the research branch's `thirdeye` dashboard modules): layered signal, gestures, intent, targeting and three controllers, a lab script and a local calibration page (`/thirdeye-lab`). SIMULATED results, held-out seed: capture p95 48 to 54 ms, but p95 activation latency about 110 ms against a target of 80, and about 90 false activations per 30 minutes of in-zone fidgeting against a target of under 1. All four accident probes from the inspection (a fist carried across, a bystander's fist, a one-frame near-pinch, two palms held) commit nothing. Real-camera validation has not been done.
+- **Operations** (the research branch's `thirdeye_ops` module): invalidators, converge, fracture and a research plan computed from the belief graph, with no model call; execution only with a single-use confirmation token, and Stop-all blocks it, mid-run too.
+- The north-star interaction ("show me everything that could invalidate my hypothesis", without a mouse) is being built on top of both.
+
+## Open, needing the owner
+
+- The owner's personal e-mail is in the public history (author and committer fields, every web merge until #171). A cleanup plan with a verified dry run on a local mirror exists, outside the repository; a rewrite waits for the owner's approval.
+- Real-camera testing of Third Eye: only a person at a camera can measure false activations and latency.
 
