@@ -1,0 +1,33 @@
+# Every commit a pull request would add to main publishes its author, its committer and its message, for good:
+# this repository is public, and history is not rewritten. This fails a pull request when any of them carries an
+# email address that is not a GitHub noreply or bot address (scripts/merge_pr.py --check-commits: the rule the
+# merge itself and scripts/hooks/pre-push apply). On main it reports, after the fact, a merge made with GitHub's
+# button, which authors the merge commit with the account's own address (docs/release/MERGING.md).
+# No secret and no personal value: the rule is a pattern, and a finding names the commit and the field, never
+# the address.
+name: commit identity
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  noreply:
+    name: commit identity (noreply authors and committers only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # the commit ids reach the script as arguments, never the shell
+      - name: Every new commit's addresses are noreply or bot addresses
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.event.after }}
+        run: python3 scripts/merge_pr.py --check-commits "$BASE" "$HEAD"

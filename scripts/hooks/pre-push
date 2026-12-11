@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""pre-push: refuse to push a commit that would publish an email address that is not a noreply address.
+
+Git runs this before every push, with the remote's name and URL as arguments and one line per ref on
+stdin: "<local ref> <local oid> <remote ref> <remote oid>". It reads every commit (and annotated tag) the
+push would add to the remote: the pushed oid, minus the remote's old oid and everything on the remote's
+tracking branches. Each one's author, committer, other identity headers and message may carry only
+GitHub noreply addresses (anything@users.noreply.github.com) or a bot's address; the rule is
+scripts/merge_pr.py's, and tests/test_merge_pr.py checks the two agree. A finding prints the commit and
+the field, never the address, and git pushes nothing.
+
+Install, once per clone (worktrees share it):
+    cp scripts/hooks/pre-push "$(git rev-parse --git-common-dir)/hooks/pre-push"
+    chmod +x "$(git rev-parse --git-common-dir)/hooks/pre-push"
+Push through a named remote and fetch first: commits the tracking branches do not show as already on the
+remote are checked again. `git push --no-verify` skips the hook for one push.
+"""
+import re
+import subprocess
+import sys
+
+NOREPLY_DOMAIN = "users.noreply.github.com"
+BOT_IDENTITIES = frozenset({"noreply@github.com"})
+BOT_MENTIONS = BOT_IDENTITIES | {"support@github.com", "noreply@anthropic.com"}
+EMAIL = re.compile(r"[A-Za-z0-9._%+\[\]-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+NOREPLY_LOCAL = re.compile(r"[A-Za-z0-9._+\[\]-]+")
+
+
+def allowed_identity(address):
+    a = address.strip().lower()
+    local, at, domain = a.rpartition("@")
+    if not at or not local:
+        return False
+    if domain == NOREPLY_DOMAIN:
+        return NOREPLY_LOCAL.fullmatch(local) is not None
+    return a in BOT_IDENTITIES
+
+
+def allowed_mention(address):
+    return allowed_identity(address) or address.strip().lower() in BOT_MENTIONS
+
+
+def object_findings(raw):
+    text = raw.decode("utf-8", errors="replace")
+    head, _, message = text.partition("\n\n")
+    labels, seen = [], set()
+    for line in head.split("\n"):
+        nested = line.startswith(" ")
+        body = line[1:] if nested else line
+        key = body.split(" ", 1)[0]
+        if key in ("author", "committer", "tagger"):
+            name = "mergetag " + key if nested else key
+            if not nested:
+                seen.add(key)
+            m = re.fullmatch(r"\w+ [^<>]*<([^<>]*)>[^<>]*", body)
+            if m is None:
+                labels.append(name + " line is unreadable")
+            elif not allowed_identity(m.group(1)):
+                labels.append(name + " is not a noreply address")
+            continue
+        if any(not allowed_mention(e) for e in EMAIL.findall(body)):
+            labels.append("a header carries an address that is not a noreply address")
+    for key in ("author", "committer") if head.startswith("tree ") else ():
+        if key not in seen:
+            labels.append(key + " is missing")
+    if any(not allowed_mention(e) for e in EMAIL.findall(message)):
+        labels.append("the message names an address that is not a noreply address")
+    return list(dict.fromkeys(labels))
+
+
+def git(*args, data=None):
+    return subprocess.run(["git", *args], input=data, capture_output=True)
+
+
+def read_objects(oids):
+    out = git("cat-file", "--batch", data="".join(o + "\n" for o in oids).encode()).stdout
+    objs, i = {}, 0
+    for oid in oids:
+        nl = out.index(b"\n", i)
+        header = out[i:nl].split()
+        size = int(header[2]) if len(header) >= 3 else 0
+        objs[oid] = (header[1].decode() if len(header) >= 2 else "missing", out[nl + 1:nl + 1 + size])
+        i = nl + 1 + size + (1 if len(header) >= 3 else 0)
+    return objs
+
+
+def main(argv, lines):
+    remote = argv[1] if len(argv) > 1 else "origin"
+    zero = lambda oid: set(oid) <= {"0"}  # noqa: E731
+    bad = 0
+    for line in lines:
+        parts = line.split()
+        if len(parts) != 4:
+            continue
+        local_ref, local_oid, _remote_ref, remote_oid = parts
+        if zero(local_oid):
+            continue                          # a deletion publishes nothing
+        args = ["rev-list", local_oid] + ([] if zero(remote_oid) else ["^" + remote_oid]) + ["--not", "--remotes=" + remote]
+        r = git(*args)
+        if r.returncode:
+            print(f"pre-push: cannot list what {local_ref} would publish (fetch {remote} first): push refused",
+                  file=sys.stderr)
+            return 1
+        oids = r.stdout.decode().split()
+        if git("cat-file", "-t", local_oid).stdout.decode().strip() == "tag":
+            oids.insert(0, local_oid)
+        for oid, (kind, raw) in read_objects(oids).items():
+            labels = object_findings(raw) if kind in ("commit", "tag") else [f"cannot read it ({kind})"]
+            for label in labels:
+                print(f"pre-push: {oid[:7]} on {local_ref}: {label}", file=sys.stderr)
+                bad += 1
+    if bad:
+        print(f"pre-push: refused, {bad} finding(s); nothing was pushed. Set this clone's user.email to the "
+              "account's noreply address, export GIT_COMMITTER_NAME and GIT_COMMITTER_EMAIL to match, and "
+              "re-make those commits (git commit --amend --reset-author --no-edit, or git rebase -r <base> "
+              "--exec 'git commit --amend --reset-author --no-edit').", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv, sys.stdin))
