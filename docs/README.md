@@ -33,6 +33,7 @@ superseded them. Dates are the last commit date.
 - `docs/SECURITY_CLI_IDENTITY_REVIEW.md`: independent review of that mitigation.
 - `docs/release/SAFETY_AUDIT_0.3.0a1.md`: safety audit of 0.3.0a1 (2026-11-21).
 - `docs/release/RUNBOOK.md`: operations and security runbook (stop-all, recovery).
+- `docs/release/MERGING.md`: how pull requests are merged without publishing an email address (`scripts/merge_pr.py`, the commit-identity CI job, the pre-push hook), and its validation (2026-12-11).
 
 ## Evidence and evaluation
 
