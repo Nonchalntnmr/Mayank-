@@ -363,3 +363,19 @@ def test_the_pre_push_hook_refuses_a_personal_address_and_lets_noreply_through(w
     git(w.work, "checkout", "--quiet", "-b", "next")
     commit(w.work, "i.txt", "i\n")
     git(w.work, "push", "--quiet", "origin", "next")
+
+
+def test_an_interrupted_run_is_resumed_from_its_own_M_not_merged_again(world):
+    """A run made M, pushed it to the branch, then stopped (here a failed check; in life a dropped connection). Run
+    again with the branch's head, which is now M: it is picked up as is, and only main moves."""
+    w = world
+    w.gh.conclusion = "failure"
+    head = publish(w)
+    with pytest.raises(merge_pr.Refused):
+        run(w, head)
+    m = w.tip("feature")
+    w.gh.conclusion = "success"
+    landed = run(w, m)
+    assert landed == m and w.tip("main") == m and w.gh.pull(7).state == "MERGED"
+    assert w.git.pushed()[-1] == (m, "main") and (m, "feature") not in w.git.pushed()[1:]   # no second merge, no re-push
+    assert any("resuming M" in line for line in w.lines)

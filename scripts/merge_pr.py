@@ -126,6 +126,16 @@ class Push:
     detail: str
 
 
+def resumable(git, head: str, main: str, message: str) -> bool:
+    """True when HEAD is a merge this script made for this pull request on top of the current MAIN: two parents, the
+    first being MAIN, and this pull request's merge message. Such a head is resumed, never merged again."""
+    parents = git.parents(head)
+    if len(parents) != 2 or parents[0] != main:
+        return False
+    first = git.out("log", "-1", "--format=%B", head, check=False).splitlines()
+    return bool(first) and first[0] == message.splitlines()[0]
+
+
 class Git:
     """The git commands the flow needs. Pushes are built in one place, and never forced."""
 
@@ -461,12 +471,19 @@ def merge_pr(number: int, expected_head: str, *, git: Git, gh, base: str = "main
             raise Refused(f"cannot read {base} from the remote")
         if git.is_ancestor(head, main):
             raise Refused(f"{base} already contains {head[:7]}: nothing to merge")
-        tree = git.merge_tree(main, head)
-        if tree is None:
-            raise Refused(f"{head[:7]} does not merge cleanly into {base}: resolve the conflict on the branch first")
         message = f"Merge pull request #{number} from {pr.head_owner}/{pr.head_ref}\n\n{TRAILER}\n"
-        m = git.commit_tree(tree, [main, head], message, name, email)
-        say(f"round {round_no}: M {m[:7]} = merge of {base} {main[:7]} (first parent) and {head[:7]}")
+        resumed = resumable(git, head, main, message)
+        if resumed:
+            # An earlier run made this M and pushed it to the branch, then stopped (a dropped connection): the head
+            # IS M, sitting on the current main. Pick it up instead of stacking a second merge on top of it.
+            m = head
+            say(f"round {round_no}: resuming M {m[:7]}, made by an earlier run on {base} {main[:7]}")
+        else:
+            tree = git.merge_tree(main, head)
+            if tree is None:
+                raise Refused(f"{head[:7]} does not merge cleanly into {base}: resolve the conflict on the branch first")
+            m = git.commit_tree(tree, [main, head], message, name, email)
+            say(f"round {round_no}: M {m[:7]} = merge of {base} {main[:7]} (first parent) and {head[:7]}")
 
         # 3. fail closed on every address the merge would publish
         n = gate(git, main, m, say)
@@ -477,11 +494,12 @@ def merge_pr(number: int, expected_head: str, *, git: Git, gh, base: str = "main
             say("dry run: steps 1 to 3 passed; nothing was pushed")
             return m
 
-        # 4. M onto the pull request's branch: a fast-forward
-        res = git.push(m, pr.head_ref)
-        if res.kind != "ok":
+        # 4. M onto the pull request's branch: a fast-forward (already there when resuming)
+        res = git.push(m, pr.head_ref) if not resumed else None
+        if res is not None and res.kind != "ok":
             raise Refused(f"pushing M to {pr.head_ref} did not go through ({res.kind}: {res.detail}); {base} is unchanged")
-        say(f"pushed M to {pr.head_ref}: a fast-forward from {head[:7]}")
+        if res is not None:
+            say(f"pushed M to {pr.head_ref}: a fast-forward from {head[:7]}")
 
         # 5. every required check must succeed on M
         deadline, last = clock() + check_timeout, None
