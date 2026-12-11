@@ -7,7 +7,8 @@ replaced by fakes. Checked:
 - nothing is promoted unless the preview served the tested bytes;
 - the production copy a promotion makes is checked, then promoted if the domain did not move to it;
 - a failure on the public URL rolls production back;
-- a rollback Vercel refuses because the deployment is still the current one counts as nothing having moved."""
+- a rollback Vercel refuses because the deployment is still the current one counts as nothing having moved;
+- the host's own configuration (vercel.json) is scanned with the build but never expected to be served."""
 import json
 import sys
 from pathlib import Path
@@ -78,11 +79,14 @@ class Fake:
             (self.site / "index.html").write_text("<p>new, created by Alice Example</p>")
             (self.site / "data").mkdir()
             (self.site / "data" / "replay.json").write_text('{"built": "now"}')
+            (self.site / "vercel.json").write_text('{"headers": []}')      # read by the host, never served
             return b""
         verb, rest = argv[3], argv[4:]
         if verb == "deploy":
             return (self.PREVIEW + "\n").encode()
         if verb == "curl":
+            if rest[0] == "/vercel.json":
+                return b"The page could not be found. NOT_FOUND"
             body = (self.site / rest[0].lstrip("/")).read_bytes()
             good = self.preview_ok if rest[-1] == self.PREVIEW else self.prod_ok
             if rest[-1] == self.PROD and self.prod_settles_after > 0:
@@ -210,3 +214,11 @@ def test_a_production_copy_that_stays_wrong_still_stops_the_release(world):
     rel.promote = True
     with pytest.raises(R.GateFailed, match="production copy serves the tested bytes"):
         rel.run()
+
+
+def test_the_hosts_configuration_is_scanned_but_not_expected_to_be_served(world):
+    rel, fake = world()
+    record = rel.run()
+    assert all(g["ok"] for g in rel.log), rel.log                    # the preview check passes without it
+    assert "vercel.json" in record["manifest"]                       # in the artifact gate's files
+    assert not any(c[3] == "curl" and c[4] == "/vercel.json" for c in fake.calls if c[0] == "npx")

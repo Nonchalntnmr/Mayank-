@@ -705,10 +705,36 @@ def search(ci, uid: str, q: str, k: int = 24, **kw) -> dict:
         about = bool(shared) or (hi > lo and (float(s) - lo) / (hi - lo) >= ABOUT_RELEVANCE)
         scored.append((float(s) + 0.5 * lexical, float(s), lexical, e["id"], about, shared[:4]))
     scored.sort(key=lambda t: t[:4], reverse=True)
+    kinds = {e["id"]: e["kind"] for e in ents}
+    labels = {e["id"]: " ".join(e["label"].lower().split()) for e in ents}
+    rows = [{"id": i, "score": round(sc, 4), "semantic": round(se, 4), "lexical": round(lx, 3), "about": ab, "shared": sh}
+            for sc, se, lx, i, ab, sh in scored]
     return {"query": q, "embedder": getattr(ci.embedder, "name", type(ci.embedder).__name__),
-            "results": [{"id": i, "score": round(sc, 4), "semantic": round(se, 4), "lexical": round(lx, 3),
-                         "about": ab, "shared": sh}
-                        for sc, se, lx, i, ab, sh in scored[:max(1, min(k, 200))]]}
+            "results": known_first(rows, kinds, labels)[:max(1, min(k, 200))]}
+
+
+REQUESTS_SHOWN = 3   # a search shows at most this many of the person's own past requests
+
+
+def known_first(rows: list[dict], kinds: dict, labels: dict) -> list[dict]:
+    """What a person knows before what they once asked. A request (an exchange: a prompt sent to a model, and its
+    answer) is a record of asking, not of knowing, and a person who asks often would otherwise find their own
+    questions crowding out the notes, beliefs and decisions a thought should gather (audit 2026-12-10, finding 9).
+    So requests come after the records about the query (one not about it, after everything), at most REQUESTS_SHOWN
+    of them, and a record with the same
+    kind and words as one already shown is folded into it (`copies` counts them)."""
+    seen: dict[tuple, dict] = {}
+    known, asked = [], []
+    for r in rows:
+        key = (kinds.get(r["id"]), labels.get(r["id"]))
+        if key in seen:
+            seen[key]["copies"] = seen[key].get("copies", 1) + 1
+            continue
+        seen[key] = r
+        (asked if kinds.get(r["id"]) == "exchange" else known).append(r)
+    shown = ([r for r in asked if r["about"]] + [r for r in asked if not r["about"]])[:REQUESTS_SHOWN]
+    return ([r for r in known if r["about"]] + [r for r in shown if r["about"]]
+            + [r for r in known if not r["about"]] + [r for r in shown if not r["about"]])
 
 
 # --------------------------------------------------------------------------- live

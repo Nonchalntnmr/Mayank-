@@ -432,3 +432,36 @@ def test_the_time_lapse_has_what_it_needs(world):
     skill = next(e for e in f["entities"] if e["kind"] == "skill")
     hist = skill["meta"]["history"]
     assert len(hist) == 3 and all(0 <= p <= 1 for _, p in hist)          # only the unassisted attempts, replayed
+
+
+def test_what_you_know_comes_before_what_you_asked_and_copies_fold(world, monkeypatch):
+    # audit 2026-12-10, finding 9: 18 of 25 gathered records were the person's own past requests, five of them the same
+    asks = [{"id": f"x{k}", "kind": "exchange", "label": "what is tree canopy for", "text": "tree canopy", "demo": False}
+            for k in range(5)]
+    asks += [{"id": f"y{k}", "kind": "exchange", "label": f"shade question {k}", "text": "", "demo": False}
+             for k in range(6)]
+    known = [{"id": "n1", "kind": "note", "label": "Tree canopy cools the street by four degrees", "text": "", "demo": False},
+             {"id": "b1", "kind": "belief", "label": "Planting trees pays back in ten years", "text": "tree canopy", "demo": False},
+             {"id": "m1", "kind": "memory", "label": "Prefers morning study", "text": "", "demo": False}]
+    monkeypatch.setattr(mayank, "field", lambda ci, uid, **kw: {"entities": asks + known})
+    rows = mayank.search(world["ci"], "ana", "tree canopy", k=40)["results"]
+    kinds = {e["id"]: e["kind"] for e in asks + known}
+    order = [kinds[r["id"]] for r in rows]
+    assert set(order[:2]) == {"note", "belief"}, order                                        # what is known, first
+    assert order.count("exchange") == mayank.REQUESTS_SHOWN                                   # then at most three asks
+    folded = next(r for r in rows if r["id"].startswith("x"))
+    assert folded["copies"] == 5 and sum(r["id"].startswith("x") for r in rows) == 1          # five copies, one row
+    after = [r for r in rows[[r["id"] for r in rows].index("m1"):] if r["id"] != "m1"]       # the unrelated note, then
+    assert not rows[[r["id"] for r in rows].index("m1")]["about"] and all(kinds[r["id"]] == "exchange" and not r["about"] for r in after)
+
+
+def test_known_first_keeps_order_within_a_group():
+    rows = [{"id": i, "about": a} for i, a in
+            [("e0", False), ("e1", True), ("k1", True), ("k2", False), ("k3", True), ("e2", True), ("e3", True), ("e4", True)]]
+    kinds = {"e0": "exchange", "e1": "exchange", "e2": "exchange", "e3": "exchange", "e4": "exchange",
+             "k1": "note", "k2": "note", "k3": "goal"}
+    labels = {i: i for i in kinds}
+    # an ask about the query beats one that is not for the three places; one not about it would go after everything
+    assert [r["id"] for r in mayank.known_first(rows, kinds, labels)] == ["k1", "k3", "e1", "e2", "e3", "k2"]
+    rows2 = [{"id": "e0", "about": False}, {"id": "k2", "about": False}, {"id": "k1", "about": True}]
+    assert [r["id"] for r in mayank.known_first(rows2, kinds, labels)] == ["k1", "k2", "e0"]

@@ -60,6 +60,9 @@ class GateFailed(Exception):
 
 
 # ------------------------------------------------------------------ the artifact gate
+HOST_CONFIG = {"vercel.json"}     # read by the host, never served: checked in the artifact gate, not fetched
+
+
 def manifest(site: Path) -> dict[str, str]:
     """Every file of the build, by its path in the site, with its sha256."""
     return {p.relative_to(site).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
@@ -134,7 +137,7 @@ class Release:
         promotion, a fresh production copy can briefly answer a file with something else (seen on a real release).
         A file counts only if it still differs after the retries."""
         fetch = lambda rel: same_bytes((site / rel).read_bytes(), self.vercel("curl", "/" + rel, "--deployment", deployment, cwd=site, timeout=120), rel)
-        bad = [rel for rel in files if not fetch(rel)]
+        bad = [rel for rel in files if rel not in HOST_CONFIG and not fetch(rel)]
         end = time.time() + self.settle_s
         while bad and time.time() < end:
             time.sleep(self.settle_pause)
@@ -318,7 +321,7 @@ def wait_for(cond, seconds: float) -> bool:
 
 def serve(site: Path) -> dict:
     s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
-    proc = subprocess.Popen([sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1"], cwd=site,
+    proc = subprocess.Popen([sys.executable, str(Path(__file__).with_name("serve_static.py")), str(site), str(port)], cwd=site,
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     url = f"http://127.0.0.1:{port}/"
     wait_for(lambda: _get(url) is not None, 20)

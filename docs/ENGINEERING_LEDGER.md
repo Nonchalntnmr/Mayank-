@@ -219,6 +219,11 @@ confidence / complexity, each scored 1 to 5.
 | 9 | The local app's retrieval is dominated by the person's own past requests and stand-in text | 4×4×4/4 = 16 |
 | 10 | The public repository's history carries the owner's real e-mail in author fields; only a history rewrite removes it, which is the owner's decision | 3×4×5/5 = 12 |
 
+Where each stands (2026-12-11): 1 fixed in #168; 2 in #169; 3, 4 and 6 to 8 in #170 and #171; 5 (security headers, with
+the journeys run under them before a release) and 9 (requests after what is known, at most three, and copies folded;
+a request's model text collapsed) in #180. On the audit's own home, "tree canopy" went from
+five of the top 25 being requests to none. 10 waits for the owner.
+
 ## Dropped: Third Eye
 
 The camera-gesture prototype (Third Eye Genesis) was dropped on 2026-12-11 at the owner's call, to keep the focus on MAYANK. It was never merged; its pull requests (#176, #177) were closed, and the research branches stay on the remote as an archive. ALTER's evidence gatherer, which shares the name (`src/pcim/thirdeye.py`), is unrelated and stays.

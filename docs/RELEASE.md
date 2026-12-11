@@ -31,7 +31,20 @@ Vercel team's name. It holds the commit, every file's sha256, the deployments an
 - the page reaches ready, with no page error and no request to another origin;
 - it says it is a demonstration, and the credit is visibly on screen;
 - a thought explored from the home gathers at least three records, the strip says so, and put back returns the field;
-- the demo button closes the home's card, the demo's fourth step gathers, and the next step puts it back.
+- the demo button closes the home's card, the demo's fourth step gathers, and the next step puts it back;
+- every page, the why and evidence pages included, arrives with the security headers and trips nothing in the CSP.
+
+## Security headers
+
+The build writes `vercel.json`, which tells the host which headers to send with every file:
+- **a content security policy:** scripts only from the site itself, inline ones by their sha256, and MediaPipe's CDN
+  for the camera hands; no framing; no plugins; no `<base>` or form targets;
+- **nosniff**, **a referrer policy** and **a permissions policy** (camera and microphone for this site only, and
+  nothing else).
+
+Before a release, `scripts/mayank_site/serve_static.py` serves the build with the same headers, so the journeys run
+under the policy the public site will send. A blocked script stops the release there. The host reads `vercel.json`
+and never serves it, so the served-bytes check skips that one file, and the artifact gate still scans it.
 
 ## Why merges don't deploy
 

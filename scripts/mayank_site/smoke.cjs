@@ -11,7 +11,9 @@
 //   returns it;
 // - the demo button closes the home's card, and the demo's fourth step gathers around its question, put back when
 //   the next step comes;
-// - on a phone, the page reaches ready and a thought gathers.
+// - on a phone, the page reaches ready and a thought gathers;
+// - every page is sent with the security headers (CSP with frame-ancestors, nosniff, referrer and permissions
+//   policies) and none of them trips the CSP, the why and evidence pages included.
 const { chromium } = require("playwright");
 
 const url = process.argv[2], credit = process.env.MAYANK_CREDIT || "";
@@ -21,13 +23,20 @@ const ok = (name, pass, detail) => checks.push({ name, pass: !!pass, ...(detail 
 async function open(browser, viewport) {
   const page = await browser.newPage({ viewport });
   const errors = [], offsite = [], origin = new URL(url).origin;
+  await page.addInitScript(() => { window.__csp = []; document.addEventListener("securitypolicyviolation", e => window.__csp.push(`${e.violatedDirective} ${e.blockedURI}`.slice(0, 160))); });
   page.on("pageerror", e => errors.push(e.message.slice(0, 200)));
   page.on("request", r => { const u = r.url(); if (!u.startsWith(origin) && !u.startsWith("data:") && !u.startsWith("blob:")) offsite.push(u.slice(0, 120)); });
   await page.addInitScript(() => { try { localStorage.setItem("mayank.voice.noticed", "1"); localStorage.setItem("mayank.storySound", "off"); } catch (_) {} });
   const t0 = Date.now();
-  await page.goto(url, { waitUntil: "load", timeout: 60000 });
+  const res = await page.goto(url, { waitUntil: "load", timeout: 60000 });
   await page.waitForFunction(() => window.__mayank && window.__mayank.ready, null, { timeout: 60000 });
-  return { page, errors, offsite, readyMs: Date.now() - t0 };
+  return { page, errors, offsite, headers: res ? res.headers() : {}, readyMs: Date.now() - t0 };
+}
+
+function headersOk(h) {
+  const csp = h["content-security-policy"] || "";
+  return /frame-ancestors 'none'/.test(csp) && /script-src 'self'/.test(csp) && !/script-src[^;]*'unsafe-inline'/.test(csp) &&
+    h["x-content-type-options"] === "nosniff" && !!h["referrer-policy"] && /camera=\(self\)/.test(h["permissions-policy"] || "");
 }
 
 async function explore(page, text) {
@@ -75,7 +84,19 @@ async function explore(page, text) {
     await p.click('#story button[data-s="close"]'); await p.waitForTimeout(400);
     ok("no page errors (desktop)", d.errors.length === 0, d.errors.slice(0, 3));
     ok("nothing asked of another origin (desktop)", d.offsite.length === 0, d.offsite.slice(0, 3));
+    ok("security headers on the page", headersOk(d.headers), Object.keys(d.headers).filter(k => /policy|options/.test(k)));
+    const v = await p.evaluate(() => window.__csp);
+    ok("the CSP blocks nothing the page uses (desktop)", v.length === 0, v.slice(0, 3));
     await p.close();
+    for (const name of ["why.html", "evidence.html"]) {
+      const q = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+      await q.addInitScript(() => { window.__csp = []; document.addEventListener("securitypolicyviolation", e => window.__csp.push(`${e.violatedDirective} ${e.blockedURI}`.slice(0, 160))); });
+      const r = await q.goto(new URL(name, url).href, { waitUntil: "load", timeout: 60000 });
+      await q.waitForTimeout(600);
+      const pv = await q.evaluate(() => window.__csp);
+      ok(`${name}: headers, and the CSP blocks nothing`, r && r.ok() && headersOk(r.headers()) && pv.length === 0, pv.slice(0, 3));
+      await q.close();
+    }
     // ---- phone
     const m = await open(browser, { width: 390, height: 844 });
     timings.phoneReadyMs = m.readyMs;
@@ -84,6 +105,8 @@ async function explore(page, text) {
     ok("a thought gathers on a phone", gm.on && gm.n >= 3, { n: gm.n });
     ok("no page errors (phone)", m.errors.length === 0, m.errors.slice(0, 3));
     ok("nothing asked of another origin (phone)", m.offsite.length === 0, m.offsite.slice(0, 3));
+    const vm = await m.page.evaluate(() => window.__csp);
+    ok("the CSP blocks nothing the page uses (phone)", vm.length === 0, vm.slice(0, 3));
     await m.page.close();
   } catch (e) {
     ok("journeys ran to the end", false, String(e.message || e).slice(0, 300));
