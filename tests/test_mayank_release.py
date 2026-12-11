@@ -57,8 +57,9 @@ class Fake:
     """git, gh and Vercel as the release sees them: a preview, its production copy, and where the domain points."""
     PREVIEW, PROD, OLD = "https://mayank-site-prev.vercel.app", "https://mayank-site-prod.vercel.app", "https://mayank-site-old.vercel.app"
 
-    def __init__(self, *, preview_ok=True, prod_ok=True, moves_with_preview=False):
+    def __init__(self, *, preview_ok=True, prod_ok=True, moves_with_preview=False, prod_settles_after=0):
         self.preview_ok, self.prod_ok, self.moves_with_preview = preview_ok, prod_ok, moves_with_preview
+        self.prod_settles_after = prod_settles_after      # wrong answers a fresh production copy gives before settling
         self.alias, self.calls, self.site = self.OLD, [], None
 
     def __call__(self, argv, cwd, timeout, merge=False):
@@ -84,6 +85,9 @@ class Fake:
         if verb == "curl":
             body = (self.site / rest[0].lstrip("/")).read_bytes()
             good = self.preview_ok if rest[-1] == self.PREVIEW else self.prod_ok
+            if rest[-1] == self.PROD and self.prod_settles_after > 0:
+                self.prod_settles_after -= 1
+                good = False
             return body if good else body + b"tampered"
         if verb == "inspect":
             return f"    url\t\t{self.alias}\n".encode()
@@ -120,7 +124,7 @@ def world(tmp_path, monkeypatch):
         monkeypatch.setattr(R, "wait_for", lambda cond, seconds: any(cond() for _ in range(3)))
         monkeypatch.setattr(R.tempfile, "mkdtemp", lambda prefix="": str(tmp_path / "work"))
         smoke = lambda url, site: {"pass": public_ok or url == "http://local/", "checks": []}   # noqa: E731
-        rel = R.Release(link=link, credit="Alice Example", sh=fake, smoke=smoke, marks=lambda: MARKS)
+        rel = R.Release(link=link, credit="Alice Example", sh=fake, smoke=smoke, marks=lambda: MARKS, settle_pause=0, settle_s=0.2)
         return rel, fake
     return make
 
@@ -193,3 +197,16 @@ def test_the_public_release_is_proved_by_its_deployment_and_its_own_data_not_the
     rel.run()
     gate = next(g for g in rel.log if g["gate"] == "public URL serves the release")
     assert gate["ok"] and gate["witnesses"] == ["index.html", "data/replay.json"]
+
+
+def test_a_production_copy_that_settles_after_promotion_is_not_a_failure(world):
+    rel, fake = world(prod_settles_after=1)            # one wrong answer right after promotion, then right
+    rel.promote = True
+    assert rel.run()["promoted"] is True
+
+
+def test_a_production_copy_that_stays_wrong_still_stops_the_release(world):
+    rel, fake = world(prod_ok=False)                   # wrong for as long as we look
+    rel.promote = True
+    with pytest.raises(R.GateFailed, match="production copy serves the tested bytes"):
+        rel.run()
