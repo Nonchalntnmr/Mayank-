@@ -332,7 +332,9 @@ def test_the_flag_is_off_by_default_and_forced_off_in_a_static_build(tmp_path):
     hook = app[app.index("// ------------------------------------------------------------------ Third Eye"):app.index("// ------------------------------------------------------------------ two models debate")]
     assert 'THIRDEYE.on = !STATIC && (params.get("thirdeye") === "1" || (params.get("thirdeye") !== "0" && localGet("mayank.thirdeye", "") === "on"));' in hook
     assert hook.count('import("/static/thirdeye/engine.js")') == 1 and "if (THIRDEYE.on) {" in hook.split('import("/static/thirdeye/engine.js")')[0]
-    assert app.count('"/static/thirdeye/') == 1                                             # the one import, inside the flag
+    assert app.count('"/static/thirdeye/') == 2                                             # the engine and the north star, both
+    assert hook.count('"/static/thirdeye/') == 2 and all(hook.index("if (THIRDEYE.on) {") < i for i in    # inside the flag
+               [hook.index('import("/static/thirdeye/engine.js")'), hook.index('import("/static/thirdeye/northstar.js")')])
     assert not any("thirdeye" in line for line in app.splitlines()[:12])                    # no static import at the top
     sys.path.insert(0, str(REPO / "scripts"))
     import mayank_static

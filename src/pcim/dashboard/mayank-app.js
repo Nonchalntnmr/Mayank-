@@ -619,6 +619,8 @@ function renderLabels() {
   if (!S.model) return;
   const now = performance.now(), m = S.model, W = innerWidth, H = innerHeight, small = W <= 800;
   if (++LAB.frame % 2) return;            // names need not move at 60 fps
+  if (THIRDEYE.north && THIRDEYE.north.labels({ T: labelType(), textW, layoutLabels, avoid: labelAvoid(now),
+    write: html => { if (html !== LAB.html) { labelsEl.innerHTML = html; LAB.html = html; } } })) return;
   const items = [], meta = new Map(), T = labelType(), zl = zoomLevel();   // the zoom level (Z, below, is a zone's type)
   if (zl === "near" && LAB.zoom !== "near") hintOnce("zoom", "Close in, a record at the centre says what it rests on. Scroll out for the regions it sits in.");
   LAB.zoom = zl; LAB.deep = [];
@@ -1219,7 +1221,7 @@ function expand() {
 // search's own closeness and nothing else (the closest innermost, the least close lit record outermost), spread on a
 // golden spiral so none hides another. The rest of the field steps back past them, never nearer, and dims. Nothing
 // moves for show. "put the field back", Esc or another form returns the field to its form; a live refresh keeps it.
-const GATHER = { on: false, n: 0, centre: null, spot: null };
+const GATHER = { on: false, n: 0, centre: null, spot: null, plane: null };
 const GATHER_MAX = 36, GATHER_IN = 0.10, GATHER_SPAN = 0.62, GATHER_BACK = 1.7, GATHER_CLEAR = 1.0, GATHER_FAR = 1.5;
 const GATHER_SUB = 0.12;   // the form's structure, while gathered: it would otherwise stay lit where its records were
 function gatherBack(arr) {                                 // the rest steps back from the centre, past the gathering
@@ -1281,16 +1283,31 @@ function gatherSummary(idx) {
   } else text += " None of them argues against another.";
   return text;
 }
-function gatherFrame() {                                   // the whole gathering, in the open part of the page
+// Third Eye's layouts (thirdeye/northstar.js, only behind its flag): the same gathering, with each record at a place
+// it gives on a plane facing the camera (x right, y up, in world units from the centre) instead of on the spiral. The
+// rest steps back and dims as in gatherAround; putBack returns the field to its form.
+function gatherPlaced(items) {
+  if (!S.model) return null;
+  const o = openOffset(R.camera.radius, 0.5), c = GATHER.on ? GATHER.centre : [0, 1, 2].map(k => R.camera.target[k] - o[k]);
+  const B = GATHER.on && GATHER.plane ? GATHER.plane : R.cameraBasis();
+  S.pulled.clear();
+  for (const { id, x, y } of items) { const i = S.model.byId.get(id); if (i != null) S.pulled.set(i, [0, 1, 2].map(k => c[k] + B.r[k] * x + B.u[k] * y)); }
+  GATHER.on = true; GATHER.n = S.pulled.size; GATHER.centre = c; GATHER.plane = { r: B.r.slice(), u: B.u.slice() };
+  GATHER.spot = S.spot = new Set(S.pulled.keys()); S.spotTo = 1;
+  R.updateTargets("entities", R.currentPositions("entities"), applyPulled(formPositions(S.form).ent.slice()));
+  R.startMorph(REDUCED.matches ? 450 : 1600); buildLines(); pulledUi();
+  return { centre: c, r: GATHER.plane.r, u: GATHER.plane.u };
+}
+function gatherFrame(span = GATHER_IN + GATHER_SPAN) {     // the whole gathering, in the open part of the page
   if (!GATHER.on) return;
   const { H, x0, x1, y0, y1 } = freeArea(), fit = Math.min(x1 - x0, y1 - y0) / H;
-  const r = 1.15 * (GATHER_IN + GATHER_SPAN) / (Math.tan(0.31) * fit);
+  const r = 1.15 * span / (Math.tan(0.31) * fit);
   frameAt(GATHER.centre, Math.max(1.2, Math.min(6, r)), REDUCED.matches ? 400 : 2200, 0.5);
 }
 function ungather() {
   if (!GATHER.on) return;
   if (S.spot === GATHER.spot) S.spotTo = 0;                // only the gathering's own spotlight goes out
-  GATHER.on = false; GATHER.n = 0; GATHER.spot = null;
+  GATHER.on = false; GATHER.n = 0; GATHER.spot = null; GATHER.plane = null;
   const li = $("#intent li[data-gathered]");                // (its put-back goes with what was pulled: pulledUi)
   if (li) { li.textContent = "The field is back in its form."; li.removeAttribute("data-gathered"); }
 }
@@ -1556,6 +1573,7 @@ canvas.addEventListener("pointerup", e => {
   if (R.immersive) { XR.grab = null; return; }
   lift(e);
   canvas.classList.remove("grabbing");
+  if (drag && !drag.moved && THIRDEYE.north && THIRDEYE.north.click(drag.hit)) { drag = null; return; }   // Third Eye: a click captures
   if (drag && !drag.moved) {
     if (drag.meta && S.selected >= 0 && drag.hit >= 0) { S.path = pathBetween(S.selected, drag.hit); S.trail = new Set(S.path); buildLines(); updateState(); inspector(); }
     else { select(drag.hit); if (drag.hit >= 0) hintOnce("inspect", "Why it is here, and what it rests on. Click another point to move on, or Esc to close."); }
@@ -1584,6 +1602,7 @@ q.addEventListener("keydown", e => {
   if (e.key === "ArrowDown" || e.key === "ArrowUp") { resultSel = Math.max(0, Math.min(results.length - 1, resultSel + (e.key === "ArrowDown" ? 1 : -1))); drawResults(); e.preventDefault(); }
   if (e.key === "Enter") {
     const v = q.value.trim();
+    if (northPhrase(v, "typed")) { q.value = ""; clearSearch(); q.blur(); return; }
     if (v.startsWith(":")) { command(v.slice(1)); q.value = ""; hideOut(); architectSignal("type commands"); return; }
     if (results[resultSel]?.ask) askMayank(v);
     else if (results[resultSel]) select(results[resultSel].i, { fly: true });
@@ -1844,6 +1863,7 @@ function typeahead(e) {
   return true;
 }
 function shortcut(e) {
+  if (THIRDEYE.north && THIRDEYE.north.key(e)) return;   // while Third Eye leads (behind its flag), its keys first
   const n = e.key === "0" ? 10 : +e.key;
   if (n >= 1 && n <= FORMS.length) { stopStory(); setForm(FORMS[n - 1]); chooseForm(FORMS[n - 1]); hintOnce("form", "The same records, arranged another way. Keys 1 to 0 switch between the ten forms."); }
   else if (e.key === "/" || e.key === ":") { e.preventDefault(); q.focus(); if (e.key === ":") { q.value = ":"; showCommands(":"); } }   // typing is one key away from anywhere
@@ -2086,7 +2106,8 @@ function startListen() {
     const res = ev.results[ev.results.length - 1], text = res[0].transcript.trim();
     q.value = text;
     if (res.isFinal) {
-      if (QUESTION.test(text) && !STATIC) askMayank(text, { spoken: true });
+      if (northPhrase(text, "spoken")) { q.value = ""; clearSearch(); }
+      else if (QUESTION.test(text) && !STATIC) askMayank(text, { spoken: true });
       else runSearch(text);
     }
   };
@@ -2377,6 +2398,7 @@ function bargeIn(T) {
 }
 async function talkRespond(heard) {
   if (/^(stop talking|goodbye|stop)\b/i.test(heard)) { endTalk(); return; }
+  if (northPhrase(heard, "spoken")) { talkListen(); return; }
   setPhase("thinking"); talkCap("Thinking…");
   S.inflight++; let counted = false;
   try {
@@ -2638,19 +2660,41 @@ $("#cam-yes").onclick = async () => {
 // ------------------------------------------------------------------ Third Eye (research; off unless asked for)
 // ?thirdeye=1, or localStorage["mayank.thirdeye"] = "on" (?thirdeye=0 turns it off; a static build, or the private
 // demonstration, always has it off): the Third Eye engine (static/thirdeye/) reads the same frames as the hand engine
-// (the camera, a replay, or __mayank.camera.inject), beside it and in shadow: it moves nothing. Its latest output is
-// window.__mayank.thirdeye, and each frame's is a "thirdeye" event on window. Off, nothing is fetched and nothing changes.
-const THIRDEYE = { on: false, engine: null, last: null, error: null };
+// (the camera, a replay, or __mayank.camera.inject), beside it and in shadow. Its latest output is
+// window.__mayank.thirdeye, and each frame's is a "thirdeye" event on window. With it comes the north star
+// (thirdeye/northstar.js): "show me everything that could invalidate …" reorganises the field, and while that leads,
+// the engine's frames are its own (the hand engine stands aside) and its keys come first. Off, nothing is fetched,
+// no phrase is caught and nothing changes.
+const THIRDEYE = { on: false, engine: null, last: null, error: null, north: null };
 THIRDEYE.on = !STATIC && (params.get("thirdeye") === "1" || (params.get("thirdeye") !== "0" && localGet("mayank.thirdeye", "") === "on"));
+function northPhrase(text, how) { return !!(THIRDEYE.north && THIRDEYE.north.phrase(text, how)); }
 if (THIRDEYE.on) {
-  import("/static/thirdeye/engine.js").then(m => {
+  Promise.all([import("/static/thirdeye/engine.js"), import("/static/thirdeye/northstar.js")]).then(([m, ns]) => {
     let cal = null; try { cal = JSON.parse(localGet(m.CALIBRATION_KEY, "null")); } catch (_) { cal = null; }
     THIRDEYE.engine = new m.ThirdEyeEngine({ controllers: "C", calibration: cal, screen: [canvas.clientWidth, canvas.clientHeight] });
+    const ent = i => (i == null || i < 0 || !S.model || !S.model.entities[i] ? null : { i, e: S.model.entities[i] });
+    THIRDEYE.north = ns.mountNorthStar({
+      canvas, api, toast, strip: h => intentStrip(h), reduced: () => REDUCED.matches,
+      entity: id => ent(S.model ? S.model.byId.get(id) : null), entityAt: ent,
+      selectedBelief: () => { const e = S.selected >= 0 ? S.model.entities[S.selected] : null; return e && BELIEF_KINDS.has(e.kind) ? e : null; },
+      place: items => { select(-1); return gatherPlaced(items); },
+      planeToScreen: (x, y) => { const c = GATHER.centre, P = GATHER.plane; return c && P ? R.toScreen([0, 1, 2].map(k => c[k] + P.r[k] * x + P.u[k] * y)) : null; },
+      screenOf: id => { const i = S.model ? S.model.byId.get(id) : null; return i == null ? null : R.toScreen(R.entityPos(i)); },
+      screenToWorld: (i, px, py) => screenToWorldAtDepth(px, py, i), pullTo,
+      light: map => { S.search = map ? new Map([...map].map(([id, v]) => [S.model.byId.get(id), v]).filter(([i]) => i != null)) : new Map(); updateState(); },
+      putBack: () => putBack(), gathered: () => GATHER.on, frame: span => gatherFrame(span),
+      userBusy: () => !!drag || touches.size > 0 || !!CAM.base,     // a mouse, a touch or a hand moving the camera now
+      cameraAuto: on => { const was = R.camera.auto; R.camera.auto = on; return was; },
+      engine: () => THIRDEYE.engine, engineLast: () => THIRDEYE.last,
+      engineObject: () => { const c = THIRDEYE.last && THIRDEYE.last.controller; return c && c.active.capture ? c.object.pos : null; },
+      setEngineTargets: list => THIRDEYE.engine.setTargets(list),
+    });
     const classic = CAM.hands.process.bind(CAM.hands);
     CAM.hands.process = frame => {
-      classic(frame);
+      if (!THIRDEYE.north.active) classic(frame);             // while the north star leads, the frames are Third Eye's alone
       try {
         THIRDEYE.last = THIRDEYE.engine.process(frame.t == null ? { ...frame, t: performance.now() / 1000 } : frame);
+        THIRDEYE.north.onEngine(THIRDEYE.last);
         window.dispatchEvent(new CustomEvent("thirdeye", { detail: THIRDEYE.last }));
       } catch (err) { THIRDEYE.error = String(err && err.message || err); }
     };
@@ -3811,6 +3855,7 @@ function frame(now) {
     if (CAM.goal) easeCamera(dt);
     easeHead(dt);
     R.draw(now / 1000, dt);
+    if (THIRDEYE.north) THIRDEYE.north.frame(now, dt);
     if (R.immersive) { labelsEl.innerHTML = ""; LAB.html = ""; } else renderLabels();
   }
   frames++;
@@ -4231,7 +4276,8 @@ function frameChain(idx, ms = 1500, minR = 0.8) {
 function freeArea() {
   const W = innerWidth, H = innerHeight, insp = $("#inspector"), shown = getComputedStyle(insp).display !== "none", open = !SMALL && shown;
   const cap = $("#story").classList.contains("show") ? $("#story").getBoundingClientRect().top : H - (SMALL ? 140 : 110);
-  const x0 = SMALL ? 12 : 330, x1 = open ? insp.getBoundingClientRect().left - 24 : W - (SMALL ? 12 : 230);
+  const ns = document.getElementById("ns-panel"), nsOpen = !SMALL && !!ns && ns.classList.contains("show");   // Third Eye's (behind its flag)
+  const x0 = SMALL ? 12 : 330, x1 = open ? insp.getBoundingClientRect().left - 24 : nsOpen ? ns.getBoundingClientRect().left - 24 : W - (SMALL ? 12 : 230);
   const strip = $("#intent").classList.contains("show") ? $("#intent").getBoundingClientRect().bottom + 12 : 0;   // below a thought's strip
   const y0 = Math.max(strip, SMALL ? 150 : Math.round(0.1 * H) + 70), y1 = Math.max(y0 + 120, Math.min(cap, SMALL && shown ? insp.getBoundingClientRect().top : H) - 24);
   return { W, H, x0, x1, y0, y1 };
@@ -4535,6 +4581,7 @@ async function homeGo(intent, text) {
   text = (text || "").trim();
   if (!text) { homeIntent(intent); $("#home-in").focus(); return; }
   clearTimeout(HOME.timer);
+  if (northPhrase(text, "typed")) { $("#home-in").value = ""; $("#home-in").blur(); homeOpen(false); return; }
   homeOpen(false);
   const words = STATIC ? " (by their words: this demonstration has no embedder)" : "";
   let res;
@@ -4680,7 +4727,8 @@ window.__mayank = {
   timelapseTo: u => setTimelapse(u), toggleTimelapse, toggleTalk, startDebate, startAmbition,
   get thirdeye() { const L = THIRDEYE.last; return THIRDEYE.on ? { on: true, ready: !!THIRDEYE.engine, error: THIRDEYE.error,
     intent: L ? L.intent.committed : null, preview: L && L.intent.preview ? L.intent.preview.state : null, posterior: L ? { ...L.intent.posterior } : null,
-    gestures: L ? Object.keys(L.gestures.active).filter(g => L.gestures.active[g]) : [], controller: L ? { active: { ...L.controller.active }, cursor: L.controller.cursor } : null } : { on: false }; },
+    gestures: L ? Object.keys(L.gestures.active).filter(g => L.gestures.active[g]) : [], controller: L ? { active: { ...L.controller.active }, cursor: L.controller.cursor, lock: L.controller.lock } : null,
+    north: THIRDEYE.north ? THIRDEYE.north.state : null, toScreen: p => (THIRDEYE.engine ? THIRDEYE.engine.toScreen(p) : null) } : { on: false }; },
   camera: { inject: f => CAM.hands.process(f), get gestures() { return CAM.hands.gestures.slice(); }, get status() { return CAM.hands.status; },
             get tune() { return { engine: { ...CAM.hands.tune }, gains: handGains(), follow: CAM.hands.follow, head: handsTune().head }; },
             get view() { const c = R.camera; return { theta: c.theta, phi: c.phi, radius: c.radius, target: [...c.target] }; } },
