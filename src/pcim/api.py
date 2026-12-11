@@ -958,6 +958,12 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
         def mayank_page():
             return (dash / "mayank.html").read_text()
 
+        # The Third Eye lab: a local page to calibrate a camera for Third Eye and watch its layers live. It reads no
+        # records and calls no API; the camera stays in the browser. Not part of the static site (scripts/mayank_static.py).
+        @app.get("/thirdeye-lab", response_class=HTMLResponse)
+        def thirdeye_lab_page():
+            return (dash / "thirdeye-lab.html").read_text()
+
         @app.get("/", response_class=HTMLResponse)
         def index():
             return (dash / "index.html").read_text()

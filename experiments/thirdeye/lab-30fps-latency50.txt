@@ -1,0 +1,68 @@
+THIRD EYE LAB · SIMULATED (synthetic hands, modelled tracker faults; no camera, no person)
+30 fps · noise x1 · injected latency 50 ms · 40 trials per gesture · 10.4 min idle · seed 2
+
+                                                                   A         B         C
+activation latency, all gestures, p50 (ms)                       125       103      95.7
+activation latency, all gestures, p95 (ms)                       235       166       155
+activation latency, all but reset, p95 (ms)                      237       162       154
+activation latency, all gestures, p95 (frames)                  7.04      4.97      4.65
+gestures missed (of 320)                                        19.0      2.00      2.00
+false activations per 30 min idle (commits)                      104       119       151
+  95% upper bound                                                138       154       190
+  reset armed in idle (reversible; executed: 0)                 0.00      0.00      0.00
+stationary jitter, held object RMS (px; raw 12.8)               3.64      4.04      6.79
+reach 250 ms: lag behind the hand p50 (ms)                      82.9       129      89.9
+reach 250 ms: overshoot max (px)                                1.41      5.14      59.0
+reach 500 ms: lag behind the hand p50 (ms)                      93.1       152      84.1
+reach 500 ms: overshoot max (px)                                1.92      5.46      33.2
+reach 1000 ms: lag behind the hand p50 (ms)                      108       164      74.5
+reach 1000 ms: overshoot max (px)                               0.76      7.67      21.4
+step 0.1 widths: 90% of the way, p50 (ms)                        132       263       197
+reacquisition after a 0.15-0.5 s dropout, p95 (ms)              0.00      0.00      0.00
+  holds lost during the dropout (of 30)                         0.00      0.00      0.00
+target capture time p50 (ms)                                     921       934       904
+target capture time p95 (ms)                                    1386      1387       991
+  wrong target / timed out (of 30)                              2.00      1.00      2.00
+  (wrong x1000 + timeouts)
+
+per gesture, latency p95 (ms) / missed:
+  summon             A 226/0         B 226/0         C 226/0
+  capture            A 131/0         B 104/0        C 98.3/0
+  freeze             A 212/0         B 162/0         C 140/0
+  spread             A 259/6         B 140/0         C 137/0
+  compress           A 264/6         B 166/0         C 155/0
+  scrub              A 140/1         B 140/1         C 112/1
+  portal             A 170/6         B 135/1         C 135/1
+  reset              A 184/0         B 184/0         C 184/0
+  C's first response including previews, all gestures, p95: 155 ms; C previews in idle: 4
+
+idle commits by kind (A / B / C):
+  typing      4.8 min: 0 / 0 / 0   {} {} {}
+  fidgeting   4.7 min: 36 / 41 / 52   {"scrub":6,"capture":17,"summon":6,"freeze":5,"portal":2} {"scrub":9,"capture":18,"freeze":6,"summon":6,"portal":2} {"scrub":9,"capture":26,"freeze":9,"summon":6,"portal":2}
+  scratching  0.9 min: 0 / 0 / 0   {} {} {}
+
+confusion (rows: performed; columns: activated, multi-label), controller C:
+               summon  capture   freeze   spread compress    scrub   portal    reset     none
+  summon           40        0        0        0        0        0        0        0        0
+  capture           0       40        0        0        0        0        0        0        0
+  freeze            0        0       40        0        0        0        0        0        0
+  spread            0        6        0       40        1        0        1        0        0
+  compress          0        6        0        0       40        0        0        0        0
+  scrub             0        0        0        0        0       39        0        0        1
+  portal            0        0        0        0        0        0       39        0        1
+  reset             0        0        0        0        0        2        0       40        0
+
+accident probes (commits must be 0):
+  closed hand carried across the frame (0.6 widths/s): {"A":{"commits":0,"objectMovedPx":0},"B":{"commits":0,"objectMovedPx":0},"C":{"commits":0,"objectMovedPx":0}}
+  a bystander's fist joins while the user holds still: {"A":{"commitsAfterItAppears":0,"captureKept":true,"scaleChangePct":0,"objectMovedPx":12.037001902320496},"B":{"commitsAfterItAppears":0,"captureKept":true,"scaleChangePct":0,"objectMovedPx":10.398821873387373},"C":{"commitsAfterItAppears":0,"captureKept":true,"scaleChangePct":0,"objectMovedPx":3.1374582288117416}}
+  pointing at a record, 1-frame near-pinch bursts, 60 s: {"bursts":22,"A":{"captures":0,"commits":0,"what":"","previews":0},"B":{"captures":0,"commits":0,"what":"","previews":0},"C":{"captures":0,"commits":0,"what":"","previews":0}}
+  pointing at a record, 2-frame near-pinch bursts, 60 s: {"bursts":16,"A":{"captures":0,"commits":0,"what":"","previews":0},"B":{"captures":0,"commits":0,"what":"","previews":0},"C":{"captures":1,"commits":3,"what":"scrub capture","previews":1}}
+  pointing at a record, 3-frame near-pinch bursts, 60 s: {"bursts":24,"A":{"captures":24,"commits":24,"what":"capture","previews":0},"B":{"captures":24,"commits":25,"what":"scrub capture","previews":0},"C":{"captures":24,"commits":25,"what":"scrub capture","previews":0}}
+  two open palms held 1.5 s, no confirm: {"A":{"executes":0,"resetArmed":1,"otherCommits":0},"B":{"executes":0,"resetArmed":1,"otherCommits":0},"C":{"executes":0,"resetArmed":1,"otherCommits":0}}
+
+15/30/60 fps, noise-free hands: same decision, activation times within one 15 fps frame (67 ms): A 64/96 (worst spread 667 ms) · B 79/96 (worst spread 550 ms) · C 73/96 (worst spread 567 ms)
+  15 fps with noise, latency p50/p95 ms (missed): A 156/270 (17) · B 141/199 (8) · C 139/188 (8)
+  30 fps with noise, latency p50/p95 ms (missed): A 119/226 (8) · B 102/156 (1) · C 94.3/152 (0)
+  60 fps with noise, latency p50/p95 ms (missed): A 105/170 (7) · B 91.6/138 (1) · C 86.0/135 (1)
+
+SIMULATED · 8.9 s
