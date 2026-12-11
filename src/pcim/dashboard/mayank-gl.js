@@ -687,11 +687,19 @@ export class Renderer {
   clearWaves() { this.waves.length = 0; }
   get morphing() { return this.mix < 1; }
 
+  // Reading clientWidth makes the browser lay the page out on the spot, so it is read only when the canvas's box
+  // may have changed (an observer says so), or the pixel ratio did: not on every frame, and so not on the first
+  // frame after a click has changed the page around it.
   resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2), c = this.canvas;
+    if (!this._ro && typeof ResizeObserver === "function") {
+      this._ro = new ResizeObserver(() => { this._sized = false; });
+      try { this._ro.observe(c); } catch (_) { this._ro = null; }
+    }
+    if (this._ro && this._sized && this._dpr === dpr) return;
     const w = Math.floor(c.clientWidth * dpr), h = Math.floor(c.clientHeight * dpr);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    this.dpr = dpr;
+    this.dpr = dpr; this._dpr = dpr; this._sized = true;
   }
 
   matrices() {

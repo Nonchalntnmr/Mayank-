@@ -48,10 +48,21 @@ def test_the_demonstration_starts_nothing_and_calls_no_model():
 
 
 def test_with_alter_a_model_call_is_only_offered_behind_a_labelled_button():
-    assert 'acts: [{ label: "argue against it (a routed model call)", go: () => challengeClaim(e.label) }]' in HOME
-    assert 'acts: ask ? [{ label: "ask MAYANK (a routed model call)", go: () => askMayank(text) }] : []' in HOME
+    assert 'acts: [{ label: `argue against it (${MODEL_CALL()})`, go: () => challengeClaim(e.label) }]' in HOME
+    assert 'acts: ask ? [{ label: `ask MAYANK (${MODEL_CALL()})`, go: () => askMayank(text) }] : []' in HOME
     calls = [line for line in HOME.splitlines() if ("challengeClaim(" in line or "askMayank(" in line) and "go: () =>" not in line]
     assert not calls, calls                                                     # never called outright from the home
+    # the record's own buttons say so too, through the same words, and each still asks before it calls
+    for label in ("challenge this", "two models debate it", "challenge again with this evidence", "interrogate this assumption on its own"):
+        assert f"btn(`{label} (${{MODEL_CALL()}})`" in APP, label
+    buttons = [line for line in APP.splitlines() if "btn(" in line and ("challengeClaim(" in line or "startDebate(" in line)]
+    assert buttons and all("${MODEL_CALL()}" in line for line in buttons), buttons
+    claim = APP[APP.index("function challengeClaim(claim) {"):APP.index("function challengeClaim(claim) {") + 600]
+    debate = APP[APP.index("async function startDebate("):APP.index("async function startDebate(") + 400]
+    assert "if (!confirm(" in claim and "if (!confirmModel()) return;" in debate
+    evidence = APP[APP.index("btn(`challenge again with this evidence"):][:400]
+    interrogate = APP[APP.index("btn(`interrogate this assumption on its own"):][:300]
+    assert "if (!confirm(" in evidence and "if (!confirmModel()) return;" in interrogate
 
 
 def test_a_build_never_says_it_started_something_that_will_not_start():

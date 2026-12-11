@@ -47,7 +47,7 @@ from pcim.tasks import TaskQueue  # noqa: E402
 from pcim.workspace import Workspace  # noqa: E402
 
 DASH = REPO / "src" / "pcim" / "dashboard"
-ASSETS = ("mayank-app.js", "mayank-gl.js", "mayank-forms.js", "mayank-learn.js", "mayank-xr.js", "mayank-hands.js")
+ASSETS = ("mayank-app.js", "mayank-gl.js", "mayank-forms.js", "mayank-learn.js", "mayank-xr.js", "mayank-hands.js", "mayank-body-worker.js")
 SITE_DIR = REPO / "scripts" / "mayank_site"          # the page around the demo, and its media
 SITE_URL = "https://mayank-site-orcin.vercel.app"    # where the site is published: link previews need absolute URLs
 SOURCE_URL = "https://github.com/Nonchalntnmr/Mayank-"
@@ -214,6 +214,8 @@ def build(out: Path, field: dict, replay: dict, site: str = SITE_URL, credit: st
     (out / "data").mkdir(exist_ok=True)
     for name in ASSETS:
         shutil.copyfile(DASH / name, out / "static" / name)
+    for body in sorted(DASH.glob("mayank-body-*.bin.gz")):   # the body's points, computed once (scripts/mayank_body.mjs)
+        shutil.copyfile(body, out / "static" / body.name)
     page = (DASH / "mayank.html").read_text()
     tag = '<script type="module" src="/static/mayank-app.js"></script>'
     assert tag in page

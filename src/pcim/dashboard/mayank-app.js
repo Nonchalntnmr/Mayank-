@@ -1,7 +1,7 @@
 // MAYANK: the page. Reads the field from /v1/mayank/field, draws it, follows the audit chain live,
 // and acts only through ALTER's own routes (approve, deny, pause, steer, halt, probe, challenge).
 import { Renderer, cognitiveState } from "/static/mayank-gl.js";
-import { FORMS, ENTITY_FORMS, linkFade, sampleBody, assignParents, substrateFor, lookFor, zoneLabelData, layoutLabels, semanticClusters, makeCurves, formLinks, relGroup, EDGE_GROUPS, MASTERY, rng, hash01, isPeak, peakP, whatIf, loadBearing } from "/static/mayank-forms.js";
+import { FORMS, ENTITY_FORMS, linkFade, sampleBody, loadBody, assignParents, substrateFor, lookFor, zoneLabelData, layoutLabels, semanticClusters, makeCurves, formLinks, relGroup, EDGE_GROUPS, MASTERY, rng, hash01, isPeak, peakP, whatIf, loadBearing } from "/static/mayank-forms.js";
 import { generatorFor, difficultyFor, check as checkAnswer, ANSWER_HINT } from "/static/mayank-learn.js";
 import { POSES, blendPose, handJoints, BONES, toWorld, roomLines, TOUR } from "/static/mayank-xr.js";
 import { CameraHands, formGoal, FORM_CONTROL, TUNE } from "/static/mayank-hands.js";
@@ -14,6 +14,8 @@ const N_SUB = Math.max(4000, Math.min(160000, +params.get("points") || (SMALL ? 
 const PRIVATE = !!(STATIC && STATIC.private);  // the app's private demonstration: made-up records, ALTER never asked
 const READONLY = PRIVATE ? "This is a private demonstration on made-up records: nothing here reaches your ALTER. End it on the banner to come back to your own."
   : "This is a read-only snapshot of demonstration data. With ALTER running (pcim serve), this is where you would act.";
+// What a button that calls a model says about itself: plain words, and the system's own at the architect depth.
+const MODEL_CALL = () => (depth() === "architect" ? "a routed model call" : "sends this to an AI model");
 const BELIEF_KINDS = new Set(["hypothesis", "assumption", "claim", "debate"]);   // records that can hold your belief
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
 const pct = p => p == null ? "—" : `${+(p * 100).toFixed(1)}%`;
@@ -123,9 +125,20 @@ R.reduced = REDUCED.matches; R.camera.still = REDUCED.matches;
 REDUCED.addEventListener?.("change", ev => { R.reduced = ev.matches; R.camera.still = ev.matches; });
 function fatal(msg) { const f = $("#fatal"); f.textContent = msg; f.style.display = "grid"; }
 function toast(msg, ms = 3800) {
-  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  const t = $("#toast"); t.textContent = msg; toastShow(t, ms);
+}
+// A toast never sits on what the person is reading: above the search results while they are open (it is placed again when
+// they open), and gone when a dialog opens over it (a message about what was done before the dialog is stale there).
+function toastPlace() {
+  const t = $("#toast"), o = $("#cmdout");
+  if (!t.classList.contains("show")) return;
+  t.style.bottom = o && o.classList.contains("show") ? `${Math.max(0, Math.round(innerHeight - o.getBoundingClientRect().top + 10))}px` : "";
+}
+function toastShow(t, ms) {
+  t.classList.add("show"); toastPlace();
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), ms);
 }
+function toastDismiss() { clearTimeout(toast._t); $("#toast").classList.remove("show"); }
 
 // ------------------------------------------------------------------ model
 function buildModel(field) {
@@ -211,10 +224,8 @@ function initParticles(previous) {
   bodyTint();
   const m = S.model, E = m.entities.length;
   PROP.run = null; R.clearPulses();
-  if (!S.body) {
-    S.body = sampleBody(N_SUB, 11);
-    const r = rng(23); S.subSeeds = new Float32Array(N_SUB).map(() => r());
-  }
+  if (!S.body) S.body = sampleBody(N_SUB, 11);   // not fetched (start() does that first): computed here, the same points
+  if (!S.subSeeds) { const r = rng(23); S.subSeeds = new Float32Array(N_SUB).map(() => r()); }
   S.formCache.clear();
   m._focus = null; m._lay = null;
   const human = ENTITY_FORMS.human(m);
@@ -322,10 +333,10 @@ const FORM_NOTE = {
   hypotheses: () => (S.model.entities.some(e => e.kind === "hypothesis" || e.kind === "debate") ? "" : "Nothing challenged yet: select any record and choose “challenge this” or “two models debate it”, or type :debate <claim>. ") + "Each peak is a claim: a hypothesis you put to MAYANK, a debate, or a claim you said how sure you are of. Its height is your effective probability where you have one (your confidence, moved by the evidence you accepted, times what it rests on); otherwise the model's estimate, which is an estimate, not a measurement. Assumptions ring the base; counterexamples and the strongest alternative sit in the valleys. The rings mark 0, 25, 50, 75 and 100%: a record level with a ring stands at that probability. A change travels as a pulse to what rests on it. B shows your calibration.",
   mastery: () => {
     const now = Date.now(), due = S.model.entities.filter(e => e.kind === "skill" && e.meta.review && Date.parse(e.meta.review.due) <= now);
-    return `Your skills, by path, grown from the root: domains, then areas, then skills. A skill stands as high as its mastery (Bayesian knowledge tracing), moved only by unassisted checks: an assisted success never counts.`
+    return `Your skills, by path, grown from the root: domains, then areas, then skills. A skill stands as high as how much of it you have learned, moved only by checks you did without help: an assisted success never counts.${depth() === "architect" ? " (The estimate is Bayesian knowledge tracing.)" : ""}`
       + (S.field.next_challenge ? ` Next challenge: ${S.field.next_challenge.replace("[demo] ", "")}.` : "")
       + (due.length ? ` Due for review now (FSRS): ${due.slice(0, 5).map(e => e.meta.path[e.meta.path.length - 1]).join(", ")}${due.length > 5 ? ` and ${due.length - 5} more` : ""}.` : "")
-      + (S.model.entities.some(e => e.kind === "skill") ? " Select a skill and press T to be tested." : " No skills recorded yet: `alter practice` or `ci practice` records unassisted checks, and each skill appears here as it is checked.");
+      + (STATIC ? "" : S.model.entities.some(e => e.kind === "skill") ? " Select a skill and press T to be tested." : " No skills recorded yet: `alter practice` or `ci practice` records unassisted checks, and each skill appears here as it is checked.");
   },
   intention: () => (S.model.entities.some(e => ["goal", "objective", "project"].includes(e.kind)) ? "" : "No goals, objectives or projects recorded yet. ")
     + "Each bright point at the right is an outcome being worked toward: a goal, an objective or a project. What serves it comes in from the left, along relations that say so: part of it, run for it, serving it, supporting it, evidence for it, testing it, what it depends on, or what its work produced. One relation away nearest, then two, then three, each record joined to the one it was reached through, so every trail is a chain of recorded relations. Other relations (informed, linked, follows, derived from) do not count, contradictions argue rather than serve, and nothing is reached through ALTER's own agents and models. A record that serves several outcomes joins the one it is fewest relations from; one that serves none stays out of the picture.",
@@ -355,6 +366,8 @@ function setForm(form, { frame = true } = {}) {
   R.floorOn = form === "human" || form === "constellation" || form === "hypotheses" || form === "mastery";
   if (frame) { const f = frameFor(form); R.camera.frame(f[0], f[1], f[2], f[3], REDUCED.matches ? 400 : 1900); }
   document.querySelectorAll("#forms button").forEach(b => b.classList.toggle("on", b.dataset.form === form));
+  const fb = $("#forms button.on"), fr = $("#forms");     // the phone's row scrolls sideways: the form in use stays in it
+  if (fb && fr.scrollWidth > fr.clientWidth) fr.scrollTo({ left: fb.offsetLeft - (fr.clientWidth - fb.offsetWidth) / 2, behavior: REDUCED.matches ? "auto" : "smooth" });
   $("#formnote").textContent = FORM_NOTE[form]();
   buildLines(); updateState();
 }
@@ -728,7 +741,7 @@ function counts() {
     demo.innerHTML = `${SMALL ? "Private demo · made-up records" : "Private demonstration · made-up records · nothing of yours is shown or sent"} · <button id="privend" title="back to your own records">end</button>`;
     $("#privend").onclick = () => { try { sessionStorage.removeItem("mayank.private"); } catch (_) {} location.replace(location.pathname + "?private=0"); };
   } else if (STATIC) { demo.style.display = "block"; demo.textContent = SMALL ? "Demo · made-up data · read-only" : "Demonstration snapshot · made-up data · read-only"; }
-  else if (f.demo) { demo.style.display = "block"; demo.textContent = SMALL ? `Demonstration data · ${f.demo} of ${f.entities.length} are demo` : `Demonstration data · ${f.demo} of ${f.entities.length} records are demo (scripts/mayank_demo.py)`; }
+  else if (f.demo) { demo.style.display = "block"; demo.textContent = SMALL ? `Sample data · ${f.demo} of ${f.entities.length} are samples` : `Sample data · ${f.demo} of ${f.entities.length} records are samples, not yours`; demo.title = "Made by scripts/mayank_demo.py. Real work with ALTER adds records of your own beside them."; }
   else demo.style.display = "none";
   $("#privgrp").hidden = !!STATIC;                // only the app has records of its own to keep off the screen
   $("#privbtn").onclick = () => { try { sessionStorage.setItem("mayank.private", "on"); } catch (_) {} location.replace(location.pathname + "?private=1"); };
@@ -867,6 +880,15 @@ const HOW_WORDS = { inferred: "a model's suggestion", detected: "found by ALTER'
 // and why, why it stands out now, what holds it up, and which of its relations are not recorded facts.
 const REGION_HOLDS = { head: "memory, skills and hypotheses", torso: "projects, goals, plans and decisions",
                        arms: "runs, agents and tasks", legs: "claims, evidence and requests" };
+function sourceWords(s) {   // where a record came from, for a person; the architect depth shows the raw source
+  s = String(s).trim();
+  if (/^mock:/.test(s)) return "written by a built-in stand-in";
+  if (/^demo\b/.test(s)) return "made-up sample";
+  if (s === "user" || s === "stated by the person") return "stated by you";
+  if (s === "vault") return "from your notes folder";
+  if (s === "git") return "from git history";
+  return `from ${trunc(s, 34)}`;
+}
 function originOf(e) {
   const s = (e.source || "").trim(), m = e.meta || {};
   if (s === "user" || s === "stated by the person") return "You recorded this.";
@@ -874,7 +896,7 @@ function originOf(e) {
   if (s === "git") return "From the project's git history.";
   if (s === "third eye") return "A source a run cited as evidence.";
   if (/^demo\b/.test(s)) return "Made up for this demonstration; no model was called.";
-  if (/^mock:/.test(s)) return "Written by a stand-in agent, a test double rather than a real model.";
+  if (/^mock:/.test(s)) return "Written by a built-in stand-in, not a real AI model.";
   if (s) return `Written by a model (${s}): a model's work, not a recorded fact.`;
   return "Recorded by ALTER as it worked.";
 }
@@ -913,6 +935,7 @@ function when(t) {
   if (!t) return "";
   const d = (Date.now() - Date.parse(t)) / 1000;
   if (isNaN(d)) return t;
+  if (STATIC) return `${new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })} (made-up date)`;   // a demonstration has no "now"
   if (d < 90) return "just now"; if (d < 5400) return `${Math.round(d / 60)} min ago`;
   if (d < 129600) return `${Math.round(d / 3600)} h ago`; return new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
@@ -936,7 +959,7 @@ function inspector() {
   let h = `<button class="x" id="close" aria-label="Close (Esc)">×</button>
     <span class="caps"><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${css(entityColor(e, S.palette))};margin-right:8px"></i>${esc(KIND_NAME[e.kind] || e.kind)}${e.status ? " · " + esc(e.status) : ""}</span>
     <h2>${esc(e.label)}</h2>
-    <div class="meta">${e.t ? `<span>${esc(when(e.t))}</span>` : ""}${proj ? `<span>in <b>${esc(trunc(proj, 40))}</b></span>` : ""}${e.source ? `<span>source <b>${esc(trunc(e.source, 40))}</b></span>` : ""}${e.demo ? `<span style="color:var(--copper)">demonstration record</span>` : ""}</div>`;
+    <div class="meta">${e.t ? `<span>${esc(when(e.t))}</span>` : ""}${proj ? `<span>in <b>${esc(trunc(proj, 40))}</b></span>` : ""}${e.source && !(e.demo && depth() !== "architect") ? `<span>${depth() === "architect" ? `source <b>${esc(trunc(e.source, 40))}</b>` : esc(sourceWords(e.source))}</span>` : ""}${e.demo ? `<span style="color:var(--copper)">${depth() === "architect" ? "demonstration record" : "sample record"}</span>` : ""}</div>`;
   if (e.text && e.text !== e.label) h += `<div class="body">${esc(e.text)}</div>`;
   h += whyHere(i);
   h += kindDetail(e, meta);
@@ -969,7 +992,7 @@ function inspector() {
   const tryit = STATIC && el.querySelector(".tryit");    // the static demo: the visitor's turn in view, on a new record or a phone's small panel
   const turned = S.inspTry !== !!TRY.on; S.inspTry = !!TRY.on;    // a what-if began or ended
   if (tryit && TRY.on && SMALL) tryit.scrollIntoView({ block: "start" });
-  else if (tryit && (!same || turned)) tryit.scrollIntoView({ block: "nearest" });
+  else if (tryit && same && turned) tryit.scrollIntoView({ block: "nearest" });   // a what-if began here; a new record opens at its title (scrolled = 0)
   if (refocus) { const back = el.querySelector(refocus) || $("#beliefbox"); if (back) { if (!back.hasAttribute("tabindex") && back.id === "beliefbox") back.tabIndex = -1; back.focus({ preventScroll: true }); } }
 }
 
@@ -977,7 +1000,7 @@ function kindDetail(e, meta) {
   const bar = (p, label) => `<div class="sect"><span class="caps">${label}</span><div class="mono" style="color:var(--ink2)">${Math.round(p * 100)}%</div><div class="bar"><div style="width:${p * 100}%"></div></div></div>`;
   let h = "";
   if (e.kind === "hypothesis") {
-    if (meta.p_claim_holds != null) h += bar(meta.p_claim_holds, "the model's estimate that this holds (not a measurement)");
+    if (meta.p_claim_holds != null) h += bar(meta.p_claim_holds, "the model's own guess that this holds: not your number, and not a measurement");
     if (meta.revises && S.model.byId.has(meta.revises)) {
       const old = S.model.entities[S.model.byId.get(meta.revises)];
       const p0 = old.meta.p_claim_holds;
@@ -1062,9 +1085,8 @@ const UNDO = [];
 function toastUndo(msg, ms = 9000) {
   const t = $("#toast");
   t.innerHTML = `${esc(msg)} <button class="undo" type="button">undo (${MODKEY}Z)</button>`;
-  t.classList.add("show");
   t.querySelector("button.undo").onclick = () => undoLast();
-  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), ms);
+  toastShow(t, ms);
 }
 function canUndo(label, inverse, msg = label) {
   UNDO.push({ label, inverse }); if (UNDO.length > 10) UNDO.shift();
@@ -1090,9 +1112,8 @@ function chooseForm(form) { if (!STATIC && FORMS.includes(form)) localSet("mayan
 function toastChoice(msg, choices, ms = 14000) {
   const t = $("#toast");
   t.innerHTML = `${esc(msg)} ${choices.map(([label], k) => `<button class="undo" type="button" data-c="${k}">${esc(label)}</button>`).join("")}`;
-  t.classList.add("show");
   t.querySelectorAll("button[data-c]").forEach(b => b.onclick = () => { t.classList.remove("show"); choices[+b.dataset.c][1](); });
-  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), ms);
+  toastShow(t, ms);
 }
 function architectSignal(what) {
   if (STATIC || depth() === "architect" || localGet("mayank.adapt.asked", "") === "yes") return;
@@ -1155,21 +1176,21 @@ function actions(e, box) {
   }
   if (e.kind === "hypothesis") {
     const ta = document.createElement("textarea"); ta.placeholder = "Bring evidence. MAYANK puts it to the same challenge again and must revise only as far as it warrants.";
-    box.append(ta, btn("challenge again with this evidence", () => {
+    box.append(ta, btn(`challenge again with this evidence (${MODEL_CALL()})`, () => {
       if (!ta.value.trim()) return toast("Write the evidence first.");
       if (!confirm("This sends the claim and your evidence to a model through ALTER's routing (consent and audit apply, and it may cost money). Go on?")) return;
       act("Challenged again: the revision is on the record", () => api(`/v1/mayank/hypotheses/${id}/evidence`, { method: "POST", body: { evidence: ta.value } }));
     }, "primary"));
   }
   if (["memory", "claim", "assumption", "decision", "goal"].includes(e.kind)) {
-    box.append(btn("challenge this", () => challengeClaim(e.label)));
+    box.append(btn(`challenge this (${MODEL_CALL()})`, () => challengeClaim(e.label)));   // each asks before it calls
   }
   if (["hypothesis", "memory", "claim", "knowledge", "decision"].includes(e.kind)) {
-    box.append(btn("two models debate it", () => startDebate(e.label, BELIEF_KINDS.has(e.kind) ? e.id : null)));
+    box.append(btn(`two models debate it (${MODEL_CALL()})`, () => startDebate(e.label, BELIEF_KINDS.has(e.kind) ? e.id : null)));
   }
   if (e.kind === "assumption") {
     const [cid, k] = [e.id.slice(0, e.id.lastIndexOf("/")), +e.id.slice(e.id.lastIndexOf("/a") + 2)];
-    box.append(btn("interrogate this assumption on its own", () => {
+    box.append(btn(`interrogate this assumption on its own (${MODEL_CALL()})`, () => {
       if (!confirmModel()) return;
       act("Challenge recorded: it is linked to the assumption it examines", () => api(`/v1/mayank/hypotheses/${cid}/assumptions/${k}/challenge`, { method: "POST" }));
     }));
@@ -1193,7 +1214,7 @@ function rawSkill(e) { return e.id.startsWith("skill:") ? e.id.slice(6) : e.labe
 function challengeClaim(claim) {
   if (STATIC) { toast(READONLY); return; }
   if (!claim) return;
-  if (!confirm(`MAYANK will look for the weakest points in:\n\n“${claim}”\n\nThis is a routed model call through ALTER (consent and audit apply, and it may cost money). Go on?`)) return;
+  if (!confirm(`MAYANK will look for the weakest points in:\n\n“${claim}”\n\nThis sends the claim to an AI model, through ALTER: it follows your consent settings, is logged, and may cost money. Go on?`)) return;
   act("Challenge recorded: see the hypotheses form", async () => { const r = await api("/v1/mayank/hypotheses", { method: "POST", body: { claim } }); setTimeout(() => setForm("hypotheses"), 900); return r; });
 }
 
@@ -1698,19 +1719,33 @@ async function runSearch(v) {
     r.results.forEach(x => {
       const i = S.model.byId.get(x.id); if (i == null) return;
       const s = Math.max(0, Math.min(1, x.score / Math.max(0.05, top)));
-      if (s > 0.35) S.search.set(i, s);
-      results.push({ i, score: x.score });
+      const about = x.about !== false;                   // a server from before `about` says nothing: as before
+      if (s > 0.35 && about) S.search.set(i, s);         // only what is about it lights, as on the home
+      const same = results.some(r => { const o = S.model.entities[r.i], e = S.model.entities[i]; return o.kind === e.kind && clean(o.label) === clean(e.label); });
+      if (!same) results.push({ i, score: x.score, about });   // the same words twice are one row, not a rank
     });
-    results = results.slice(0, 9); resultSel = 0;
+    results = [...results.filter(x => x.about), ...results.filter(x => !x.about)].slice(0, 9); resultSel = 0;   // what is about it first
     if (QUESTION.test(v)) results.unshift({ ask: v });   // a question: offer to ask, first
     drawResults(); updateState();
   } catch (err) { out.innerHTML = `<div class="r" role="option" aria-disabled="true" aria-selected="false">${esc(err.message)}</div>`; showOut(); }
 }
+// How close a result is, in words. The architect depth still shows the raw score. The words compare a result with the
+// best result that is about the search; one that is not about it at all (#169: no shared subject word, not close in
+// meaning) is never called close, only the nearest there is, and says so.
+const matchWord = (s, top) => s >= 0.7 * top ? "close" : s >= 0.4 * top ? "related" : "loosely related";   // against the best of this search
+const NOT_ABOUT = "not about this";
+function resultWord(x, topScore) {
+  if (x.about === false) return depth() === "architect" ? `${x.score.toFixed(2)} · ${NOT_ABOUT}` : NOT_ABOUT;
+  return depth() === "architect" ? x.score.toFixed(2) : matchWord(x.score, topScore);
+}
 function drawResults() {
-  out.innerHTML = results.map((x, k) => {
-    if (x.ask) return `<div class="r${k === resultSel ? " sel" : ""}" role="option" id="res-${k}" aria-selected="${k === resultSel}" data-ask="1"><i style="background:var(--copper)"></i><span>Ask MAYANK: “${esc(trunc(x.ask, 60))}”</span><span class="s">${STATIC ? "needs ALTER running" : "a routed model call · Enter"}</span></div>`;
+  const rows = results.filter(x => !x.ask), topScore = Math.max(0.05, ...rows.filter(x => x.about !== false).map(x => x.score));
+  const none = rows.length > 0 && rows.every(x => x.about === false);
+  out.innerHTML = (none ? `<div class="r" role="option" id="res-none" aria-disabled="true" aria-selected="false" style="color:var(--ink3)">Nothing your records hold is about this yet. The nearest, for what it is worth:</div>` : "")
+    + results.map((x, k) => {
+    if (x.ask) return `<div class="r${k === resultSel ? " sel" : ""}" role="option" id="res-${k}" aria-selected="${k === resultSel}" data-ask="1"><i style="background:var(--copper)"></i><span>Ask MAYANK: “${esc(trunc(x.ask, 60))}”</span><span class="s">${STATIC ? "needs ALTER running" : `${MODEL_CALL()} · Enter`}</span></div>`;
     const e = S.model.entities[x.i];
-    return `<div class="r${k === resultSel ? " sel" : ""}" role="option" id="res-${k}" aria-selected="${k === resultSel}" data-i="${x.i}"><i style="background:${css(entityColor(e, S.palette))}"></i><span>${esc(trunc(e.label, 70))}</span><span class="s">${esc(KIND_NAME[e.kind] || e.kind)} · ${x.score.toFixed(2)}</span></div>`;
+    return `<div class="r${k === resultSel ? " sel" : ""}" role="option" id="res-${k}" aria-selected="${k === resultSel}" data-i="${x.i}"><i style="background:${css(entityColor(e, S.palette))}"></i><span>${esc(trunc(e.label, 70))}</span><span class="s">${esc(KIND_NAME[e.kind] || e.kind)} · <span title="${x.about === false ? "it shares no subject word with what you typed, and is not close to it in meaning" : "how close its words are to what you typed"}">${resultWord(x, topScore)}</span></span></div>`;
   }).join("") || `<div class="r" role="option" aria-disabled="true" aria-selected="false" style="color:var(--ink3)">nothing close</div>`;
   showOut();
   out.querySelectorAll(".r[data-i]").forEach(r => r.onclick = () => select(+r.dataset.i, { fly: true }));
@@ -1724,12 +1759,12 @@ const COMMANDS = {
   timelapse: "timelapse: replay your history, record by record",
   talk: "talk: a spoken conversation; the memories it uses light up as it answers",
   camera: "camera: real hand tracking from your camera (runs in this browser; the video never leaves)",
-  ask: "ask <question>: MAYANK answers, and shows the records the answer rests on (a routed model call)",
+  ask: "ask <question>: MAYANK answers, and shows the records the answer rests on (sends it to an AI model)",
   goal: "goal <objective>: start a run in the selected record's project; its agents appear in the execution form",
   test: "test: an unassisted check on the selected skill, written and marked by MAYANK (no model)",
   listen: "listen: speak a search or a question",
   form: "form <name>: human, constellation, network, timeline, grid, execution, hypotheses, mastery",
-  challenge: "challenge <claim>: MAYANK argues against it (a routed model call)",
+  challenge: "challenge <claim>: MAYANK argues against it (sends it to an AI model)",
   approve: "approve: run the selected task you were asked about", deny: "deny: refuse the selected task",
   isolate: "isolate: only the selection and what touches it", expand: "expand: spread the selection's neighbours",
   putback: "putback: return pulled records", clear: "clear: selection, search and isolation",
@@ -1784,17 +1819,17 @@ function help() {
   const el = $("#help");
   if (el.classList.contains("show")) { closeHelp(); return; }
   const k = (keys, what) => `<dt>${keys.split(" ").map(x => `<kbd>${x}</kbd>`).join(" ")}</dt><dd>${what}</dd>`;
-  el.innerHTML = `<button class="x" id="help-close" aria-label="Close help (Esc)">×</button><span class="caps">help</span><h2>Talk to it, or type</h2>
+  el.innerHTML = `<button class="x" id="help-close" aria-label="Close help (Esc)">×</button><span class="caps">help</span><h2>${STATIC ? "Search the demonstration" : "Talk to it, or type"}</h2>
     <div class="cols"><div>
-      <h3>Talk</h3><dl>${k("K", "start or end a spoken conversation")}${k("V", "speak one search or question")}${k("/ :", "type instead: search, end with ? to ask, : for commands")}${k("Esc", "stop talking, close this")}</dl>
+      <h3>${STATIC ? "Search" : "Talk"}</h3><dl>${STATIC ? "" : k("K", "start or end a spoken conversation")}${STATIC ? "" : k("V", "speak one search or question")}${k("/ :", STATIC ? "search the made-up records" : "type instead: search, end with ? to ask, : for commands")}${k("Esc", STATIC ? "close this" : "stop talking, close this")}</dl>
       <h3>Move</h3><dl>${k("drag", "turn")}${k("right-drag", "move")}${k("wheel", "zoom")}${k("R", "reset view")}${k("U", "undo a hand move")}${STATIC ? "" : k(`${MODKEY}Z`, "take back the last action that can be")}${k("[ ]", "point size")}${k("L", "light")}</dl>
     </div><div>
       <h3>Forms</h3><dl>${k("1 – 9, 0", "switch form")}${k("Z", "time-lapse")}${k("W", "week by week")}${k("S", "keep this place (more → places)")}${k("B", "calibration")}</dl>
-      <h3>Records</h3><dl>${k("click", "inspect")}${k("⌘ click", "path to a second record")}${k("I E P", "isolate, expand, put back")}${k("T", "test a skill (select it first)")}</dl>
+      <h3>Records</h3><dl>${k("click", "inspect")}${k("⌘ click", "path to a second record")}${k("I E P", "isolate, expand, put back")}${STATIC ? "" : k("T", "test a skill (select it first)")}</dl>
       <h3>More</h3><dl>${k("G H", "hands, gesture tour")}${k("C", "camera hands")}${k("X", "headset preview")}</dl>
     </div></div>
-    <div class="priv"><p><b>Voice and privacy.</b> ${esc(voicePrivacy().join(" "))}</p>
-    <p>If MAYANK talks over itself without headphones, its own voice is reaching the microphone: use headphones, or press K to end.</p></div>`;
+    ${STATIC ? "" : `<div class="priv"><p><b>Voice and privacy.</b> ${esc(voicePrivacy().join(" "))}</p>
+    <p>If MAYANK talks over itself without headphones, its own voice is reaching the microphone: use headphones, or press K to end.</p></div>`}`;
   el.classList.add("show"); $("#help-close").onclick = closeHelp; $("#help-close").focus();
 }
 function closeHelp() { $("#help").classList.remove("show"); const b = $("#helpbtn"); b && b.focus(); }
@@ -1847,7 +1882,7 @@ function shortcut(e) {
   const n = e.key === "0" ? 10 : +e.key;
   if (n >= 1 && n <= FORMS.length) { stopStory(); setForm(FORMS[n - 1]); chooseForm(FORMS[n - 1]); hintOnce("form", "The same records, arranged another way. Keys 1 to 0 switch between the ten forms."); }
   else if (e.key === "/" || e.key === ":") { e.preventDefault(); q.focus(); if (e.key === ":") { q.value = ":"; showCommands(":"); } }   // typing is one key away from anywhere
-  else if (e.key === "Escape") { if (TALK.on) endTalk(); else if (listening) listening.abort(); if (KER.open) closeKernel(); if ($("#weeks").classList.contains("show")) closeWeeks(); stopStory(); if (R.immersive) setImmersive(false); setMore(false); hideNotice(); stopSpeech(); if (GATHER.on) putBack(); S.isolate = false; select(-1); clearSearch(); }
+  else if (e.key === "Escape") { if (TALK.on) endTalk(); else if (listening) listening.abort(); if (KER.open) closeKernel(); if ($("#weeks").classList.contains("show")) closeWeeks(); stopStory(); if (R.immersive) setImmersive(false); setMore(false); hideNotice(); stopSpeech(); if (GATHER.on) putBack(); S.isolate = false; select(-1); clearSearch(); if ($("#intent").classList.contains("show")) { intentStrip(null); S.answerSent = null; } }
   else if (e.key === "i" || e.key === "I") toggleIsolate();
   else if (e.key === "e" || e.key === "E") expand();
   else if (e.key === "p" || e.key === "P") putBack();
@@ -1955,12 +1990,12 @@ if (!SR) $("#mic").style.display = "none";
 const VOICE_OK = !!SR && !STATIC;
 document.body.classList.toggle("typing-first", !VOICE_OK);
 if (!VOICE_OK) {
-  $("#talkline").textContent = "Type to MAYANK";
-  $("#talksub").textContent = STATIC ? "Read-only snapshot: you can search, not ask or talk."
-                                     : "This browser has no speech recognition (Chrome and Safari do).";
+  $("#talkline").textContent = STATIC ? "Search the demonstration" : "Type to MAYANK";
+  $("#talksub").textContent = STATIC ? (SMALL ? "Made-up records, read-only." : "Made-up records, read-only. Asking and talking need ALTER on your own computer.")
+                                     : (SMALL ? "No speech recognition here." : "This browser has no speech recognition (Chrome and Safari do).");
 }
 $("#voicetext").addEventListener("click", () => { if (VOICE_OK) $("#talkbtn").click(); else q.focus(); });   // the words were dead text
-const phBase = () => VOICE_OK ? "Type instead" : (SMALL ? "Search, or : for commands" : "Search what ALTER knows, ask, or : for a command");
+const phBase = () => VOICE_OK ? "Type instead" : (SMALL ? "Search, or :" : "Search what ALTER knows, ask, or : for a command");
 q.placeholder = phBase();
 q.addEventListener("focus", () => { $("#cmd").classList.add("typing"); q.placeholder = SMALL ? "Search, ask (end with ?), or :" : "Search what ALTER knows · end with ? to ask · : for commands"; });
 $("#cmd").addEventListener("focusout", ev => {   // typing mode lasts while focus is anywhere in the dock's input (the field, its mic)
@@ -2785,6 +2820,25 @@ function dueHud() {
   btn.hidden = !list.length;
   if (list.length) btn.textContent = `${list.length} belief${list.length > 1 ? "s" : ""} due to resolve`;
 }
+// One headline number for a belief, then the others, each in plain words. The architect depth keeps the system's own
+// three (effective, own, you said) as chips; the sentence and the explanations are for everyone.
+const whole = x => x == null ? "—" : `${Math.round(100 * x)}%`;
+function beliefNumbers(b) {
+  const said = b.stated.p, own = b.own, eff = b.effective, rests = (b.arithmetic?.assumptions || []).length;
+  const movedByEvidence = own != null && Math.round(100 * own) !== Math.round(100 * said);
+  const movedByRests = eff != null && own != null && Math.round(100 * eff) !== Math.round(100 * own);
+  let line = `You said ${whole(said)}.`;
+  if (movedByEvidence) line += ` The evidence you accepted moves that to ${whole(own)}.`;
+  if (movedByRests) line += ` It rests on other beliefs that may not hold, which brings it to ${whole(eff)}.`;
+  if (!movedByEvidence && !movedByRests) line += " Nothing has changed it.";
+  return `<div class="bnum"><b>${whole(eff)}</b><span>how sure, all counted</span></div>
+    <div class="note bline">${esc(line)}</div>
+    <div class="bnum arch-only" title="the system's own names for these numbers"><span>effective ${pct(eff)}</span><span>own ${pct(own)}</span><span>you said ${pct(said)}</span></div>
+    <details class="bwhy"><summary>what the other numbers mean</summary><dl>
+      <dt>${whole(said)} · what you said</dt><dd>Your own answer when you first said how sure you were.</dd>
+      <dt>${whole(own)} · after the evidence</dt><dd>That answer, moved by each piece of evidence for or against it that you accepted. A model's suggestion does not count until you accept it.</dd>
+      <dt>${whole(eff)} · all counted</dt><dd>${rests ? `The number above: the one after the evidence, multiplied by how likely each of the ${rests} belief${rests > 1 ? "s" : ""} it rests on is to hold.` : "The number above. It rests on nothing else, so it is the same as the one after the evidence."}</dd></dl></details>`;
+}
 function beliefPanel(e, box) {
   const b = e.meta.belief || null, closed = !!(b && b.resolution), live = !STATIC && !closed;
   let h = `<span class="caps">your belief</span>`;
@@ -2794,7 +2848,7 @@ function beliefPanel(e, box) {
       <div class="note">When it resolved you were at <b>${pct(r.effective)}</b>${r.first != null ? ` (you first said ${pct(r.first)})` : " (with no number of your own, so it is not scored)"}. For what rests on it, it now counts as ${r.outcome === "held" ? "100%" : "0%"}.</div>`;
     if (!STATIC) h += `<div class="row"><button data-out="${other}" aria-label="Correct the outcome: it ${other}">correct it: it ${other}</button></div>`;
   } else if (b && b.stated) {
-    h += `<div class="bnum"><b>${pct(b.effective)}</b><span>effective</span><span>own ${pct(b.own)}</span><span>you said ${pct(b.stated.p)}</span></div>`;
+    h += beliefNumbers(b);
     if (b.whatif) h += `<div class="note whatif">A what-if, computed in your browser by ALTER's own rule. Nothing is saved.</div>`;
     if (STATIC && !story) h += tryHtml(e, b);
     h += resolveByHtml(b);
@@ -3271,7 +3325,13 @@ function keepPlace() {
   const name = sel ? trunc(clean(sel.label), 40) : `${S.form}, ${new Date().toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}`;
   const place = { id: `p${Date.now().toString(36)}`, name, form: S.form, view: [c.theta, c.phi, c.radius, [...c.target]], record: sel ? sel.id : null, at: new Date().toISOString() };
   placesKeep([place, ...placesAll()]); renderPlaces();
-  canUndo(`Kept this place: “${name}”`, async () => { placesKeep(placesAll().filter(p => p.id !== place.id)); renderPlaces(); });
+  canUndo(`Kept this place: “${name}”`, async () => { placesKeep(placesAll().filter(p => p.id !== place.id)); renderPlaces(); },
+    `Kept this place: “${name}”. Find it under more → your thinking.`);
+  flashMore();
+}
+function flashMore() {   // the place is kept under “more”: the button says so where the eye is
+  const b = $("#morebtn"); b.classList.remove("flash"); void b.offsetWidth; b.classList.add("flash");
+  setTimeout(() => b.classList.remove("flash"), 1600);
 }
 function goPlace(id) {
   const p = placesAll().find(x => x.id === id); if (!p || !S.model) return;
@@ -3534,7 +3594,8 @@ function renderCalibration(c) {
       <div class="tile"><b>${num(c.brier_first)}</b><span>Brier, first stated</span></div>
       <div class="tile"><b>${num(c.brier_final)}</b><span>Brier, after updating</span></div>
       <div class="tile"><b>${esc(helpedText)}</b><span>updating helped (mean drop in Brier)</span></div></div>
-    <div class="note">${esc(c.explain || "")}</div>`;
+    <div class="note">${esc(c.explain || "")}</div>
+    <div class="note brierwhy"><b>Brier</b> is a score for how far your confidence was from what happened: 0 is perfect, 1 is as wrong as it gets, and always saying 50% scores 0.25. Lower is better.</div>`;
   if (c.bins) {
     h += `<div class="grid2"><div><div class="legend" aria-hidden="true"><span><i class="first"></i>first stated</span><span><i class="final"></i>when it resolved</span><span><i class="diag"></i>perfectly calibrated</span></div>
       ${reliabilitySvg(c.bins)}<div id="calib-tip" role="status" aria-live="polite"></div></div>
@@ -3625,7 +3686,12 @@ const EVENT_PLAIN = {
 };
 const plainEvent = e => EVENT_PLAIN[e] || e.replace(".", ": ").replace(/_/g, " ");
 const plainLabel = s => String(s).replace(/\b([a-z]+)_([a-z]+)\b/g, "$1 $2");     // write_file notes/… → write file notes/…
+// A public demonstration has no live activity: its rows are a recording played again, so they carry the time into the
+// recording ("replay 0:12"), never a clock time, and the stand-in file names are not shown as if they were work.
+const sampleTime = s => `replay ${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const sampleLabel = s => plainLabel(s).replace(/notes\/live-\d+\.md/, "a sample note");
 function tickerRow(ev, opts = {}) {
+  if (opts.sample) return `${sampleTime(ev.sampleAt || 0)} · ${plainEvent(ev.event)}${ev.label ? `: ${trunc(sampleLabel(ev.label), 40)}` : ""}`;
   const label = ev.label || "", d = new Date(ev.ts);
   if (depth() === "architect") {
     const time = opts.replay && TL.on ? d.toLocaleDateString(undefined, { day: "numeric", month: "short" }) : d.toLocaleTimeString(undefined, { hour12: false });
@@ -3652,7 +3718,7 @@ function onEvent(ev, opts = {}) {
   }
   if (ev.event === "growth.probe") { m.entities.forEach((e, i) => { if (e.kind === "skill") S.act[i] = Math.max(S.act[i], 0.25); }); }
   const tick = $("#ticker"), row = document.createElement("div");
-  ev.label = label; ev._opts = { replay: !!opts.replay };
+  ev.label = label; ev._opts = { replay: !!opts.replay, sample: !!opts.sample };
   row.textContent = tickerRow(ev, opts);
   row.className = "fresh"; tick.prepend(row); setTimeout(() => row.classList.remove("fresh"), 2500);
   while (tick.children.length > 9) tick.lastChild.remove();
@@ -3669,12 +3735,17 @@ function setLive(on, text) {
 async function replayLoop() {
   // the audit events recorded when this snapshot was made, replayed on a loop with their own timing
   const rec = await (await fetch(STATIC.replay)).json().catch(() => ({ events: [] }));
-  setLive(true, rec.events.length ? `replaying activity recorded ${rec.recorded_at}` : "snapshot");
+  setLive(true, rec.events.length ? (SMALL ? "replay of recorded demo activity" : "replay of recorded demonstration activity, played in a loop") : "snapshot");
+  $("#livedot").classList.remove("on"); $("#livedot").classList.add("replay");   // not the green of a live feed
+  $("#livetext").title = "Nothing here is happening now: these few events were recorded once, on made-up data, and play again and again.";
   if (!rec.events.length) return;
   for (;;) {
+    let at = 0;
     for (const ev of rec.events) {
-      await new Promise(res => setTimeout(res, Math.max(900, Math.min(4500, ev.dt * 1000))));
-      onEvent({ ...ev, ts: new Date().toISOString() });
+      const wait = Math.max(900, Math.min(4500, ev.dt * 1000));
+      await new Promise(res => setTimeout(res, wait));
+      at += wait / 1000;
+      onEvent({ ...ev, ts: new Date().toISOString(), sampleAt: at }, { sample: true });
     }
     await new Promise(res => setTimeout(res, 5000));
   }
@@ -3813,6 +3884,9 @@ function showGate(message = "") {
   $("#token").onkeydown = e => { if (e.key === "Enter") $("#enter").click(); };
 }
 let started = false;
+// the body's points are the same for everyone: fetched (gzipped, a few ms) while the field is being fetched,
+// and computed here only if the file is missing
+const bodyReady = loadBody(N_SUB, 11).then(b => { if (!S.body) S.body = b; }, () => {});
 async function start() {
   if (handoffCode && !STATIC) {               // a one-time code from `alter mayank`: traded for the token, once
     const code = handoffCode; handoffCode = "";
@@ -3832,6 +3906,7 @@ async function start() {
     return;
   }
   started = true;
+  await bodyReady;
   S.field = field; S.model = buildModel(field); S.cursor = field.cursor; S.runCursor = field.run_cursor || 0;
   buildChrome(); buildFloor();
   initParticles(null);
@@ -3877,7 +3952,7 @@ const STORY = [
   { form: "hypotheses", text: "A notes app would have changed one line and left the rest of the plan standing, and wrong. ALTER shows Sam what to check first: the question that the most depends on. And it keeps score, so Sam can see whether weighing the evidence is making them less wrong over time.",
     math: () => scorePlain(), then: "first", at: 0.4, keep: true },
   { form: "execution", text: "When ALTER does work, it checks before it says done. Code is run against tests. Writing is held to what was asked. Answers point to where they came from. Done means checked, not just that a model said so.",
-    math: `done means checked<small>tests pass · the rules asked for are met · quotations are found in the files</small>`, act: "execution",
+    math: () => checkedPlain(), act: "execution",
     chapter: "It checks its work" },
   { form: "timeline", text: "And it grows. Every belief revised, every skill practised, every goal finished is kept, so the next answer starts from everything that came before it. That is what we mean by intelligence that compounds.",
     math: `every day builds on the last<small>each point arrives when it was written</small>`, act: "timelapse", chapter: "It grows" },
@@ -4009,9 +4084,18 @@ function chainPlain(after) {
   const P = story && story.plan; if (!P) return "";
   const root = P.orig.get(P.root), n = P.ids.length - 1;
   const whole = x => `${Math.round(100 * x)}%`;           // as the voice says them
-  if (!after) return `<b>${whole(root.effective)}</b> sure it is the trees<small>${n} of the plan's beliefs rest on this one</small>`;
-  return `<b>${whole(root.effective)} → ${whole(P.after.get(P.root))}</b><span class="l2">${P.flipped} parts of the plan now more likely wrong than right</span>`
-    + `<small>a what-if, worked out in your browser by ALTER's own rule · nothing is sent or saved</small>`;
+  if (!after) return `<b>${whole(root.effective)}</b> sure it is the trees<small>${n} of the plan's beliefs rest on this one: ${n + 1} in all, counting itself</small>`;
+  return `<b>${whole(root.effective)} → ${whole(P.after.get(P.root))}</b><span class="l2">${P.flipped} of the ${P.ids.length} beliefs in this chain are now more likely wrong than right</span>`
+    + `<small>the assumption itself and ${P.flipped - 1} of the ${n} that rest on it${P.ids.length > P.flipped ? `; the other ${P.ids.length - P.flipped} also moved down, but did not tip from likely to unlikely` : ""} · a what-if, worked out in your browser by ALTER's own rule · nothing is sent or saved</small>`;
+}
+// A concrete case of "checked": the test runs recorded in this demonstration's own activity, counted from the data.
+function checkedPlain() {
+  const runs = S.model.entities.filter(e => e.kind === "task" && e.meta.tool === "run_tests" && e.meta.exit_code != null);
+  const passed = runs.filter(e => e.meta.exit_code === 0);
+  if (!runs.length) return `nothing was run in this demonstration<small>with ALTER on your own computer, code is run against tests before it counts as done</small>`;
+  const one = passed[0] || runs[0], same = runs.every(e => e.label === one.label);
+  return `<b>${passed.length} of ${runs.length}</b> test runs passed<span class="l2">${same ? `each one: “${esc(trunc(clean(one.label), 40))}”` : `for example “${esc(trunc(clean(one.label), 40))}”`}</span>`
+    + `<small>recorded in this made-up demonstration: a model's work is run against tests before it counts as done</small>`;
 }
 function evidencePlain() {
   return `new evidence: strong, and against it<small>streets with the same income compared: the cooling disappears</small>`;
@@ -4028,7 +4112,13 @@ function staticChrome() {
   document.body.classList.add("static");
   // the audio engine starts on the first press anywhere (once, and it takes a long frame), before that press sets anything
   // moving; after that a cascade's tones cost nothing. Only if they will be heard.
-  addEventListener("pointerdown", () => { if (STATIC.voice && soundOn() && !REDUCED.matches) toneCtx(); }, { once: true, capture: true });
+  // The first key pressed in the box already counts as a gesture, so it starts there: by the time of the click it is running.
+  const wake = () => {
+    if (wake.done) return; wake.done = true;
+    for (const t of ["pointerdown", "keydown", "touchstart"]) removeEventListener(t, wake, true);
+    if (STATIC.voice && soundOn() && !REDUCED.matches) setTimeout(toneCtx, 80);   // after the key has been drawn: making the engine takes a long frame
+  };
+  for (const t of ["pointerdown", "keydown", "touchstart"]) addEventListener(t, wake, { capture: true });
   if (STATIC.credit) {                    // who made it (given when the site is built)
     const c = document.createElement("div"); c.className = "credit"; c.textContent = `created by ${STATIC.credit}`;
     $("#brand h1").after(c); document.body.classList.add("credited");
@@ -4055,7 +4145,8 @@ function staticChrome() {
 }
 // The narration: each step said in ALTER's own voice (Kokoro-82M), recorded from the caption by
 // scripts/mayank_site/narrate.py. The builder includes it only while every caption is the one it says.
-const soundOn = () => localGet("mayank.storySound", "on") === "on";
+// Off until the visitor turns it on: a page that starts talking is not what a person in a library expects.
+const soundOn = () => localGet("mayank.storySound", "off") === "on";
 function stopStoryAudio() { if (storyAudio) { storyAudio.onended = storyAudio.onerror = null; storyAudio.pause(); storyAudio = null; } }
 function sayStory(src, ended, failed = () => {}) {
   stopStoryAudio();
@@ -4069,7 +4160,7 @@ function sayStory(src, ended, failed = () => {}) {
 function soundButton() {
   if (!STATIC.voice) return "";
   const label = story.blocked ? "▶ sound" : soundOn() ? "sound: on" : "sound: off";
-  return `<button type="button" data-s="sound" title="narrated by ALTER's own voice, Kokoro-82M">${label}</button>`;
+  return `<button type="button" data-s="sound" title="${soundOn() ? "turn the narration off" : "turn on the narration: ALTER's own voice, Kokoro-82M"}">${label}</button>`;
 }
 function renderSound() { const b = $('#story button[data-s="sound"]'); if (b) b.outerHTML = soundButton(); }
 // a line of the talk, large, over the field (the caption says it too, so it is hidden from screen readers)
@@ -4368,7 +4459,7 @@ function startTry() {
   setTimeout(() => {
     if (story) return;
     select(i, { fly: true });
-    const t = $("#inspector .tryit"); if (t) t.scrollIntoView({ block: "nearest" });
+    const t = $("#inspector .tryit"); if (t && SMALL) t.scrollIntoView({ block: "nearest" });   // a phone's panel is the turn; elsewhere the title stays in view
     if (!SMALL) toast("Your turn: hit this belief with a fact, or pick any other peak. Nothing is saved.", 6500);
   }, REDUCED.matches ? 500 : 1900);
 }
@@ -4381,15 +4472,34 @@ function startTry() {
 // (an ambition run, on ALTER, which asks before anything is done). What it says it did is what it did.
 const HOME = { open: false, intent: "explore", timer: 0, seq: 0 };
 const HOME_PLACEHOLDER = { explore: "Start with anything…", challenge: "A belief of yours to test…", build: "Something you want to build…" };
+function homeFocusables() {
+  return [...$("#home").querySelectorAll("input, button, select, textarea, [tabindex]")].filter(x => !x.disabled && !x.hidden && x.tabIndex >= 0 && x.offsetParent !== null);
+}
+function homeTrap(e) {       // the home is a dialog: Tab goes round its own controls, and nothing behind it is reached
+  if (e.key !== "Tab" || !HOME.open) return;
+  const f = homeFocusables(); if (!f.length) return;
+  const at = f.indexOf(document.activeElement);
+  if (e.shiftKey ? at <= 0 : at === f.length - 1) { e.preventDefault(); e.stopPropagation(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+  else if (at < 0) { e.preventDefault(); e.stopPropagation(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+}
 function homeOpen(open = true, { asked = false } = {}) {   // asked: the person went home (the wordmark): what was showing ends
   if (open && asked) { if (story) stopStory(); if (TRY.on) tryRestore(true); if (GATHER.on) putBack(); document.body.classList.remove("turn"); }
   if (open && (story || TRY.on || R.immersive || !S.model)) return;
+  const was = HOME.open;
   HOME.open = open;
   $("#home").classList.toggle("show", open); document.body.classList.toggle("home", open);
-  if (!open) return;
+  if (!open) {      // focus goes back to where it was when the home opened (the wordmark, if that is gone)
+    const back = HOME.ret; HOME.ret = null;
+    if (was && document.activeElement && document.activeElement.closest && document.activeElement.closest("#home")) {
+      const to = back && document.contains(back) && back.offsetParent !== null ? back : $("#homebtn"); to.focus({ preventScroll: true });
+    }
+    return;
+  }
+  if (!was) HOME.ret = document.activeElement && document.activeElement !== document.body && !document.activeElement.closest("#home") ? document.activeElement : null;
   const ready = $("#home-ready");
   ready.classList.toggle("demo", !!STATIC);
-  ready.querySelector("span").textContent = STATIC ? "Demonstration · made-up records, nothing here is yours" : "Ready";
+  ready.querySelector("span").textContent = STATIC ? "Demonstration · made-up records, nothing here is yours" : "Connected to your ALTER, on this computer";
+  ready.title = STATIC ? "" : "The page is signed in to the ALTER running on this computer. Nothing is sent to a model until you press a button that says so.";
   $("#home-mem").textContent = STATIC ? "This demonstration runs in your browser and keeps nothing."
     : "You control what MAYANK remembers: every record can be read, exported and erased.";
   $("#home-story").hidden = !STATIC;
@@ -4512,14 +4622,14 @@ function homeStart(key) {
     intentStrip({ intent: "a question", text: q, steps: [
       { text: `The belief you hold most surely: ${name}, ${pct}% sure. It is open, with what it rests on.` }],
       think: "Before MAYANK argues: what would it take to change your mind?",
-      acts: [{ label: "argue against it (a routed model call)", go: () => challengeClaim(e.label) }] });
+      acts: [{ label: `argue against it (${MODEL_CALL()})`, go: () => challengeClaim(e.label) }] });
   } else {
     S.search = new Map(set.map(i => [i, i === top ? 1 : 0.75])); updateState();
     select(top, { fly: true });
     const n = sets.against.get(top);
     intentStrip({ intent: "a question", text: q, steps: [
       { text: `${sets.pairs} pair${sets.pairs === 1 ? "" : "s"} of records contradict each other; the ${set.length} records in them are lit.` },
-      { text: `${name} is in the most (${n}). It is open, with the records that argue against it.` }] });
+      { text: `${name} clashes with the most others (${n}). It is open, with the records that argue against it.` }] });
   }
 }
 // A run belongs to one project. "Starting" is only said once there is one; until then the strip says what is needed and
@@ -4554,7 +4664,7 @@ async function homeGo(intent, text) {
     intentStrip({ intent, text, steps: [
       { text: `Nothing your records hold is about this yet: none shares a word with it that says what it is about${STATIC ? "" : ", or comes close to it in meaning"}.` },
       { text: STATIC ? "These are one made-up person's records: ▶ demo shows what they hold." : "What you keep about it from now on will gather here when you explore it again.", note: true }],
-      acts: ask ? [{ label: "ask MAYANK (a routed model call)", go: () => askMayank(text) }] : [] });
+      acts: ask ? [{ label: `ask MAYANK (${MODEL_CALL()})`, go: () => askMayank(text) }] : [] });
     return;
   }
   const lit = S.search.size, top = res.found[0];
@@ -4597,7 +4707,7 @@ async function homeGo(intent, text) {
     intentStrip({ intent, text, steps: [
       { text: `The belief of yours closest to it: “${trunc(e.label, 90)}”, ${pct}% sure. What rests on it is lit.` }],
       think: "Before MAYANK argues: what would it take to change your mind?",
-      acts: [{ label: "argue against it (a routed model call)", go: () => challengeClaim(e.label) }] });
+      acts: [{ label: `argue against it (${MODEL_CALL()})`, go: () => challengeClaim(e.label) }] });
     return;
   }
   const gathered = gatherAround(res.found);              // explore: the field comes to the thought
@@ -4610,7 +4720,7 @@ async function homeGo(intent, text) {
     { text: open ? `The closest, “${trunc(S.model.entities[top.i].label, 90)}”, is open: what it is, and what it rests on.`
       : `The closest, “${trunc(S.model.entities[top.i].label, 90)}”, is nearest the centre: tap it to see what it is.` },
     ...(gathered ? [{ text: gatherSummary([...S.pulled.keys()]) }] : [])],
-    acts: ask ? [{ label: "ask MAYANK (a routed model call)", go: () => askMayank(text) }] : [] });
+    acts: ask ? [{ label: `ask MAYANK (${MODEL_CALL()})`, go: () => askMayank(text) }] : [] });
   gatherFrame();                                         // after the strip and the panel have taken their places
   if (gathered) hintOnce("gather", "The nearer the centre, and the brighter and larger, the closer a point is to your thought. Click any of them to see what it is.");
   else hintOnce("explore", "The brighter and larger a point, the closer it is to your thought. Click any of them to see what it is.");
@@ -4623,6 +4733,7 @@ function homeWire() {
     else if (e.key === "Escape") { e.preventDefault(); homeOpen(false); }
     e.stopPropagation();                                // typing a thought is not a keyboard shortcut
   });
+  $("#home").addEventListener("keydown", homeTrap, true);   // capture: the thought box stops its keys from rising
   $("#home").querySelectorAll(".intents button").forEach(b => { b.onclick = () => homeGo(b.dataset.intent, inp.value); });
   $("#home-story").onclick = () => { homeOpen(false); startStory(); };
   const again = () => { if (!HOME.open) homeOpen(true, { asked: true }); };
@@ -4700,5 +4811,31 @@ window.__mayank = {
   get theta() { return R.camera.theta; },
   get radius() { return R.camera.radius; },
 };
+// toasts and dialogs: a dialog that opens clears the toast under it; the search results moving makes the toast move
+for (const id of ["calib", "weeks", "help", "kernel", "assess", "talknotice"]) {
+  const d = document.getElementById(id); if (!d) continue;
+  let was = d.classList.contains("show");
+  new MutationObserver(() => { const on = d.classList.contains("show"); if (on && !was) toastDismiss(); was = on; }).observe(d, { attributes: true, attributeFilter: ["class"] });
+}
+new MutationObserver(toastPlace).observe($("#cmdout"), { attributes: true, attributeFilter: ["class"], childList: true });
+addEventListener("resize", toastPlace);
+// A phone: the thought strip sits at the top and the record's sheet rises from the bottom. A tall strip (a question to
+// think about, a button or two) reached down over the sheet's title, so the sheet takes only the room below the strip.
+function stripRoom() {
+  const st = $("#intent"), strip = st.classList.contains("show") && !HOME.open;
+  for (const id of ["inspector", "answer"]) {
+    const el = $("#" + id); if (!el) continue;
+    el.style.maxHeight = "";
+    if (!SMALL || !strip || !el.classList.contains("show")) continue;
+    const css = parseFloat(getComputedStyle(el).maxHeight) || Infinity, bottom = parseFloat(getComputedStyle(el).bottom) || 0;
+    const room = Math.floor(innerHeight - bottom - (st.offsetTop + st.offsetHeight) - 10);   // offsets: not moved by the strip's rise
+    el.style.maxHeight = `${Math.max(120, Math.min(css, room))}px`;
+  }
+}
+for (const id of ["intent", "inspector", "answer"]) {
+  const el = document.getElementById(id); if (el) new MutationObserver(stripRoom).observe(el, { attributes: true, attributeFilter: ["class"], childList: id === "intent" });
+}
+new MutationObserver(stripRoom).observe(document.body, { attributes: true, attributeFilter: ["class"] });   // a what-if's smaller sheet, the home
+addEventListener("resize", stripRoom);
 requestAnimationFrame(frame);
 start();

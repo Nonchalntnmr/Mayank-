@@ -316,6 +316,66 @@ export function sampleBody(n, seed = 11) {
   return { pos, region, normal, info, anat, layer };
 }
 
+// The body is the same 42,000 points for everyone (a fixed seed), so the build computes it once and ships it:
+// a gzipped binary (scripts/mayank_body.mjs), read back here in a few milliseconds instead of computed in
+// about 0.7 s. A missing or unreadable file is never an error: the points are computed, exactly as before.
+const BODY_REGIONS = ["torso", "head", "legs", "arms"];
+export function packBody(b) {
+  const n = b.layer.length, out = new Uint8Array(8 + n * 56 + 2 * n);
+  new Uint32Array(out.buffer, 0, 2).set([0x3144424d, n]);                  // "MBD1", count
+  let o = 8;
+  for (const a of [b.pos, b.normal, b.info, b.anat]) { new Float32Array(out.buffer, o, a.length).set(a); o += a.length * 4; }
+  out.set(b.layer, o); o += n;
+  for (let i = 0; i < n; i++) out[o + i] = BODY_REGIONS.indexOf(b.region[i]);
+  return out;
+}
+export function unpackBody(buf, n) {
+  const u = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  if (u.byteLength !== 8 + n * 58 || u.byteOffset % 4) {                   // aligned copy when the view is not
+    if (u.byteLength !== 8 + n * 58) return null;
+    return unpackBody(u.slice(), n);
+  }
+  const h = new Uint32Array(u.buffer, u.byteOffset, 2);
+  if (h[0] !== 0x3144424d || h[1] !== n) return null;
+  let o = u.byteOffset + 8;
+  const f = len => { const a = new Float32Array(u.buffer, o, len); o += len * 4; return a; };
+  const pos = f(n * 3), normal = f(n * 3), info = f(n * 4), anat = f(n * 4);
+  const layer = u.slice(o - u.byteOffset, o - u.byteOffset + n), codes = u.subarray(o - u.byteOffset + n, o - u.byteOffset + 2 * n);
+  const region = new Array(n);
+  for (let i = 0; i < n; i++) { region[i] = BODY_REGIONS[codes[i]]; if (!region[i]) return null; }
+  return { pos, region, normal, info, anat, layer };
+}
+// the body for n points. A worker that computes the points and a fetch of the shipped file run side by side and
+// the first to finish wins, so a slow connection never waits longer than computing would take, and neither path
+// blocks the main thread. The worker goes first and the fetch starts once the worker's code has arrived (or
+// at once, with no worker), at low priority, so the 1.2 MB download does not starve the page's own files on a
+// slow link; whichever loses is stopped. Without fetch, a worker or the file: computed here, as before.
+export function loadBody(n, seed = 11, url = `/static/mayank-body-${n}.bin.gz`, workerUrl = "/static/mayank-body-worker.js") {
+  return new Promise(resolve => {
+    let done = false, worker = null, failed = 0, started = false;
+    const abort = typeof AbortController === "function" ? new AbortController() : null;
+    const finish = b => { if (done) return; done = true; if (worker) worker.terminate(); if (abort) abort.abort(); resolve(b); };
+    const lose = () => { if (!done && ++failed === 2) finish(sampleBody(n, seed)); };   // both ways failed: compute here
+    const get = () => {
+      if (started) return; started = true;
+      if (!(seed === 11 && url && typeof fetch === "function" && typeof DecompressionStream === "function")) return lose();
+      fetch(url, { priority: "low", signal: abort && abort.signal }).then(r => r.ok ? new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : null)
+        .then(buf => { const b = buf && unpackBody(new Uint8Array(buf), n); b ? finish(b) : lose(); }, lose);
+    };
+    if (typeof Worker === "function" && workerUrl) {
+      try {
+        worker = new Worker(workerUrl, { type: "module" });
+        worker.onmessage = e => { if (e.data && e.data.hello) get(); else finish(e.data); };
+        worker.onerror = () => { if (worker) worker.terminate(); worker = null; get(); lose(); };
+        worker.postMessage({ n, seed });
+        setTimeout(get, 400);        // the worker's code is slow to arrive: the file is not waiting on it any longer
+        return;
+      } catch (_) { worker = null; }
+    }
+    lose(); get();
+  });
+}
+
 // Region volumes for entity anchors: points well inside each part of the body.
 const DEEP = { head: -0.03, torso: -0.03, legs: -0.03, arms: -0.016 };
 function sampleRegion(reg, count, r) {
@@ -1382,8 +1442,54 @@ export function layoutLabels(items, o) {
   return out;
 }
 
-// Each body particle's nearest entity (in the human form), through a uniform grid.
+// Each body particle's nearest entity (in the human form), through a uniform grid. The grid is a dense array of
+// cells (counting sort, so each cell keeps its entities in index order), not a map of string keys: same answer, a
+// fraction of the time.
 export function assignParents(bodyPos, entPos, E) {
+  const S = bodyPos.length / 3, parent = new Int32Array(S).fill(-1);
+  if (!E) return parent;
+  const cell = 0.08, RING = 4;
+  const ex = new Int32Array(E), ey = new Int32Array(E), ez = new Int32Array(E);
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+  for (let i = 0; i < E; i++) {
+    const a = Math.floor(entPos[i * 3] / cell), b = Math.floor(entPos[i * 3 + 1] / cell), c = Math.floor(entPos[i * 3 + 2] / cell);
+    ex[i] = a; ey[i] = b; ez[i] = c;
+    if (a < x0) x0 = a; if (a > x1) x1 = a; if (b < y0) y0 = b; if (b > y1) y1 = b; if (c < z0) z0 = c; if (c > z1) z1 = c;
+  }
+  const nx = x1 - x0 + 1, ny = y1 - y0 + 1, nz = z1 - z0 + 1;
+  if (!(nx * ny * nz <= 4e6)) return assignParentsMap(bodyPos, entPos, E);   // a field spread too thin for a dense grid (or not finite)
+  const start = new Int32Array(nx * ny * nz + 1), items = new Int32Array(E);
+  for (let i = 0; i < E; i++) start[((ex[i] - x0) * ny + (ey[i] - y0)) * nz + (ez[i] - z0) + 1]++;
+  for (let k = 0; k < start.length - 1; k++) start[k + 1] += start[k];
+  const fill = start.slice(0, -1);
+  for (let i = 0; i < E; i++) items[fill[((ex[i] - x0) * ny + (ey[i] - y0)) * nz + (ez[i] - z0)]++] = i;
+  for (let s = 0; s < S; s++) {
+    const x = bodyPos[s * 3], y = bodyPos[s * 3 + 1], z = bodyPos[s * 3 + 2];
+    const cx = Math.floor(x / cell), cy = Math.floor(y / cell), cz = Math.floor(z / cell);
+    let best = -1, bd = 1e9;
+    for (let ring = 1; ring <= RING && best < 0; ring++) {
+      for (let dx = -ring; dx <= ring; dx++) {
+        const gx = cx + dx - x0; if (gx < 0 || gx >= nx) continue;
+        for (let dy = -ring; dy <= ring; dy++) {
+          const gy = cy + dy - y0; if (gy < 0 || gy >= ny) continue;
+          for (let dz = -ring; dz <= ring; dz++) {
+            const gz = cz + dz - z0; if (gz < 0 || gz >= nz) continue;
+            const c = (gx * ny + gy) * nz + gz;
+            for (let k = start[c], e = start[c + 1]; k < e; k++) {
+              const i = items[k];
+              const d = (entPos[i * 3] - x) ** 2 + (entPos[i * 3 + 1] - y) ** 2 + (entPos[i * 3 + 2] - z) ** 2;
+              if (d < bd) { bd = d; best = i; }
+            }
+          }
+        }
+      }
+    }
+    parent[s] = best;
+  }
+  return parent;
+}
+// the original, kept as the fallback and as the reference the dense grid is tested against
+export function assignParentsMap(bodyPos, entPos, E) {
   const S = bodyPos.length / 3, parent = new Int32Array(S).fill(-1);
   if (!E) return parent;
   const cell = 0.08, grid = new Map(), key = (x, y, z) => `${x},${y},${z}`;

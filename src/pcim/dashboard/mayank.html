@@ -147,8 +147,10 @@ body.turn #labels .zone { opacity: 0 !important; pointer-events: none !important
 #forms button .k { font-family: var(--mono); font-weight: 400; letter-spacing: 0; margin-left: 12px; opacity: .9; display: inline-block; min-width: 8px; }
 #forms button:hover { color: var(--ink); background: none; }
 #forms button.on { color: var(--ink); } #forms button.on::before { content: ""; display: inline-block; width: 14px; height: 1px; background: var(--copper); vertical-align: middle; margin-right: 10px; }
-#formnote { position: fixed; right: var(--edge); top: 284px; width: 264px; text-align: right; color: var(--ink3);
+#formnote { position: fixed; right: var(--edge); top: 284px; width: 264px; box-sizing: border-box; padding: 10px 14px; border-radius: 12px; text-align: right; color: var(--ink2);
+  background: rgba(14, 11, 9, 0.72); backdrop-filter: blur(6px); border: 1px solid var(--line);   /* a plate: the note reads over the points of any form */
   font-size: var(--t-small); line-height: 1.55; pointer-events: none; transition: opacity .3s; }
+#formnote:empty { display: none; }
 body:has(#inspector.show) #formnote { opacity: 0; }
 
 /* ---- the legend: quiet until asked ---- */
@@ -178,7 +180,11 @@ body:has(#inspector.show) #formnote { opacity: 0; }
 #tray button.on, #tray button[aria-expanded=true] { color: var(--ink); background: rgba(239, 232, 219, 0.09); }
 #tray .sep { width: 1px; height: 16px; background: var(--line); margin: 0 2px; }
 #tray #helpbtn { width: 30px; padding: 5px 0; text-align: center; font-weight: 500; }
-#morepanel { padding: 16px 18px; width: 272px; display: none; gap: 14px; grid-row: 1; }
+#morepanel { padding: 16px 18px; width: 272px; display: none; gap: 10px; grid-row: 1; max-height: calc(100vh - 360px); overflow-y: auto; }   /* never reaches up over the form list */
+#morepanel details.sec { border-top: 1px solid var(--line); padding-top: 8px; } #morepanel details.sec:first-child { border-top: none; padding-top: 0; }
+#morepanel details.sec > summary { cursor: pointer; color: var(--ink2); font-size: var(--t-small); letter-spacing: .12em; text-transform: uppercase; list-style: none; padding: 4px 0; }
+#morepanel details.sec > summary::-webkit-details-marker { display: none; } #morepanel details.sec > summary::after { content: "+"; float: right; color: var(--ink3); } #morepanel details.sec[open] > summary::after { content: "\2212"; }
+#morepanel details.sec > .grp { margin-top: 10px; } #morepanel details.sec > .grp[hidden] { display: none; }
 #tray { grid-row: 2; }
 #morepanel.show { display: grid; animation: rise .25s var(--ease); }
 #morepanel .grp { display: grid; gap: 8px; }
@@ -227,6 +233,7 @@ body:has(#inspector.show) #formnote { opacity: 0; }
 #voicetext { display: grid; gap: 1px; min-width: 0; flex: 1; cursor: pointer; }
 #talkline { font-size: 15px; font-weight: 400; color: var(--ink); letter-spacing: .005em; white-space: nowrap; }
 #talksub { color: var(--ink3); font-size: var(--t-small); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.static #talksub { white-space: normal; }   /* the demonstration's line says what it cannot do: whole, not cut */
 #cmd.typing #voicetext { display: none; }
 #typewrap { position: relative; flex: none; width: 168px; transition: width .35s var(--ease); }
 #cmd.typing #typewrap { flex: 1; width: auto; }
@@ -273,7 +280,8 @@ body.typing-first #typewrap { width: 230px; }
 button[data-armed] { color: var(--rose); border-color: var(--rose); }   /* a one-way action, waiting for its second click */
 
 /* ---- inspector, answer, debate, autopilot: the same panel, the same rhythm ---- */
-#inspector { position: fixed; right: var(--edge); top: 244px; bottom: 96px; width: 364px; overflow: auto; padding: 22px 24px; display: none; }
+#inspector { position: fixed; right: var(--edge); top: 276px; bottom: 96px;   /* below the form list (it ends at 264) */
+  width: 364px; overflow: auto; padding: 22px 24px; display: none; }
 #inspector.show { display: block; animation: rise .45s var(--ease); }
 #inspector h2 { margin: 6px 36px 10px 0; font-size: var(--t-title); line-height: 1.35; }
 #inspector .meta { color: var(--ink3); font-size: var(--t-small); display: flex; flex-wrap: wrap; gap: 4px 12px; }
@@ -357,6 +365,7 @@ body:not(.depth-architect) #perfline, body:not(.depth-architect) #inspector > .n
 #demo.private { pointer-events: auto; color: #e8f1ea; border-color: rgba(127, 200, 160, .55); background: rgba(20, 40, 30, .72); }
 #demo.private button { margin-left: 6px; padding: 1px 9px; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit;
   background: none; border: 1px solid rgba(127, 200, 160, .55); border-radius: 999px; cursor: pointer; }
+#morebtn.flash { animation: flashmore 1.6s ease; } @keyframes flashmore { 0%, 65% { color: var(--copper); border-color: var(--copper); box-shadow: 0 0 0 3px rgba(214, 147, 95, .35); } }
 #putback { position: fixed; left: 50%; top: 62px; transform: translateX(-50%); display: none; }
 
 #gate { position: fixed; inset: 0; display: none; place-items: center; background: radial-gradient(circle at 50% 45%, #140d09, #050403 60%); }
@@ -462,7 +471,7 @@ body.home #labels .zone, body.home #inspector, body.home #answer, body.home #int
 body.immersive #brand, body.immersive #status, body.immersive #ticker, body.immersive #forms, body.immersive #formnote,
 body.immersive #legendwrap, body.immersive #cmd, body.immersive #demo, body.immersive #putback, body.immersive #answer,
 body.immersive #livecol, body.immersive #talknotice { display: none !important; }
-body.immersive #tray, body.immersive #perfline, body.immersive #morepanel .grp.view { display: none; }
+body.immersive #tray, body.immersive #perfline, body.immersive #morepanel .grp.view, body.immersive #morepanel details.viewsec { display: none; }
 body.immersive #morepanel { display: grid; }
 body.immersive #xrcap { bottom: 24px; }
 body.immersive #inspector { top: auto; bottom: 90px; right: 50%; transform: translateX(50%); max-height: 34vh; width: 420px; }
@@ -489,6 +498,11 @@ select { font: inherit; font-size: var(--t-small); color: var(--ink); background
 #inspector .belief { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
 #inspector .bnum { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; color: var(--ink3); font-size: var(--t-small); margin-top: 6px; }
 #inspector .bnum b { font-size: 24px; font-weight: 300; color: var(--ink); font-variant-numeric: tabular-nums; }
+#inspector .bline { margin-top: 4px; color: var(--ink2); }
+#inspector .bwhy { margin-top: 8px; } #inspector .bwhy summary { cursor: pointer; color: var(--ink2); font-size: var(--t-small); }
+#inspector .bwhy dl { margin: 6px 0 0; } #inspector .bwhy dt { color: var(--ink); font-size: var(--t-small); margin-top: 6px; font-variant-numeric: tabular-nums; }
+#inspector .bwhy dd { margin: 1px 0 0; color: var(--ink3); font-size: var(--t-small); line-height: 1.5; }
+body:not(.depth-architect) .arch-only, body:not(.depth-architect) #inspector .arch-only { display: none; }
 #inspector .resolveby { margin-top: 12px; }
 #inspector .resolveby label { color: var(--ink2); font-size: var(--t-small); display: block; }
 #inspector .resolveby label i { color: var(--ink3); font-style: normal; }
@@ -639,8 +653,18 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
   :root { --edge: 16px; }
   #brand { top: 16px; } #brand h1 { font-size: 17px; } #brand .sub { display: none; }
   #status { top: 46px; } #status .mono { display: none; }
-  #forms { top: 12px; } #forms button { line-height: 16px; padding: 2px 4px; } #forms button .k { display: none; }
-  #demo { top: 104px; left: var(--edge); transform: none; letter-spacing: .1em; padding: 5px 12px; white-space: normal; max-width: calc(100vw - 250px); border-radius: 12px; line-height: 1.4; }
+  /* the forms: one row that scrolls sideways, each a 44 px target, beside the wordmark; it leaves the whole field and every panel clear */
+  #forms { top: 0; left: 140px; right: 8px; display: flex; gap: 2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-type: x proximity;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 24px), transparent); }
+  #forms::-webkit-scrollbar { display: none; }
+  #forms button { flex: none; min-height: 44px; line-height: 20px; padding: 12px 11px; margin: 0; white-space: nowrap; scroll-snap-align: center; letter-spacing: .16em; }
+  #forms button .k { display: none; }
+  #forms button.on::before { display: none; } #forms button.on { box-shadow: inset 0 -2px 0 var(--copper); border-radius: 6px 6px 0 0; }
+  #demo { top: 104px; left: var(--edge); transform: none; letter-spacing: .1em; padding: 5px 12px; white-space: normal; max-width: calc(100vw - 2 * var(--edge)); border-radius: 12px; line-height: 1.4; }
+  #home { top: 176px; transform: translateX(-50%); max-height: calc(100dvh - 176px - 16px); overflow-y: auto; padding: 22px 20px 18px; }   /* below the demonstration notice, never behind it */
+  #home h2 { margin-top: 10px; } #home .lede { margin-bottom: 14px; }
+  #talksub { white-space: normal; font-size: 12px; line-height: 1.25; overflow: visible; }
+  body.typing-first #typewrap { width: 150px; }
   #cmd { width: calc(100vw - 24px); bottom: 64px; padding: 6px 8px 6px 6px; gap: 10px; } #cmd.typing { width: calc(100vw - 24px); }
   body.typing-first #cmd { width: calc(100vw - 24px); }
   #talkbtn { width: 48px; height: 48px; } #talkline { font-size: 14px; }
@@ -655,6 +679,8 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
   #story .math .chain .l2 { white-space: normal; padding-left: 1.2em; text-indent: -1.2em; } body.story.tl #story { bottom: 204px; }
   #timebar .speed { display: none; } #timebar .tl-info { min-width: 0; font-size: 12px; }   /* a phone: the date fits, the speeds go */
   #inspector { left: 12px; right: 12px; width: auto; top: auto; bottom: 126px; max-height: 46vh; padding: 18px; }
+  #morepanel { max-height: calc(100dvh - 60px - 96px); }
+  #intent { max-height: 40dvh; overflow-y: auto; }   /* a tall thought scrolls in its strip; the record's sheet keeps the room below (stripRoom) */
   body.trying #inspector { max-height: 224px; }   /* a what-if on: the panel shows only the visitor's turn, the field gets the room */
   #answer { left: 12px; right: 12px; width: auto; top: auto; bottom: 126px; max-height: 46vh; }
   #debate { left: 12px; right: 12px; width: auto; top: 100px; max-height: 50vh; }
@@ -721,23 +747,29 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
     <button id="morebtn" aria-expanded="false" aria-controls="morepanel" title="more controls">more</button>
   </div>
   <div class="panel" id="morepanel" role="group" aria-label="More controls">
+    <details class="sec viewsec" name="more" open><summary>look</summary>
     <div class="grp view"><span class="caps">colour</span><div class="row" id="palettes"></div></div>
     <div class="grp view"><span class="caps">points</span><div class="row">
       <button id="smaller" title="smaller points ([)" aria-keyshortcuts="[" data-k="[">smaller</button><button id="larger" title="larger points (])" aria-keyshortcuts="]" data-k="]">larger</button></div></div>
-    <div class="grp"><span class="caps">hands and headset</span><div class="row">
-      <button id="cambtn" title="camera hands (C)" aria-keyshortcuts="C" data-k="C">camera hands</button><button id="handsbtn" title="simulated hands (G)" aria-keyshortcuts="G" data-k="G">hands</button>
-      <button id="tourbtn" title="watch the gestures (H)" aria-keyshortcuts="H" data-k="H">gesture tour</button><button id="handspeed" title="precision, natural or cinematic: how far the field moves for a hand's move">hands: natural</button><button id="headbtn" title="head-coupled perspective: the screen as a window that moves with your head">head view: off</button><button id="tunebtn" title="tune camera hands: sensitivity, smoothing, pinch, the leading hand" aria-controls="tune" aria-expanded="false">tune hands</button><button id="handrec" title="record what the tracker sees (hand positions only, no video), to replay exactly">record hands</button><button id="vrbtn" title="simulated headset view (X)" aria-keyshortcuts="X" data-k="X">headset preview</button></div></div>
-    <div class="grp" id="privgrp"><span class="caps">showing it to someone</span><div class="row">
-      <button id="privbtn" title="show MAYANK on made-up records: nothing of yours on screen, and nothing asked of your ALTER">private demonstration</button></div></div>
-    <div class="grp" id="placesgrp"><span class="caps">places</span><div class="row" id="places"></div></div>
-    <div class="grp"><span class="caps">your thinking</span><div class="row">
-      <button id="weeksbtn" title="week by week (W)" aria-keyshortcuts="W" data-k="W">week by week</button></div></div>
+    </details>
+    <details class="sec" name="more"><summary>your thinking</summary>
     <div class="grp"><span class="caps">depth</span><div class="row" id="depthrow" role="group" aria-label="How much of the system to show">
       <button data-d="human" title="plain words, the field and what it means">human</button><button data-d="cognitive" title="also how the knowledge hangs together: relations, contradictions">cognitive</button><button data-d="architect" title="the system itself: raw events, ids, agents, frame rate">architect</button></div></div>
     <div class="grp" id="ampgrp"><span class="caps">answers</span><div class="row" id="amprow" role="group" aria-label="How MAYANK answers a typed question">
       <button data-amp="off" title="MAYANK answers a question at once">answer me</button><button data-amp="on" title="Amplify: you answer first and say how sure you are; then MAYANK answers and says what in yours holds">let me think first</button></div></div>
+    <div class="grp"><span class="caps">your thinking</span><div class="row">
+      <button id="weeksbtn" title="week by week (W)" aria-keyshortcuts="W" data-k="W">week by week</button></div></div>
+    <div class="grp" id="placesgrp"><span class="caps">places</span><div class="row" id="places"></div></div>
+    <div class="grp" id="privgrp"><span class="caps">showing it to someone</span><div class="row">
+      <button id="privbtn" title="show MAYANK on made-up records: nothing of yours on screen, and nothing asked of your ALTER">private demonstration</button></div></div>
+    </details>
+    <details class="sec" name="more"><summary>hands, headset, voice</summary>
+    <div class="grp"><span class="caps">hands and headset</span><div class="row">
+      <button id="cambtn" title="camera hands (C)" aria-keyshortcuts="C" data-k="C">camera hands</button><button id="handsbtn" title="simulated hands (G)" aria-keyshortcuts="G" data-k="G">hands</button>
+      <button id="tourbtn" title="watch the gestures (H)" aria-keyshortcuts="H" data-k="H">gesture tour</button><button id="handspeed" title="precision, natural or cinematic: how far the field moves for a hand's move">hands: natural</button><button id="headbtn" title="head-coupled perspective: the screen as a window that moves with your head">head view: off</button><button id="tunebtn" title="tune camera hands: sensitivity, smoothing, pinch, the leading hand" aria-controls="tune" aria-expanded="false">tune hands</button><button id="handrec" title="record what the tracker sees (hand positions only, no video), to replay exactly">record hands</button><button id="vrbtn" title="simulated headset view (X)" aria-keyshortcuts="X" data-k="X">headset preview</button></div></div>
     <div class="grp" id="voicegrp" hidden><span class="caps">voice</span><div class="row">
       <select id="voicesel" aria-label="MAYANK's voice"></select><button id="voicehear" title="hear this voice">hear it</button></div></div>
+    </details>
     <div class="mono" id="perfline"></div>
   </div>
 </div>
@@ -766,7 +798,7 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
   <div class="mono" id="as-score"></div>
 </div>
 <div id="demo"></div>
-<div class="panel" id="home" role="dialog" aria-labelledby="home-q">
+<div class="panel" id="home" role="dialog" aria-modal="true" aria-labelledby="home-q">
   <div class="mark" aria-hidden="true">M A Y A N K</div>
   <div class="ready" id="home-ready"><i aria-hidden="true"></i><span>Ready</span></div>
   <h2 id="home-q">What's on your mind?</h2>
