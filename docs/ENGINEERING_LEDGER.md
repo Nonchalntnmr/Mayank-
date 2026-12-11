@@ -221,7 +221,7 @@ confidence / complexity, each scored 1 to 5.
 
 Where each stands (2026-12-11): 1 fixed in #168; 2 in #169; 3, 4 and 6 to 8 in #170 and #171; 5 (security headers, with
 the journeys run under them before a release) and 9 (requests after what is known, at most three, and copies folded;
-a request's model text collapsed) in the pull request after #179. On the audit's own home, "tree canopy" went from
+a request's model text collapsed) in #180. On the audit's own home, "tree canopy" went from
 five of the top 25 being requests to none. 10 waits for the owner.
 
 ## Dropped: Third Eye
