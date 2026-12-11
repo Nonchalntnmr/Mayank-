@@ -219,14 +219,11 @@ confidence / complexity, each scored 1 to 5.
 | 9 | The local app's retrieval is dominated by the person's own past requests and stand-in text | 4×4×4/4 = 16 |
 | 10 | The public repository's history carries the owner's real e-mail in author fields; only a history rewrite removes it, which is the owner's decision | 3×4×5/5 = 12 |
 
-## Experimental: Third Eye (research/third-eye-genesis, behind a flag, never in a static build)
+## Dropped: Third Eye
 
-- **Engine** (the research branch's `thirdeye` dashboard modules): layered signal, gestures, intent, targeting and three controllers, a lab script and a local calibration page (`/thirdeye-lab`). SIMULATED results, held-out seed: capture p95 48 to 54 ms, but p95 activation latency about 110 ms against a target of 80, and about 90 false activations per 30 minutes of in-zone fidgeting against a target of under 1. All four accident probes from the inspection (a fist carried across, a bystander's fist, a one-frame near-pinch, two palms held) commit nothing. Real-camera validation has not been done.
-- **Operations** (the research branch's `thirdeye_ops` module): invalidators, converge, fracture and a research plan computed from the belief graph, with no model call; execution only with a single-use confirmation token, and Stop-all blocks it, mid-run too.
-- The north-star interaction ("show me everything that could invalidate my hypothesis", without a mouse) is being built on top of both.
+The camera-gesture prototype (Third Eye Genesis) was dropped on 2026-12-11 at the owner's call, to keep the focus on MAYANK. It was never merged; its pull requests (#176, #177) were closed, and the research branches stay on the remote as an archive. ALTER's evidence gatherer, which shares the name (`src/pcim/thirdeye.py`), is unrelated and stays.
 
 ## Open, needing the owner
 
 - The owner's personal e-mail is in the public history (author and committer fields, every web merge until #171). A cleanup plan with a verified dry run on a local mirror exists, outside the repository; a rewrite waits for the owner's approval.
-- Real-camera testing of Third Eye: only a person at a camera can measure false activations and latency.
 
