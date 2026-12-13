@@ -249,7 +249,9 @@ def stop_worker(home: Path, wait_s: float = 3.0) -> bool:
         return False
     try:
         pid = int(path.read_text().strip() or 0)
-        cmd = subprocess.run(["ps", "-o", "command=", "-p", str(pid)], capture_output=True, text=True, timeout=5).stdout
+        # -ww: without it Linux's ps cuts the line at 80 columns when it is not writing to a terminal, and a long path
+        # to Python would hide the module name, so erase would leave the worker running
+        cmd = subprocess.run(["ps", "-ww", "-o", "command=", "-p", str(pid)], capture_output=True, text=True, timeout=5).stdout
     except (OSError, ValueError, subprocess.SubprocessError):
         return False
     if pid <= 0 or pid == os.getpid() or "pcim.kernel.queue" not in cmd:
