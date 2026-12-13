@@ -165,7 +165,7 @@ Ranked by capability gain and defensibility against cost, with security and priv
 |---|---|---|---|---|
 | 1 | Refuse erased ids; erase (#109), backup (#112) and export (#114) cover every store: done | privacy promise kept | M | audit: code reading |
 | 2 | Overlapped test writing, with the dedup race fixed: done (#107) | -32% p50 on code | S | live, 12 problems |
-| 3 | Background MAYANK runs: a durable queue, resume, notification | work continues while away | M-L | goals worker pattern exists |
+| 3 | Background MAYANK runs: a durable queue, resume, notification: built (#183) | work continues while away | M-L | 17 tests: real worker processes, a reboot-interrupted queue resumed, erase killing a worker |
 | 4 | A public evidence page built from the live studies, negatives included: built, not yet deployed | differentiation | S-M | results exist |
 | 5 | Abandoned attempts can no longer write or call a model: done (#110) | reliability | M | review repro |
 | 6 | One model-selection service | consistency, cost | M | audit |
@@ -188,7 +188,7 @@ Ranked by capability gain and defensibility against cost, with security and priv
 
 1. The evidence page: a protected preview first; going public waits for "deploy".
 2. Propose the keyed-hash trade-off for refusing erased ids (risk 1).
-3. Background MAYANK runs (asynchronous work), on the goals worker's pattern.
+3. Background MAYANK runs (asynchronous work), on the goals worker's pattern: built in #183 (`mayank do --background`, `mayank queue`).
 4. Camera hands on a real recording ("record hands", replayed by the gauntlet's `--recording`), to tune the latency.
 5. Done 2026-12-10, at the owner's word: the public site was rolled back, unlinked from this repository, and then
    released from main through the gate (#167).

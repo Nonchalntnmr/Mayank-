@@ -813,7 +813,8 @@ class PersonalCI:
                                                        lambda: self._state_json(user_id, "mayank_test_confidence", [])[1], []),
                        "amplify": section("mayank.amplify", lambda: self._state_json(user_id, "mayank_amplify", [])[1], []),
                        "debates": section("mayank.debates", lambda: self._state_json(user_id, "mayank_debates", [])[1], []),
-                       "runs": section("mayank.runs", lambda: self._export_kernel_runs(user_id), [])},
+                       "runs": section("mayank.runs", lambda: self._export_kernel_runs(user_id), []),
+                       "queue": section("mayank.queue", lambda: self._export_kernel_queue(user_id), [])},
             "authorizations": section("authorizations", lambda: ws.all_auths(user_id), []),
             "projects": [project(r) for r in self.store.query(
                 "SELECT id, created_at, updated_at, status FROM projects WHERE user_id=? ORDER BY updated_at DESC", (user_id,))],
@@ -884,6 +885,14 @@ class PersonalCI:
         home = Path(self.store.path).parent
         return telemetry.export_runs(home) if telemetry.owner(self, home) == user_id else None
 
+    def _export_kernel_queue(self, user_id: str) -> list[dict] | None:
+        """MAYANK's background jobs (queued instructions included), on the same terms as its runs."""
+        if self.store.path == ":memory:":
+            return None
+        from .kernel import telemetry
+        home = Path(self.store.path).parent
+        return telemetry.export_queue(home) if telemetry.owner(self, home) == user_id else None
+
     def erase(self, user_id: str) -> dict:
         """Delete the user and everything about them; destroys every key. The audit log keeps
         pseudonymous ids of what was erased (no content), as the record of the erasure.
@@ -908,10 +917,12 @@ class PersonalCI:
                         files += 1
             counts["goal_files"] = files
             if owns_kernel:
-                from .kernel import telemetry
+                from .kernel import queue, telemetry
+                counts["kernel_worker"] = int(queue.stop_worker(home))   # its run in progress is theirs: it does not finish
                 telemetry.forget(home)   # this process's open view of kernel.db, closed before the file goes
                 removed = 0
-                for name in ("kernel.db", "kernel.db-wal", "kernel.db-shm"):
+                # the queue's jobs are rows of kernel.db; beside it, the worker's status log and stderr
+                for name in ("kernel.db", "kernel.db-wal", "kernel.db-shm", "queue.log", "queue.crash"):
                     f = home / "kernel" / name
                     if f.exists():
                         f.unlink()
