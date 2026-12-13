@@ -103,6 +103,8 @@ CREATE TABLE IF NOT EXISTS forecasts (run TEXT PRIMARY KEY, t REAL, cls TEXT, p 
 CREATE TABLE IF NOT EXISTS value (agent TEXT, cls TEXT, n INTEGER, gain REAL, PRIMARY KEY (agent, cls));
 CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, t REAL, data BLOB);
 CREATE TABLE IF NOT EXISTS policies (version INTEGER PRIMARY KEY, t REAL, data TEXT, active INTEGER, note TEXT);
+CREATE TABLE IF NOT EXISTS queue (id TEXT PRIMARY KEY, t REAL, status TEXT, attempts INTEGER, run TEXT,
+    started REAL, finished REAL, outcome TEXT, body BLOB);
 """
 
 
