@@ -11,6 +11,8 @@
   mayank learn                 refit the kernel's policy on held-out outcomes; --rollback N, --policies
   mayank benchmark             the evaluation suite (1,000+ scenarios); --live N adds model runs
   mayank runs | show RUN       past runs, and every event of one: each decision can be inspected
+  mayank do "..." --background queue it and return at once; a worker runs it, and a notification says how it ended
+  mayank queue                 background jobs; show JOB, cancel JOB, retry JOB, resume (start the worker)
   mayank dashboard             open MAYANK, signed in
   mayank stop                  stop the server `mayank start` started
 """
@@ -142,6 +144,12 @@ def cmd_status(args) -> int:
     recs = k.store.plan_records()
     if recs:
         print("             ended verified, by plan: " + " · ".join(f"{p} {ok}/{ok + no}" for p, (ok, no) in recs.items()))
+    from . import queue
+    q = queue.counts(k.store)
+    if q:
+        print(f"  background {q.get('queued', 0)} queued · {q.get('running', 0)} running · {q.get('done', 0)} done"
+              + (f" · {q['failed']} failed" if q.get("failed") else "") + (f" · {q['interrupted']} waiting for you (mayank queue)" if q.get("interrupted") else "")
+              + f" · worker {'running' if queue.is_live(home()) else 'not running'}")
     v, _ = k.store.policy()
     print(f"  policy     version {v or 'default'}" + (f" of {len(k.store.policies())}" if v else ""))
     for a in k.store.arms()[:8]:
@@ -181,6 +189,68 @@ def _run(args, mode: str) -> dict:
                  workers=getattr(args, "workers", None), check=getattr(args, "check", False))
 
 
+def _queue(args, mode: str) -> int:
+    """`--background`: the run goes in kernel.db's queue and a worker runs it (kernel/queue.py)."""
+    from . import queue
+    if getattr(args, "goal", False):
+        print("not queued: --goal work already runs in the background as an ALTER goal (alter goal)", file=sys.stderr)
+        return 2
+    if getattr(args, "no_alter", False):
+        print("not queued: --no-alter runs only in the foreground", file=sys.stderr)
+        return 2
+    k = _kernel(args)
+    jid = queue.enqueue(k.store, args.text, mode=mode, cloud=getattr(args, "cloud", False), files=getattr(args, "files", None),
+                        yes=getattr(args, "yes", False), check=getattr(args, "check", False), workers=getattr(args, "workers", None))
+    n = queue.ahead(k.store, jid)
+    queue.ensure_worker(home())
+    if args.json:
+        print(json.dumps({"job": jid, "status": "queued", "ahead": n}))
+        return 0
+    print(f"queued {jid}" + (f" ({n} ahead of it)" if n else "") + ". It runs in the background; "
+          f"a notification says how it ended.\n  where it is: mayank queue · its result: mayank queue show {jid}")
+    return 0
+
+
+def cmd_queue(args) -> int:
+    from . import queue
+    from ..textsafe import terminal_safe
+    k = _kernel(args)
+    live = queue.is_live(home())
+    if args.action == "resume":
+        pid = queue.ensure_worker(home())
+        print(f"started the worker (pid {pid})" if pid else "the worker is already running" if live else "nothing is waiting")
+        return 0
+    if args.action in ("show", "cancel", "retry") and not args.job:
+        print(f"mayank queue {args.action} JOB", file=sys.stderr)
+        return 2
+    if args.action == "cancel":
+        print(f"{args.job}: {queue.cancel(k.store, args.job)}")
+        return 0
+    if args.action == "retry":
+        said = queue.retry(k.store, args.job)
+        if said == "queued":
+            queue.ensure_worker(home())
+        print(f"{args.job}: {said}")
+        return 0
+    if args.action == "show":
+        j = queue.job(k.store, args.job)
+        if j is None:
+            print(f"no job {args.job}", file=sys.stderr)
+            return 1
+        print(f"{j['id']} · {queue.shown_status(j, live)} · attempt {j['attempts']}\n  {terminal_safe(j.get('text') or '(unreadable)')}")
+        r = k.store.run(j["run"]) if j["run"] else None
+        if r is not None:
+            print(f"\n{terminal_safe(r.get('answer') or '(no answer yet)')}\n\n{r['status']} · {r['cls']} · plan {r.get('plan')} · "
+                  f"{r['agents'] or 0} agents · {r['ms'] or 0:.0f} ms\n  inspect: mayank show {r['id']}")
+        return 0
+    rows = queue.jobs(k.store, args.n)
+    print(f"worker {'running' if live else 'not running'}" + ("" if rows else " · no background jobs: mayank do \"...\" --background"))
+    for j in rows:
+        print(f"{j['id']}  {time.strftime('%m-%d %H:%M', time.localtime(j['t']))}  {queue.shown_status(j, live)[:48]:48}  "
+              f"{terminal_safe((j.get('text') or '(unreadable)')[:50])}")
+    return 0
+
+
 def _show_reading(s: dict) -> None:
     it, amb, obj, con = s["intent"], s["ambiguity"], s["objective"], s["constraints"]
     print(f"reading    {it['cls']} (p {max(it['probs'].values()):.2f}) · answer as {it['form']}")
@@ -191,6 +261,8 @@ def _show_reading(s: dict) -> None:
 
 
 def cmd_think(args) -> int:
+    if args.background:
+        return _queue(args, "think")
     r = _run(args, "think")
     s = r["state"]
     if args.json:
@@ -216,6 +288,8 @@ def cmd_think(args) -> int:
 
 
 def cmd_do(args) -> int:
+    if args.background:
+        return _queue(args, "do")
     r = _run(args, "do")
     if args.json:
         print(json.dumps({k: v for k, v in r.items() if k != "state"}, default=str, indent=1))
@@ -247,6 +321,9 @@ def cmd_do(args) -> int:
 
 
 def cmd_simulate(args) -> int:
+    if args.background:
+        print("not queued: only do and think run in the background", file=sys.stderr)
+        return 2
     r = _run(args, "think")
     s = r["state"]
     _show_reading(s)
@@ -345,6 +422,7 @@ def main(argv=None) -> int:
         p.add_argument("--yes", action="store_true", help="authorise an action on the world (ALTER's approvals still apply)")
         p.add_argument("--check", action="store_true", help="put a short answer nothing could compute to a second, different model")
         p.add_argument("--workers", type=int)
+        p.add_argument("--background", action="store_true", help="queue it and return at once; a worker runs it")
         p.add_argument("--json", action="store_true")
     p = sub.add_parser("learn")
     p.add_argument("--rollback", type=int)
@@ -356,6 +434,10 @@ def main(argv=None) -> int:
     p.add_argument("n", nargs="?", type=int, default=20)
     p = sub.add_parser("show")
     p.add_argument("run")
+    p = sub.add_parser("queue")
+    p.add_argument("action", nargs="?", default="list", choices=["list", "show", "cancel", "retry", "resume"])
+    p.add_argument("job", nargs="?")
+    p.add_argument("-n", type=int, default=20)
     sub.add_parser("dashboard")
     p = sub.add_parser("benchmark")
     p.add_argument("--n", type=int, default=1000)
@@ -364,12 +446,18 @@ def main(argv=None) -> int:
     p.add_argument("--concurrency", default="1,2,4,8,12,16,20")
     p.add_argument("--out", type=Path)
     a = ap.parse_args(argv)
+    if a.cmd != "queue":   # jobs a reboot or a crash left waiting carry on whenever `mayank` is used
+        try:
+            from . import queue
+            queue.ensure_worker(home())
+        except Exception:   # never in the way of the command itself
+            pass
     if not a.cmd:
         print(f"MAYANK · created by {credit()}\n")
         print(__doc__.split("\n\n", 1)[1])
         return 0
     return {"start": cmd_start, "stop": cmd_stop, "status": cmd_status, "agents": cmd_agents, "think": cmd_think, "do": cmd_do,
-            "simulate": cmd_simulate, "learn": cmd_learn, "runs": cmd_runs, "show": cmd_show, "dashboard": cmd_dashboard,
+            "simulate": cmd_simulate, "learn": cmd_learn, "runs": cmd_runs, "show": cmd_show, "queue": cmd_queue, "dashboard": cmd_dashboard,
             "benchmark": cmd_benchmark}[a.cmd](a)
 
 

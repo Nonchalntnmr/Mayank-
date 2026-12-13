@@ -364,9 +364,10 @@ class Kernel:
     # ------------------------------------------------------------------ one run
     def run(self, instruction: str, *, mode: str = "do", allow_models: bool = False, allow_goals: bool = False,
             authorized: bool = False, files_root: Path | None = None, here=None, workers: int | None = None,
-            only=None, exclude=(), priority: str = "critical", force: dict | None = None, check: bool = False) -> dict:
+            only=None, exclude=(), priority: str = "critical", force: dict | None = None, check: bool = False,
+            run_id: str | None = None) -> dict:
         t0 = time.perf_counter()
-        run_id = "run_" + uuid.uuid4().hex[:12]
+        run_id = run_id or "run_" + uuid.uuid4().hex[:12]   # a background job names its run before it starts (kernel/queue.py)
         workers = int(workers or self.policy["workers"])
         self.store.add_run(run_id, instruction, mode)
         ctx = RunContext(self, run_id, instruction, allow_models=allow_models, allow_goals=allow_goals, authorized=authorized,

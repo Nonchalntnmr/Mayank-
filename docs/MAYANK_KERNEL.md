@@ -22,6 +22,8 @@ mayank do "draft a note to my landlord" --cloud   # allow a model, through ALTER
 mayank do "fix the failing test" --goal       # inside an ALTER project: ALTER does the work, asks before writing
 mayank simulate "what if canopy is not the cause"   # Monte Carlo over the plans; a what-if on your beliefs
 mayank runs ; mayank show RUN          # every decision of a run, in order
+mayank do "summarise this folder" --files ~/notes --cloud --background   # queued; returns at once, a notification when it ends
+mayank queue ; mayank queue show JOB   # background jobs, and one job's result; cancel JOB, retry JOB, resume
 mayank do "who painted the mona lisa" --cloud --check   # a second, different model asked separately: corroborated or disputed
 mayank learn                           # refit the kernel's policy on held-out outcomes; --rollback N
 mayank learn --improve                 # bounded self-improvement: try policy changes, keep only a strict improvement
@@ -285,7 +287,37 @@ A time budget bounds the search. On the default policy it raised the activation 
 
 Model calls share a pool of three (`model_concurrency`). A twelve-part instruction waits its turn instead of starting twelve model processes.
 
+## Background runs
+
+`mayank do "..." --background` (or `think`) puts the run in a queue and returns at once. A worker, detached from the
+terminal, runs it; on macOS a notification says how it ended. `kernel/queue.py` holds the whole design.
+
+- **Durable.** A job is a row in kernel.db, its instruction and options sealed with kernel.db's key like a run's.
+  Closing the terminal does not touch it.
+- **One worker, whose liveness is an OS lock.** `kernel/queue.lock` is held while the worker works and is released by
+  the operating system when it dies, as for ALTER's goals, so nothing is guessed from timestamps. It runs one job at a
+  time, oldest first, and exits when the queue is empty.
+- **Resume.** A job recorded as running while no worker holds the lock was interrupted: a crash, a reboot, a killed
+  process. The next worker puts it back once, and fails it if it is interrupted again. A job that was authorised to act
+  on the world (`--yes`) is never run again by itself, because what it did before it stopped is unknown; it waits for
+  `mayank queue retry JOB`. The run it had begun is marked interrupted.
+- **What starts the worker.** Queueing a job, and every `mayank` command while jobs wait, so a queue a reboot
+  interrupted carries on the next time `mayank` is used. `mayank queue resume` does only that.
+- **What it tells you.** The notification gives the outcome and the job's id, and nothing of the instruction or the
+  answer, since a notification can show on a locked screen; `MAYANK_NOTIFY=0` turns it off. `mayank queue show JOB`
+  gives the answer. `kernel/queue.log` has one line per change of a job's status, with ids and times and never text,
+  and the worker's stderr goes to `kernel/queue.crash`. Both are owner-only.
+- **Your data.** The export carries every job, queued instructions included (`mayank.queue`), for the identity MAYANK
+  runs as. Erasing that person first kills a running worker, so the run it is in does not finish, then deletes
+  kernel.db, and with it the queue, and the worker's log.
+
 ## Limits, plainly
+
+- **A background run in progress cannot be stopped partway.** `mayank queue cancel` stops queued jobs only. Nothing
+  starts the worker at login: a queue a reboot interrupted waits for the next `mayank` command. A worker killed after a
+  run ended, but before its job was marked done, runs the job again (a second model call, if it used one); `--yes` jobs
+  wait for you instead. `--goal` is not queued, since ALTER's goals already run in the background (`alter goal`), and
+  neither is `--no-alter`.
 
 - **The local reading does not generalise.** On scenarios written with the kernel it scores 1000/1000. On a
   held-out set it scored 28/98 on its first run. After fixing the reader on that set, a second held-out set,
