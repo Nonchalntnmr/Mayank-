@@ -279,7 +279,7 @@ def build(out: Path, field: dict, replay: dict, site: str = SITE_URL, credit: st
 # The camera hands (mayank-hands.js) load MediaPipe's tracker from its CDN, and only when the visitor turns the camera on.
 CAMERA_SCRIPTS = "https://cdn.jsdelivr.net"
 CAMERA_MODELS = "https://storage.googleapis.com"
-INLINE_SCRIPT = re.compile(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script\s*>", re.S | re.I)
+INLINE_SCRIPT = re.compile(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script(?:\s+[^>]*)?>", re.S | re.I)
 
 
 def inline_hashes(pages: list[str]) -> list[str]:
