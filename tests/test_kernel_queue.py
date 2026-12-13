@@ -226,6 +226,7 @@ def _holder(home, argv_tag: str):
     code = ("import fcntl,os,sys,time\nf=open(sys.argv[1],'r+')\nfcntl.flock(f,fcntl.LOCK_EX)\nf.seek(0);f.truncate();"
             "f.write(str(os.getpid()));f.flush()\nprint('held',flush=True)\ntime.sleep(60)")
     queue._lock_path(home).touch()
+    # the tag comes after a long -c program, as the module name comes after a long path to Python: past 80 columns
     p = subprocess.Popen([sys.executable, "-c", code, str(queue._lock_path(home)), argv_tag], stdout=subprocess.PIPE, text=True)
     assert p.stdout.readline().strip() == "held"
     return p
