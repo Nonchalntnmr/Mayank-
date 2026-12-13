@@ -295,8 +295,14 @@ terminal, runs it; on macOS a notification says how it ended. `kernel/queue.py` 
 - **Durable.** A job is a row in kernel.db, its instruction and options sealed with kernel.db's key like a run's.
   Closing the terminal does not touch it.
 - **One worker, whose liveness is an OS lock.** `kernel/queue.lock` is held while the worker works and is released by
-  the operating system when it dies, as for ALTER's goals, so nothing is guessed from timestamps. It runs one job at a
-  time, oldest first, and exits when the queue is empty.
+  the operating system when it dies, as for ALTER's goals, so nothing is guessed from timestamps. It exits when the
+  queue is empty.
+- **Several at once.** Up to three jobs run side by side (the policy's `background_parallel`), oldest first, each as a
+  slot frees. They share one kernel, so model calls stay within its pool of three however many jobs run.
+- **In MAYANK's view.** The agents panel (A) shows the queue live, read with the runs every 1.2 s: what is waiting,
+  running (a pulsing dot, still under reduced motion) and done, each job in its own words. Clicking a job opens the run
+  it became. Cancel (a second click confirms it, since a cancelled job never runs) and *run again* appear where the
+  queue allows them, through `POST /v1/mayank/queue/{job}/cancel|retry`, which only the owner of the runs may call.
 - **Resume.** A job recorded as running while no worker holds the lock was interrupted: a crash, a reboot, a killed
   process. The next worker puts it back once, and fails it if it is interrupted again. A job that was authorised to act
   on the world (`--yes`) is never run again by itself, because what it did before it stopped is unknown; it waits for
