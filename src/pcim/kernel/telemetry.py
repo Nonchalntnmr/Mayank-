@@ -81,6 +81,16 @@ def export_runs(home: Path) -> list[dict]:
     return list(runs.values())
 
 
+def export_queue(home: Path) -> list[dict]:
+    """Every background job in a home's kernel.db, opened: its instruction, options, status and the run it became. A
+    damaged one is marked "unreadable". Only for the identity the runs belong to (see `owner`): the caller checks."""
+    from . import queue
+    s = _store(home)
+    if s is None:
+        return []
+    return [queue._row(s, r) for r in s.x(f"SELECT {queue.COLUMNS} FROM queue ORDER BY t")]
+
+
 def snapshot(home: Path | None, since: int = 0) -> dict:
     agents = [t.spec.card() for t in AGENT_TYPES]
     s = _store(home) if home is not None else None
@@ -96,4 +106,5 @@ def snapshot(home: Path | None, since: int = 0) -> dict:
     events = s.events(since=since, limit=600)
     pairs = s.forecasts()
     return {"available": True, "agents": agents, "runs": s.runs(12), "events": events, "cursor": events[-1]["id"] if events else top,
-            "arms": s.arms(), "forecasts": len(pairs), "brier": decide.brier(pairs), "policy": s.policy()[0]}
+            "arms": s.arms(), "forecasts": len(pairs), "brier": decide.brier(pairs), "policy": s.policy()[0],
+            "queue": {st: n for st, n in s.x("SELECT status, COUNT(*) FROM queue GROUP BY status")}}
