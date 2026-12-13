@@ -444,6 +444,28 @@ body.home #ticker, body.home #status, body.home #forms, body.home #formnote, bod
 body.home #labels .zone, body.home #inspector, body.home #answer, body.home #intent, body.home #tune { opacity: 0 !important; pointer-events: none !important; }
 #brand h1#homebtn { pointer-events: auto; cursor: pointer; }
 /* what MAYANK did with the thought: the steps it actually took, and what you can do next */
+#watchbtn { position: fixed; left: 16px; bottom: 16px; z-index: 4; padding: 6px 12px; font-size: var(--t-small); }
+#watchbtn.alert { color: var(--rose); }
+#breaks .watches > li { margin: 10px 0 16px; } #breaks .watches h4 { margin: 0 0 2px; }
+#breaks .acts { margin-top: 14px; display: grid; gap: 6px; }
+#breaks { position: fixed; left: 16px; top: 72px; bottom: 16px; width: min(460px, calc(100vw - 32px)); padding: 14px 18px;
+  display: none; z-index: 5; overflow-y: auto; }
+#breaks.show { display: block; animation: rise .35s var(--ease); }
+#breaks .x { position: absolute; right: 10px; top: 8px; }
+#breaks h3 { margin: 4px 24px 6px 0; font-weight: 400; font-size: 17px; }
+#breaks h4 { margin: 14px 0 6px; font-weight: 500; font-size: var(--t-body); }
+#breaks .rec { color: var(--ink3); font-size: var(--t-small); margin: 4px 0; }
+#breaks details { margin: 8px 0; } #breaks summary { cursor: pointer; color: var(--ink2); font-size: var(--t-small); }
+#breaks ol { margin: 6px 0 0; padding-left: 0; list-style: none; }
+#breaks .rests li { color: var(--ink2); font-size: var(--t-small); margin: 3px 0; }
+#breaks .on { font-family: var(--mono, monospace); color: var(--copper); font-size: 0.92em; }
+#breaks .threats > li { border-top: 1px solid var(--line, rgba(255,255,255,.08)); padding: 9px 0; }
+#breaks .threats > li.live .bt b { color: var(--rose); }
+#breaks .bt { display: flex; gap: 8px; align-items: baseline; font-size: var(--t-small); }
+#breaks .st { margin-left: auto; color: var(--ink3); font-size: 0.9em; } #breaks .st.strong { color: var(--rose); }
+#breaks .bn { margin: 4px 0; color: var(--ink); } #breaks .src { color: var(--ink3); font-size: 0.9em; }
+#breaks .bw, #breaks .ba { color: var(--ink2); font-size: var(--t-small); } #breaks .ba { color: var(--ink3); }
+#breaks .threats button { margin-top: 6px; font-size: var(--t-small); }
 #intent { position: fixed; left: 50%; top: 72px; transform: translateX(-50%); width: min(560px, calc(100vw - 32px)); padding: 14px 18px;
   display: none; z-index: 4; }
 #intent.show { display: block; animation: rise .35s var(--ease); }
@@ -695,7 +717,8 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
   #timebar .speed { display: none; } #timebar .tl-info { min-width: 0; font-size: 12px; }   /* a phone: the date fits, the speeds go */
   #inspector { left: 12px; right: 12px; width: auto; top: auto; bottom: 126px; max-height: 46vh; padding: 18px; }
   #morepanel { max-height: calc(100dvh - 60px - 96px); }
-  #intent { max-height: 40dvh; overflow-y: auto; }   /* a tall thought scrolls in its strip; the record's sheet keeps the room below (stripRoom) */
+  #intent { max-height: 40dvh; overflow-y: auto; }
+  #breaks { top: 104px; left: 8px; width: calc(100vw - 16px); bottom: 8px; }   /* a tall thought scrolls in its strip; the record's sheet keeps the room below (stripRoom) */
   body.trying #inspector { max-height: 224px; }   /* a what-if on: the panel shows only the visitor's turn, the field gets the room */
   #answer { left: 12px; right: 12px; width: auto; top: auto; bottom: 126px; max-height: 46vh; }
   #debate { left: 12px; right: 12px; width: auto; top: 100px; max-height: 50vh; }
@@ -816,11 +839,11 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
 <div class="panel" id="home" role="dialog" aria-modal="true" aria-labelledby="home-q">
   <div class="mark" aria-hidden="true">M A Y A N K</div>
   <div class="ready" id="home-ready"><i aria-hidden="true"></i><span>Ready</span></div>
-  <h2 id="home-q">What's on your mind?</h2>
-  <p class="lede">Bring a thought, a problem, or something you want to understand.</p>
-  <input id="home-in" autocomplete="off" spellcheck="false" placeholder="Start with anything…" aria-label="Your thought" aria-describedby="home-mem">
+  <h2 id="home-q">What could break your hypothesis?</h2>
+  <p class="lede">Write it down. MAYANK reads your notes for everything that could prove it wrong.</p>
+  <input id="home-in" autocomplete="off" spellcheck="false" placeholder="A hypothesis you hold…" aria-label="Your hypothesis, or any thought" aria-describedby="home-mem">
   <div class="intents" role="group" aria-label="What to do with it">
-    <button data-intent="explore">Explore an idea</button><button data-intent="challenge">Challenge my thinking</button><button data-intent="build">Build something</button>
+    <button data-intent="test">Test a hypothesis</button><button data-intent="explore">Explore an idea</button><button data-intent="challenge">Challenge my thinking</button><button data-intent="build">Build something</button>
   </div>
   <p class="does" id="home-does" aria-live="polite"></p>
   <div class="starters" id="home-starters" role="group" aria-label="Or start from a question the records answer"></div>
@@ -828,6 +851,8 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
   <button class="story" id="home-story" hidden>or watch the two-minute story</button>
 </div>
 <div class="panel" id="intent" aria-live="polite"></div>
+<button id="watchbtn" class="panel" hidden></button>
+<div class="panel" id="breaks" role="region" aria-label="What could break your hypothesis" aria-live="polite"></div>
 <button id="putback" class="panel">put back</button>
 <div class="panel" id="toast" role="status" aria-live="polite"></div>
 <div class="panel" id="xrcap" aria-live="polite"></div>

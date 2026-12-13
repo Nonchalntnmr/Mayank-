@@ -1011,3 +1011,149 @@ def history(ci, uid: str, limit: int = 4000) -> dict:
                     "refs": sorted({str(v) for v in payload.values() if isinstance(v, str) and len(v) < 120})})
     return {"events": out}
 
+
+
+# --------------------------------------------------------------------------- invalidate
+def invalidate(ci, uid: str, hypothesis: str, provider: str = "claude-cli", model: str | None = "haiku",
+               project_id: str | None = None) -> dict:
+    """Everything in the person's records that could invalidate a hypothesis (pcim.invalidate), governed like every
+    model call: only records this provider's vendor may receive go out (consent and egress, as for any request), a
+    record that looks like it holds a credential never leaves the machine, and the run is audited with its counts.
+    The report names records by their ids, so the page can light them in the field."""
+    from . import invalidate as INV
+    from .registry import vendor_of
+    from .sovereignty.credentials import LOCAL_VENDORS
+    from .types import new_id
+    hypothesis = " ".join(str(hypothesis or "").split())[:1000]
+    if not hypothesis:
+        raise ValueError("the hypothesis is empty")
+    ref = new_id("inv")
+    notes, withheld, ask, model_name = _governed(ci, uid, provider, model, project_id)
+    rep = INV.run(hypothesis, notes, ask, ci.embedder.embed) if notes else {
+        "format": INV.FORMAT, "hypothesis": hypothesis, "assumptions": [], "items": [], "considered": 0, "notes": 0,
+        "calls": 0, "cost_usd": 0.0}
+    ci.audit.append(uid, "mayank.invalidate", ref=ref, provider=provider, model=model_name, records=len(notes),
+                    withheld=withheld, considered=rep["considered"], calls=rep["calls"],
+                    threats=sum(1 for it in rep["items"] if it["live"]))
+    rep.update({"id": ref, "provider": provider, "model": model_name,
+                "test_double": vendor_of(provider) in LOCAL_VENDORS and str(model_name).lower().startswith("mock"),
+                "withheld": withheld})
+    return rep
+
+
+# --------------------------------------------------------------------------- watch
+WATCH_STATE = "mayank_watches"
+
+
+def _governed(ci, uid: str, provider: str, model: str | None, project_id: str | None = None):
+    """The records this provider's vendor may receive (consent and egress, then the credential tripwire), the
+    number withheld, and an `ask` that checks every payload before it leaves."""
+    from .adapters.base import RenderedPrompt
+    from .engine import in_scope
+    from .registry import vendor_of
+    from .sovereignty.content import assert_safe_payload
+    from .sovereignty.credentials import LOCAL_VENDORS, find_credentials
+    from .types import new_id, utcnow
+    current = [i for i in ci.memory.current(uid, utcnow()) if in_scope(i, project_id)]
+    vendor = vendor_of(provider)
+    adapter = ci._adapter(provider, model)
+    decision = ci.egress.filter(uid, current, vendor, adapter.model, ref=new_id("wat"))
+    cred = {i.id for i in decision.allowed if vendor not in LOCAL_VENDORS and find_credentials(i.content)}
+    allowed = [i for i in decision.allowed if i.id not in cred]
+
+    def ask(system: str, user: str):
+        prompt = RenderedPrompt(system=system, user=user)
+        assert_safe_payload(prompt)
+        r = adapter.generate(prompt)
+        return r.text, r.cost_usd
+
+    notes = [{"id": i.id, "text": i.content, "source": i.source} for i in allowed]
+    return notes, len(decision.blocked) + len(cred), ask, adapter.model
+
+
+def _watches(ci, uid: str) -> dict:
+    loaded = ci.store.load_policy_state(uid, WATCH_STATE)
+    return json.loads(loaded[1]) if loaded else {"format": "watches/1", "watches": {}}
+
+
+def _save_watch(ci, uid: str, w: dict) -> None:
+    def apply(cur):
+        doc = json.loads(cur) if cur else {"format": "watches/1", "watches": {}}
+        doc["watches"][w["id"]] = w
+        return json.dumps(doc, separators=(",", ":")).encode()
+    ci.store.update_policy_state(uid, WATCH_STATE, apply, note="mayank watches")
+
+
+def watch_start(ci, uid: str, hypothesis: str, provider: str = "claude-cli", model: str | None = "haiku") -> dict:
+    """Put a hypothesis under watch (pcim.watch): its assumptions are worked out once from it and the records this
+    provider may see, and every record added from now on is checked as it is found (watch_check). Nothing already
+    kept raises an alert: a test (invalidate) is for those."""
+    from . import watch as W
+    from .types import new_id, utcnow
+    hypothesis = " ".join(str(hypothesis or "").split())[:1000]
+    if not hypothesis:
+        raise ValueError("the hypothesis is empty")
+    notes, withheld, ask, model_name = _governed(ci, uid, provider, model)
+    st = W.start(hypothesis, notes, ask, ci.embedder.embed)
+    w = {"id": new_id("wat"), "hypothesis": hypothesis, "created": utcnow().isoformat(), "provider": provider,
+         "model": model, "assumptions": st["assumptions"], "seen": [n["id"] for n in notes], "alerts": [],
+         "answered": [], "checked": 0, "calls": st["calls"], "cost_usd": st["cost_usd"], "withheld": withheld}
+    _save_watch(ci, uid, w)
+    ci.audit.append(uid, "mayank.watch", watch=w["id"], provider=provider, model=model_name, records=len(notes),
+                    withheld=withheld)
+    return w
+
+
+def watch_check(ci, uid: str, watch_id: str | None = None, limit: int = 50) -> dict:
+    """Check every record added since a watch last looked (all watches, or one), oldest first, at most `limit` a
+    watch per call. A record that could break the hypothesis and that no kept record answers is an alert."""
+    from . import watch as W
+    from .types import utcnow
+    doc = _watches(ci, uid)
+    out = {"checked": 0, "alerts": [], "watches": []}
+    for wid, w in list(doc["watches"].items()):
+        if watch_id and wid != watch_id or w.get("stopped"):
+            continue
+        notes, withheld, ask, model_name = _governed(ci, uid, w["provider"], w["model"])
+        seen = set(w["seen"])
+        by = {n["id"]: n for n in notes}
+        new = [n for n in notes if n["id"] not in seen][:limit]
+        st = {"hypothesis": w["hypothesis"], "assumptions": w["assumptions"],
+              "known": [by[i] for i in w["seen"] if i in by], "alerts": [], "checked": 0, "calls": 0, "cost_usd": 0.0}
+        for n in new:
+            v = W.check(st, n, ask, ci.embedder.embed)
+            w["seen"].append(n["id"])
+            if v["alert"]:
+                a = {**v, "text": n["text"], "source": n["source"], "at": utcnow().isoformat()}
+                w["alerts"].append(a)
+                out["alerts"].append({**a, "watch": wid, "hypothesis": w["hypothesis"]})
+            elif v["threatens"]:
+                w["answered"].append({**v, "text": n["text"], "at": utcnow().isoformat()})
+        w["checked"] += st["checked"]
+        w["calls"] += st["calls"]
+        w["cost_usd"] = round(w["cost_usd"] + st["cost_usd"], 6)
+        w["last_checked"] = utcnow().isoformat()
+        _save_watch(ci, uid, w)
+        if new:
+            ci.audit.append(uid, "mayank.watch.check", watch=wid, model=model_name, records=len(new),
+                            alerts=sum(1 for a in out["alerts"] if a["watch"] == wid), withheld=withheld)
+        out["checked"] += len(new)
+        out["watches"].append({"id": wid, "new": len(new), "pending": max(0, len([n for n in notes if n["id"] not in seen]) - limit)})
+    return out
+
+
+def watches(ci, uid: str) -> dict:
+    """Every watch, newest first, with its alerts; no model call."""
+    ws_ = sorted(_watches(ci, uid)["watches"].values(), key=lambda w: w["created"], reverse=True)
+    return {"watches": [{k: v for k, v in w.items() if k != "seen"} | {"records_seen": len(w["seen"])} for w in ws_]}
+
+
+def watch_stop(ci, uid: str, watch_id: str) -> dict:
+    doc = _watches(ci, uid)
+    w = doc["watches"].get(watch_id)
+    if w is None:
+        raise KeyError(watch_id)
+    w["stopped"] = True
+    _save_watch(ci, uid, w)
+    ci.audit.append(uid, "mayank.watch.stop", watch=watch_id)
+    return {"id": watch_id, "stopped": True}

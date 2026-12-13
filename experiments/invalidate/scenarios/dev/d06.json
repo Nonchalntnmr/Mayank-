@@ -1,0 +1,453 @@
+{
+ "id": "d06",
+ "field": "software engineering research (code review)",
+ "hypothesis": "In mature open-source projects, requiring two reviewer approvals before merge lowers post-release defect density compared with requiring one approval.",
+ "notes": [
+  {
+   "id": "n001",
+   "text": "Corpus: 48 mature open-source projects (5+ years of history, 50+ regular contributors) using Gerrit or GitHub with required approvals, mined 2012-2022.",
+   "source": "Dataset card, v1"
+  },
+  {
+   "id": "n002",
+   "text": "Policy variable: 'two approvals required' vs 'one approval required', taken from each project's CONTRIBUTING file and branch-protection settings, with change dates from git history.",
+   "source": "Dataset card, v1"
+  },
+  {
+   "id": "n003",
+   "text": "Outcome: post-release defect density = bug-fix commits attributed to a release's changes within 6 months, per 1,000 changed lines (KLOC).",
+   "source": "Dataset card, v1"
+  },
+  {
+   "id": "n004",
+   "text": "Earlier work in industry (Whitfield 2015, closed-source firm, 9 teams) found two-reviewer teams had 28% fewer escaped defects.",
+   "source": "Whitfield 2015, case study"
+  },
+  {
+   "id": "n005",
+   "text": "Reviewer count correlates with module size and with bus factor; large modules get more reviewers by habit.",
+   "source": "my analysis notes, 3 Jan"
+  },
+  {
+   "id": "n006",
+   "text": "Defect attribution uses SZZ: trace each fix back to the commit that last changed the faulty lines.",
+   "source": "Methods draft, v2"
+  },
+  {
+   "id": "n007",
+   "text": "Unit of analysis: module (top-level directory) by release; 1,904 module-release observations.",
+   "source": "Dataset card, v1"
+  },
+  {
+   "id": "n008",
+   "text": "Mixed model: project random effect, release fixed effect, covariates for churn, author experience, test coverage.",
+   "source": "Analysis plan"
+  },
+  {
+   "id": "n009",
+   "text": "Median time-to-review in two-approval projects is 2.6 days vs 1.1 days in one-approval projects.",
+   "source": "my analysis notes, 14 Jan"
+  },
+  {
+   "id": "n010",
+   "text": "Study of Gerrit logs across 12 projects: in 22% of changes the second +2 approval was given within 60 seconds of the first by the same or an affiliated account, and bot accounts supplied 9% of all approvals.",
+   "source": "Hasan & Linde 2020, review-log study"
+  },
+  {
+   "id": "n011",
+   "text": "Our regression gives a coefficient of -0.31 on log defect density for two-approval policy, p = 0.02.",
+   "source": "my analysis notes, 19 Jan"
+  },
+  {
+   "id": "n012",
+   "text": "Churn is higher in two-approval projects by 12%, but the models adjust for it.",
+   "source": "my analysis notes, 20 Jan"
+  },
+  {
+   "id": "n013",
+   "text": "In the Turing-lib project, defect density went up after two approvals were made mandatory in 2017.",
+   "source": "Case file: turing-lib"
+  },
+  {
+   "id": "n014",
+   "text": "Exclusion rule from the pre-registration: drop module-releases within two quarters of a rewrite tagged 'major' or a doubling of active contributors. Turing-lib 2017 Q3 qualifies.",
+   "source": "Pre-registration doc, section 4"
+  },
+  {
+   "id": "n015",
+   "text": "Bug-fix commits identified by commit message regex ('fix', 'bug', 'defect') plus linked issue label.",
+   "source": "Methods draft, v2"
+  },
+  {
+   "id": "n016",
+   "text": "Review comments per KLOC reviewed: 4.1 in two-approval projects, 3.8 in one-approval projects.",
+   "source": "my analysis notes, 24 Jan"
+  },
+  {
+   "id": "n017",
+   "text": "Matched-pair comparison of 31 projects with and without a second-approval rule, matching on size, age and language: post-release bug-fix density 1.9 vs 1.9 per KLOC; paired difference 0.0 (95% CI -0.3 to 0.3).",
+   "source": "Okonjo & Park 2021, matched study"
+  },
+  {
+   "id": "n018",
+   "text": "Reviewing fatigue: after 400 lines of diff, defect detection per reviewer falls by half (lab).",
+   "source": "Brandt 2019, reading-based experiment"
+  },
+  {
+   "id": "n019",
+   "text": "Test coverage mean in the corpus: 61%; two-approval projects 68%.",
+   "source": "Dataset card, v1"
+  },
+  {
+   "id": "n020",
+   "text": "Language mix: C/C++ 31%, Java 27%, Python 24%, Go 10%, other 8%.",
+   "source": "Dataset card, v1"
+  },
+  {
+   "id": "n021",
+   "text": "Merge queue adoption in 2021 changed the number of intermediate approvals in a handful of projects.",
+   "source": "Platform docs"
+  },
+  {
+   "id": "n022",
+   "text": "Most of the 'two approvals' projects in the corpus adopted the rule in the same release cycle as mandatory CI with a coverage gate (28 of 33 projects within one release of the CI mandate), according to their changelogs.",
+   "source": "Dataset changelog audit, my notes"
+  },
+  {
+   "id": "n023",
+   "text": "Gerrit plugin 'submit requirements' changed in 2018, altering how the approval count shows in logs.",
+   "source": "Gerrit release notes"
+  },
+  {
+   "id": "n024",
+   "text": "Response time to bug reports differs by project; typical median 40 days.",
+   "source": "my analysis notes, 3 Feb"
+  },
+  {
+   "id": "n025",
+   "text": "The corpus is mostly C, Java and Python projects with few Rust or JS web projects.",
+   "source": "Dataset card, v1"
+  },
+  {
+   "id": "n026",
+   "text": "Interviews with five maintainers: two said second reviewers 'mostly look for style'.",
+   "source": "Interview notes, March"
+  },
+  {
+   "id": "n027",
+   "text": "Testing SZZ on a hand-labelled sample of 400 fixes from projects of this kind: 35% of bug-introducing commits were misidentified, mostly when refactoring or formatting commits touched the faulty lines; error rates were higher in projects with strict style tooling.",
+   "source": "Rosenthal et al. 2020, SZZ validation"
+  },
+  {
+   "id": "n028",
+   "text": "Whitfield's 28% figure comes from a firm where reviewers were assigned and trained, with review checklists in place.",
+   "source": "my reading note, Whitfield 2015"
+  },
+  {
+   "id": "n029",
+   "text": "Counting rule: a project-quarter is 'two approvals' if the policy was active for at least 60 days of the quarter.",
+   "source": "Methods draft, v2"
+  },
+  {
+   "id": "n030",
+   "text": "Spearman correlation between approvals required and review comments per change: 0.37.",
+   "source": "my analysis notes, 8 Feb"
+  },
+  {
+   "id": "n031",
+   "text": "In the Whitfield replication on three open-source teams of similar size, with identical metrics and 18 months of history, two-reviewer rules were not associated with escaped-defect rates (rate ratio 0.97, 95% CI 0.71-1.32).",
+   "source": "Dhillon 2018, replication in OSS"
+  },
+  {
+   "id": "n032",
+   "text": "Dataset cleaning: dropped 4 projects with fewer than 3 releases.",
+   "source": "Dataset card, v1"
+  },
+  {
+   "id": "n033",
+   "text": "Pull request description templates correlate with lower defect density (-0.15) in the same corpus.",
+   "source": "my analysis notes, 12 Feb"
+  },
+  {
+   "id": "n034",
+   "text": "Whitfield's firm required approvals from reviewers on different teams, a rule our corpus lacks.",
+   "source": "my reading note, Whitfield 2015"
+  },
+  {
+   "id": "n035",
+   "text": "Code ownership files (CODEOWNERS) adopted by 39% of projects after 2019.",
+   "source": "Dataset card, v1"
+  },
+  {
+   "id": "n036",
+   "text": "Whitfield and colleagues' defect measure was the count of defects found in internal pre-release testing and review comments, labelled 'caught by review'; no post-release defects were counted.",
+   "source": "Whitfield 2015, measures section"
+  },
+  {
+   "id": "n037",
+   "text": "Median project age in corpus: 9.4 years; median contributors: 120.",
+   "source": "Dataset card, v1"
+  },
+  {
+   "id": "n038",
+   "text": "Two-approval projects ship on a 14-week cycle against 9 weeks for one-approval projects, so they release less often.",
+   "source": "Dataset card, v1, my annotation"
+  },
+  {
+   "id": "n039",
+   "text": "Time-to-merge is lengthened by two-approval policies, which could delay features and therefore shipping.",
+   "source": "my notes, 22 Feb"
+  },
+  {
+   "id": "n040",
+   "text": "A note on GitHub's 'required reviewers' feature: it has existed since 2016 and the Gerrit equivalent since earlier.",
+   "source": "Platform docs"
+  },
+  {
+   "id": "n041",
+   "text": "Dependence on maintainers: in 14 projects a single person gives over 40% of approvals.",
+   "source": "my analysis notes, 3 Mar"
+  },
+  {
+   "id": "n042",
+   "text": "Held-out check: 6 projects not in the training sample show coefficient -0.22, in the same direction.",
+   "source": "my analysis notes, 8 Mar"
+  },
+  {
+   "id": "n043",
+   "text": "Static analysis tool adoption in the corpus: 52% of projects by 2020.",
+   "source": "Dataset card, v1"
+  },
+  {
+   "id": "n044",
+   "text": "Code complexity (cyclomatic) controlled at module level.",
+   "source": "Analysis plan"
+  },
+  {
+   "id": "n045",
+   "text": "The corpus excludes projects archived before 2016.",
+   "source": "Dataset card, v1"
+  },
+  {
+   "id": "n046",
+   "text": "Corporate-backed projects: five open-source projects run in-house at a company, where a single paid engineering team does all reviews, and the second approval always comes from a named staff reviewer, form the whole of the 'two approvals' evidence for Java in the corpus.",
+   "source": "Dataset card annotation, my Mar notes"
+  },
+  {
+   "id": "n047",
+   "text": "Baseline defect density across all projects: 2.4 fixes per KLOC.",
+   "source": "my analysis notes, 12 Mar"
+  },
+  {
+   "id": "n048",
+   "text": "Adopter timing: 70% of two-approval projects switched after a notable incident or security audit.",
+   "source": "Dataset changelog audit, my notes"
+  },
+  {
+   "id": "n049",
+   "text": "Maintainers in two projects told me they sometimes ignore the second reviewer's remarks, but the reviews that were ignored were mostly about naming.",
+   "source": "Interview notes, April"
+  },
+  {
+   "id": "n050",
+   "text": "Bots in Gerrit: Jenkins, dependabot and custom auto-approvers; identified by account name list, 41 names.",
+   "source": "Methods draft, v2"
+  },
+  {
+   "id": "n051",
+   "text": "In the Linde study, 9% of approvals from bots might inflate counts in some projects.",
+   "source": "my reading note, Hasan & Linde"
+  },
+  {
+   "id": "n052",
+   "text": "The policy variable counts human-account approvals only; bot names from the 41-name list are removed before computing the required-approvals measure.",
+   "source": "Methods draft, v3"
+  },
+  {
+   "id": "n053",
+   "text": "Reviewer experience: approvers with under 6 months in project are 17% of second approvals.",
+   "source": "my analysis notes, 22 Mar"
+  },
+  {
+   "id": "n054",
+   "text": "Release cadence: two-approval projects release every 14 weeks, one-approval every 9 weeks.",
+   "source": "Dataset card, v1"
+  },
+  {
+   "id": "n055",
+   "text": "Authors: how the 'defect' label is used differs; a few projects label all issues 'bug'.",
+   "source": "my analysis notes, 24 Mar"
+  },
+  {
+   "id": "n056",
+   "text": "Pre-registered the main model on 2 Dec; no changes since.",
+   "source": "Pre-registration doc"
+  },
+  {
+   "id": "n057",
+   "text": "Reviewer agreement: pair of reviewers disagree in 12% of changes.",
+   "source": "my analysis notes, 3 Apr"
+  },
+  {
+   "id": "n058",
+   "text": "Long review threads (more than 10 comments) in 8% of changes.",
+   "source": "my analysis notes, 5 Apr"
+  },
+  {
+   "id": "n059",
+   "text": "Reminder: ask Dr. Linde whether the log study data are public.",
+   "source": "my to-do list"
+  },
+  {
+   "id": "n060",
+   "text": "Training-based review tools reduce style comments by 30% in a trial.",
+   "source": "Tool vendor study"
+  },
+  {
+   "id": "n061",
+   "text": "Alternative explanation: stronger projects choose stricter policy (reverse causation).",
+   "source": "my notes, 8 Apr"
+  },
+  {
+   "id": "n062",
+   "text": "Potential instrument: org-wide mandate affecting some projects not others.",
+   "source": "my notes, 9 Apr"
+  },
+  {
+   "id": "n063",
+   "text": "Compiled a list of projects that changed from two to one approval; only 3.",
+   "source": "my notes, 12 Apr"
+  },
+  {
+   "id": "n064",
+   "text": "Check that GitHub 'dismiss stale reviews' setting did not distort approval counts.",
+   "source": "my to-do list"
+  },
+  {
+   "id": "n065",
+   "text": "Check licence terms of all repos mined.",
+   "source": "my to-do list"
+  },
+  {
+   "id": "n066",
+   "text": "Slides for the lab meeting: policy variable maps, defect plots.",
+   "source": "my to-do list"
+  },
+  {
+   "id": "n067",
+   "text": "Hours per week spent by maintainers on review: median 4.",
+   "source": "Maintainer survey"
+  },
+  {
+   "id": "n068",
+   "text": "Plan the discussion of threats: attribution, selection, bots.",
+   "source": "my notes, 15 Apr"
+  },
+  {
+   "id": "n069",
+   "text": "Dataset DOI reserved; embargo until acceptance.",
+   "source": "Admin notes"
+  },
+  {
+   "id": "n070",
+   "text": "Compute cluster time: 600 core-hours for the SZZ runs.",
+   "source": "Admin notes"
+  },
+  {
+   "id": "n071",
+   "text": "Draft intro written; need to cite Whitfield 2015 more carefully.",
+   "source": "my notes, 17 Apr"
+  },
+  {
+   "id": "n072",
+   "text": "Some projects squash-merge, losing intermediate review history.",
+   "source": "Methods draft, v3"
+  },
+  {
+   "id": "n073",
+   "text": "Reviewer load: top 5 reviewers do 50% of reviews in 31 projects.",
+   "source": "my analysis notes, 20 Apr"
+  }
+ ],
+ "planted": [
+  {
+   "note": "n010",
+   "type": "indirect via assumption",
+   "assumption": "That the number of recorded approvals equals the number of independent human reviewers who read the change.",
+   "why": "If second approvals are often rubber stamps or bots, the policy variable doesn't measure review effort."
+  },
+  {
+   "note": "n017",
+   "type": "direct contradiction",
+   "assumption": null,
+   "why": "A matched comparison found identical defect rates under the two review policies."
+  },
+  {
+   "note": "n022",
+   "type": "confound",
+   "assumption": null,
+   "why": "Mandatory CI and coverage gating came with the policy and could alone explain fewer escaped defects."
+  },
+  {
+   "note": "n027",
+   "type": "indirect via assumption",
+   "assumption": "That defect attribution to the changes of a release is reliable and unbiased across projects.",
+   "why": "Attribution errors that vary with project tooling can create or hide differences in defect density between policy groups."
+  },
+  {
+   "note": "n031",
+   "type": "failed replication",
+   "assumption": null,
+   "why": "An attempt to reproduce the closed-source finding in open source projects did not find the benefit."
+  },
+  {
+   "note": "n036",
+   "type": "measurement problem",
+   "assumption": null,
+   "why": "The industrial result measures defects found before release, which is not the post-release density in the hypothesis."
+  },
+  {
+   "note": "n046",
+   "type": "scope limit",
+   "assumption": null,
+   "why": "The evidence for one policy group comes from corporate in-house teams, unlike volunteer-driven mature open source."
+  }
+ ],
+ "decoys": [
+  {
+   "note": "n013",
+   "kind": "answered objection",
+   "why": "Seems to be a counterexample, but n014 records that the project doubled its contributor base and began a major rewrite in the same quarter, so it is excluded by the pre-registered rule for upheavals."
+  },
+  {
+   "note": "n025",
+   "kind": "irrelevant caveat",
+   "why": "A coverage limitation of the corpus that is not about the review-policy claim within the covered languages."
+  },
+  {
+   "note": "n034",
+   "kind": "supporting",
+   "why": "A difference in setting that if anything suggests the stronger result may come from design; it does not oppose the open-source claim."
+  },
+  {
+   "note": "n038",
+   "kind": "irrelevant caveat",
+   "why": "Release cadence affects throughput; the claim concerns defect density per KLOC, which is normalised for size of change."
+  },
+  {
+   "note": "n040",
+   "kind": "lexical lookalike",
+   "why": "Platform history about required reviewers and nothing about their effect on defects."
+  },
+  {
+   "note": "n049",
+   "kind": "supporting",
+   "why": "The remarks ignored were stylistic, so the second review still catches substantive issues; it does not undercut the claim."
+  },
+  {
+   "note": "n051",
+   "kind": "answered objection",
+   "why": "Looks like it breaks the policy variable, but n052 shows our policy variable is derived from human-account approvals only."
+  }
+ ]
+}

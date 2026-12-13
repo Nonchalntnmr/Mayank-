@@ -62,7 +62,7 @@ def test_the_why_page_says_what_is_real_and_what_is_not(site):
     why = (site / "why.html").read_text()
     assert "@@" not in why                                # every placeholder was filled
     for said in ("This site uses made-up data", "not yet validated by other people", "the human pilot has not run",
-                 "No claim that it beats using a model directly", "CONDITIONAL", f"({VERSION})", "no cookies"):
+                 "No claim that a one-off test beats asking a model directly", "What is claimed is only what was measured", "CONDITIONAL", f"({VERSION})", "no cookies"):
         assert said in why, said
     assert 'href="/#demo"' in why and 'src="/static/demo.mp4"' in why
     assert (site / "static" / "demo.mp4").is_file()

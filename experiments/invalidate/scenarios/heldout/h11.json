@@ -1,0 +1,433 @@
+{
+ "id": "h11",
+ "field": "machine learning research",
+ "hypothesis": "Ordering training sentence pairs from short to long (a length curriculum) improves test BLEU of a Transformer-base translation model by at least 1.0 over random ordering for low-resource language pairs with under 200k training pairs.",
+ "notes": [
+  {
+   "id": "n001",
+   "text": "Motivation: length curricula are cheap, need no extra model, and short sentences have simpler alignments early in training.",
+   "source": "my notebook, 5 Jan"
+  },
+  {
+   "id": "n002",
+   "text": "Setup: Transformer-base (6+6 layers, d=512, 8 heads, 61M params), fairseq, Adam beta2 0.98, inverse-sqrt schedule with 4000 warmup steps, label smoothing 0.1.",
+   "source": "my config notes"
+  },
+  {
+   "id": "n003",
+   "text": "Language pairs under study: English-Nepali (~100k pairs), English-Sinhala (~90k), English-Gujarati (~170k), English-Turkish (~200k).",
+   "source": "data inventory"
+  },
+  {
+   "id": "n004",
+   "text": "Joint BPE vocabulary 8k for pairs under 150k sentences, 16k otherwise; sentencepiece, trained on the training side only.",
+   "source": "preprocessing notes"
+  },
+  {
+   "id": "n005",
+   "text": "Curriculum implementation: sort by source length, divide into 10 shards, release a new shard every epoch until the full set is used, then random.",
+   "source": "my notebook, 9 Jan"
+  },
+  {
+   "id": "n006",
+   "text": "Paper excerpt: 'A competence-based length curriculum improved BLEU by 1.6 on En-De trained on 100k pairs, with seeds averaged over three runs.'",
+   "source": "Halloran 2020, curriculum NMT"
+  },
+  {
+   "id": "n007",
+   "text": "Pilot on En-Ne: curriculum 6.9 BLEU vs random 5.8 BLEU (one seed each, sacreBLEU, flores devtest).",
+   "source": "my pilot, 14 Jan"
+  },
+  {
+   "id": "n008",
+   "text": "Test sets: FLORES devtest, 1012 sentences each; sacreBLEU signature recorded in each log.",
+   "source": "eval log"
+  },
+  {
+   "id": "n009",
+   "text": "The test set is only 1012 sentences, so the BLEU differences between systems might be noise from sentence sampling.",
+   "source": "my notebook, 16 Jan"
+  },
+  {
+   "id": "n010",
+   "text": "Paired bootstrap resampling (1000 draws) on En-Ne: 95% CI for system difference width about 0.8 BLEU in total.",
+   "source": "eval log, 17 Jan"
+  },
+  {
+   "id": "n011",
+   "text": "Training budget: 40k updates, batch 16k tokens, one A100 per run, about 3 hours.",
+   "source": "my config notes"
+  },
+  {
+   "id": "n012",
+   "text": "Curriculum helped most on the early epochs: dev perplexity after 5k updates 31% lower than random.",
+   "source": "my training curves, 18 Jan"
+  },
+  {
+   "id": "n013",
+   "text": "Same method on the en-ne, si-en, gu-en and en-tr pairs, three seeds each, otherwise identical configs (random-order baseline with matched batch size): the mean BLEU difference was -0.1 for en-ne, +0.2 for si-en, 0.0 for gu-en, and -0.4 for en-tr; none significant.",
+   "source": "my second-round runs, 3 Feb"
+  },
+  {
+   "id": "n014",
+   "text": "Hardware: single A100 40GB, fairseq 0.12, PyTorch 2.1, CUDA 12.",
+   "source": "my config notes"
+  },
+  {
+   "id": "n015",
+   "text": "Training logs show no warmup issue at 4000 steps for the 100k-pair data, though 4000 steps equals about 1.5 epochs on small corpora.",
+   "source": "my notebook, 12 Jan"
+  },
+  {
+   "id": "n016",
+   "text": "Learning-rate peak 5e-4, which Halloran et al. also used; I did not tune it per language.",
+   "source": "my config notes"
+  },
+  {
+   "id": "n017",
+   "text": "Data licensing: Nepali and Sinhala corpora come from the open-source FLORES release plus Paracrawl-type crawls.",
+   "source": "data inventory"
+  },
+  {
+   "id": "n018",
+   "text": "Curriculum learning in reinforcement learning for robotics has yielded little over random task sampling in several benchmarks.",
+   "source": "Verhoeven 2021, RL curriculum survey"
+  },
+  {
+   "id": "n019",
+   "text": "Training log shows gradient norm spikes at epoch boundaries when new shards start in the curriculum runs.",
+   "source": "my training curves, 22 Jan"
+  },
+  {
+   "id": "n020",
+   "text": "Hyperparameter sweep (Okeke 2021) on 100k-pair En-Ne Transformer-base: raising dropout from 0.1 to 0.3 added 2.4 BLEU with no other changes; with 0.1 the model overfit after about 8 epochs; label smoothing and warmup mattered less.",
+   "source": "Okeke 2021, low-resource NMT tuning"
+  },
+  {
+   "id": "n021",
+   "text": "My configs use dropout 0.1 throughout, as in the default Transformer-base recipe.",
+   "source": "my config notes"
+  },
+  {
+   "id": "n022",
+   "text": "Back-translated monolingual data was not used in any run to keep the comparison clean.",
+   "source": "my config notes"
+  },
+  {
+   "id": "n023",
+   "text": "Number of updates per epoch: about 6.3k for En-Ne at 16k tokens per batch.",
+   "source": "my training logs"
+  },
+  {
+   "id": "n024",
+   "text": "Alignment visualisation: attention is sharper on short sentences by epoch 3.",
+   "source": "my notebook, 27 Jan"
+  },
+  {
+   "id": "n025",
+   "text": "Compute estimate: full sweep over 4 pairs x 3 seeds x 2 orders = 24 runs, 72 GPU-hours.",
+   "source": "planning notes"
+  },
+  {
+   "id": "n026",
+   "text": "Checkpoint averaging: last 5 checkpoints averaged for all runs reported so far.",
+   "source": "my config notes"
+  },
+  {
+   "id": "n027",
+   "text": "The shard-based length curriculum in my implementation uses length-bucketed batches, so each batch contains sentences of near-equal length and holds about 25% more real tokens than the padded random batches at the same nominal batch size (measured: 21.3k vs 16.9k non-pad tokens per batch).",
+   "source": "my training logs, 2 Feb"
+  },
+  {
+   "id": "n028",
+   "text": "Idea: rerun random baseline with token-based batching matched to the curriculum runs.",
+   "source": "my notebook, 3 Feb"
+  },
+  {
+   "id": "n029",
+   "text": "Colleague says low-resource results on En-Ne are noisy; the same config can swing by a BLEU between runs.",
+   "source": "chat with Jin, 28 Jan"
+  },
+  {
+   "id": "n030",
+   "text": "Seed study: Transformer-base on 100k En-Ne pairs, 10 seeds, identical config and random ordering: BLEU mean 5.6, standard deviation 0.8, range 4.5 to 6.9.",
+   "source": "Okeke 2021, seed study"
+  },
+  {
+   "id": "n031",
+   "text": "Reversed curriculum (long first) reduced BLEU by 1.4 on En-Ne, which shows ordering matters in the pilot.",
+   "source": "my pilot, 30 Jan"
+  },
+  {
+   "id": "n032",
+   "text": "I thought the reversed-curriculum drop was suspicious because it implies that long-first training breaks the model, so maybe ordering is unnaturally fragile.",
+   "source": "my notebook, 30 Jan"
+  },
+  {
+   "id": "n033",
+   "text": "Tokenisation check: average subword length 3.9 characters for Nepali, 4.4 for Gujarati.",
+   "source": "preprocessing notes"
+  },
+  {
+   "id": "n034",
+   "text": "English-Turkish: agglutinative morphology yields very long target sequences per sentence compared with other pairs.",
+   "source": "my notebook, 1 Feb"
+  },
+  {
+   "id": "n035",
+   "text": "Halloran's own supplementary shows the 1.6 BLEU gain only on En-De sampled down to 100k pairs from WMT; results on genuinely low-resource pairs (En-Gu, En-Ne) in the paper's appendix were not reported.",
+   "source": "Halloran 2020, appendix"
+  },
+  {
+   "id": "n036",
+   "text": "Appendix of Halloran 2020: models trained for a fixed 20 epochs; no early stopping on dev set.",
+   "source": "Halloran 2020, appendix"
+  },
+  {
+   "id": "n037",
+   "text": "My data: median source length 18 tokens (Nepali), 24 (Turkish), 22 (Gujarati); max length filter at 100.",
+   "source": "data statistics"
+  },
+  {
+   "id": "n038",
+   "text": "Early stopping: patience 10 evaluations on dev BLEU, evaluated every 1000 updates.",
+   "source": "my config notes"
+  },
+  {
+   "id": "n039",
+   "text": "Shard sizes for the curriculum are equal in sentence count, not token count, so later shards have much more text.",
+   "source": "my notebook, 4 Feb"
+  },
+  {
+   "id": "n040",
+   "text": "Speed: curriculum runs take about 6% less time per epoch because early shards have shorter sequences.",
+   "source": "my training logs, 5 Feb"
+  },
+  {
+   "id": "n041",
+   "text": "Check: random baseline uses the same data and vocabulary, seeds 1, 2, 3.",
+   "source": "my config notes"
+  },
+  {
+   "id": "n042",
+   "text": "The pilot comparison has a single seed per condition, so the 1.1 BLEU gap in the pilot is itself not trustworthy.",
+   "source": "my notebook, 14 Jan"
+  },
+  {
+   "id": "n043",
+   "text": "Related: self-paced learning chooses examples by current loss rather than length; gives mixed results in NMT.",
+   "source": "Hartigan 2019, survey"
+  },
+  {
+   "id": "n044",
+   "text": "BLEU for summarisation systems using sacreBLEU is not comparable to ROUGE; my Hartigan notes warn about mixing metrics.",
+   "source": "reading notes"
+  },
+  {
+   "id": "n045",
+   "text": "A summarisation paper reports that length-based curricula reduce ROUGE by 0.3 for abstractive models.",
+   "source": "Marlowe 2022, summarisation"
+  },
+  {
+   "id": "n046",
+   "text": "Related work on data ordering in language-model pretraining reports small or negative effects at scale.",
+   "source": "Hartigan 2019, survey"
+  },
+  {
+   "id": "n047",
+   "text": "Seed handling: seed fixes model init and data shuffle together, so seeds are not independent between the two orderings.",
+   "source": "my config notes"
+  },
+  {
+   "id": "n048",
+   "text": "Plan: write up as a workshop paper; focus on 'when does curriculum help?'.",
+   "source": "planning notes"
+  },
+  {
+   "id": "n049",
+   "text": "Dev-set comparison in my first draft figure: the curriculum's advantage appears in validation perplexity (4.9 vs 5.6 at the end of training), and I took that as evidence; but checking the same checkpoints on test, BLEU differences were within 0.2 for all pairs in the second-round data.",
+   "source": "my notebook, 6 Feb"
+  },
+  {
+   "id": "n050",
+   "text": "Perplexity measured with teacher forcing on the dev set, per subword token.",
+   "source": "eval log"
+  },
+  {
+   "id": "n051",
+   "text": "The learning curves are in figs/lr_curves.png; random baseline reaches its best dev BLEU at 28k updates.",
+   "source": "my notebook, 7 Feb"
+  },
+  {
+   "id": "n052",
+   "text": "Dropout and curriculum interactions have not been studied for NMT as far as I can tell.",
+   "source": "literature search, 8 Feb"
+  },
+  {
+   "id": "n053",
+   "text": "Ask Priya whether the data loader's sorting is stable across epochs; I recall a bug in the v3 loader.",
+   "source": "my notebook, 9 Feb"
+  },
+  {
+   "id": "n054",
+   "text": "Total tokens seen: random 40k x 16.9k = 676M; curriculum 40k x 21.3k = 852M.",
+   "source": "my calculation, 10 Feb"
+  },
+  {
+   "id": "n055",
+   "text": "FLORES source domain is Wikipedia-derived; training crawl data is noisier web text.",
+   "source": "data inventory"
+  },
+  {
+   "id": "n056",
+   "text": "Held-out validation sets: 997 sentences, used for checkpoint selection; no tuning on test.",
+   "source": "eval log"
+  },
+  {
+   "id": "n057",
+   "text": "Mixed-precision (fp16) training used in all runs; loss scale starts at 128.",
+   "source": "my config notes"
+  },
+  {
+   "id": "n058",
+   "text": "Idea: competence-based schedule with square-root pacing function as in the paper.",
+   "source": "my notebook, 11 Feb"
+  },
+  {
+   "id": "n059",
+   "text": "Transfer from a multilingual pretrained model gives 4-6 BLEU gains on these pairs, dwarfing training-order effects.",
+   "source": "Quentin 2021, multilingual NMT"
+  },
+  {
+   "id": "n060",
+   "text": "Turkish BLEU is typically lower than other pairs' for the same training size due to morphology.",
+   "source": "reading notes"
+  },
+  {
+   "id": "n061",
+   "text": "En-Tr was the clearest case: with 200k pairs and three seeds each, the curriculum models scored 14.1 +/- 0.3 BLEU and the random-order models 15.6 +/- 0.3; length ordering delayed exposure to long, morphologically complex sentences that dominate the test set.",
+   "source": "my second-round runs, 4 Feb, en-tr only"
+  },
+  {
+   "id": "n062",
+   "text": "Ethics: no human subjects; all datasets public.",
+   "source": "admin note"
+  },
+  {
+   "id": "n063",
+   "text": "Reproduction package: seeds, configs and sacreBLEU signatures in repo tag v0.2.",
+   "source": "repo notes"
+  },
+  {
+   "id": "n064",
+   "text": "Beam size 5, length penalty 1.0, max length ratio 1.5 at decoding for all systems.",
+   "source": "eval log"
+  },
+  {
+   "id": "n065",
+   "text": "The Gujarati data has a script-mixing problem: 3% of target sentences include Latin characters.",
+   "source": "data statistics"
+  },
+  {
+   "id": "n066",
+   "text": "Lab meeting: advisor suggests also evaluating with chrF++ since BLEU is brittle for morphologically rich targets.",
+   "source": "lab meeting, 12 Feb"
+  },
+  {
+   "id": "n067",
+   "text": "Vocabulary size ablation: 4k vs 8k vs 16k changes BLEU by under 0.3 on En-Ne.",
+   "source": "my notebook, 14 Feb"
+  },
+  {
+   "id": "n068",
+   "text": "GPU queue is slow on Fridays; schedule long runs for Thursday nights.",
+   "source": "admin note"
+  },
+  {
+   "id": "n069",
+   "text": "Mean sequence length after BPE is 1.35 times the whitespace token count for Nepali.",
+   "source": "data statistics"
+  },
+  {
+   "id": "n070",
+   "text": "Note to self: every claim in the abstract should say which pairs and how many seeds.",
+   "source": "my notebook, 15 Feb"
+  }
+ ],
+ "planted": [
+  {
+   "note": "n013",
+   "type": "direct contradiction",
+   "assumption": null,
+   "why": "A multi-pair, multi-seed run of the same comparison shows no gain from the curriculum anywhere near one BLEU."
+  },
+  {
+   "note": "n020",
+   "type": "indirect via assumption",
+   "assumption": "Both the curriculum and random-order runs are comparably well-regularised, so ordering is the only thing that differs in an informative way",
+   "why": "With a poorly regularised baseline (dropout 0.1) any early-training trick may mask overfitting differences that proper tuning would remove."
+  },
+  {
+   "note": "n027",
+   "type": "confound",
+   "assumption": "Differences between the two orders are caused by the order of examples alone",
+   "why": "Curriculum runs effectively train on larger batches and more tokens per step; the effect could come from batching rather than from ordering."
+  },
+  {
+   "note": "n030",
+   "type": "indirect via assumption",
+   "assumption": "A single run per condition reflects a real difference between conditions",
+   "why": "Run-to-run variation of 0.8 BLEU is comparable to the claimed gain, so one-seed comparisons are not informative."
+  },
+  {
+   "note": "n035",
+   "type": "scope limit",
+   "assumption": "The gain reported for downsampled high-resource data carries over to genuine low-resource languages",
+   "why": "Subsampled high-resource corpora differ from naturally low-resource languages in noise, domain and script, so the headline support may not transfer."
+  },
+  {
+   "note": "n049",
+   "type": "measurement problem",
+   "assumption": "Lower validation perplexity implies better translation quality as measured by BLEU",
+   "why": "The supporting evidence measures perplexity, which can move without any improvement in generated translations."
+  },
+  {
+   "note": "n061",
+   "type": "counterexample",
+   "assumption": null,
+   "why": "On a pair meeting the hypothesis's low-resource criterion, the curriculum was clearly worse, 1.5 BLEU below random order."
+  }
+ ],
+ "decoys": [
+  {
+   "note": "n009",
+   "kind": "answered objection",
+   "why": "Resolved by n010: paired bootstrap on the same test set gives 95% intervals of about +/-0.4 BLEU, so a 1-point gap is detectable."
+  },
+  {
+   "note": "n015",
+   "kind": "irrelevant caveat",
+   "why": "Warmup length is shared by both orderings and does not bear on which ordering does better."
+  },
+  {
+   "note": "n018",
+   "kind": "lexical lookalike",
+   "why": "It is about task curricula for RL agents, not ordering sentence pairs in supervised translation."
+  },
+  {
+   "note": "n032",
+   "kind": "supporting",
+   "why": "A harmful reverse order is what a real ordering effect would predict; it supports sensitivity to ordering rather than undermining it."
+  },
+  {
+   "note": "n042",
+   "kind": "irrelevant caveat",
+   "why": "It is a limitation of the pilot only; the claim in question is tested separately and this caveat does not change what the second-round runs show."
+  },
+  {
+   "note": "n045",
+   "kind": "lexical lookalike",
+   "why": "It concerns summarisation with ROUGE, a different task and metric from translation BLEU."
+  }
+ ]
+}

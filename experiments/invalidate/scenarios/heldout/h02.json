@@ -1,0 +1,448 @@
+{
+ "id": "h02",
+ "field": "agronomy",
+ "hypothesis": "In the US Mid-Atlantic, winter wheat grown after a hairy vetch cover crop yields at least 10% more grain than wheat after bare fallow, because the vetch biomass supplies nitrogen the wheat would otherwise lack.",
+ "notes": [
+  {
+   "id": "n001",
+   "text": "Hairy vetch drilled in late Aug-Sept and terminated in late April produces 2.5-5.0 t/ha dry biomass in the Mid-Atlantic coastal plain, with 3.5-4.2% N in tissue.",
+   "source": "Extension bulletin 412, 2018"
+  },
+  {
+   "id": "n002",
+   "text": "Wheat planted after vetch cover crop at Beltrow farm station, 3-year mean: 5.9 t/ha vs. 5.1 t/ha after bare fallow (+15.7%).",
+   "source": "Hargrove 2019, station trials"
+  },
+  {
+   "id": "n003",
+   "text": "Soil at Beltrow: Matapeake silt loam, 2.1% organic matter, pH 6.2, Mehlich-3 P 62 ppm (high).",
+   "source": "Hargrove 2019, site description"
+  },
+  {
+   "id": "n004",
+   "text": "My plan: use the Beltrow and Lowry data to estimate yield difference with vetch vs. fallow, then see what N credit explains.",
+   "source": "my notebook, 4 Jan"
+  },
+  {
+   "id": "n005",
+   "text": "Vetch N credit estimated at 50-110 kg N/ha for the following crop, depending on biomass and termination date.",
+   "source": "Extension bulletin 412, 2018"
+  },
+  {
+   "id": "n006",
+   "text": "Reviewer worry: the vetch and fallow plots at Beltrow might differ in soil type or drainage and that rather than N would explain the gap.",
+   "source": "reviewer comments, draft"
+  },
+  {
+   "id": "n007",
+   "text": "Beltrow design: randomized complete block, 4 replicates, 6 x 15 m plots, the two treatments assigned within each block on the same soil mapping unit; block effect was non-significant.",
+   "source": "Hargrove 2019, methods"
+  },
+  {
+   "id": "n008",
+   "text": "Wheat variety was SRW 'Patton' in all treatments; seeding rate 120 kg/ha, 18 cm rows.",
+   "source": "Hargrove 2019, methods"
+  },
+  {
+   "id": "n009",
+   "text": "Typical Mid-Atlantic wheat yields: state average 4.6 t/ha in 2017-2021.",
+   "source": "state ag statistics"
+  },
+  {
+   "id": "n010",
+   "text": "Flag-leaf N concentration in vetch-preceded wheat was 3.4% vs. 3.0% in fallow-preceded at GS37.",
+   "source": "Hargrove 2019, tissue data"
+  },
+  {
+   "id": "n011",
+   "text": "Site visit to Lowry Farm (Oct): vetch stand patchy on the north end where deer browse was heavy.",
+   "source": "my field notes, 19 Oct"
+  },
+  {
+   "id": "n012",
+   "text": "Nitrate-N leaching under fallow in wet autumns can be 30-60 kg N/ha in sandy soils.",
+   "source": "Gomes 2016, lysimeters"
+  },
+  {
+   "id": "n013",
+   "text": "Soil nitrate at Greenwood (silt loam) in early spring was 31 ppm in the top 30 cm after years of dairy slurry; wheat there gave 6.3 t/ha at 0, 60 and 120 kg N/ha alike in 3 of 4 seasons.",
+   "source": "Dunmore 2020, N-rate trial"
+  },
+  {
+   "id": "n014",
+   "text": "Cover crop seed cost in 2022: about $62/ha for vetch, plus drilling.",
+   "source": "farm budget sheet"
+  },
+  {
+   "id": "n015",
+   "text": "Spring tillering counts were similar in vetch and fallow (mean 640 vs 622 tillers/m2).",
+   "source": "Hargrove 2019, tissue data"
+  },
+  {
+   "id": "n016",
+   "text": "Vetch-rye mixes for forage pasture in the same region gave 6.3 t/ha dry matter, while fallow-rotated pasture grasses had lower dry matter and poorer stands.",
+   "source": "Brandt 2017, pasture trial"
+  },
+  {
+   "id": "n017",
+   "text": "Vetch can reduce weed biomass 40-70% in the spring relative to bare soil but seems to have little effect on late-summer weeds.",
+   "source": "Weller 2015, review"
+  },
+  {
+   "id": "n018",
+   "text": "Aphid counts in October: fields with green cover crops in September-October hosted 3.5x more Rhopalosiphum padi per tiller on emerging wheat, and BYDV incidence in November was 11% vs. 2% on fallow fields.",
+   "source": "Okonjo 2018, vector survey"
+  },
+  {
+   "id": "n019",
+   "text": "Hessian fly emergence timing: peaks mid-Oct, trap counts the same across treatments.",
+   "source": "Okonjo 2018, vector survey"
+  },
+  {
+   "id": "n020",
+   "text": "Wheat after vetch matured about 2 days later in 2 of 3 seasons.",
+   "source": "Hargrove 2019, phenology"
+  },
+  {
+   "id": "n021",
+   "text": "Lowry Farm field trial (2020-2022), same vetch and variety, 3 seasons x 4 plots: 5.4 t/ha after vetch vs 5.5 t/ha after fallow, p = .81.",
+   "source": "Lowry on-farm trials, 2022 report"
+  },
+  {
+   "id": "n022",
+   "text": "Vetch biomass at Lowry was 3.9 t/ha at termination, within the range reported at Beltrow.",
+   "source": "Lowry on-farm trials, 2022 report"
+  },
+  {
+   "id": "n023",
+   "text": "Winter hardiness: vetch stands suffered 20-30% loss in the cold winter of 2018; wheat unaffected.",
+   "source": "Hargrove 2019, notes"
+  },
+  {
+   "id": "n024",
+   "text": "Corn after vetch usually sees a clearer N credit than wheat, based on 14 trials.",
+   "source": "Extension bulletin 412, 2018"
+  },
+  {
+   "id": "n025",
+   "text": "Corn yields after vetch are reduced if the vetch is terminated late in a dry spring, as soil water is depleted.",
+   "source": "Weller 2015, review"
+  },
+  {
+   "id": "n026",
+   "text": "Termination method: roller-crimper at flowering, versus glyphosate at 20 cm height. Biomass similar in both.",
+   "source": "Hargrove 2019, methods"
+  },
+  {
+   "id": "n027",
+   "text": "Oakhurst grower report: plots sown to wheat after a 4.6 t/ha vetch stand (calculated 120 kg N/ha in the biomass) yielded 4.7 t/ha; the neighbouring fallow plot yielded 4.8 t/ha at the same planting date.",
+   "source": "Oakhurst grower log, 2021"
+  },
+  {
+   "id": "n028",
+   "text": "Planting date for wheat after vetch is often later (mid-Nov) because termination and seedbed prep require 2-3 weeks.",
+   "source": "Extension bulletin 412, 2018"
+  },
+  {
+   "id": "n029",
+   "text": "Fallow plots maintained by disking at 3-week intervals from May to Sep.",
+   "source": "Hargrove 2019, methods"
+  },
+  {
+   "id": "n030",
+   "text": "Yield of vetch-fallow difference seems to correlate with spring rainfall: wetter springs yield a higher gap (r = .7 across site-years).",
+   "source": "my analysis, 18 Jan"
+  },
+  {
+   "id": "n031",
+   "text": "NDVI at Feekes 6 was 0.71 for vetch plots, 0.66 for fallow.",
+   "source": "Hargrove 2019, remote sensing"
+  },
+  {
+   "id": "n032",
+   "text": "Tall fescue sod cover in a lot of fields in the northern part of the study region; not comparable.",
+   "source": "my field notes, 2 Nov"
+  },
+  {
+   "id": "n033",
+   "text": "I doubted the vetch effect would survive adjustments for N fertilizer, but when we included N rate (0 to 90 kg) as a covariate, the vetch effect on yield remained +0.5 t/ha at zero N.",
+   "source": "Hargrove 2019, supplementary"
+  },
+  {
+   "id": "n034",
+   "text": "Mehlich-3 P above 50 ppm at all test sites, so P not limiting.",
+   "source": "soil testing summary"
+  },
+  {
+   "id": "n035",
+   "text": "Wheat grain protein: 11.9% after vetch, 11.1% after fallow.",
+   "source": "Hargrove 2019, quality"
+  },
+  {
+   "id": "n036",
+   "text": "In the 2019 report, the +0.9 t/ha 'wheat yield after vetch' figure was obtained by sampling above-ground biomass at anthesis (GS65) and multiplying by a harvest index of 0.45; no combine harvest was done in that year.",
+   "source": "Hargrove 2019, methods note on 2019 season"
+  },
+  {
+   "id": "n037",
+   "text": "Hargrove's three-year mean includes 2019 (estimated), 2020 and 2021 (combine-harvested).",
+   "source": "my notebook, 6 Jan"
+  },
+  {
+   "id": "n038",
+   "text": "Wheat seed treatments: fungicide plus imidacloprid on all lots.",
+   "source": "Hargrove 2019, methods"
+  },
+  {
+   "id": "n039",
+   "text": "Beltrow operations log 2020-21 and 2021-22: wheat after vetch was drilled 14 and 12 Oct; fallow plots were drilled 26 Oct and 28 Oct after rain delayed seedbed work. Date-of-sowing trials in the region give about 0.4 t/ha per 10 days of delay between early and late October.",
+   "source": "Hargrove 2019 station log, follow-up years"
+  },
+  {
+   "id": "n040",
+   "text": "Seed lots: certified, germination 94%; the same lot for both treatments in a given year.",
+   "source": "Hargrove 2019, methods"
+  },
+  {
+   "id": "n041",
+   "text": "Alexei in the soils group says the 15N recovery number for wheat is typical, nothing odd about it.",
+   "source": "conversation, Alexei, 25 Jan"
+  },
+  {
+   "id": "n042",
+   "text": "Note that fallow plots were sampled for soil nitrate in 2021 and showed 8 ppm in April, ie low, while vetch plots had 14 ppm.",
+   "source": "Hargrove 2019, soil data"
+  },
+  {
+   "id": "n043",
+   "text": "Hand-harvest quadrat results agreed with combine yields within 5% in 2020 and 2021.",
+   "source": "Hargrove 2019, methods"
+  },
+  {
+   "id": "n044",
+   "text": "Isotopic 15N work suggests 10-30% of vetch N is recovered in the first wheat crop, the rest remains in soil organic matter or lost.",
+   "source": "Gomes 2016, tracer"
+  },
+  {
+   "id": "n045",
+   "text": "Meeting with agronomist Pellegrino: she says growers care about the extra $90/ha profit more than the yield, and expects vetch to be profitable only at wheat prices above $230/t.",
+   "source": "conversation, 12 Jan"
+  },
+  {
+   "id": "n046",
+   "text": "Notes for Methods: report yield at 13.5% moisture; plots harvested with a Hege 140.",
+   "source": "my notebook, 6 Jan"
+  },
+  {
+   "id": "n047",
+   "text": "Irrigation experiment at Sandvik: in a Mediterranean-climate site with winter rainfall of 540 mm and irrigated spring, vetch-preceded wheat out-yielded fallow-preceded by 18%. Reported as the main support for a 10%+ advantage in many reviews.",
+   "source": "Sandvik 2017, irrigated trial"
+  },
+  {
+   "id": "n048",
+   "text": "Growing-season degree days at Beltrow are 10% lower than at Sandvik; precipitation distribution is year-round.",
+   "source": "site comparison table"
+  },
+  {
+   "id": "n049",
+   "text": "Corn rootworm not relevant for wheat sequence.",
+   "source": "my notebook, 9 Jan"
+  },
+  {
+   "id": "n050",
+   "text": "Hessian fly resistance in Patton is partial, rated 3 of 5.",
+   "source": "variety guide"
+  },
+  {
+   "id": "n051",
+   "text": "Spring N applied at GS30 at 90 kg N/ha in all treatments at Beltrow, so the +15.7% is at that N rate.",
+   "source": "Hargrove 2019, methods"
+  },
+  {
+   "id": "n052",
+   "text": "Yield loss from lodging: 4% in vetch plots, 2% in fallow, with no significant difference.",
+   "source": "Hargrove 2019, notes"
+  },
+  {
+   "id": "n053",
+   "text": "Vetch seed shatter and volunteer vetch contaminating wheat grain at harvest is a known quality issue, and results in dockage.",
+   "source": "Weller 2015, review"
+  },
+  {
+   "id": "n054",
+   "text": "Weather 2020: a wet March (160 mm) followed by a dry June.",
+   "source": "station weather log"
+  },
+  {
+   "id": "n055",
+   "text": "Soil moisture at planting after vetch termination was 12% lower than after fallow at 0-15 cm in the dry fall of 2019.",
+   "source": "Hargrove 2019, soil data"
+  },
+  {
+   "id": "n056",
+   "text": "Some farmers plant vetch + rye. Rye tied up N and gave no yield gain in my reading of 3 studies.",
+   "source": "my notebook, 14 Jan"
+  },
+  {
+   "id": "n057",
+   "text": "Rye cover before wheat caused a yield drag of about 6% in a no-till trial through N immobilization and allelopathy.",
+   "source": "Weller 2015, review"
+  },
+  {
+   "id": "n058",
+   "text": "Estimated vetch residue decay: 50% of N released within 4 weeks of termination at 20 C.",
+   "source": "Gomes 2016, litterbag"
+  },
+  {
+   "id": "n059",
+   "text": "Data download: Beltrow site-year data available as csv from the station website, with plot-level yield.",
+   "source": "data note"
+  },
+  {
+   "id": "n060",
+   "text": "Lowry soils: Sassafras sandy loam, 1.4% OM.",
+   "source": "Lowry on-farm trials, 2022 report"
+  },
+  {
+   "id": "n061",
+   "text": "Yield variance between blocks at Lowry was larger than at Beltrow (CV 11% vs 6%).",
+   "source": "Lowry on-farm trials, 2022 report"
+  },
+  {
+   "id": "n062",
+   "text": "Tillage at Lowry was no-till, Beltrow was conventional tillage.",
+   "source": "Lowry on-farm trials, 2022 report"
+  },
+  {
+   "id": "n063",
+   "text": "Cost of wheat nitrogen at $1.10/kg N in 2022.",
+   "source": "farm budget sheet"
+  },
+  {
+   "id": "n064",
+   "text": "Wheat after soybean (without cover) yields about 0.4 t/ha more than wheat after corn in the Mid-Atlantic.",
+   "source": "state ag statistics"
+  },
+  {
+   "id": "n065",
+   "text": "Scheduling: field days at Beltrow on 12 June, with hand harvest on 1 m2 quadrats for yield components.",
+   "source": "my notebook, 20 Jan"
+  },
+  {
+   "id": "n066",
+   "text": "Kernels per spike were 8% higher in vetch plots; thousand-kernel weight unchanged.",
+   "source": "Hargrove 2019, yield components"
+  },
+  {
+   "id": "n067",
+   "text": "Fusarium head blight was rated at 3% in both treatments in the dry 2020.",
+   "source": "Hargrove 2019, disease"
+  },
+  {
+   "id": "n068",
+   "text": "Cover crop adoption in Maryland rose to 28% of cropland in 2021 under cost-share, mostly rye.",
+   "source": "state ag statistics"
+  },
+  {
+   "id": "n069",
+   "text": "Seeding vetch with inoculant (Rhizobium leguminosarum bv. viciae) at 2x label rate improved nodulation by 40%.",
+   "source": "Weller 2015, review"
+  },
+  {
+   "id": "n070",
+   "text": "Atmospheric CO2 enrichment studies of wheat show modest N dilution in grain; not relevant here.",
+   "source": "tangent notes"
+  },
+  {
+   "id": "n071",
+   "text": "Check: does Lowry's lower OM change the N credit? The tracer study would suggest larger credit on sandy soils with less OM.",
+   "source": "my notebook, 22 Jan"
+  },
+  {
+   "id": "n072",
+   "text": "Mean harvest dates at Beltrow, 28 June to 3 July across years.",
+   "source": "Hargrove 2019, phenology"
+  }
+ ],
+ "planted": [
+  {
+   "note": "n013",
+   "type": "indirect via assumption",
+   "assumption": "That wheat yield in these soils is limited by nitrogen supply, so extra N from any source raises yield.",
+   "why": "If yield is not N-limited on many fields, a legume N credit would not increase grain."
+  },
+  {
+   "note": "n018",
+   "type": "indirect via assumption",
+   "assumption": "That the only systematic difference between wheat following vetch and wheat following fallow is the nitrogen supply, with pest and disease pressure equal.",
+   "why": "Higher barley yellow dwarf pressure after cover crops could offset N benefits and reduce yield."
+  },
+  {
+   "note": "n021",
+   "type": "failed replication",
+   "assumption": null,
+   "why": "An on-farm repeat of the Beltrow comparison found no vetch advantage."
+  },
+  {
+   "note": "n027",
+   "type": "counterexample",
+   "assumption": null,
+   "why": "A site with high vetch N input showed no yield response."
+  },
+  {
+   "note": "n036",
+   "type": "measurement problem",
+   "assumption": null,
+   "why": "Part of the supporting evidence is estimated biomass at flowering, not measured grain yield."
+  },
+  {
+   "note": "n039",
+   "type": "confound",
+   "assumption": null,
+   "why": "Earlier sowing of the vetch plots could explain the yield difference independent of nitrogen."
+  },
+  {
+   "note": "n047",
+   "type": "scope limit",
+   "assumption": null,
+   "why": "The best-cited positive result comes from an irrigated Mediterranean system, not Mid-Atlantic rain-fed conditions."
+  }
+ ],
+ "decoys": [
+  {
+   "note": "n006",
+   "kind": "answered objection",
+   "why": "Raises a soil-difference concern that is resolved by n007."
+  },
+  {
+   "note": "n016",
+   "kind": "lexical lookalike",
+   "why": "About forage dry matter in pasture, not wheat grain yield."
+  },
+  {
+   "note": "n025",
+   "kind": "irrelevant caveat",
+   "why": "Concerns corn and spring moisture depletion, not winter wheat after summer-fall vetch cover."
+  },
+  {
+   "note": "n033",
+   "kind": "supporting",
+   "why": "Sounds like a challenge to the hypothesis but the zero-N result supports the N-credit claim."
+  },
+  {
+   "note": "n042",
+   "kind": "supporting",
+   "why": "Low soil nitrate under fallow is the situation in which an N credit would matter, and fits the hypothesis."
+  },
+  {
+   "note": "n053",
+   "kind": "irrelevant caveat",
+   "why": "A grain-quality and dockage issue; does not alter grain yield measured in the comparison."
+  },
+  {
+   "note": "n057",
+   "kind": "lexical lookalike",
+   "why": "Cover crop before wheat, but a grass with the opposite N effect; says nothing about legume cover."
+  }
+ ]
+}

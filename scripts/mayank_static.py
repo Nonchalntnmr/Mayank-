@@ -15,6 +15,8 @@ it, and writes:
                        (both made from a build by scripts/mayank_site/capture.mjs, and kept in the repo)
     data/field.json    the field, exactly as /v1/mayank/field returned it
     data/replay.json   the audit events of the recorded actions, with their timing, replayed as a loop
+    data/invalidate.json  the hypothesis tests recorded once with a real model on the made-up notebook
+                       (scripts/mayank_site/invalidate_demo.py), shown as recorded
     vercel.json        the response headers the host sends with every file: a content security policy that
                        allows only this site's own scripts (inline ones by hash), no framing, nosniff, a referrer
                        policy and a permissions policy (security_headers below)
@@ -62,9 +64,9 @@ LINKS = {
     "install": f"{SOURCE_URL}/blob/main/docs/release/INSTALL.md",
     "source": SOURCE_URL,
 }
-TITLE = "MAYANK: an AI's memory, drawn as one field"
-DESCRIPTION = ("An AI's memory, goals and beliefs as one living field you can explore. MAYANK is the view of ALTER, "
-               "which keeps what your AI models should know about you on your own computer. This demo uses made-up data.")
+TITLE = "MAYANK: know what could break your hypothesis"
+DESCRIPTION = ("MAYANK reads your research notes for everything that could prove your hypothesis wrong, then keeps "
+               "watching as new notes arrive. On your computer, with the model you choose. This demo uses made-up data.")
 
 
 def record(steps: int, pause: float) -> tuple[dict, dict]:
@@ -226,6 +228,12 @@ def build(out: Path, field: dict, replay: dict, site: str = SITE_URL, credit: st
     tag = '<script type="module" src="/static/mayank-app.js"></script>'
     assert tag in page
     config = {"field": "/data/field.json", "replay": "/data/replay.json", "recorded": replay["recorded_at"], "links": LINKS}
+    tests = SITE_DIR / "demo-invalidate.json"     # hypothesis tests recorded once with a real model (invalidate_demo.py)
+    if tests.is_file():
+        (out / "data").mkdir(parents=True, exist_ok=True)
+        (out / "data" / "invalidate.json").write_text(json.dumps(check(json.loads(tests.read_text()), "/nonexistent-home"),
+                                                             separators=(",", ":")))
+        config["invalidate"] = "/data/invalidate.json"
     credit = " ".join((credit or "").split())[:80]   # who made it: given when building, never kept in the repository
     if credit:
         config["credit"] = credit

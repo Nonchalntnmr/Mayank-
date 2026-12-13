@@ -3801,7 +3801,7 @@ function onEvent(ev, opts = {}) {
   if (!opts.replay) {   // a live audit event (or the recorded one a snapshot replays): the body is executing, and a pulse runs out the nerves
     S.execLevel = Math.min(1, S.execLevel + 0.4); S.execAt = performance.now(); R.pulseWave(1, 0.8);
   }
-  if (STRUCTURAL.test(ev.event) && !STATIC && !opts.replay) scheduleRefresh();
+  if (STRUCTURAL.test(ev.event) && !STATIC && !opts.replay) { scheduleRefresh(); if (/^memory\./.test(ev.event)) setTimeout(watchesCheck, 2000); }
 }
 function setLive(on, text) {
   S.live = on; $("#livedot").classList.toggle("on", on);
@@ -3988,11 +3988,12 @@ async function start() {
   if (!STATIC) { const last = localGet("mayank.form", "human"); if (FORMS.includes(last)) S.form = last; }   // where they left off
   setForm(S.form, { frame: false });
   const f = frameFor(S.form); R.camera.theta = 0.9; R.camera.radius = 5.2; R.camera.phi = 1.3; R.camera.frame(f[0], f[1], f[2], f[3], 3800);
-  if (STATIC) { replayLoop(); staticChrome(); } else { setLive(true, "live"); liveLoop(); }
+  if (STATIC) { replayLoop(); staticChrome(); } else { setLive(true, "live"); liveLoop(); watchesChip().then(watchesCheck); $("#watchbtn").onclick = showWatches; }
   fpsT = performance.now(); frames = 0;   // the first second is setup, not drawing
   window.__mayank.ready = true;
   homeWire();
-  if (!["#demo", "#try"].includes(location.hash)) homeOpen(true);   // a link straight into the story or the turn skips it
+  if (!["#demo", "#try", "#test"].includes(location.hash)) homeOpen(true);   // a link straight into the story, the turn or a test skips it
+  if (location.hash === "#test" && STATIC && STATIC.invalidate) testHypothesis("street trees cool city blocks canopy temperature");   // the recorded test
   natCheck();
   if (!field.entities.length) toast("This store has no records yet. Seed demonstration data with scripts/mayank_demo.py, or start working with ALTER.", 9000);
 }
@@ -4545,8 +4546,8 @@ function startTry() {
 // of three things to do with it: explore it (the closest records, and the nearest flown to), challenge it (the nearest
 // belief: here, what would fall if a strong fact went against it; with ALTER, MAYANK argues against it), or build it
 // (an ambition run, on ALTER, which asks before anything is done). What it says it did is what it did.
-const HOME = { open: false, intent: "explore", timer: 0, seq: 0 };
-const HOME_PLACEHOLDER = { explore: "Start with anything…", challenge: "A belief of yours to test…", build: "Something you want to build…" };
+const HOME = { open: false, intent: "test", timer: 0, seq: 0 };
+const HOME_PLACEHOLDER = { test: "A hypothesis you hold, e.g. street trees cool a block by 2 C at 3 pm…", explore: "Start with anything…", challenge: "A belief of yours to test…", build: "Something you want to build…" };
 function homeFocusables() {
   return [...$("#home").querySelectorAll("input, button, select, textarea, [tabindex]")].filter(x => !x.disabled && !x.hidden && x.tabIndex >= 0 && x.offsetParent !== null);
 }
@@ -4582,6 +4583,7 @@ function homeOpen(open = true, { asked = false } = {}) {   // asked: the person 
   $("#home-in").focus(); requestAnimationFrame(() => { if (HOME.open) $("#home-in").focus(); });
 }
 const HOME_DOES = {       // what each intent does with a thought, said under the chips once one is chosen
+  test: "Test: reads your notes for everything that could break your hypothesis: what it silently rests on, every note against it, and which of those your notes already answer. It uses a model, and says which.",
   explore: "Explore: the records closest to your thought light up, and the nearest opens.",
   challenge: "Challenge: finds the belief closest to your thought and tests it: what rests on it, and what would move if it were wrong. Type the thought, then press Enter.",
   build: "Build: starts an ambition run in a project, on your own computer. It asks you before anything is done.",
@@ -4722,11 +4724,160 @@ async function homeBuild(text, sel, forced = null) {
   intentStrip({ intent: "build", text, steps: [{ text: `Starting an ambition run${into ? ` in “${trunc(into.label, 60)}”` : ""}: MAYANK plans it, and every step that would change something waits for your approval.` }] });
   await startAmbition(text, sel, { pid: use, fail: msg => intentStrip({ intent: "build", text, steps: [{ text: `Nothing was started. ${msg}` }] }) });
 }
+// ---------------------------------------------------------------- test a hypothesis: everything that could break it
+// The research question MAYANK is for: write a hypothesis, and it reads the notes for everything that could break it
+// (pcim.invalidate on the server: the assumptions it silently rests on, then every note that undercuts it or one of
+// them, then which of those another note already answers). The model calls are ALTER's, governed like any; the page
+// says which model and how many records went. A static demonstration cannot call a model: it shows a test recorded
+// once on its own made-up notebook, and says so.
+const BREAKS = { seq: 0, rep: null, t0: 0, timer: 0 };
+const BREAK_TYPE = { "direct contradiction": "contradicts it", "indirect via assumption": "breaks what it rests on",
+  counterexample: "a counterexample", confound: "another explanation", "failed replication": "did not replicate",
+  "measurement problem": "measures something else", "scope limit": "outside its scope", other: "a problem" };
+const demoless = t => String(t || "").replace(/^\[demo\]\s*/, "");
+function breakEntity(it) {        // the field's point for a note: by id, or (a recorded test) by the note's own words
+  const m = S.model; if (!m) return null;
+  if (m.byId.has(it.note)) return m.byId.get(it.note);
+  const want = demoless(it.text).trim();
+  const i = m.entities.findIndex(e => demoless(e.label).trim() === want || demoless(e.text).trim() === want);
+  return i >= 0 ? i : null;
+}
+function noteText(id) {          // a record's words, from the field
+  const i = id && S.model ? S.model.byId.get(id) : null;
+  return i == null ? "" : (S.model.entities[i].text || S.model.entities[i].label);
+}
+function breaksPanel(html) {
+  const el = $("#breaks");
+  if (!html) { el.classList.remove("show"); el.innerHTML = ""; clearInterval(BREAKS.timer); return; }
+  el.innerHTML = `<button class="x" id="breaks-x" aria-label="Close the hypothesis test">×</button>${html}`;
+  el.classList.add("show");
+  $("#breaks-x").onclick = () => { BREAKS.seq++; breaksPanel(null); clearSearch(); if (GATHER.on) putBack(); };
+}
+function breakRow(it, k) {
+  const i = breakEntity(it), target = it.target === "hypothesis" ? "" : ` · <span class="on">${esc(it.target)}</span>`;
+  return `<li class="${it.live ? "live" : ""}"><div class="bt"><b>${esc(BREAK_TYPE[it.type] || it.type)}</b>${target}`
+    + `<span class="st ${esc(it.strength)}">${esc(it.strength)}</span></div>`
+    + `<div class="bn">${esc(trunc(demoless(it.text), 260))}${it.source && it.source !== "user" ? ` <span class="src">${esc(demoless(it.source))}</span>` : ""}</div>`
+    + `<div class="bw">${esc(it.why)}</div>`
+    + (it.answered ? `<div class="ba">answered by your note: ${esc(trunc(demoless(it.answered.text || noteText(it.answered.by) || it.answered.why || ""), 160))}</div>` : "")
+    + (i != null ? `<button data-show="${k}">show in the field</button>` : "") + `</li>`;
+}
+function renderBreaks(rep, opts = {}) {
+  if (HOME.open) homeOpen(false);
+  BREAKS.rep = rep; clearInterval(BREAKS.timer);
+  const live = rep.items.filter(x => x.live && x.strength !== "slight"), minor = rep.items.filter(x => x.live && x.strength === "slight"),
+    answered = rep.items.filter(x => x.answered);
+  const order = [...live, ...minor, ...answered];
+  const head = opts.recorded
+    ? `<p class="rec">Recorded once with ${esc(opts.recorded.model)} on this demonstration's made-up notebook. This page cannot run a new test: on your own computer MAYANK reads your notes.${opts.matched === false ? " Nothing recorded matches what you typed, so this is the closest recorded test." : ""}</p>`
+    : `<p class="rec">${esc(rep.model)} read ${rep.considered} of your ${rep.notes} records in ${rep.calls} calls${rep.cost_usd ? ` ($${(+rep.cost_usd).toFixed(3)})` : ""}${rep.withheld ? `; ${rep.withheld} withheld, because they may not go to this model` : ""}. Nothing was saved.</p>`;
+  const html = `<span class="caps">testing your hypothesis</span><h3>${esc(rep.hypothesis)}</h3>${head}`
+    + (rep.assumptions.length ? `<details class="rests"><summary>it rests on ${rep.assumptions.length} assumptions</summary><ol>${rep.assumptions.map(a => `<li><span class="on">${esc(a.id)}</span> ${esc(a.text)}</li>`).join("")}</ol></details>` : "")
+    + `<h4>${live.length ? `${live.length} thing${live.length === 1 ? "" : "s"} could break it` : "Nothing in your notes threatens it strongly"}</h4>`
+    + `<ol class="threats">${live.map(it => breakRow(it, order.indexOf(it))).join("")}</ol>`
+    + (minor.length ? `<details><summary>${minor.length} weaker, worth a look</summary><ol class="threats">${minor.map(it => breakRow(it, order.indexOf(it))).join("")}</ol></details>` : "")
+    + (answered.length ? `<details><summary>${answered.length} your notes already answer</summary><ol class="threats">${answered.map(it => breakRow(it, order.indexOf(it))).join("")}</ol></details>` : "")
+    + (rep.notes === 0 && !opts.recorded ? `<p class="rec">No record could go to ${esc(rep.provider || "the model")}: ${rep.withheld ? "none has consent for it yet (alter permissions provider claude-cli on)" : "there are none yet"}.</p>` : "");
+  const replay = opts.recorded && opts.recorded.watch ? `<div class="acts"><button id="breaks-replay">see it keep watching</button><small class="rec">On your computer, MAYANK keeps a hypothesis under watch and checks each new note as it arrives. This replays a watch recorded on these made-up notes.</small><ol class="threats" id="watch-play"></ol></div>` : "";
+  breaksPanel(html + replay + (!opts.recorded && !STATIC ? `<div class="acts"><button id="breaks-watch">keep watching this hypothesis</button><small class="rec">Every record you add from now on is checked against it, with the same model, and you are told when one could break it.</small></div>` : ""));
+  const rb = $("#breaks-replay");
+  if (rb) rb.onclick = () => playWatch(opts.recorded.watch, rb);
+  const wb = $("#breaks-watch");
+  if (wb) wb.onclick = async () => {
+    wb.disabled = true; wb.textContent = "setting up the watch…";
+    try { await api("/v1/mayank/watches", { method: "POST", body: { hypothesis: rep.hypothesis } }); wb.textContent = "watching"; toast("Watching: every record you add is checked against this hypothesis.", 5000); watchesChip(); }
+    catch (err) { wb.disabled = false; wb.textContent = "keep watching this hypothesis"; toast(`The watch could not start: ${err.message}`, 7000); }
+  };
+  $("#breaks").querySelectorAll("button[data-show]").forEach(b => b.onclick = () => {
+    const i = breakEntity(order[+b.dataset.show]); if (i != null) select(i, { fly: true });
+  });
+  const found = [];       // the field gathers what could break it, the strongest nearest the centre
+  S.search = new Map();
+  order.forEach((it, k) => { const i = breakEntity(it); if (i == null || S.search.has(i)) return; const sc = it.live ? 1 - k * 0.02 : 0.5; S.search.set(i, Math.max(0.4, sc)); found.push({ i, score: sc, about: true }); });
+  updateState();
+  if (found.length >= 3) { gatherAround(found); gatherFrame(); }
+}
+async function playWatch(w, btn) {          // a recorded watch, one arriving note at a time
+  const seq = BREAKS.seq, list = $("#watch-play"); if (!list) return;
+  btn.disabled = true; list.innerHTML = "";
+  for (const a of w.arrivals) {
+    if (seq !== BREAKS.seq || !document.contains(list)) return;
+    const li = document.createElement("li");
+    li.className = a.verdict === "alert" ? "live" : "";
+    li.innerHTML = `<div class="bt"><b>${a.verdict === "alert" ? "new note · could break it" : a.verdict === "answered" ? "new note · already answered" : "new note · nothing to flag"}</b>${a.strength && a.verdict === "alert" ? `<span class="st ${esc(a.strength)}">${esc(a.strength)}</span>` : ""}</div>`
+      + `<div class="bn">${esc(demoless(a.text))}</div>` + (a.why && a.verdict !== "quiet" ? `<div class="bw">${esc(a.why)}</div>` : "")
+      + (a.answered_by ? `<div class="ba">answered by: ${esc(trunc(demoless(a.answered_by), 140))}</div>` : "");
+    list.append(li); li.scrollIntoView({ block: "nearest", behavior: REDUCED.matches ? "auto" : "smooth" });
+    await new Promise(r => setTimeout(r, REDUCED.matches ? 300 : 1600));
+  }
+  btn.disabled = false; btn.textContent = "play it again";
+}
+async function testHypothesis(text) {
+  const seq = ++BREAKS.seq;
+  intentStrip(null);
+  if (STATIC) {
+    const pack = STATIC.invalidate ? await (await fetch(STATIC.invalidate)).json().catch(() => null) : null;
+    if (seq !== BREAKS.seq) return;
+    if (!pack || !(pack.reports || []).length) { breaksPanel(`<span class="caps">testing your hypothesis</span><h3>${esc(text)}</h3><p class="rec">This demonstration has no recorded test.</p>`); return; }
+    const want = contentWords(text);
+    const scored = pack.reports.map(r => ({ r, n: [...contentWords(r.hypothesis)].filter(w => want.has(w)).length })).sort((a, b) => b.n - a.n);
+    renderBreaks(scored[0].r, { recorded: pack, matched: scored[0].n > 0 });
+    return;
+  }
+  BREAKS.t0 = Date.now();
+  const wait = () => `<span class="caps">testing your hypothesis</span><h3>${esc(text)}</h3><p class="rec">Reading your notes for everything that could break it: what it rests on, then every note against it and each of those. This takes about a minute (${Math.round((Date.now() - BREAKS.t0) / 1000)} s).</p>`;
+  breaksPanel(wait());
+  BREAKS.timer = setInterval(() => { if (seq === BREAKS.seq && $("#breaks .rec")) $("#breaks .rec").textContent = $(`#breaks .rec`).textContent.replace(/\(\d+ s\)/, `(${Math.round((Date.now() - BREAKS.t0) / 1000)} s)`); }, 1000);
+  let rep;
+  try { rep = await api("/v1/mayank/invalidate", { method: "POST", body: { hypothesis: text } }); }
+  catch (err) { if (seq === BREAKS.seq) { clearInterval(BREAKS.timer); breaksPanel(`<span class="caps">testing your hypothesis</span><h3>${esc(text)}</h3><p class="rec">It could not run: ${esc(err.message)}</p>`); } return; }
+  if (seq !== BREAKS.seq) return;
+  renderBreaks(rep);
+}
+
+// ---------------------------------------------------------------- watches: a hypothesis kept under watch
+// A test answers once. A watch keeps going: every record added after it started is checked against the hypothesis
+// (pcim.watch on the server: the new record against the hypothesis, then, if it could break it, whether a record
+// already kept answers it). The page asks for a check when it opens and after records arrive; only new records cost a
+// call. Alerts stay until the person has read them here.
+const WATCH = { list: [], checking: false, last: 0 };
+async function watchesChip() {
+  if (STATIC) return;
+  try { WATCH.list = (await api("/v1/mayank/watches")).watches.filter(w => !w.stopped); } catch (_) { return; }
+  const b = $("#watchbtn"), alerts = WATCH.list.reduce((n, w) => n + w.alerts.length, 0);
+  b.hidden = !WATCH.list.length;
+  b.textContent = `watching ${WATCH.list.length} hypothes${WATCH.list.length === 1 ? "is" : "es"}${alerts ? ` · ${alerts} could break ${WATCH.list.length === 1 ? "it" : "them"}` : ""}`;
+  b.classList.toggle("alert", alerts > 0);
+}
+async function watchesCheck() {
+  if (STATIC || WATCH.checking || !WATCH.list.length || Date.now() - WATCH.last < 20000) return;
+  WATCH.checking = true; WATCH.last = Date.now();
+  try {
+    const r = await api("/v1/mayank/watches/check", { method: "POST" });
+    if (r.alerts.length) toast(`${r.alerts.length} new record${r.alerts.length === 1 ? "" : "s"} could break a hypothesis you are watching: “${trunc(r.alerts[0].hypothesis, 60)}”.`, 8000);
+  } catch (_) { /* a watch that cannot run now runs at the next check */ }
+  WATCH.checking = false; watchesChip();
+}
+function showWatches() {
+  if (HOME.open) homeOpen(false);
+  const rows = WATCH.list.map(w => `<li><h4>${esc(w.hypothesis)}</h4><p class="rec">since ${esc(when(w.created))} · ${w.checked} new record${w.checked === 1 ? "" : "s"} checked · ${esc(w.model || "")}`
+    + `${w.answered.length ? ` · ${w.answered.length} raised and already answered by your notes` : ""}</p>`
+    + (w.alerts.length ? `<ol class="threats">${w.alerts.slice().reverse().map(a => `<li class="live"><div class="bt"><b>${esc(BREAK_TYPE[a.type] || a.type)}</b><span class="st ${esc(a.strength)}">${esc(a.strength)}</span></div><div class="bn">${esc(trunc(demoless(a.text), 260))}</div><div class="bw">${esc(a.why)}</div><div class="rec">${esc(when(a.at))}</div></li>`).join("")}</ol>` : `<p class="rec">Nothing new could break it yet.</p>`)
+    + `<button data-stop="${esc(w.id)}">stop watching</button></li>`).join("");
+  breaksPanel(`<span class="caps">watching</span><h3>Your hypotheses, under watch</h3><p class="rec">Every record you add is checked against each one as MAYANK finds it.</p><ol class="watches">${rows}</ol>`);
+  $("#breaks").querySelectorAll("button[data-stop]").forEach(b => b.onclick = async () => {
+    try { await api(`/v1/mayank/watches/${encodeURIComponent(b.dataset.stop)}/stop`, { method: "POST" }); await watchesChip(); showWatches(); }
+    catch (err) { toast(err.message, 6000); }
+  });
+}
+
 async function homeGo(intent, text) {
   text = (text || "").trim();
   if (!text) { homeIntent(intent); $("#home-in").focus(); return; }
   clearTimeout(HOME.timer);
   homeOpen(false);
+  if (intent === "test") { if (GATHER.on) putBack(); return testHypothesis(text); }
+  breaksPanel(null);
   const words = STATIC ? " (by their words: this demonstration has no embedder)" : "";
   let res;
   try { res = await homeSearch(text); } catch (err) { intentStrip({ intent, text, steps: [{ text: err.message }] }); return; }

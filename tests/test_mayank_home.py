@@ -11,11 +11,12 @@ APP = (DASH / "mayank-app.js").read_text()
 HOME = APP[APP.index("// ---------------------------------------------------------------- home: what's on your mind?"):APP.index("// for automated checks (and the curious)")]
 
 
-def test_the_home_holds_the_question_three_intents_and_the_memory_promise():
+def test_the_home_holds_the_question_four_intents_and_the_memory_promise():
     home = HTML[HTML.index('<div class="panel" id="home"'):HTML.index('<div class="panel" id="intent"')]
-    assert "What's on your mind?" in home and "Bring a thought, a problem, or something you want to understand." in home
-    assert 'id="home-in"' in home and "Start with anything" in home
-    for intent, label in (("explore", "Explore an idea"), ("challenge", "Challenge my thinking"), ("build", "Build something")):
+    assert "What could break your hypothesis?" in home and "MAYANK reads your notes for everything that could prove it wrong." in home
+    assert 'id="home-in"' in home and 'const HOME = { open: false, intent: "test"' in APP   # the research question leads
+    for intent, label in (("test", "Test a hypothesis"), ("explore", "Explore an idea"), ("challenge", "Challenge my thinking"),
+                          ("build", "Build something")):
         assert f'data-intent="{intent}">{label}</button>' in home
     assert "You control what MAYANK remembers." in home and 'id="home-story"' in home
     assert 'id="homebtn"' in HTML and 'role="button"' in HTML                 # the wordmark goes home
@@ -26,7 +27,7 @@ def test_the_home_holds_the_question_three_intents_and_the_memory_promise():
 
 def test_it_opens_on_arrival_but_not_for_a_link_straight_into_the_story_or_the_turn():
     start = APP[APP.index("window.__mayank.ready = true;"):APP.index("natCheck();")]
-    assert "homeWire();" in start and 'if (!["#demo", "#try"].includes(location.hash)) homeOpen(true);' in start
+    assert "homeWire();" in start and 'if (!["#demo", "#try", "#test"].includes(location.hash)) homeOpen(true);' in start
     assert "if (open && asked) { if (story) stopStory(); if (TRY.on) tryRestore(true);" in HOME   # going home ends what was showing
 
 
@@ -34,6 +35,14 @@ def test_the_field_answers_the_thought_as_it_is_typed_and_letters_are_never_shor
     assert 'inp.addEventListener("input", homeLive);' in HOME and "homeSearch(v)" in HOME
     assert "S.search.set(i, s)" in HOME                                        # brighter and larger the closer
     assert 'document.addEventListener("keydown", e => {' in HOME and "inp.value += e.key; homeLive();" in HOME and "}, true);" in HOME
+
+
+def test_a_hypothesis_test_in_the_demonstration_shows_a_recorded_one_and_calls_nothing():
+    test = APP[APP.index("async function testHypothesis(text) {"):APP.index("async function homeGo(intent, text) {")]
+    static = test[test.index("if (STATIC) {"):test.index("BREAKS.t0 = Date.now();")]
+    assert "fetch(STATIC.invalidate)" in static and "api(" not in static and "return;" in static
+    assert 'api("/v1/mayank/invalidate", { method: "POST"' in test                 # with ALTER: the governed route
+    assert "Recorded once with" in APP and "This page cannot run a new test" in APP
 
 
 def test_the_demonstration_starts_nothing_and_calls_no_model():

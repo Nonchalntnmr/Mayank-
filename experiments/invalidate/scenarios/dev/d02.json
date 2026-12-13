@@ -1,0 +1,454 @@
+{
+ "id": "d02",
+ "field": "clinical medicine (type 2 diabetes)",
+ "hypothesis": "In adults with established type 2 diabetes, 12 weeks of time-restricted eating (all food within a 10-hour window) lowers HbA1c by at least 0.4 percentage points relative to usual eating, beyond what weight loss alone explains.",
+ "notes": [
+  {
+   "id": "n001",
+   "text": "Time-restricted eating (TRE) here means all caloric intake within a fixed 10-hour window, with water and unsweetened tea allowed outside it. Participants pick their own window.",
+   "source": "Protocol draft v4, section 2"
+  },
+  {
+   "id": "n002",
+   "text": "Inclusion: age 40-75, T2D diagnosed over 1 year, HbA1c 7.0-9.5%, stable glucose-lowering drugs for 3 months, BMI 25-40.",
+   "source": "Protocol draft v4, section 3"
+  },
+  {
+   "id": "n003",
+   "text": "Pilot study (Okoye 2020, single centre, n=38): 12 weeks of 10-h eating window lowered HbA1c by 0.7 points vs 0.2 in controls; weight fell 2.4 kg vs 1.1 kg.",
+   "source": "Okoye 2020, abstract"
+  },
+  {
+   "id": "n004",
+   "text": "Biologically, a daily fast of 14 hours lowers fasting insulin and may improve hepatic insulin sensitivity independent of energy balance (rodent work).",
+   "source": "Brenner & Qasim 2017, review"
+  },
+  {
+   "id": "n005",
+   "text": "Randomisation will be stratified by site and by metformin use (yes/no). Allocation concealed with central web system.",
+   "source": "Protocol draft v4, section 6"
+  },
+  {
+   "id": "n006",
+   "text": "Primary outcome: change in HbA1c from baseline to week 12, measured at central lab by HPLC.",
+   "source": "Protocol draft v4, section 7"
+  },
+  {
+   "id": "n007",
+   "text": "Secondary outcomes include weight, waist circumference, CGM time-in-range, fasting glucose and adherence (days with window under 10.5 h).",
+   "source": "Protocol draft v4, section 7"
+  },
+  {
+   "id": "n008",
+   "text": "Call with Dr. Alvarez: she thinks the weight loss will explain most of any HbA1c effect. We should adjust for it in the model.",
+   "source": "my notes, 11 Feb"
+  },
+  {
+   "id": "n009",
+   "text": "Dropout in the Okoye pilot was 21% in the TRE arm, which is higher than the 8% in controls.",
+   "source": "Okoye 2020, table 2"
+  },
+  {
+   "id": "n010",
+   "text": "Okoye pilot: intention-to-treat analysis using multiple imputation gave an HbA1c difference of -0.5 (95% CI -0.9 to -0.1) between arms.",
+   "source": "Okoye 2020, supplementary S3"
+  },
+  {
+   "id": "n011",
+   "text": "HbA1c assay: our core lab reports IFCC units and NGSP percent; use NGSP for analysis.",
+   "source": "Core lab SOP"
+  },
+  {
+   "id": "n012",
+   "text": "Participants keep a food photo diary using the Plateful app; timestamps are collected automatically.",
+   "source": "Protocol draft v4, section 8"
+  },
+  {
+   "id": "n013",
+   "text": "Audit of the Plateful app in the earlier Ashford trial: 31% of users edited meal timestamps after the photo was taken, and edited entries clustered around the window boundary.",
+   "source": "Ashford trial, adherence audit 2022"
+  },
+  {
+   "id": "n014",
+   "text": "Pregnancy and eGFR below 45 are exclusions. Insulin-treated patients are excluded in the first phase for hypoglycaemia reasons.",
+   "source": "Protocol draft v4, section 3"
+  },
+  {
+   "id": "n015",
+   "text": "Ramadan fasting studies in T2D: mixed results, with HbA1c typically flat but glycaemic variability up.",
+   "source": "Rahman 2016, meta-analysis"
+  },
+  {
+   "id": "n016",
+   "text": "I need the DSMB charter by March; Priya is drafting.",
+   "source": "my notes, 2 Mar"
+  },
+  {
+   "id": "n017",
+   "text": "Randomised trial at three centres (n=214), 12 weeks: HbA1c change -0.3 in the 10-hour group and -0.4 in usual eating controls; difference +0.1 (95% CI -0.2 to +0.4).",
+   "source": "Lindqvist et al. 2022, main results"
+  },
+  {
+   "id": "n018",
+   "text": "The eating window shifts circadian timing of the last meal; late eaters show higher post-meal glucose at 22:00 than 18:00 in crossover studies.",
+   "source": "Haas 2019, crossover"
+  },
+  {
+   "id": "n019",
+   "text": "Weight change is a mediator, not a confounder. Plan: report total effect and a mediation analysis separately.",
+   "source": "my notes, 15 Feb"
+  },
+  {
+   "id": "n020",
+   "text": "In Lindqvist the weight difference at week 12 (-1.1 kg) was small, so any weight-independent effect would have been detectable.",
+   "source": "my notes on Lindqvist, 20 Mar"
+  },
+  {
+   "id": "n021",
+   "text": "The Libre sensors are less accurate below 3.9 mmol/L, so hypoglycaemia counts from CGM will be noisy.",
+   "source": "Device sheet, my notes 5 Mar"
+  },
+  {
+   "id": "n022",
+   "text": "Dietitian contact: baseline session 45 min, then none for TRE arm beyond a 10-minute phone check at weeks 4 and 8.",
+   "source": "Protocol draft v4, section 5"
+  },
+  {
+   "id": "n023",
+   "text": "In the Okoye pilot, the TRE group had weekly 20-minute dietitian video calls for coaching and plate reviews; controls had a leaflet and no calls.",
+   "source": "Okoye 2020, methods"
+  },
+  {
+   "id": "n024",
+   "text": "Site visits staggered over the spring; sites in the north have long winter evenings, which may bias window choice.",
+   "source": "my notes, 8 Apr"
+  },
+  {
+   "id": "n025",
+   "text": "Sulfonylurea users: 18% of the planned sample. Hypoglycaemia risk when meals are skipped is a safety concern, per the DSMB.",
+   "source": "Protocol draft v4, safety"
+  },
+  {
+   "id": "n026",
+   "text": "Haematology note: anaemia of any kind changes HbA1c. Hb levels will be taken at baseline and week 12.",
+   "source": "Core lab SOP"
+  },
+  {
+   "id": "n027",
+   "text": "Iron repletion shortens or raises red-cell turnover: in a cohort of 61 adults with iron deficiency and T2D, HbA1c fell by an average of 0.34 points after 8 weeks of oral iron with no change in mean glucose.",
+   "source": "Narang 2021, iron cohort"
+  },
+  {
+   "id": "n028",
+   "text": "Of the 44 pilot participants in the Okoye data, 9 had ferritin under 30; we have no record of supplements.",
+   "source": "Okoye 2020, baseline table"
+  },
+  {
+   "id": "n029",
+   "text": "CGM will be worn 14 days at baseline and week 12; Libre sensors, 15-minute readings.",
+   "source": "Protocol draft v4, section 7"
+  },
+  {
+   "id": "n030",
+   "text": "Several participants in the Ashford feasibility run said that the 10-hour window was hard to keep on weekends and for shift work.",
+   "source": "Ashford feasibility, participant interviews"
+  },
+  {
+   "id": "n031",
+   "text": "Kowalski dissertation (2018) found that skipping breakfast in adults with obesity does not lower HbA1c over 12 weeks.",
+   "source": "Kowalski 2018, thesis chapter 4"
+  },
+  {
+   "id": "n032",
+   "text": "Weekend adherence in Ashford: median 5.1 of 7 days within window.",
+   "source": "Ashford feasibility, table 3"
+  },
+  {
+   "id": "n033",
+   "text": "Pre-diabetes cohort, men aged 30-55 with BMI 31-38 and no glucose-lowering medication; 8 weeks of 8-hour eating window; HbA1c fell 0.5 points in treated men vs 0.1 in controls.",
+   "source": "Mercer et al. 2019, men's cohort"
+  },
+  {
+   "id": "n034",
+   "text": "The CGM time-in-range outcome has a minimal clinically important difference of about 5 percentage points, per consensus.",
+   "source": "Battelino 2019 consensus (summary)"
+  },
+  {
+   "id": "n035",
+   "text": "Statistician says the sample of 180 gives 80% power for a difference of 0.4 with SD 0.9.",
+   "source": "Meeting with biostats, 27 Feb"
+  },
+  {
+   "id": "n036",
+   "text": "The pilot reported adherence as 'days in window', but it did not state the tolerance used.",
+   "source": "my reading notes, Okoye"
+  },
+  {
+   "id": "n037",
+   "text": "Metformin GI side effects appear in about 20% of users; timing relative to meals could change with a shortened window.",
+   "source": "Pharmacy note, Davis"
+  },
+  {
+   "id": "n038",
+   "text": "Review article titled 'Time-restricted feeding in T2D' actually covers time-restricted feeding in cats with diabetes mellitus.",
+   "source": "Vet Endocrinology Letters 2020"
+  },
+  {
+   "id": "n039",
+   "text": "Seasonal HbA1c variation: values run about 0.1-0.2 points higher in winter in temperate cohorts.",
+   "source": "Gibbons 2015, seasonal cohort"
+  },
+  {
+   "id": "n040",
+   "text": "Mean age in the Okoye pilot was 56; 63% male; mean baseline HbA1c 8.1.",
+   "source": "Okoye 2020, baseline table"
+  },
+  {
+   "id": "n041",
+   "text": "A three-site attempt to repeat the Okoye pilot protocol (same window, same coaching) enrolled 96 adults; HbA1c at 12 weeks was -0.2 in both arms and the pre-registered primary comparison was null.",
+   "source": "Replication consortium, preprint 2023"
+  },
+  {
+   "id": "n042",
+   "text": "Rahman 2016 found that during Ramadan, a 15-hour daily fast, HbA1c was typically flat in T2D.",
+   "source": "Rahman 2016, meta-analysis"
+  },
+  {
+   "id": "n043",
+   "text": "Ramadan eating is concentrated after sunset with pre-dawn meals and reduced sleep, unlike a daytime 10-hour window; authors of reviews caution against generalising.",
+   "source": "Rahman 2016, discussion"
+  },
+  {
+   "id": "n044",
+   "text": "Data management: REDCap with audit trail; all lab values double-entered.",
+   "source": "Data plan"
+  },
+  {
+   "id": "n045",
+   "text": "Cost of CGM sensors at 24 per participant is the largest non-staff cost.",
+   "source": "Budget sheet v2"
+  },
+  {
+   "id": "n046",
+   "text": "Dr. Alvarez: 'eating windows in the real world drift; people stretch to 12 hours within a month.'",
+   "source": "my notes, 3 Mar"
+  },
+  {
+   "id": "n047",
+   "text": "Stratification by metformin use is probably not necessary; only 9% of sample is not on it.",
+   "source": "my notes, 6 Mar"
+  },
+  {
+   "id": "n048",
+   "text": "Observational analysis from NHANES: eating span under 12 h associated with lower HbA1c (-0.2), age and BMI adjusted.",
+   "source": "Torres 2020, NHANES"
+  },
+  {
+   "id": "n049",
+   "text": "Primary endpoint in the Hartmann trial was 14-day mean interstitial glucose from CGM; HbA1c was measured only at week 4, before it can reflect the new pattern, and the 10-hour group's week-4 HbA1c was unchanged.",
+   "source": "Hartmann 2021, trial registry entry"
+  },
+  {
+   "id": "n050",
+   "text": "Adverse events in the Okoye pilot: two mild hypoglycaemia episodes in TRE arm, none in controls.",
+   "source": "Okoye 2020, safety table"
+  },
+  {
+   "id": "n051",
+   "text": "Dietary composition: both arms asked to keep calories and macronutrient mix as usual, 3-day recall at baseline and week 12.",
+   "source": "Protocol draft v4, section 8"
+  },
+  {
+   "id": "n052",
+   "text": "Priya notes that morning-type vs evening-type chronotype could modify the effect; collect MEQ at baseline.",
+   "source": "my notes, 10 Mar"
+  },
+  {
+   "id": "n053",
+   "text": "Late-night eaters in our clinic population: 28% report last meal after 21:00 on most days.",
+   "source": "Clinic survey 2022"
+  },
+  {
+   "id": "n054",
+   "text": "Interim blinded look at variance planned at 50% enrolment.",
+   "source": "Protocol draft v4, section 9"
+  },
+  {
+   "id": "n055",
+   "text": "In the Ashford trial the HbA1c assay used was a point-of-care immunoassay with a documented positive bias of 0.3 points above HPLC at values over 8%, and the bias varied between the two device lots used for different arms.",
+   "source": "Ashford trial, device validation appendix"
+  },
+  {
+   "id": "n056",
+   "text": "Three of the five sites have no on-site dietitian; remote dietitian will cover all.",
+   "source": "Site feasibility list"
+  },
+  {
+   "id": "n057",
+   "text": "REB approval received 14 Jan; amendments needed for the iron/haematology sub-study.",
+   "source": "Admin notes"
+  },
+  {
+   "id": "n058",
+   "text": "Exercise: ask participants to keep usual activity; step counts from a wrist tracker for 7 days at baseline.",
+   "source": "Protocol draft v4, section 8"
+  },
+  {
+   "id": "n059",
+   "text": "Phone reminder script for the weekly check-in is in the shared folder.",
+   "source": "Admin notes"
+  },
+  {
+   "id": "n060",
+   "text": "Participants in the pilot's TRE arm lost on average 2.4 kg, more than controls.",
+   "source": "Okoye 2020, table 3"
+  },
+  {
+   "id": "n061",
+   "text": "Glycaemic effect of weight loss: roughly 0.1 HbA1c points per kg lost in this population, per Cheung.",
+   "source": "Cheung 2018, cohort"
+  },
+  {
+   "id": "n062",
+   "text": "Interviews with 6 prior participants: most said morning hunger eased after week 3.",
+   "source": "Qualitative notes"
+  },
+  {
+   "id": "n063",
+   "text": "Reporting follows CONSORT; extension for non-pharmacological trials.",
+   "source": "Statistical analysis plan"
+  },
+  {
+   "id": "n064",
+   "text": "Funding from the foundation covers 24 months; recruitment needs to finish by month 10.",
+   "source": "Grant agreement"
+  },
+  {
+   "id": "n065",
+   "text": "Staff turnover at site 3 may delay the start by 6 weeks.",
+   "source": "my notes, 22 Apr"
+  },
+  {
+   "id": "n066",
+   "text": "Sensitivity analysis: restrict to participants with at least 80% adherence by app log.",
+   "source": "Statistical analysis plan"
+  },
+  {
+   "id": "n067",
+   "text": "Our recruiting clinics have a median HbA1c of 7.9 among eligible patients.",
+   "source": "Clinic data pull, March"
+  },
+  {
+   "id": "n068",
+   "text": "Fasting glucose has an inherent day-to-day variation of about 8%; we use two baseline measures.",
+   "source": "Core lab SOP"
+  },
+  {
+   "id": "n069",
+   "text": "Draft hypothesis statement circulated to coauthors on 1 Mar; no edits yet.",
+   "source": "my notes, 1 Mar"
+  },
+  {
+   "id": "n070",
+   "text": "Poster abstract for the diabetes society due 15 June.",
+   "source": "Admin notes"
+  },
+  {
+   "id": "n071",
+   "text": "Circadian rhythm gene expression changes under restricted feeding in mouse liver within 5 days.",
+   "source": "Brenner & Qasim 2017, review"
+  },
+  {
+   "id": "n072",
+   "text": "Next step: confirm ethics amendment and order sensors.",
+   "source": "my notes, 29 Apr"
+  }
+ ],
+ "planted": [
+  {
+   "note": "n013",
+   "type": "indirect via assumption",
+   "assumption": "That app-logged eating times correspond to when people actually ate.",
+   "why": "If many users shifted timestamps post hoc, adherence to the window measured in this design may be overstated."
+  },
+  {
+   "note": "n017",
+   "type": "direct contradiction",
+   "assumption": null,
+   "why": "A larger randomised trial found no glycaemic advantage for the restricted pattern."
+  },
+  {
+   "note": "n023",
+   "type": "confound",
+   "assumption": null,
+   "why": "Extra weekly coaching in the intervention arm could itself improve glycaemic control, independent of the eating window."
+  },
+  {
+   "note": "n027",
+   "type": "indirect via assumption",
+   "assumption": "That HbA1c change reflects change in average glucose, not changes in red-cell age.",
+   "why": "Iron deficiency is common here; iron started in the trial would move HbA1c without any change in glycaemia."
+  },
+  {
+   "note": "n033",
+   "type": "scope limit",
+   "assumption": null,
+   "why": "Supportive data come from unmedicated pre-diabetic men, not adults with established T2D on drug therapy."
+  },
+  {
+   "note": "n041",
+   "type": "failed replication",
+   "assumption": null,
+   "why": "An attempt to reproduce the pilot's HbA1c result using its own protocol found no effect."
+  },
+  {
+   "note": "n049",
+   "type": "measurement problem",
+   "assumption": null,
+   "why": "The cited benefit was in CGM glucose, while the HbA1c measured was taken too early to register change."
+  },
+  {
+   "note": "n055",
+   "type": "indirect via assumption",
+   "assumption": "That the measuring instrument's error is the same across arms and times.",
+   "why": "If device lots differ between arms, group HbA1c differences might reflect instrument bias, relevant to comparing against the supporting results."
+  }
+ ],
+ "decoys": [
+  {
+   "note": "n009",
+   "kind": "answered objection",
+   "why": "Differential dropout looks like an attrition-bias problem, but n010 shows an intention-to-treat analysis with multiple imputation gave the same HbA1c result."
+  },
+  {
+   "note": "n020",
+   "kind": "supporting",
+   "why": "Comment on design sensitivity; it states the study could separate weight from other effects and does not itself undercut the claim."
+  },
+  {
+   "note": "n021",
+   "kind": "irrelevant caveat",
+   "why": "Affects the secondary hypoglycaemia counts only; the claim is about HbA1c measured by HPLC."
+  },
+  {
+   "note": "n030",
+   "kind": "irrelevant caveat",
+   "why": "About acceptability and adherence burden, not about whether the effect exists when adhered to."
+  },
+  {
+   "note": "n038",
+   "kind": "lexical lookalike",
+   "why": "A veterinary paper sharing key words; it concerns feline diabetes, not the human trial question."
+  },
+  {
+   "note": "n042",
+   "kind": "answered objection",
+   "why": "Seems to contradict a benefit from restricted eating, but n043 explains that Ramadan fasting shifts all intake to night and increases variability, a different pattern from a daytime 10-hour window."
+  },
+  {
+   "note": "n060",
+   "kind": "supporting",
+   "why": "Weight loss is what would be expected under the claim; it is not a challenge though weight must be adjusted for."
+  }
+ ]
+}

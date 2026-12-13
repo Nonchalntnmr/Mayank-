@@ -1,0 +1,449 @@
+{
+ "id": "h06",
+ "field": "human-computer interaction",
+ "hypothesis": "Showing a visible step-by-step progress bar on every page of a long (30+ question) online survey increases the completion rate among smartphone users by at least 5 percentage points.",
+ "notes": [
+  {
+   "id": "n001",
+   "text": "Our onboarding survey has 34 questions across 9 pages; median completion time 7.5 min on desktop, 9.8 min on mobile. Current completion rate (submit / start): 61% mobile, 72% desktop.",
+   "source": "product analytics, Q3 report"
+  },
+  {
+   "id": "n002",
+   "text": "Proposal: add a linear progress bar ('Step 4 of 9') to the top of every page of the survey for smartphone users.",
+   "source": "my notebook, 10 Oct"
+  },
+  {
+   "id": "n003",
+   "text": "Online experiment, 18,400 starts across 5 consumer web surveys: adding a progress bar raised completion from 58.1% to 64.3% on mobile (+6.2 pp).",
+   "source": "Calloway 2020, field A/B tests"
+  },
+  {
+   "id": "n004",
+   "text": "Progress indicators work by providing a sense of goal gradient; participants speed up near the end.",
+   "source": "Reinholt 2012, review"
+  },
+  {
+   "id": "n005",
+   "text": "Typical drop-off points in our survey: page 1 (14%), page 3 (matrix of 10 Likert items, 11%), page 6 (open text, 9%).",
+   "source": "product analytics, Q3 report"
+  },
+  {
+   "id": "n006",
+   "text": "In a lab study with 60 undergraduates on desktop PCs, a progress bar increased perceived effort efficiency (7-point scale) by 0.9 points.",
+   "source": "Reinholt 2012, lab study"
+  },
+  {
+   "id": "n007",
+   "text": "Reviewer noted that the Calloway A/B test could have had unequal randomisation (arms 9,300 vs 9,100); a chi-square test on arm sizes shows p = .35, ie consistent with 50:50.",
+   "source": "reviewer comments, 14 Oct"
+  },
+  {
+   "id": "n008",
+   "text": "Calloway's sample-ratio mismatch check passed for all five surveys (p > 0.2 each).",
+   "source": "Calloway 2020, appendix"
+  },
+  {
+   "id": "n009",
+   "text": "Progress bar types: linear with percentage, step-count, 'fast-to-slow' (speeds up early) and 'slow-to-fast'. Misleading bars can increase satisfaction temporarily.",
+   "source": "Reinholt 2012, review"
+  },
+  {
+   "id": "n010",
+   "text": "Dana (UX) says engineering can ship a sticky progress component in two sprints; the current layout has the header 56 px tall.",
+   "source": "conversation, Dana, 12 Oct"
+  },
+  {
+   "id": "n011",
+   "text": "Analytics events: 'survey_start' fired at first render; 'survey_submit' at server confirmation; 'page_view' on route change.",
+   "source": "tracking plan v4"
+  },
+  {
+   "id": "n012",
+   "text": "Mobile traffic is 68% of our survey sessions: 46% iOS Safari, 17% Chrome Android, 5% other WebViews.",
+   "source": "product analytics, Q3 report"
+  },
+  {
+   "id": "n013",
+   "text": "Session replays of 400 mobile sessions with a sticky top header: in 47% of sessions the user scrolled the page down at least 150 px within the first 5 s on a page and, with the iOS address bar collapse, the 56 px header stayed hidden 80% of the page time; 22% of Android in-app WebViews did not render position:sticky elements.",
+   "source": "Lindgren 2022, session replay audit"
+  },
+  {
+   "id": "n014",
+   "text": "Eye-tracking sample of 24 participants showed they looked at the progress indicator on average 1.1 s per page on desktop.",
+   "source": "Reinholt 2012, lab study"
+  },
+  {
+   "id": "n015",
+   "text": "A/B test results are reported as relative changes in the proportion of 'completed' flags, with 95% CI computed by Wilson interval.",
+   "source": "Calloway 2020, methods"
+  },
+  {
+   "id": "n016",
+   "text": "Page-load time on mobile 3G is 4.2 s for the survey's first page and a progress bar library adds 18 kB; a heavier page might raise abandonment before page 1.",
+   "source": "performance audit, 16 Oct"
+  },
+  {
+   "id": "n017",
+   "text": "The incentive for the surveys in Calloway was a $2 gift card for completed surveys.",
+   "source": "Calloway 2020, methods"
+  },
+  {
+   "id": "n018",
+   "text": "Task-based vs. survey-based forms: for checkout forms, progress indicators have been associated with 10% fewer abandonments among those already past the first step.",
+   "source": "Park 2018, e-commerce study"
+  },
+  {
+   "id": "n019",
+   "text": "Northgate HR pulse survey (62 items, 12 pages, 64% mobile): the page counter ('Page 5 of 12') was shown to all respondents from 2020 and mobile completion was 42% in 2020, 41% in 2021, 43% in 2022, no change versus the 41% of 2019 without a counter.",
+   "source": "Northgate HR analytics, 2022"
+  },
+  {
+   "id": "n020",
+   "text": "Panel respondents who start on mobile are 1.8x more likely to switch to a laptop to finish if the survey has 30+ questions.",
+   "source": "Hollander 2017, respondent study"
+  },
+  {
+   "id": "n021",
+   "text": "Earlier versions of the survey platform listed 'progress' as a completion metric, referring to percentage of questions answered, which is the same word but a data field not the UI element.",
+   "source": "tracking plan v3"
+  },
+  {
+   "id": "n022",
+   "text": "Satisfaction scores (1-5) of respondents who completed: 3.9, no difference between arms.",
+   "source": "Calloway 2020, appendix"
+  },
+  {
+   "id": "n023",
+   "text": "Page 1 asks for consent and demographics, with 12 items on mobile.",
+   "source": "survey spec"
+  },
+  {
+   "id": "n024",
+   "text": "Retention emails to unfinished respondents recovered 8% of abandoned starts in the next week.",
+   "source": "product analytics, Q3 report"
+  },
+  {
+   "id": "n025",
+   "text": "In a mobile-only study of the same 34-question survey (n = 3,100, recruited from our panel), a 'Step x of 9' bar reduced completion from 63.0% to 57.8%; time on page 1 was unchanged, and exit surveys indicated respondents saw the number of steps as 'a lot'.",
+   "source": "Verdugo 2021, panel A/B test"
+  },
+  {
+   "id": "n026",
+   "text": "Time-on-page increases by about 12% for pages with a matrix of items in mobile vs desktop.",
+   "source": "product analytics, Q3 report"
+  },
+  {
+   "id": "n027",
+   "text": "Idea: show a progress bar only after page 2, so people don't see that the form is long when first deciding.",
+   "source": "my notebook, 15 Oct"
+  },
+  {
+   "id": "n028",
+   "text": "Android Chrome has about 3% of sessions with JavaScript disabled or blocked by content filters.",
+   "source": "tracking plan v4"
+  },
+  {
+   "id": "n029",
+   "text": "Exploratory analysis of the Calloway sample shows the largest benefit among surveys with 12-20 questions (+9 pp), and small benefit in surveys with 30 or more questions (+1 pp, CI -3 to 5).",
+   "source": "Calloway 2020, appendix B"
+  },
+  {
+   "id": "n030",
+   "text": "Survey platform: custom React app with server-side state; each page POSTs answers on 'Next'.",
+   "source": "tracking plan v4"
+  },
+  {
+   "id": "n031",
+   "text": "Lexical: 'completion' is also used in the form-autocomplete work, where completion refers to address suggestion; autocomplete cut median time by 20 s on checkout.",
+   "source": "Park 2018, e-commerce study"
+  },
+  {
+   "id": "n032",
+   "text": "Participants in the lab study were mostly 18-22 year-old psychology students in sessions of 30 min, paid with course credit.",
+   "source": "Reinholt 2012, lab study"
+  },
+  {
+   "id": "n033",
+   "text": "My hunch: the progress bar might matter less than the page length and the matrix pages.",
+   "source": "my notebook, 17 Oct"
+  },
+  {
+   "id": "n034",
+   "text": "Calloway's five tests were on forms of 8-20 questions (mean 13), none longer than 20, and all were desktop and tablet-dominated recruitments (mobile 22% of starts). The +6.2 pp 'mobile' estimate is based on 4,000 mobile starts.",
+   "source": "Calloway 2020, sample description"
+  },
+  {
+   "id": "n035",
+   "text": "A/B testing tool is Optimizely with 50/50 allocation by cookie.",
+   "source": "Calloway 2020, methods"
+  },
+  {
+   "id": "n036",
+   "text": "Personality and conscientiousness predicts survey completion more strongly than interface (r = .3).",
+   "source": "Hollander 2017, respondent study"
+  },
+  {
+   "id": "n037",
+   "text": "Duplicated respondents: 4% of starts had a duplicate email, removed from the analysis in both arms.",
+   "source": "Calloway 2020, methods"
+  },
+  {
+   "id": "n038",
+   "text": "Bayesian re-estimate of the Calloway effect with weak prior: 5.1 pp (credible interval 1.9-8.2) for mobile.",
+   "source": "my analysis, 20 Oct"
+  },
+  {
+   "id": "n039",
+   "text": "Product team ran 'Progress bar v2' for two weeks in September; the bar was released along with a cut from 38 to 31 questions and a new 'Save and continue later' link. Completion rose from 58% to 67% on mobile.",
+   "source": "product release notes, Sep"
+  },
+  {
+   "id": "n040",
+   "text": "Weekly cohort of 'new' vs 'returning' users: returning users complete 15 pp more often.",
+   "source": "product analytics, Q3 report"
+  },
+  {
+   "id": "n041",
+   "text": "Observed: in Ashby's design doc, bots could account for part of the starts, which might dilute any effect on completion.",
+   "source": "Ashby 2023, design doc"
+  },
+  {
+   "id": "n042",
+   "text": "Bot traffic: CAPTCHA at entry and a 4 s minimum on page 1 removed 7% of starts before assignment to an arm.",
+   "source": "Ashby 2023, methods"
+  },
+  {
+   "id": "n043",
+   "text": "Default font sizes on Android 8 and below were smaller in the progress bar label; fixed in the 2022 build.",
+   "source": "design spec"
+  },
+  {
+   "id": "n044",
+   "text": "Honestly I expected the progress bar to be a placebo for mobile, but our own holdout analysis shows people who saw the bar on page 3 were 4.4 pp more likely to finish (n = 5,200; randomised).",
+   "source": "my analysis, 22 Oct"
+  },
+  {
+   "id": "n045",
+   "text": "Mobile viewport widths: 360-430 px; bar height 6 px with 4 px margin.",
+   "source": "design spec"
+  },
+  {
+   "id": "n046",
+   "text": "User tests on 8 participants: 5 said they 'didn't notice' the progress bar but 6 said they knew roughly how far along they were.",
+   "source": "usability test, 24 Oct"
+  },
+  {
+   "id": "n047",
+   "text": "Completion for a 10-question short version of the survey was 83% on mobile in the pilot.",
+   "source": "pilot results, June"
+  },
+  {
+   "id": "n048",
+   "text": "Exit poll of 410 respondents who had a progress bar: 74% said it 'helped me keep going', and 81% said it 'made the form seem shorter'. Only people who reached the last page were polled.",
+   "source": "Reinholt 2012, survey section"
+  },
+  {
+   "id": "n049",
+   "text": "Tracking plan assumption: abandonment is any 'survey_start' without 'survey_submit' within 24 h.",
+   "source": "tracking plan v4"
+  },
+  {
+   "id": "n050",
+   "text": "iOS Safari fires neither beforeunload nor pagehide reliably when a user switches apps, and 'survey_submit' is sent only after a successful POST; with the app-switch sessions on mobile, 9-13% of starts are re-opened from history after >24 h and logged as new starts.",
+   "source": "Lindgren 2022, tracking methods note"
+  },
+  {
+   "id": "n051",
+   "text": "Panel recruitment for the Verdugo test used invitations by email, not an in-product link.",
+   "source": "Verdugo 2021, methods"
+  },
+  {
+   "id": "n052",
+   "text": "Mean accuracy of open-text responses higher when no time pressure is perceived.",
+   "source": "Hollander 2017, respondent study"
+  },
+  {
+   "id": "n053",
+   "text": "Prototype of a bar that shows 'about 3 min left' instead of steps; no data yet.",
+   "source": "my notebook, 27 Oct"
+  },
+  {
+   "id": "n054",
+   "text": "In the e-commerce funnel, fewer than 2% of mobile checkouts have more than 6 fields visible simultaneously.",
+   "source": "Park 2018, e-commerce study"
+  },
+  {
+   "id": "n055",
+   "text": "Replication in Q1 of Calloway's design on a 16-question survey (n = 6,000, mobile 70%), progress bar vs none, preregistered: completion 66.4% vs 66.9% (difference -0.5 pp, 95% CI -2.3 to 1.3).",
+   "source": "Ashby 2023, preregistered replication"
+  },
+  {
+   "id": "n056",
+   "text": "Progress bars with a fixed position are widely used in Typeform-like interfaces; no public data on mobile.",
+   "source": "my notebook, 29 Oct"
+  },
+  {
+   "id": "n057",
+   "text": "A recent paper argued that goal-gradient effects reverse when initial progress is slow.",
+   "source": "Reinholt 2012, review"
+  },
+  {
+   "id": "n058",
+   "text": "In logs, 5.5% of mobile sessions show a back-navigation on page 3 (matrix).",
+   "source": "product analytics, Q3 report"
+  },
+  {
+   "id": "n059",
+   "text": "Median number of taps per page: 14 on matrix page; item order randomised.",
+   "source": "product analytics, Q3 report"
+  },
+  {
+   "id": "n060",
+   "text": "Dark-mode sessions show a lower contrast ratio of the bar track, flagged by accessibility.",
+   "source": "design spec"
+  },
+  {
+   "id": "n061",
+   "text": "Respondents recruited via social media take 25% longer than those from email lists.",
+   "source": "Hollander 2017, respondent study"
+  },
+  {
+   "id": "n062",
+   "text": "Accessibility: progress bar needs ARIA role progressbar with aria-valuenow.",
+   "source": "design spec"
+  },
+  {
+   "id": "n063",
+   "text": "Cumulative distribution of exit pages from analytics shows a sharp rise at page 6 (open text), the first free-text page.",
+   "source": "product analytics, Q3 report"
+  },
+  {
+   "id": "n064",
+   "text": "In a lab study with 40 mobile users, ratings of the survey as 'too long' were 12% lower with a progress bar than without.",
+   "source": "Reinholt 2012, mobile lab"
+  },
+  {
+   "id": "n065",
+   "text": "Reminder to ask Dana whether staging can emulate iOS address bar collapse behaviour for testing.",
+   "source": "my notebook, 1 Nov"
+  },
+  {
+   "id": "n066",
+   "text": "Expected gain per 1 pp completion: about 520 additional complete responses per month at current traffic.",
+   "source": "my notebook, 1 Nov"
+  },
+  {
+   "id": "n067",
+   "text": "Survey mode (mobile vs. desktop) is self-selected; users with more complex jobs more often use desktop.",
+   "source": "Hollander 2017, respondent study"
+  },
+  {
+   "id": "n068",
+   "text": "Attention checks fail for 6% of mobile respondents and 3% of desktop respondents.",
+   "source": "product analytics, Q3 report"
+  },
+  {
+   "id": "n069",
+   "text": "Test will be run for 4 weeks to cover all weekdays; planned n = 8,000 per arm, 80% power for 3 pp.",
+   "source": "my notebook, 2 Nov"
+  },
+  {
+   "id": "n070",
+   "text": "Fonts load from CDN; fallback system font on slow connections, which shifts layout.",
+   "source": "design spec"
+  },
+  {
+   "id": "n071",
+   "text": "Clarifying note: all percentages in this file refer to 'completion rate' = submitted / started.",
+   "source": "my notebook, 2 Nov"
+  },
+  {
+   "id": "n072",
+   "text": "Bar fill uses CSS transition of 300 ms; no animation when prefers-reduced-motion is on.",
+   "source": "design spec"
+  }
+ ],
+ "planted": [
+  {
+   "note": "n013",
+   "type": "indirect via assumption",
+   "assumption": "That mobile users actually see the progress indicator while completing the form.",
+   "why": "If the bar is hidden or not rendered for much of the mobile traffic, it cannot influence their completion."
+  },
+  {
+   "note": "n019",
+   "type": "counterexample",
+   "assumption": null,
+   "why": "A long mobile survey had the progress indicator present and completion stayed the same."
+  },
+  {
+   "note": "n025",
+   "type": "direct contradiction",
+   "assumption": null,
+   "why": "A progress indicator increased abandonment in a mobile survey of similar length."
+  },
+  {
+   "note": "n034",
+   "type": "scope limit",
+   "assumption": null,
+   "why": "The main supporting data come from short forms, not 30+ question surveys, and little mobile traffic."
+  },
+  {
+   "note": "n039",
+   "type": "confound",
+   "assumption": null,
+   "why": "The gain coincides with a shorter form and a save option, so the bar's contribution cannot be separated."
+  },
+  {
+   "note": "n048",
+   "type": "measurement problem",
+   "assumption": null,
+   "why": "The evidence is self-reported perception from those who finished, not completion rates, and cannot show a change in who finishes."
+  },
+  {
+   "note": "n050",
+   "type": "indirect via assumption",
+   "assumption": "That completion and abandonment are measured with equal accuracy in both arms and on all devices, i.e. that start/submit pairing in mobile logs is complete.",
+   "why": "Mobile sessions broken across restarts produce unmatched starts and inflate abandonment in a way that could interact with the bar."
+  },
+  {
+   "note": "n055",
+   "type": "failed replication",
+   "assumption": null,
+   "why": "A preregistered repeat on mobile found no completion benefit."
+  }
+ ],
+ "decoys": [
+  {
+   "note": "n007",
+   "kind": "answered objection",
+   "why": "Raises a randomisation-balance worry that is resolved by n008, where the arm size test is shown to be consistent with chance."
+  },
+  {
+   "note": "n016",
+   "kind": "irrelevant caveat",
+   "why": "A 18 kB addition is negligible next to the existing page weight and does not bear on the comparison here."
+  },
+  {
+   "note": "n021",
+   "kind": "lexical lookalike",
+   "why": "Uses the word 'progress' for a logged metric, unrelated to the on-screen bar."
+  },
+  {
+   "note": "n031",
+   "kind": "lexical lookalike",
+   "why": "Autocomplete suggestion and form fill speed, not form completion rate."
+  },
+  {
+   "note": "n041",
+   "kind": "answered objection",
+   "why": "Bot dilution concern is resolved by n042, which shows bots were removed by CAPTCHA before randomisation."
+  },
+  {
+   "note": "n044",
+   "kind": "supporting",
+   "why": "The framing sounds sceptical but the randomised holdout supports a completion benefit."
+  }
+ ]
+}

@@ -1,0 +1,464 @@
+{
+ "id": "d01",
+ "field": "ecology (estuarine marsh)",
+ "hypothesis": "Removing invasive green crabs from salt-marsh tidal creeks raises native soft-shell clam juvenile density within two summers, because crab predation is the main limit on juvenile clam survival.",
+ "notes": [
+  {
+   "id": "n001",
+   "text": "Green crab (Carcinus maenas) was first recorded in Pell Estuary in 1998 and is now present in all 14 tidal creeks we surveyed. Mean catch in 2021 was 9.3 crabs per trap-night.",
+   "source": "Pell Estuary Survey 2021, summary table"
+  },
+  {
+   "id": "n002",
+   "text": "Soft-shell clam (Mya arenaria) spawns June to September here. Larvae are planktonic for roughly 2-3 weeks and settle at about 0.2-0.4 mm.",
+   "source": "Teller 2017, species account"
+  },
+  {
+   "id": "n003",
+   "text": "In 20-L tank trials, green crabs of 40-60 mm carapace width ate a median of 11 juvenile clams (5-10 mm) per night when offered nothing else.",
+   "source": "Okafor & Brandt 2016, lab feeding trials"
+  },
+  {
+   "id": "n004",
+   "text": "Design: 12 creeks, 6 trapped weekly April-October (treatment), 6 left alone. Treatment creeks were the ones where landowners gave trap access; I chose 6 of the 8 that did.",
+   "source": "my lab notebook, 4 Apr"
+  },
+  {
+   "id": "n005",
+   "text": "Traps are Fukui-type folding traps with 6 mm mesh, baited with herring frames, 40 per creek.",
+   "source": "my lab notebook, 12 Apr"
+  },
+  {
+   "id": "n006",
+   "text": "Year-1 juvenile clam counts in the trapped creeks were lower than in the untrapped creeks, 12 vs 19 per m2 in the first September.",
+   "source": "my lab notebook, 28 Sep"
+  },
+  {
+   "id": "n007",
+   "text": "Sediment cores are 10 cm diameter, 10 cm deep, washed through 1 mm mesh in the field and counted live in the lab.",
+   "source": "my methods file, v3"
+  },
+  {
+   "id": "n008",
+   "text": "Spartina alterniflora stem density was similar across creeks (mean 410 stems/m2, SD 62).",
+   "source": "Teller field notes, July"
+  },
+  {
+   "id": "n009",
+   "text": "Conversation with Anil about moving the second-year cores to October so late settlers are large enough to be seen. Not sure it matters.",
+   "source": "my lab notebook, 19 Apr"
+  },
+  {
+   "id": "n010",
+   "text": "Mark-recapture in treatment creeks, July: 34% of crabs trapped that week carried no mark, i.e. had entered since the previous pass. Weekly trap catch per night fell only from 9.1 to 6.4 over the season.",
+   "source": "my lab notebook, 30 Jul"
+  },
+  {
+   "id": "n011",
+   "text": "Water temperature loggers in creeks read 14-22 C through summer with no creek differing by more than 1.5 C.",
+   "source": "Logger export, Aug"
+  },
+  {
+   "id": "n012",
+   "text": "Green crab diet studies elsewhere in the region find bivalves in 30-70% of stomachs, with clams a minor part when mussels are abundant.",
+   "source": "Haverford et al. 2015, stomach contents review"
+  },
+  {
+   "id": "n013",
+   "text": "Reminder to self: bring spare trap line for the east creeks.",
+   "source": "my lab notebook, 3 May"
+  },
+  {
+   "id": "n014",
+   "text": "Jonas suggests we also tag a subset of clams with calcein to track juvenile growth. Costly; park it.",
+   "source": "my lab notebook, 2 May"
+  },
+  {
+   "id": "n015",
+   "text": "Quill Island is a creek system where crabs have never been recorded (trapping 2019-2021, zero catches), and its juvenile clam density was 3 per m2, among the lowest in the estuary.",
+   "source": "Pell Estuary Survey 2021, appendix C"
+  },
+  {
+   "id": "n016",
+   "text": "Hatchery on the upper river closed in 2019. Municipal records say it released about 4 million seed clams a year before that.",
+   "source": "County aquaculture office, memo 2020"
+  },
+  {
+   "id": "n017",
+   "text": "Pre-treatment baseline (previous September): mean clam juvenile density 11 per m2 in the six creeks later trapped, 18 per m2 in the six left alone.",
+   "source": "my lab notebook, 20 Sep, year 0"
+  },
+  {
+   "id": "n018",
+   "text": "Salinity at creek mouths ranged 24-31 ppt; upstream stations dropped to 12 ppt after the October storm.",
+   "source": "Logger export, Oct"
+  },
+  {
+   "id": "n019",
+   "text": "Clam shell length at 1 yr is about 12-18 mm here, so 1 mm sieve should retain individuals that settled the prior summer.",
+   "source": "Teller 2017, growth table"
+  },
+  {
+   "id": "n020",
+   "text": "Seabird counts: herring gulls forage on exposed creek banks at low tide, mostly on mussel beds.",
+   "source": "Hollis, bird survey 2020"
+  },
+  {
+   "id": "n021",
+   "text": "I need to confirm trap mesh does not catch juvenile clam predators like small mummichog. It catches them in small numbers (under 2 per trap-night) and I release them.",
+   "source": "my lab notebook, 6 Jun"
+  },
+  {
+   "id": "n022",
+   "text": "Sediment survey, August: median grain size 0.31 mm in the six creeks with trap access and 0.19 mm in the six without. Silty-sand to sandy substrates in this estuary host more settled Mya than fine mud.",
+   "source": "Teller Lab sediment report, Aug"
+  },
+  {
+   "id": "n023",
+   "text": "Replicate-core variance is large: coefficient of variation of 0.55 among cores within a creek.",
+   "source": "my analysis notes, Oct"
+  },
+  {
+   "id": "n024",
+   "text": "Power calc: with CV 0.55 and 6 creeks per arm I can detect a 60% change in density at 80% power. Anything smaller is invisible.",
+   "source": "my analysis notes, 3 Oct"
+  },
+  {
+   "id": "n025",
+   "text": "Several of my own cores show clams with chipped, notched shell margins, which in the literature is often attributed to crab attacks.",
+   "source": "my lab notebook, 14 Sep"
+  },
+  {
+   "id": "n026",
+   "text": "Harvest data: commercial clam landings from the estuary fell 40% between 2005 and 2015; diggers blame crabs, though effort also dropped.",
+   "source": "Harbormaster ledger summary"
+  },
+  {
+   "id": "n027",
+   "text": "After two summers, mean juvenile clam density was 41 per m2 in the trapped creeks and 44 per m2 in the untrapped creeks at the Harlow Neck pilot (six creeks per arm, bootstrap CI for difference -14 to +9).",
+   "source": "Harlow Neck pilot, final report"
+  },
+  {
+   "id": "n028",
+   "text": "Marsh creek banks are undercut by crab burrowing in places; Mara notes bank slumping at three creeks.",
+   "source": "Mara's field email, 22 Jun"
+  },
+  {
+   "id": "n029",
+   "text": "Water chemistry: dissolved oxygen above 5 mg/L at all stations except for two pre-dawn dips to 3.2 in the upper creeks.",
+   "source": "Logger export, Aug"
+  },
+  {
+   "id": "n030",
+   "text": "Mummichog (Fundulus heteroclitus) abundance is similar across creeks; they eat small bivalves only incidentally.",
+   "source": "Teller 2017, fish survey"
+  },
+  {
+   "id": "n031",
+   "text": "Our sample processing uses a 1 mm sieve, which can miss newly settled clams smaller than that.",
+   "source": "my methods file, v3 comment"
+  },
+  {
+   "id": "n032",
+   "text": "Our trap catch in treated creeks dropped from 14 to 5 crabs per trap-night between May and August in creek C3.",
+   "source": "my lab notebook, 9 Aug"
+  },
+  {
+   "id": "n033",
+   "text": "In the Gulf of Maine, a 2014 removal programme reported healthy clam recruitment in the year after crab trapping, but without untrapped comparison sites.",
+   "source": "Fenwick 2015, programme report"
+  },
+  {
+   "id": "n034",
+   "text": "Notebook 8 Jul: tide tables show spring tides on the 10th and the 24th; trap pickup shifted by a day twice.",
+   "source": "my lab notebook, 8 Jul"
+  },
+  {
+   "id": "n035",
+   "text": "Caging experiment repeated at Tern Sound in 2020 using the design of the earlier exclusion study: 8-week survival of juvenile clams was 62% inside crab-exclusion cages and 60% in open controls (n=24 plots each).",
+   "source": "Brandt lab, Tern Sound repeat, 2020"
+  },
+  {
+   "id": "n036",
+   "text": "Crab size-frequency shifted toward smaller individuals in trapped creeks (modal width 38 mm vs 52 mm).",
+   "source": "my lab notebook, 15 Aug"
+  },
+  {
+   "id": "n037",
+   "text": "Funding runs two more field seasons; renewal depends on a year-2 report in November.",
+   "source": "Grant office email"
+  },
+  {
+   "id": "n038",
+   "text": "Green crab bait fishery in the estuary: licences for harvesting green crab as bait rose from 3 to 11 between 2016 and 2021.",
+   "source": "State fisheries bulletin 2021"
+  },
+  {
+   "id": "n039",
+   "text": "Eelgrass beds are absent from the estuary; the nearest lie 9 km seaward.",
+   "source": "Pell Estuary Survey 2021"
+  },
+  {
+   "id": "n040",
+   "text": "Settlement plates and plankton tows at the estuary mouth: bivalve veliger concentrations in 2021 were about 80% below the 2017 mean, a decline that began the summer after the upriver hatchery stopped releasing broodstock.",
+   "source": "Plankton monitoring, 2021 annual"
+  },
+  {
+   "id": "n041",
+   "text": "Mara counted 2,300 crab carapaces on the bank wrack line after the August storm.",
+   "source": "Mara's field email, 3 Sep"
+  },
+  {
+   "id": "n042",
+   "text": "Treatment creek C7 flooded over the marsh surface twice in July, which may have washed traps out. Replaced 11.",
+   "source": "my lab notebook, 24 Jul"
+  },
+  {
+   "id": "n043",
+   "text": "Stable isotope work suggests crabs in the upper creeks feed more on amphipods and detritus than on bivalves.",
+   "source": "Sundaram 2018, isotope study"
+  },
+  {
+   "id": "n044",
+   "text": "In the Fenwick programme report the clam recruitment improvement appears in just one year of data, so I cannot yet tell if it is a trend.",
+   "source": "my lab notebook, 11 Nov"
+  },
+  {
+   "id": "n045",
+   "text": "Meeting with the county: they may allow a third year of trapping if we share data on crab catches.",
+   "source": "my lab notebook, 30 Oct"
+  },
+  {
+   "id": "n046",
+   "text": "Counting protocol: each core sorted twice by different people; discrepancy rate 4%.",
+   "source": "my methods file, v3"
+  },
+  {
+   "id": "n047",
+   "text": "Freshwater pulses reduce clam larval survival below 15 ppt (lab assays).",
+   "source": "Kowalczyk & Imani 2012"
+  },
+  {
+   "id": "n048",
+   "text": "Shell-fragment weight per core was higher in untrapped creeks, perhaps indicating more predation breakage.",
+   "source": "my analysis notes, 12 Oct"
+  },
+  {
+   "id": "n049",
+   "text": "Fieldwork at the Larkin creeks (2018-2019): densities of juvenile Mya were counted on a single date each year, by sorting cores after washing through 500 micrometre mesh and counting empty valves along with live animals.",
+   "source": "Larkin Creeks dataset description"
+  },
+  {
+   "id": "n050",
+   "text": "Bait: switched from herring frames to mackerel on 20 June because the supplier ran out. Catch per trap seemed the same.",
+   "source": "my lab notebook, 20 Jun"
+  },
+  {
+   "id": "n051",
+   "text": "Coordinates of all 12 creek sites recorded with handheld GPS, accuracy 5 m.",
+   "source": "Site register, v2"
+  },
+  {
+   "id": "n052",
+   "text": "Soft-shell clams burrow deeper as they grow, 5-10 cm by age 2, which limits crab access to larger animals.",
+   "source": "Teller 2017, species account"
+  },
+  {
+   "id": "n053",
+   "text": "Planned analysis: mixed model with creek as random effect, year and treatment as fixed, log link.",
+   "source": "my analysis notes, 1 Mar"
+  },
+  {
+   "id": "n054",
+   "text": "Student volunteers photographed each trap catch; images saved in the lab share.",
+   "source": "Lab share index"
+  },
+  {
+   "id": "n055",
+   "text": "Tidal range 2.8 m at the estuary mouth, spring-neap cycle shifts the creek exposure time by about an hour per day.",
+   "source": "Tide gauge summary 2021"
+  },
+  {
+   "id": "n056",
+   "text": "A review of 14 crab removal programmes found most report catch effort but only four measure the prey response.",
+   "source": "Yoon et al. 2019, review"
+  },
+  {
+   "id": "n057",
+   "text": "Green crab claw strength tests show crushing force of 28 N at 50 mm width, far less than needed to open adult Mya.",
+   "source": "Sundaram 2018, claw mechanics"
+  },
+  {
+   "id": "n058",
+   "text": "Colleague Rafi says clam digger complaints have gone down since the trapping program started, but this is anecdotal.",
+   "source": "my lab notebook, 17 Oct"
+  },
+  {
+   "id": "n059",
+   "text": "Estuary-wide eutrophication indicator (chlorophyll a) rose slightly 2017-2021, 6 to 8 micrograms per litre.",
+   "source": "Pell Estuary Survey 2021"
+  },
+  {
+   "id": "n060",
+   "text": "In the adjacent Kell Basin, patch-level juvenile Mya survival tracked mussel-mat cover more than any other covariate in a 2019 pooled analysis.",
+   "source": "Imani & Brandt 2019, Kell Basin analysis"
+  },
+  {
+   "id": "n061",
+   "text": "Traps need re-baiting twice a week in July; catch rates drop sharply if bait is over 4 days old.",
+   "source": "my lab notebook, 5 Jul"
+  },
+  {
+   "id": "n062",
+   "text": "Ethics and permits: state collecting permit renewed through March; no protected species interactions reported.",
+   "source": "Permit file"
+  },
+  {
+   "id": "n063",
+   "text": "The previous cage exclusion study was run on an unvegetated open mudflat, which is not the marsh habitat of creek banks.",
+   "source": "my reading notes, Okafor 2016"
+  },
+  {
+   "id": "n064",
+   "text": "Cage-exclusion trial by Okafor and Brandt on the open Dune Bay mudflat, 2015: clam survival 71% in cages vs 38% in open plots, with no vegetation within 200 m of the plots.",
+   "source": "Okafor & Brandt 2016, field trial section"
+  },
+  {
+   "id": "n065",
+   "text": "Mean carapace width of crabs in untrapped creeks is 52 mm, bigger than the 40-60 mm class used in the tank trials.",
+   "source": "Pell Estuary Survey 2021"
+  },
+  {
+   "id": "n066",
+   "text": "Gull predation on clams may be heavier on exposed sandy creek banks than on mud. Need a gull exclusion test sometime.",
+   "source": "my lab notebook, 10 Aug"
+  },
+  {
+   "id": "n067",
+   "text": "Data backup: nightly sync of field sheets to the department drive, second copy to the external disk.",
+   "source": "Lab SOP"
+  },
+  {
+   "id": "n068",
+   "text": "The three oldest clams in my cores were 6-7 years old, so there is lots of carry-over adult biomass.",
+   "source": "my analysis notes, 15 Oct"
+  },
+  {
+   "id": "n069",
+   "text": "Comparison of clam density between 2016 and 2021 across the 14 surveyed creeks: roughly flat, mean 22 per m2.",
+   "source": "Pell Estuary Survey 2021"
+  },
+  {
+   "id": "n070",
+   "text": "Rainfall in year 2 was 30% above normal, which may reduce salinity in upper creek stations.",
+   "source": "Weather station, annual"
+  },
+  {
+   "id": "n071",
+   "text": "Revisit: should sediment grain size be a covariate? Probably yes. Will request the survey from Teller.",
+   "source": "my lab notebook, 14 Aug"
+  },
+  {
+   "id": "n072",
+   "text": "Green crabs are also preyed on by herons and large fish; no data in this system on how much.",
+   "source": "Hollis, bird survey 2020"
+  },
+  {
+   "id": "n073",
+   "text": "Draft abstract (v1): we test whether removal of an introduced predator releases a native bivalve from recruitment limitation.",
+   "source": "my draft, 9 Nov"
+  },
+  {
+   "id": "n074",
+   "text": "Final pass of year-2 cores still to be counted; two undergrads trained Friday.",
+   "source": "my lab notebook, 12 Nov"
+  }
+ ],
+ "planted": [
+  {
+   "note": "n010",
+   "type": "indirect via assumption",
+   "assumption": "That the trapping regime actually keeps crab numbers low in the treated creeks.",
+   "why": "Sustained weekly trapping only cut catch rates by about 30% because of immigration, so predator pressure may barely have changed."
+  },
+  {
+   "note": "n015",
+   "type": "counterexample",
+   "assumption": null,
+   "why": "A site with no crab predation still had very few juvenile clams, so crab absence did not by itself produce high juvenile density."
+  },
+  {
+   "note": "n022",
+   "type": "confound",
+   "assumption": "Which creeks received trapping was unrelated to habitat quality for clams.",
+   "why": "The trapped creeks had coarser sediment, which independently favours juvenile clams, so higher counts there need not come from fewer crabs."
+  },
+  {
+   "note": "n027",
+   "type": "direct contradiction",
+   "assumption": null,
+   "why": "Two seasons of trapping at a comparable site produced no gain in juvenile clams over unmanaged creeks."
+  },
+  {
+   "note": "n035",
+   "type": "failed replication",
+   "assumption": null,
+   "why": "An attempt to reproduce the earlier cage-exclusion survival benefit found none."
+  },
+  {
+   "note": "n040",
+   "type": "indirect via assumption",
+   "assumption": "That a steady larval supply reaches the creeks so that post-settlement predation is the bottleneck.",
+   "why": "If the supply of larvae has collapsed, juvenile density may be limited by settlement, not by crab predation."
+  },
+  {
+   "note": "n049",
+   "type": "measurement problem",
+   "assumption": null,
+   "why": "The supporting dataset's counts include empty valves, so it measures accumulated shells rather than living juveniles."
+  },
+  {
+   "note": "n064",
+   "type": "scope limit",
+   "assumption": null,
+   "why": "The best supporting survival data come from unvegetated open mudflat, not marsh creeks with vegetation and structure."
+  }
+ ],
+ "decoys": [
+  {
+   "note": "n006",
+   "kind": "answered objection",
+   "why": "Looks like a negative treatment effect, but n017 shows the trapped creeks already started lower."
+  },
+  {
+   "note": "n025",
+   "kind": "supporting",
+   "why": "Scarring of that kind is consistent with crab predation being common, which fits the hypothesis rather than undermining it."
+  },
+  {
+   "note": "n031",
+   "kind": "irrelevant caveat",
+   "why": "The question is juveniles that have survived to the first autumn, which are retained by the sieve; new-settler detection is not the claim."
+  },
+  {
+   "note": "n032",
+   "kind": "supporting",
+   "why": "A fall in crab catch in a treated creek is what the hypothesis would expect; it is not contrary evidence."
+  },
+  {
+   "note": "n038",
+   "kind": "lexical lookalike",
+   "why": "About a bait harvest industry and licence numbers; it says nothing about clam recruitment or the removal trials."
+  },
+  {
+   "note": "n044",
+   "kind": "supporting",
+   "why": "This is a cautious comment about a favourable result rather than a counter-finding; the report's direction matches the hypothesis."
+  },
+  {
+   "note": "n057",
+   "kind": "irrelevant caveat",
+   "why": "Concerns adult clam vulnerability; the hypothesis is about juveniles, which are crushable."
+  }
+ ]
+}

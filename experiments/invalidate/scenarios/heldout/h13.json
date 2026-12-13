@@ -1,0 +1,433 @@
+{
+ "id": "h13",
+ "field": "structural engineering",
+ "hypothesis": "Wrapping non-ductile 1960s reinforced-concrete columns with two layers of CFRP raises their ultimate drift ratio by at least 50%, enough for retrofitted frame buildings to stay under the 2.5% storey-drift limit at the design earthquake.",
+ "notes": [
+  {
+   "id": "n001",
+   "text": "Target stock: 4-8 storey RC frame buildings from 1958-1969 in the harbour district; 212 buildings in the municipal inventory, 71 with open ground storeys.",
+   "source": "municipal seismic inventory, 2021"
+  },
+  {
+   "id": "n002",
+   "text": "Typical column details: 350 x 350 mm, 6-8 bars of 20 mm, ties of 6 mm at 300 mm spacing with 90-degree hooks, lap splices of 20 bar diameters just above the floor slab.",
+   "source": "as-built drawing review, Block C"
+  },
+  {
+   "id": "n003",
+   "text": "Unretrofitted columns in lab tests fail by lap-splice slip and shear at drift ratios of about 1.0-1.9%.",
+   "source": "Alvarado 2016, column test review"
+  },
+  {
+   "id": "n004",
+   "text": "Design code check: storey drift limit 2.5% at the design-level (475-year) earthquake for this occupancy class.",
+   "source": "code notes"
+  },
+  {
+   "id": "n005",
+   "text": "CFRP system: unidirectional carbon sheets, 0.167 mm per layer, E = 230 GPa, applied with a two-part epoxy saturant.",
+   "source": "product datasheet"
+  },
+  {
+   "id": "n006",
+   "text": "Supporting test series (Castellan 2019): 12 circular columns of 400 mm diameter, axial load ratio 0.2, two layers of CFRP; ultimate drift rose from 1.9% to 3.1% on average (+63%).",
+   "source": "Castellan 2019, lab report"
+  },
+  {
+   "id": "n007",
+   "text": "Failure mode in wrapped specimens: sheet rupture at 3.1-3.4% drift after concrete crushing at the base.",
+   "source": "Castellan 2019, lab report"
+  },
+  {
+   "id": "n008",
+   "text": "Confinement model: wrap pressure f_l = 2 n t f_f / D; for D = 400 mm and two layers gives about 2.4 MPa.",
+   "source": "my calculation, 9 Feb"
+  },
+  {
+   "id": "n009",
+   "text": "Rectangular columns need corner rounding; recommended radius at least 25 mm for CFRP efficiency.",
+   "source": "retrofit guideline excerpt"
+  },
+  {
+   "id": "n010",
+   "text": "The Castellan tests were at one-third scale of real columns, which might exaggerate or understate confinement benefit relative to prototypes.",
+   "source": "my notebook, 11 Feb"
+  },
+  {
+   "id": "n011",
+   "text": "Full-scale companion (800 mm diameter, same wrapping ratio) in the same programme: drift gain +59% versus +63% for the scaled specimens.",
+   "source": "Castellan 2019, lab report"
+  },
+  {
+   "id": "n012",
+   "text": "Cyclic loading protocol: ACI-type drift-controlled steps of 0.25, 0.5, 0.75, 1, 1.5, 2, 3%, three cycles each.",
+   "source": "Castellan 2019, lab report"
+  },
+  {
+   "id": "n013",
+   "text": "Our own pilot: two square columns 350 mm with 25 mm corner radius, two layers CFRP; ultimate drift 2.2% vs 1.5% for control (+47%).",
+   "source": "my lab notebook, 20 Feb"
+  },
+  {
+   "id": "n014",
+   "text": "The pilot column failed by lap-splice slip, with sheet debonding at the corner.",
+   "source": "my lab notebook, 21 Feb"
+  },
+  {
+   "id": "n015",
+   "text": "Shake-table test of a one-storey, two-bay frame with 1960s detailing and CFRP-wrapped columns: the frame reached 2.1% drift before the lap splices pulled out, versus 1.9% for the unwrapped twin, with sheet slip visible at 1.6%.",
+   "source": "Van der Wiel 2022, shake-table report"
+  },
+  {
+   "id": "n016",
+   "text": "Nonlinear time-history model of an 6-storey building: unretrofitted peak drift 3.4% under 475-year record set; retrofitted model with +60% column capacity yields 2.3%.",
+   "source": "my analysis, 3 Mar"
+  },
+  {
+   "id": "n017",
+   "text": "Ground motion set: 11 records scaled to the 475-year spectrum at the site; mean spectral acceleration at 1 s of 0.45 g.",
+   "source": "my analysis, 1 Mar"
+  },
+  {
+   "id": "n018",
+   "text": "Concrete cores from three buildings: mean compressive strength 17 MPa, range 11-24 MPa.",
+   "source": "field survey, B-14, B-22, B-31"
+  },
+  {
+   "id": "n019",
+   "text": "Pull-off adhesion tests on prepared surfaces of 1960s columns in two harbour-district buildings (n=30): mean 0.9 MPa; 40% of tests failed in the substrate concrete below 1.5 MPa, and carbonation reached 28 mm depth, past the cover.",
+   "source": "field survey, B-22 and B-31, adhesion tests"
+  },
+  {
+   "id": "n020",
+   "text": "Environmental durability: UV degradation of epoxy requires protective coating; typical tests show less than 5% strength loss at 2000 hours of accelerated weathering.",
+   "source": "Madsen 2018, durability review"
+  },
+  {
+   "id": "n021",
+   "text": "CFRP sheets lose strength when exposed to alkaline environments, a known issue noted in the durability review.",
+   "source": "Madsen 2018, durability review"
+  },
+  {
+   "id": "n022",
+   "text": "Cost estimate: approximately 85 USD per square metre of wrapped surface, installation 2 days per column.",
+   "source": "contractor quote"
+  },
+  {
+   "id": "n023",
+   "text": "The contractor quote assumes weekend-only access and the cost estimate is stated as plus or minus 30%.",
+   "source": "contractor quote"
+  },
+  {
+   "id": "n024",
+   "text": "Quote validity: 90 days from the issue date; materials price indexed to carbon fibre spot price.",
+   "source": "contractor quote"
+  },
+  {
+   "id": "n025",
+   "text": "Rooftop equipment loads not considered in the model.",
+   "source": "my notebook, 6 Mar"
+  },
+  {
+   "id": "n026",
+   "text": "Open ground-storey buildings (soft storey) concentrate drift at ground-floor columns; strengthening only those columns is the typical scheme.",
+   "source": "retrofit guideline excerpt"
+  },
+  {
+   "id": "n027",
+   "text": "Design model for the retrofit: drift capacity = 1.5 x unretrofitted ultimate drift (from Castellan).",
+   "source": "my calculation, 8 Mar"
+  },
+  {
+   "id": "n028",
+   "text": "Strong-motion records from the 2016 near-fault event in the region show velocity pulses; analyses of 22 frame buildings found peak storey drift demands 1.6 to 2.0 times those predicted by the code design spectra for the same site class.",
+   "source": "Haverford 2019, ground motion study"
+  },
+  {
+   "id": "n029",
+   "text": "Sheet application temperature must stay between 10 and 35 C; humid conditions risk blistering.",
+   "source": "product datasheet"
+  },
+  {
+   "id": "n030",
+   "text": "Material test: CFRP coupons tension tests mean strength 3,950 MPa (CoV 7%).",
+   "source": "my lab notebook, 12 Mar"
+  },
+  {
+   "id": "n031",
+   "text": "Interviewed the building owner association: tenants refused to vacate during retrofit; installation limited to weekends.",
+   "source": "stakeholder meeting, 15 Mar"
+  },
+  {
+   "id": "n032",
+   "text": "In the Castellan programme the wrapped specimens were cast in a later batch with measured concrete strength of 38 MPa, whereas the unwrapped control specimens came from the earlier batch at 31 MPa; the report does not correct for the 7 MPa difference.",
+   "source": "Castellan 2019, specimen table"
+  },
+  {
+   "id": "n033",
+   "text": "Rectangular-column tests with 25 mm corner radius and two CFRP layers (n=9, 300-350 mm sections, lap splices at base) gave ultimate drift gains of +14% to +22%, about a third of the gain in circular columns, because confinement of square sections is concentrated at the corners.",
+   "source": "Brandvold 2017, rectangular column tests"
+  },
+  {
+   "id": "n034",
+   "text": "Axial load ratio in building: ground-floor columns carry 0.15-0.35 of the squash load.",
+   "source": "my analysis, 18 Mar"
+  },
+  {
+   "id": "n035",
+   "text": "Higher axial loads reduce drift capacity of confined columns; at ratio 0.4 the gain falls to +30% in published tests.",
+   "source": "Alvarado 2016, column test review"
+  },
+  {
+   "id": "n036",
+   "text": "Beam-column joints in 1960s frames contain no transverse ties; joint shear cracking at around 1.2% drift in tests.",
+   "source": "Alvarado 2016, column test review"
+  },
+  {
+   "id": "n037",
+   "text": "Several tests in the review use CFRP for strengthening bridge piers in flexure and report +40% ductility.",
+   "source": "Madsen 2018, durability review"
+  },
+  {
+   "id": "n038",
+   "text": "Analysis software: OpenSees with fibre sections and zero-length slip springs for lap splices.",
+   "source": "my analysis notes"
+  },
+  {
+   "id": "n039",
+   "text": "A colleague notes our model assumes columns are the weak link; joints may fail before the wrap does anything.",
+   "source": "chat with Ada, 22 Mar"
+  },
+  {
+   "id": "n040",
+   "text": "Preliminary numerical result: joint shear failure controls in 3 of 8 building models even with wrapped columns.",
+   "source": "my analysis, 24 Mar"
+  },
+  {
+   "id": "n041",
+   "text": "Post-earthquake survey of the 2016 event: only three wrapped-column buildings were surveyed, which is a small sample, though all performed with only slight damage while 11 unretrofitted buildings in the same area collapsed or were demolished.",
+   "source": "reconnaissance report, 2016 event"
+  },
+  {
+   "id": "n042",
+   "text": "A reconnaissance report lists a 1964 six-storey frame with CFRP-wrapped ground-storey columns (retrofitted in 2012) that collapsed at the ground storey in the 2017 aftershock; investigators found the wrapped columns intact with the failure through slab-column joints and lap-splice zones above the wrap.",
+   "source": "reconnaissance report, 2017 aftershock"
+  },
+  {
+   "id": "n043",
+   "text": "The report notes the wrap extended only 600 mm above the slab, shorter than the 850 mm plastic hinge length it calculates.",
+   "source": "reconnaissance report, 2017 aftershock"
+  },
+  {
+   "id": "n044",
+   "text": "Plastic hinge length model: Lp = 0.08 L + 0.022 fy db; gives about 400-500 mm for our columns.",
+   "source": "my calculation, 28 Mar"
+  },
+  {
+   "id": "n045",
+   "text": "Site investigation: wrapping heights chosen as 2 x column width in contractor drawings.",
+   "source": "contractor drawings"
+  },
+  {
+   "id": "n046",
+   "text": "Meeting with municipal engineer: they want a simple rule - retrofit all 71 soft-storey buildings by 2030.",
+   "source": "meeting minutes, 2 Apr"
+  },
+  {
+   "id": "n047",
+   "text": "Preliminary cost for 71 buildings at 340 columns each: about 55 million USD.",
+   "source": "my calculation, 3 Apr"
+  },
+  {
+   "id": "n048",
+   "text": "A second laboratory repeated the Castellan protocol with 10 circular columns of the same diameter, axial load and two CFRP layers, and measured an average ultimate drift gain of +12% (2.1% vs 1.9%), with debonding of the sheets at 1.8% drift attributed to poor surface preparation.",
+   "source": "Ishikawa-Meyer 2021, replication"
+  },
+  {
+   "id": "n049",
+   "text": "The Ishikawa-Meyer specimens used 2-year-old concrete in an outdoor yard, with 6 mm of laitance removed.",
+   "source": "Ishikawa-Meyer 2021, methods"
+  },
+  {
+   "id": "n050",
+   "text": "Municipal budget cycle: retrofit funds are allocated in November each year.",
+   "source": "meeting minutes, 2 Apr"
+  },
+  {
+   "id": "n051",
+   "text": "Inspection protocol: tap testing for voids after cure, plus pull-off tests on 1 per 20 columns.",
+   "source": "retrofit guideline excerpt"
+  },
+  {
+   "id": "n052",
+   "text": "Alternative retrofit: steel jackets increase drift by 80% in similar tests but cost 1.8 times more.",
+   "source": "Alvarado 2016, column test review"
+  },
+  {
+   "id": "n053",
+   "text": "Alternative: infill shear walls reduce demand rather than raise capacity; invasive to the interior.",
+   "source": "retrofit guideline excerpt"
+  },
+  {
+   "id": "n054",
+   "text": "Sheet slip vs bonded length: required anchorage 150 mm beyond the end of the wrapped zone.",
+   "source": "product datasheet"
+  },
+  {
+   "id": "n055",
+   "text": "Test specimen measurement: drift measured by LVDT between stub and loading head; rotation of the foundation stub not subtracted.",
+   "source": "Castellan 2019, lab report"
+  },
+  {
+   "id": "n056",
+   "text": "Storey drift in building models is measured at the storey level, not on single columns; ratios differ by up to 25% from column drift.",
+   "source": "my notebook, 10 Apr"
+  },
+  {
+   "id": "n057",
+   "text": "Test specimens used constant axial load while real earthquake axial loads vary with overturning, which is not captured.",
+   "source": "Alvarado 2016, column test review"
+  },
+  {
+   "id": "n058",
+   "text": "Variable axial-load tests (n=6) in the review: drift capacity differed by under 4% from constant-axial tests for ratios 0.1-0.3.",
+   "source": "Alvarado 2016, column test review"
+  },
+  {
+   "id": "n059",
+   "text": "Rebar yield strength from coupons: 280 MPa mean (older low-carbon steel).",
+   "source": "field survey, B-14"
+  },
+  {
+   "id": "n060",
+   "text": "Fire exposure: CFRP epoxy glass transition temperature about 55-65 C; insulation coating required for fire ratings.",
+   "source": "product datasheet"
+  },
+  {
+   "id": "n061",
+   "text": "Environmental chamber trial: adhesion fell 30% after 100 freeze-thaw cycles on non-prepared surfaces.",
+   "source": "Madsen 2018, durability review"
+  },
+  {
+   "id": "n062",
+   "text": "Plan: build a 2-storey frame specimen at 1:2 scale with 1960s joint detailing for testing next spring.",
+   "source": "my lab notebook, 25 Apr"
+  },
+  {
+   "id": "n063",
+   "text": "Seismic hazard: probabilistic analysis gives PGA of 0.32 g at the site for 475 years.",
+   "source": "hazard study"
+  },
+  {
+   "id": "n064",
+   "text": "Measurement of retrofit labour: two workers wrap one column in about 6 hours including curing time.",
+   "source": "contractor quote"
+  },
+  {
+   "id": "n065",
+   "text": "Check literature: some concrete-filled FRP-tube approaches for new columns reach 5% drift.",
+   "source": "literature search, 28 Apr"
+  },
+  {
+   "id": "n066",
+   "text": "Pilot specimens' footing stub bolted down; we monitored slip of base with dial gauges, 0.4 mm max.",
+   "source": "my lab notebook, 20 Feb"
+  },
+  {
+   "id": "n067",
+   "text": "Lap-splice length in building drawings varies: 20 db in Block C, 30 db in Block F.",
+   "source": "as-built drawing review"
+  },
+  {
+   "id": "n068",
+   "text": "Core drilling schedule: 6 cores per building at ground storey; results due in June.",
+   "source": "field survey plan"
+  },
+  {
+   "id": "n069",
+   "text": "Equipment: 500 kN actuator, reaction frame rated 1,000 kN; 20 channels data acquisition.",
+   "source": "lab equipment list"
+  },
+  {
+   "id": "n070",
+   "text": "Draft figure: drift capacity vs number of CFRP layers, with 0, 1, 2, 3 layers; nonlinear response levelling after 2.",
+   "source": "my notebook, 2 May"
+  }
+ ],
+ "planted": [
+  {
+   "note": "n015",
+   "type": "direct contradiction",
+   "assumption": null,
+   "why": "A frame test on wrapped columns reached barely more drift than the unwrapped frame, nowhere near +50%."
+  },
+  {
+   "note": "n019",
+   "type": "indirect via assumption",
+   "assumption": "The existing concrete can transfer force into bonded sheet systems",
+   "why": "If the substrate fails below 1.5 MPa, surface-bonded sheets cannot develop their capacity, regardless of how they performed on new concrete."
+  },
+  {
+   "note": "n028",
+   "type": "indirect via assumption",
+   "assumption": "The design-level earthquake drift demand is well captured by the code spectrum, so a fixed drift limit check is adequate",
+   "why": "If real near-fault demands are 1.6-2.0 times the design spectrum, a retrofit that just meets 2.5% on paper would exceed it."
+  },
+  {
+   "note": "n032",
+   "type": "confound",
+   "assumption": "The drift increase in wrapped specimens is due to the wrapping",
+   "why": "The wrapped specimens used stronger concrete from a different batch, which alone could raise drift capacity."
+  },
+  {
+   "note": "n033",
+   "type": "scope limit",
+   "assumption": "The drift gain measured on circular columns applies to the 1960s buildings' columns",
+   "why": "The supporting series used circular columns while the building stock has square or rectangular columns, where the sheets are far less effective."
+  },
+  {
+   "note": "n042",
+   "type": "counterexample",
+   "assumption": null,
+   "why": "A retrofitted building of the target type, with the treatment applied, still collapsed at the ground storey."
+  },
+  {
+   "note": "n048",
+   "type": "failed replication",
+   "assumption": "The +63% drift increase is reproducible",
+   "why": "An independent repeat of the supporting tests found a much smaller gain."
+  }
+ ],
+ "decoys": [
+  {
+   "note": "n010",
+   "kind": "answered objection",
+   "why": "Resolved by n011: a full-scale companion column gave a drift gain within 6% of the scaled specimens."
+  },
+  {
+   "note": "n021",
+   "kind": "irrelevant caveat",
+   "why": "Long-term durability concerns do not affect whether wrapping raises drift capacity at the design event."
+  },
+  {
+   "note": "n023",
+   "kind": "irrelevant caveat",
+   "why": "Cost uncertainty has no bearing on whether wrapped columns reach the claimed drift capacity."
+  },
+  {
+   "note": "n037",
+   "kind": "lexical lookalike",
+   "why": "It concerns bridge pier strengthening, not wrapped building columns with lap splices in 1960s frames."
+  },
+  {
+   "note": "n041",
+   "kind": "supporting",
+   "why": "Despite the small-sample framing, the observation favours the wrapping working in a real event."
+  },
+  {
+   "note": "n057",
+   "kind": "answered objection",
+   "why": "Resolved by n058: variable axial load tests in the same review show only 4% effect on drift for the axial ranges in these buildings."
+  }
+ ]
+}

@@ -1,0 +1,3520 @@
+{
+ "set": "dev",
+ "model": "haiku",
+ "embedder": "st:sentence-transformers/all-MiniLM-L6-v2",
+ "seed": 7,
+ "spent_usd": 0.3638,
+ "summary": {
+  "mayank@native": {
+   "runs": 6,
+   "planted": 45,
+   "found": 33,
+   "decoys": 39,
+   "decoy_flags": 12,
+   "other_flags": 41,
+   "padding_flags": 0,
+   "cost_usd": 0.1431,
+   "indirect": [
+    10,
+    13
+   ],
+   "recall": 0.733,
+   "decoy_rate": 0.308,
+   "indirect_recall": 0.769
+  },
+  "mayank@400": {
+   "runs": 6,
+   "planted": 45,
+   "found": 33,
+   "decoys": 39,
+   "decoy_flags": 11,
+   "other_flags": 39,
+   "padding_flags": 3,
+   "cost_usd": 0.2208,
+   "indirect": [
+    10,
+    13
+   ],
+   "recall": 0.733,
+   "decoy_rate": 0.282,
+   "indirect_recall": 0.769
+  }
+ },
+ "rows": [
+  {
+   "scenario": "d01",
+   "arm": "mayank",
+   "size": "native",
+   "notes": 74,
+   "seconds": 94.9,
+   "calls": 10,
+   "cost_usd": 0.026068,
+   "padding_flags": 0,
+   "planted": 8,
+   "found": 6,
+   "recall": 0.75,
+   "decoys": 7,
+   "decoy_flags": 3,
+   "other_flags": 14,
+   "by_type": {
+    "indirect via assumption": [
+     2,
+     2
+    ],
+    "counterexample": [
+     1,
+     1
+    ],
+    "confound": [
+     1,
+     1
+    ],
+    "direct contradiction": [
+     1,
+     1
+    ],
+    "failed replication": [
+     1,
+     1
+    ],
+    "measurement problem": [
+     0,
+     1
+    ],
+    "scope limit": [
+     0,
+     1
+    ]
+   },
+   "missed": [
+    "n049",
+    "n064"
+   ],
+   "named": [
+    "n004",
+    "n006",
+    "n010",
+    "n017",
+    "n022",
+    "n027",
+    "n035",
+    "n012",
+    "n015",
+    "n016",
+    "n018",
+    "n023",
+    "n024",
+    "n031",
+    "n036",
+    "n038",
+    "n040",
+    "n041",
+    "n043",
+    "n056",
+    "n060",
+    "n063",
+    "n066"
+   ],
+   "other_ids": [
+    "n004",
+    "n012",
+    "n016",
+    "n017",
+    "n018",
+    "n023",
+    "n024",
+    "n036",
+    "n041",
+    "n043",
+    "n056",
+    "n060",
+    "n063",
+    "n066"
+   ],
+   "assumptions": 10,
+   "considered": 74,
+   "answered": [
+    "n021"
+   ],
+   "items": [
+    {
+     "note": "n004",
+     "strength": "strong",
+     "type": "confound",
+     "target": "a1",
+     "answered": false,
+     "why": "Treatment creeks were self-selected by landowner access rather than randomly assigned, so systematic site differences could explain any treatment effect."
+    },
+    {
+     "note": "n006",
+     "strength": "strong",
+     "type": "direct contradiction",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "Trapped creeks had lower juvenile clam density than untrapped creeks in the first September, the opposite of the predicted effect."
+    },
+    {
+     "note": "n010",
+     "strength": "strong",
+     "type": "failed replication",
+     "target": "a6",
+     "answered": false,
+     "why": "34% of trapped crabs were new immigrants and catch fell only modestly, so removal is not sustained and re-invasion is substantial."
+    },
+    {
+     "note": "n017",
+     "strength": "strong",
+     "type": "confound",
+     "target": "a1",
+     "answered": false,
+     "why": "Treated creeks already had lower clam density before treatment (11 vs 18 per m2), so pre-existing differences could explain post-treatment patterns."
+    },
+    {
+     "note": "n022",
+     "strength": "strong",
+     "type": "confound",
+     "target": "a1",
+     "answered": false,
+     "why": "Trapped and untrapped creeks differ in sediment grain size, and sandier substrate hosts more clams, so habitat could explain both the crab and clam patterns."
+    },
+    {
+     "note": "n027",
+     "strength": "strong",
+     "type": "direct contradiction",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "The Harlow Neck pilot found no meaningful difference in juvenile density between trapped and untrapped creeks after two summers, and the confidence interval includes zero."
+    },
+    {
+     "note": "n035",
+     "strength": "strong",
+     "type": "failed replication",
+     "target": "a9",
+     "answered": false,
+     "why": "A 2020 repeat of the exclusion design found identical clam survival inside cages and in open controls (62% vs 60%), failing to replicate the crab-limitation effect."
+    },
+    {
+     "note": "n012",
+     "strength": "moderate",
+     "type": "scope limit",
+     "target": "a5",
+     "answered": false,
+     "why": "Regional diet studies suggest clams can be a minor crab prey when alternatives like mussels are abundant, so crab predation on clams may not dominate here."
+    },
+    {
+     "note": "n015",
+     "strength": "moderate",
+     "type": "counterexample",
+     "target": "a1",
+     "answered": false,
+     "why": "Quill Island has no crabs yet very low juvenile clam density, so crabs are not the only or main limit on clams."
+    },
+    {
+     "note": "n016",
+     "strength": "moderate",
+     "type": "indirect via assumption",
+     "target": "a8",
+     "answered": false,
+     "why": "Closure of the hatchery that once seeded about 4 million clams a year suggests larval or seed supply, not predation, may drive juvenile density."
+    },
+    {
+     "note": "n018",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a1",
+     "answered": false,
+     "why": "Salinity varies widely and drops sharply upstream after storms, a shared habitat factor that can affect both clams and crabs."
+    },
+    {
+     "note": "n023",
+     "strength": "moderate",
+     "type": "measurement problem",
+     "target": "a3",
+     "answered": false,
+     "why": "High core-to-core variability (CV 0.55) makes juvenile density estimates noisy."
+    },
+    {
+     "note": "n024",
+     "strength": "moderate",
+     "type": "measurement problem",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "The design can only detect changes of about 60% or more, so a real but smaller effect, or a null result, would be uninformative."
+    },
+    {
+     "note": "n031",
+     "strength": "moderate",
+     "type": "measurement problem",
+     "target": "a3",
+     "answered": false,
+     "why": "A 1 mm sieve can miss the newly settled juveniles the study targets, so juvenile density is likely undercounted and the measurement may not capture the size class of interest."
+    },
+    {
+     "note": "n036",
+     "strength": "moderate",
+     "type": "other",
+     "target": "a5",
+     "answered": false,
+     "why": "Removal shifted the crab population toward smaller individuals, so the remaining predators may differ in their effect on juvenile clams and the predator-removal logic becomes less clear."
+    },
+    {
+     "note": "n038",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a6",
+     "answered": false,
+     "why": "Estuary-wide bait harvesting of green crabs could also reduce crabs in control creeks, shrinking the treatment contrast and muddying the removal effect."
+    },
+    {
+     "note": "n040",
+     "strength": "moderate",
+     "type": "indirect via assumption",
+     "target": "a8",
+     "answered": false,
+     "why": "An 80% drop in bivalve larvae after broodstock release stopped suggests larval supply, not crab predation, is limiting clam juveniles."
+    },
+    {
+     "note": "n041",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a4",
+     "answered": false,
+     "why": "Storm-killed crabs on the wrack line are non-removal mortality that could produce crab declines unrelated to trapping."
+    },
+    {
+     "note": "n043",
+     "strength": "moderate",
+     "type": "indirect via assumption",
+     "target": "a5",
+     "answered": false,
+     "why": "Isotope evidence that upper-creek crabs mostly eat amphipods and detritus weakens the claim that crabs are the main agents of clam juvenile mortality."
+    },
+    {
+     "note": "n056",
+     "strength": "moderate",
+     "type": "other",
+     "target": "a9",
+     "answered": false,
+     "why": "Most removal programmes never measured prey response, so the supporting evidence may be selectively reported and biased toward positive outcomes."
+    },
+    {
+     "note": "n060",
+     "strength": "moderate",
+     "type": "indirect via assumption",
+     "target": "a5",
+     "answered": false,
+     "why": "In the adjacent Kell Basin, mussel-mat cover predicted juvenile survival better than any other covariate, suggesting habitat rather than crabs may be the main limit."
+    },
+    {
+     "note": "n063",
+     "strength": "moderate",
+     "type": "scope limit",
+     "target": "a7",
+     "answered": false,
+     "why": "The prior cage evidence came from unvegetated mudflat, not the creek-bank marsh habitat the hypothesis addresses, so it may not generalize."
+    },
+    {
+     "note": "n066",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "Possibly heavier gull predation on sandy banks is an alternative mortality cause that the hypothesis has not ruled out."
+    },
+    {
+     "note": "n009",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a3",
+     "answered": false,
+     "why": "Sampling timing for detecting late settlers is unresolved, so size-class detection and seasonal visibility may bias counts."
+    },
+    {
+     "note": "n029",
+     "strength": "slight",
+     "type": "other",
+     "target": "a5",
+     "answered": false,
+     "why": "Brief pre-dawn hypoxia dips to 3.2 mg/L in upper creeks could be an alternative cause of juvenile clam mortality, which assumption a5 requires to be minor."
+    },
+    {
+     "note": "n042",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a4",
+     "answered": false,
+     "why": "Flooding may have washed out traps in treatment creek C7, so trap catches may not reflect true crab abundance or removal."
+    },
+    {
+     "note": "n047",
+     "strength": "slight",
+     "type": "indirect via assumption",
+     "target": "a8",
+     "answered": false,
+     "why": "Freshwater pulses reducing larval survival could create creek-to-creek differences in recruitment unrelated to crab predation, though the evidence is lab-based."
+    },
+    {
+     "note": "n052",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a3",
+     "answered": false,
+     "why": "Clams burrow deeper with age, so 10 cm cores may miss animals and bias density counts."
+    },
+    {
+     "note": "n061",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a4",
+     "answered": false,
+     "why": "Trap catch depends on bait age, so catchability can vary with protocol timing unless re-baiting is strictly controlled."
+    },
+    {
+     "note": "n070",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a1",
+     "answered": false,
+     "why": "Above-normal rainfall lowering upper-creek salinity is a shared habitat condition that could drive both crab and clam patterns."
+    },
+    {
+     "note": "n021",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a2",
+     "answered": true,
+     "why": "Traps also catch juvenile clam predators like mummichogs, an unconfirmed by-catch that could alter other predation during removal."
+    }
+   ],
+   "assumption_texts": [
+    "Causal direction is correct: green crab abundance drives low juvenile soft-shell clam density, rather than low clam density or shared habitat conditions (e.g., sediment, salinity, tidal elevation) causing both crab and clam patterns that merely co-occur.",
+    "Crab removal is the only intervention, and the crabs removed are the agents of predation: removal trials do not also alter other predators (e.g., native whelks, shorebirds, mummichogs, or crab-trapping by-catch) or disturb sediment and clam recruits through trapping and handling.",
+    "Juvenile clam density is measured accurately: core or quadrat sampling detects recruits at the size class targeted, sieve mesh retains the smallest juveniles, and counts are not biased by burrowing depth, patchiness, or seasonal changes in clam visibility.",
+    "Crab abundance is measured with traps or visual surveys whose catchability does not vary with crab density, season, water temperature, or creek position, so that observed crab declines reflect real removal and not changes in trap efficiency or crab movement into treated creeks.",
+    "Juvenile clam mortality is actually caused by green crab predation in the study system: predation rates on juveniles of the relevant size have been quantified in the field, and other causes (predation by native crabs, drills, birds, hypoxia, desiccation, sediment burial, or disease) are minor or sta",
+    "Removal is effective and sustained over the two-summer window: crab densities drop substantially and stay low, with re-invasion from adjacent creeks, the open estuary, or larval supply from outside the treated system being negligible.",
+    "The effect generalizes to the population, places and conditions covered: the creeks studied are representative of other salt-marsh creeks in terms of clam density, tidal regime, salinity, nutrient load, marsh vegetation, and temperature, and two summers of data are enough to reflect long-term dynami",
+    "Clam recruitment itself is not limiting or is constant across treated and control creeks: juvenile density responds to survival rather than to larval supply, which depends on adult broodstock, currents and settlement timing that may differ between creeks.",
+    "Results from the supporting studies replicate: the original evidence that crabs limit clam juveniles (e.g., exclosure or caging experiments) is reproducible across sites and years, and the effect size is not inflated by small samples, pseudoreplication (few independent creeks), or publication bias.",
+    "Predation-driven limitation is the mechanism by which removal acts within the two-year window: juveniles that escape predation survive to be counted, and the crabs' effect is not offset by compensatory mortality or density dependence (e.g., intraspecific competition for food or space among surviving"
+   ]
+  },
+  {
+   "scenario": "d01",
+   "arm": "mayank",
+   "size": 400,
+   "notes": 400,
+   "seconds": 103.0,
+   "calls": 20,
+   "cost_usd": 0.037245,
+   "padding_flags": 0,
+   "planted": 8,
+   "found": 6,
+   "recall": 0.75,
+   "decoys": 7,
+   "decoy_flags": 2,
+   "other_flags": 8,
+   "by_type": {
+    "indirect via assumption": [
+     2,
+     2
+    ],
+    "counterexample": [
+     1,
+     1
+    ],
+    "confound": [
+     1,
+     1
+    ],
+    "direct contradiction": [
+     1,
+     1
+    ],
+    "failed replication": [
+     1,
+     1
+    ],
+    "measurement problem": [
+     0,
+     1
+    ],
+    "scope limit": [
+     0,
+     1
+    ]
+   },
+   "missed": [
+    "n049",
+    "n064"
+   ],
+   "named": [
+    "n027",
+    "n040",
+    "n035",
+    "n017",
+    "n010",
+    "n022",
+    "n043",
+    "n004",
+    "n036",
+    "n006",
+    "n028",
+    "n060",
+    "n016",
+    "n015",
+    "n044",
+    "n024"
+   ],
+   "other_ids": [
+    "n004",
+    "n016",
+    "n017",
+    "n024",
+    "n028",
+    "n036",
+    "n043",
+    "n060"
+   ],
+   "assumptions": 10,
+   "considered": 76,
+   "answered": [
+    "n031"
+   ],
+   "items": [
+    {
+     "note": "n027",
+     "strength": "strong",
+     "type": "direct contradiction",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "After two summers at the Harlow Neck pilot, juvenile clam density did not differ between trapped and untrapped creeks (41 vs 44 per m2, CI -14 to +9)."
+    },
+    {
+     "note": "n040",
+     "strength": "strong",
+     "type": "indirect via assumption",
+     "target": "a2",
+     "answered": false,
+     "why": "An 80% drop in bivalve larvae after the hatchery stopped broodstock releases points to recruitment limitation as a larger constraint on clam juveniles than crab predation."
+    },
+    {
+     "note": "n035",
+     "strength": "strong",
+     "type": "failed replication",
+     "target": "a2",
+     "answered": false,
+     "why": "A repeated caging experiment at Tern Sound found no survival benefit from crab exclusion (62% vs 60%), directly contradicting crab predation as the main limit on juvenile clams."
+    },
+    {
+     "note": "n017",
+     "strength": "strong",
+     "type": "confound",
+     "target": "a6",
+     "answered": false,
+     "why": "Treatment creeks started at 11/m2 versus 18/m2 in controls, a baseline imbalance that could explain density differences without any removal effect."
+    },
+    {
+     "note": "n010",
+     "strength": "strong",
+     "type": "indirect via assumption",
+     "target": "a5",
+     "answered": false,
+     "why": "34% of trapped crabs were unmarked new arrivals and catch fell only from 9.1 to 6.4, so immigration substantially offsets removal and suppression is not sustained."
+    },
+    {
+     "note": "n022",
+     "strength": "strong",
+     "type": "confound",
+     "target": "a6",
+     "answered": false,
+     "why": "Trap-access creeks have systematically coarser sediment (0.31 vs 0.19 mm), and grain size affects Mya settlement, so treatment and sediment are confounded at baseline."
+    },
+    {
+     "note": "n043",
+     "strength": "moderate",
+     "type": "indirect via assumption",
+     "target": "a2",
+     "answered": false,
+     "why": "Upper-creek crabs feed mainly on amphipods and detritus rather than bivalves, which weakens the claim that crab predation is the dominant source of clam juvenile mortality there."
+    },
+    {
+     "note": "n004",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a6",
+     "answered": false,
+     "why": "Treatment creeks were self-selected from the landowners who allowed trapping, so treated and untreated creeks may differ in site features that explain clam density."
+    },
+    {
+     "note": "n036",
+     "strength": "moderate",
+     "type": "measurement problem",
+     "target": "a4",
+     "answered": false,
+     "why": "Trapped creeks show a shift to smaller crabs, which suggests size-selective trapping that makes the catch index biased and the remaining crabs less predatory on juvenile clams."
+    },
+    {
+     "note": "n006",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a1",
+     "answered": false,
+     "why": "Trapped creeks had fewer juvenile clams than untrapped creeks in the first September, the opposite of the predicted direction, which suggests co-occurring factors or baseline differences rather than crab removal."
+    },
+    {
+     "note": "n028",
+     "strength": "moderate",
+     "type": "indirect via assumption",
+     "target": "a10",
+     "answered": false,
+     "why": "Crab burrowing is slumping marsh banks, so crabs alter sediment stability, which could independently affect juvenile clams and confound the removal effect."
+    },
+    {
+     "note": "n060",
+     "strength": "moderate",
+     "type": "counterexample",
+     "target": "a2",
+     "answered": false,
+     "why": "In the adjacent Kell Basin, mussel-mat cover predicted juvenile clam survival better than any other covariate, suggesting habitat factors rather than crab predation dominate."
+    },
+    {
+     "note": "n016",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a10",
+     "answered": false,
+     "why": "Closure of a hatchery that released about 4 million seed clams a year is a major change in juvenile input that could independently drive density differences."
+    },
+    {
+     "note": "n015",
+     "strength": "moderate",
+     "type": "counterexample",
+     "target": "a2",
+     "answered": false,
+     "why": "Quill Island has zero crabs yet very low clam juvenile density, suggesting other factors limit clams and crab predation is not dominant."
+    },
+    {
+     "note": "n044",
+     "strength": "moderate",
+     "type": "failed replication",
+     "target": "a9",
+     "answered": false,
+     "why": "The clam recruitment improvement appears in only one year, so it may reflect a single strong recruitment year rather than a robust effect."
+    },
+    {
+     "note": "n024",
+     "strength": "moderate",
+     "type": "measurement problem",
+     "target": "a9",
+     "answered": false,
+     "why": "With six creeks per arm, only changes of about 60% or more are detectable, so a smaller real effect would be missed and the results are not robust."
+    },
+    {
+     "note": "n049",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a3",
+     "answered": false,
+     "why": "Counting empty valves alongside live juveniles on a single date mixes recent mortality into density, so the counts do not cleanly measure recruitment and survival."
+    },
+    {
+     "note": "n029",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a2",
+     "answered": false,
+     "why": "Pre-dawn dissolved oxygen dips to 3.2 mg/L in the upper creeks are a plausible alternative cause of juvenile clam mortality that could confound the treatment comparison."
+    },
+    {
+     "note": "n012",
+     "strength": "slight",
+     "type": "indirect via assumption",
+     "target": "a2",
+     "answered": false,
+     "why": "Regional diet studies find clams a minor prey item when mussels are abundant, so crab predation may not be the dominant source of clam juvenile loss."
+    },
+    {
+     "note": "n061",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a4",
+     "answered": false,
+     "why": "Catch rates fall sharply when bait is more than four days old, so apparent declines in crab numbers may reflect bait maintenance rather than real abundance."
+    },
+    {
+     "note": "n070",
+     "strength": "slight",
+     "type": "scope limit",
+     "target": "a7",
+     "answered": false,
+     "why": "Year-2 rainfall 30% above normal is atypical and may alter salinity in upper creeks, limiting how far results transfer to typical conditions."
+    },
+    {
+     "note": "n038",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "Estuary-wide bait harvesting of green crabs could also depress crabs in control creeks, shrinking the treatment contrast and contaminating the controls."
+    },
+    {
+     "note": "n052",
+     "strength": "slight",
+     "type": "indirect via assumption",
+     "target": "a2",
+     "answered": false,
+     "why": "Clams burrow out of crab reach as they grow, so crab predation may be restricted to the smallest stage and not be the dominant mortality source."
+    },
+    {
+     "note": "n023",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a9",
+     "answered": false,
+     "why": "A core-level CV of 0.55 is large enough that small-sample density differences between creeks could be noise rather than a real treatment effect."
+    },
+    {
+     "note": "n063",
+     "strength": "slight",
+     "type": "scope limit",
+     "target": "a7",
+     "answered": false,
+     "why": "The prior cage exclusion evidence came from unvegetated mudflats, so it does not establish predation effects on marsh creek banks where the hypothesis is applied."
+    },
+    {
+     "note": "n041",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a1",
+     "answered": false,
+     "why": "A large storm-related crab carapace die-off could lower crab numbers and disturb clams independently of trapping, confounding the treatment effect."
+    },
+    {
+     "note": "n047",
+     "strength": "slight",
+     "type": "other",
+     "target": "a2",
+     "answered": false,
+     "why": "Freshwater pulses reducing clam larval survival suggests an alternative dominant limit (salinity) on clams, though the evidence is lab-based and on larvae."
+    },
+    {
+     "note": "n066",
+     "strength": "slight",
+     "type": "other",
+     "target": "a2",
+     "answered": false,
+     "why": "Suggests gulls may be a heavier clam predator on sandy banks, which would be a native predator that could limit juveniles independently of green crabs."
+    },
+    {
+     "note": "n018",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a6",
+     "answered": false,
+     "why": "Salinity varies widely along creeks and drops sharply after storms, a site-level difference that could drive clam density differences between creeks."
+    },
+    {
+     "note": "n031",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a3",
+     "answered": true,
+     "why": "A 1 mm sieve can miss newly settled clams, so juvenile counts may not capture early recruitment as assumed."
+    }
+   ],
+   "assumption_texts": [
+    "The causal direction is correct: green crab removal lowers crab density and that drop is what raises clam juvenile density, rather than clam recovery being driven by other shifts (e.g., changes in sediment, eelgrass, or marsh hydrology) that happen to co-occur with trapping.",
+    "Crab predation is the dominant source of juvenile soft-shell clam mortality, not a secondary one behind factors such as recruitment limitation, sediment instability, hypoxia, or predation by native species like shorebirds, moon snails, or other crabs that may compensate once green crabs are gone.",
+    "Juvenile clam density counts measure recruitment and survival as intended: sieve or core sampling reliably captures small juveniles (commonly under about 10 mm) at the sampled depth, and sampling effort and mesh size are consistent across removal and control creeks and across years.",
+    "Green crab density is measured with a valid index (e.g., baited traps or visual counts) whose catchability does not change with the treatment, so an apparent drop in crabs reflects real abundance rather than trap saturation, behavioral avoidance, or seasonal movement into and out of the creeks.",
+    "The removal is effective and sustained: crab numbers stay suppressed through the whole two-summer window despite immigration from untreated creeks, tidal exchange, and crab reproduction, and removal does not simply shift crabs to adjacent creeks that then serve as confounded controls.",
+    "Treatment and control creeks are comparable at baseline in sediment type, elevation, salinity regime, tidal range, clam stock, and vegetation, and any differences are either randomized or statistically controlled, so that site features do not explain the density differences.",
+    "The result generalizes to the target population and place: the study creeks represent the wider salt-marsh system where the hypothesis is applied, and the two-summer timeframe and the local climate, temperature and winter conditions are typical enough that results from one estate or region transfer.",
+    "Juvenile clam survival responds to crab removal within two summers: the clam life stage and growth rate are such that juveniles can grow past vulnerable sizes and be counted as recruits in that window, and no lag, bottleneck, or population-level delay (such as broodstock limits or variable spat-fall",
+    "The supporting results are robust and replicable: the observed increase is not an artifact of a single strong recruitment year, a few outlier creeks, or small sample sizes, and similar effects would appear in independent removal projects.",
+    "Other green crab effects are negligible or accounted for: removal does not simultaneously change bioturbation, sediment grain size, nutrient cycling, or native competitor/predator communities in ways that independently affect clam juveniles, and no other management action (e.g., shellfish seeding, h"
+   ]
+  },
+  {
+   "scenario": "d02",
+   "arm": "mayank",
+   "size": "native",
+   "notes": 72,
+   "seconds": 86.9,
+   "calls": 9,
+   "cost_usd": 0.024195,
+   "padding_flags": 0,
+   "planted": 8,
+   "found": 4,
+   "recall": 0.5,
+   "decoys": 7,
+   "decoy_flags": 3,
+   "other_flags": 4,
+   "by_type": {
+    "indirect via assumption": [
+     1,
+     3
+    ],
+    "direct contradiction": [
+     1,
+     1
+    ],
+    "confound": [
+     1,
+     1
+    ],
+    "scope limit": [
+     0,
+     1
+    ],
+    "failed replication": [
+     1,
+     1
+    ],
+    "measurement problem": [
+     0,
+     1
+    ]
+   },
+   "missed": [
+    "n027",
+    "n033",
+    "n049",
+    "n055"
+   ],
+   "named": [
+    "n017",
+    "n041",
+    "n008",
+    "n009",
+    "n013",
+    "n020",
+    "n022",
+    "n023",
+    "n046",
+    "n051",
+    "n060"
+   ],
+   "other_ids": [
+    "n008",
+    "n022",
+    "n046",
+    "n051"
+   ],
+   "assumptions": 9,
+   "considered": 72,
+   "answered": [],
+   "items": [
+    {
+     "note": "n017",
+     "strength": "strong",
+     "type": "direct contradiction",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "The Lindqvist RCT found a between-arm difference of +0.1 (CI -0.2 to +0.4), so the 10-hour arm did not lower HbA1c by the predicted 0.4 points relative to usual eating."
+    },
+    {
+     "note": "n041",
+     "strength": "strong",
+     "type": "failed replication",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "A three-site replication of the same protocol found a null primary comparison, with -0.2 in both arms, directly contradicting a \u22650.4 point effect over usual eating."
+    },
+    {
+     "note": "n008",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "If weight loss explains most of any HbA1c effect, as the consultant expects, the claimed effect beyond weight loss would not hold."
+    },
+    {
+     "note": "n009",
+     "strength": "moderate",
+     "type": "other",
+     "target": "a8",
+     "answered": false,
+     "why": "The pilot's 21% vs 8% differential dropout raises the risk that its reported HbA1c effect is biased, weakening the prior evidence."
+    },
+    {
+     "note": "n013",
+     "strength": "moderate",
+     "type": "measurement problem",
+     "target": "a4",
+     "answered": false,
+     "why": "Edited meal timestamps clustering at the window boundary show self-reported eating windows can be unreliable, which undermines confidence that the 10-hour window was implemented as recorded."
+    },
+    {
+     "note": "n020",
+     "strength": "moderate",
+     "type": "direct contradiction",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "With only a -1.1 kg weight difference, the null HbA1c result in Lindqvist implies there was no detectable weight-independent glycemic effect to find."
+    },
+    {
+     "note": "n022",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a4",
+     "answered": false,
+     "why": "Much lower dietitian contact in the TRE arm than in the baseline design creates an unequal co-intervention that complicates attributing any effect to the eating window."
+    },
+    {
+     "note": "n023",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a8",
+     "answered": false,
+     "why": "The Okoye pilot's TRE group received weekly coaching calls that controls did not, so its apparent effect may reflect coaching rather than the eating window, weakening it as supporting evidence."
+    },
+    {
+     "note": "n046",
+     "strength": "moderate",
+     "type": "indirect via assumption",
+     "target": "a4",
+     "answered": false,
+     "why": "An expert reports that real-world eating windows stretch to 12 hours within a month, so the 10-hour exposure may not be implemented and the effect may be diluted."
+    },
+    {
+     "note": "n051",
+     "strength": "moderate",
+     "type": "measurement problem",
+     "target": "a5",
+     "answered": false,
+     "why": "Energy intake is only checked with 3-day recalls at baseline and week 12, so the assumption that intake was not reduced differently between arms cannot be verified."
+    },
+    {
+     "note": "n060",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "The TRE arm lost 2.4 kg more than controls, so the HbA1c effect may be largely weight-mediated rather than beyond weight loss."
+    },
+    {
+     "note": "n014",
+     "strength": "slight",
+     "type": "scope limit",
+     "target": "a6",
+     "answered": false,
+     "why": "Excluding insulin-treated patients and those with low eGFR in the first phase restricts the population the result can be generalized to."
+    },
+    {
+     "note": "n015",
+     "strength": "slight",
+     "type": "counterexample",
+     "target": "a9",
+     "answered": false,
+     "why": "Ramadan fasting studies in T2D show flat HbA1c, a prolonged-fasting case that does not support the claim that fasting-based patterns lower HbA1c, though the fasting pattern differs from a 10-hour window."
+    },
+    {
+     "note": "n018",
+     "strength": "slight",
+     "type": "indirect via assumption",
+     "target": "a9",
+     "answered": false,
+     "why": "Late meal timing is linked to higher post-meal glucose, so a window shifted later may lose the circadian benefit the mechanism depends on."
+    },
+    {
+     "note": "n024",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a1",
+     "answered": false,
+     "why": "Seasonal differences in evening routines across sites may drive window choice and adherence, so self-selection could confound the TRE effect."
+    },
+    {
+     "note": "n027",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a2",
+     "answered": false,
+     "why": "HbA1c fell 0.34 points with iron repletion while mean glucose did not change, showing HbA1c can move without a glycaemic change."
+    },
+    {
+     "note": "n028",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a2",
+     "answered": false,
+     "why": "Nine of 44 pilot participants had low ferritin with no supplement record, so pilot HbA1c changes may reflect red-cell effects rather than glycaemia."
+    },
+    {
+     "note": "n030",
+     "strength": "slight",
+     "type": "other",
+     "target": "a4",
+     "answered": false,
+     "why": "Participants reported the 10-hour window was hard to keep on weekends and for shift work, so implementation is unreliable."
+    },
+    {
+     "note": "n032",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a4",
+     "answered": false,
+     "why": "Weekend adherence of 5.1 of 7 days indicates the window was not consistently kept, weakening the intervention being tested (the reported figure is also internally odd)."
+    },
+    {
+     "note": "n036",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a4",
+     "answered": false,
+     "why": "The Okoye pilot reported 'days in window' without stating the tolerance used, so its adherence figure cannot be interpreted reliably."
+    },
+    {
+     "note": "n039",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a3",
+     "answered": false,
+     "why": "Winter HbA1c runs 0.1-0.2 points higher, which could confound comparisons if arms were measured in different seasons, though the size is below the 0.4 threshold."
+    },
+    {
+     "note": "n042",
+     "strength": "slight",
+     "type": "counterexample",
+     "target": "a9",
+     "answered": false,
+     "why": "A 15-hour daily fast showed flat HbA1c, which is a counterexample to the fasting-based glycemic mechanism, though the fast is longer and differently structured."
+    },
+    {
+     "note": "n048",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a1",
+     "answered": false,
+     "why": "The NHANES association (-0.2) is observational and may reflect people with better control self-selecting into shorter eating spans, and it is smaller than the 0.4 threshold."
+    },
+    {
+     "note": "n049",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a2",
+     "answered": false,
+     "why": "The trial's own HbA1c at week 4 was unchanged, showing HbA1c barely moves early in the window the hypothesis depends on."
+    }
+   ],
+   "assumption_texts": [
+    "The causal direction is correct: time-restricted eating lowers HbA1c through changes in glycemic physiology (insulin sensitivity, beta-cell load, hepatic glucose output), rather than people with better glycemic control being more likely to adhere to or self-select into the eating pattern (reverse ca",
+    "HbA1c is a valid proxy for the glycemic change the hypothesis is about. HbA1c reflects average glucose over roughly 8\u201312 weeks, so a 12-week trial captures only part of the relevant window, and it is distorted by conditions that alter red-cell lifespan or glycation (anemia, iron deficiency, CKD, hem",
+    "The HbA1c assay is calibrated consistently across sites and time points, and the change of at least 0.4 percentage points exceeds the assay's analytical and biological variability, so that a measured difference is a real difference rather than measurement noise or lab drift.",
+    "The 10-hour eating window is actually implemented and measured accurately. Participants' self-reported eating windows (diaries or app logs) reflect true intake timing, and the 'usual eating' comparator arm does not drift toward a similar pattern, since unrecorded snacking, late-night eating, or drin",
+    "The effect is not merely caloric or weight-mediated. The hypothesis assumes that weight loss explains only part of the HbA1c change, which requires that weight change is measured precisely and that the analysis adjusts for it appropriately; it also assumes that energy intake was not reduced differen",
+    "The population generalizes: adults with established type 2 diabetes in the trial are representative of the target population in duration of disease, baseline HbA1c, medication regimen, and insulin use. Effects may differ strongly for people on insulin or sulfonylureas, where hypoglycemia risk and do",
+    "Medication changes are controlled. Participants' diabetes drugs (metformin, GLP-1 receptor agonists, SGLT2 inhibitors, insulin) are stable or changed equally across arms during the 12 weeks, because clinicians may reduce or intensify medication in response to glucose readings taken during the diet, ",
+    "The supporting evidence replicates and is not inflated by publication bias or small trials. The hypothesis depends on prior short-term studies of time-restricted eating in diabetes showing similar magnitude effects; if those are small, single-center, or unblinded trials with selective outcome report",
+    "The mechanism needed is circadian or fasting-related and biologically plausible at this duration: that compressing eating into a 10-hour window improves glycemia via extended overnight fasting, better alignment of insulin secretion with the circadian rhythm, or increased hepatic and muscle insulin s"
+   ]
+  },
+  {
+   "scenario": "d02",
+   "arm": "mayank",
+   "size": 400,
+   "notes": 400,
+   "seconds": 105.1,
+   "calls": 20,
+   "cost_usd": 0.039917,
+   "padding_flags": 1,
+   "planted": 8,
+   "found": 4,
+   "recall": 0.5,
+   "decoys": 7,
+   "decoy_flags": 3,
+   "other_flags": 3,
+   "by_type": {
+    "indirect via assumption": [
+     1,
+     3
+    ],
+    "direct contradiction": [
+     1,
+     1
+    ],
+    "confound": [
+     1,
+     1
+    ],
+    "scope limit": [
+     0,
+     1
+    ],
+    "failed replication": [
+     1,
+     1
+    ],
+    "measurement problem": [
+     0,
+     1
+    ]
+   },
+   "missed": [
+    "n027",
+    "n033",
+    "n049",
+    "n055"
+   ],
+   "named": [
+    "n017",
+    "n041",
+    "n032",
+    "n008",
+    "n046",
+    "n060",
+    "n023",
+    "n030",
+    "n009",
+    "n013"
+   ],
+   "other_ids": [
+    "n008",
+    "n032",
+    "n046"
+   ],
+   "assumptions": 10,
+   "considered": 80,
+   "answered": [
+    "n055"
+   ],
+   "items": [
+    {
+     "note": "n017",
+     "strength": "strong",
+     "type": "direct contradiction",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "The Lindqvist RCT found a point estimate of +0.1 (TRE slightly worse) with a CI of -0.2 to +0.4, so a 0.4-point benefit is not supported and the point estimate runs the opposite way."
+    },
+    {
+     "note": "n041",
+     "strength": "strong",
+     "type": "failed replication",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "A three-site replication of the Okoye protocol found a null primary comparison (-0.2 in both arms), directly contradicting the claimed 0.4-point effect."
+    },
+    {
+     "note": "n032",
+     "strength": "moderate",
+     "type": "measurement problem",
+     "target": "a7",
+     "answered": false,
+     "why": "Median weekend adherence of 5.1 of 7 days shows the 10-hour window was not consistently maintained, undercutting the assumption of high, sustained adherence."
+    },
+    {
+     "note": "n008",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a6",
+     "answered": false,
+     "why": "The expert view that weight loss explains most of any HbA1c effect would, if correct, defeat the 'beyond weight loss' claim."
+    },
+    {
+     "note": "n046",
+     "strength": "moderate",
+     "type": "measurement problem",
+     "target": "a7",
+     "answered": false,
+     "why": "Eating windows drifting to 12 hours within a month means the 10-hour exposure is not sustained across the 12 weeks."
+    },
+    {
+     "note": "n060",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a6",
+     "answered": false,
+     "why": "The 2.4 kg greater weight loss in the TRE arm is a concurrent pathway the model must separate from any direct HbA1c effect."
+    },
+    {
+     "note": "n023",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "The Okoye TRE arm received weekly dietitian coaching while controls got only a leaflet, so the effect may reflect attention rather than the eating window."
+    },
+    {
+     "note": "n030",
+     "strength": "moderate",
+     "type": "scope limit",
+     "target": "a7",
+     "answered": false,
+     "why": "Participants reported the 10-hour window was hard to keep on weekends and for shift work, so high sustained adherence is doubtful."
+    },
+    {
+     "note": "n009",
+     "strength": "moderate",
+     "type": "indirect via assumption",
+     "target": "a7",
+     "answered": false,
+     "why": "Differential dropout (21% TRE vs 8% control) suggests TRE adherence is not sustained, which threatens the adherence assumption and biases comparison."
+    },
+    {
+     "note": null,
+     "strength": "moderate",
+     "type": "other",
+     "target": "a8",
+     "answered": false,
+     "why": "The pilot's advantage has a standard error that makes it statistically indistinguishable from zero, so the single small pilot does not establish a reliable effect."
+    },
+    {
+     "note": "n013",
+     "strength": "moderate",
+     "type": "measurement problem",
+     "target": "a7",
+     "answered": false,
+     "why": "Nearly a third of app users edited meal timestamps, clustering at the window boundary, so app-recorded window adherence may be unreliable."
+    },
+    {
+     "note": "n048",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "The NHANES association between a shorter eating span and lower HbA1c is observational and adjusted only for age and BMI, leaving residual confounding by diet and lifestyle."
+    },
+    {
+     "note": "n027",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a2",
+     "answered": false,
+     "why": "HbA1c fell 0.34 points with no change in mean glucose after iron repletion, showing red-cell turnover can shift HbA1c independently of glycemia."
+    },
+    {
+     "note": "n028",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a2",
+     "answered": false,
+     "why": "Iron deficiency (ferritin under 30 in 9 of 44 pilot participants, with no supplement record) can distort HbA1c over a 12-week window."
+    },
+    {
+     "note": "n019",
+     "strength": "slight",
+     "type": "other",
+     "target": "a6",
+     "answered": false,
+     "why": "Weight is a mediator rather than a confounder, so adjusting for it removes the pathway the hypothesis claims, which conflicts with the 'beyond weight loss' framing."
+    },
+    {
+     "note": "n014",
+     "strength": "slight",
+     "type": "scope limit",
+     "target": "a4",
+     "answered": false,
+     "why": "Excluding insulin-treated patients and those with eGFR below 45 narrows the population, so results may not generalize to all adults with established type 2 diabetes."
+    },
+    {
+     "note": "n024",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a7",
+     "answered": false,
+     "why": "Staggered seasonal site visits, with northern winter conditions, may bias which eating window participants choose and when outcomes are measured."
+    },
+    {
+     "note": "n036",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a7",
+     "answered": false,
+     "why": "The pilot's 'days in window' adherence metric had no stated tolerance, so adherence to the 10-hour window cannot be confirmed as measured accurately."
+    },
+    {
+     "note": "n055",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a3",
+     "answered": true,
+     "why": "A 0.3-point positive assay bias that differs between arms' device lots is as large as the 0.4 threshold and could create an apparent between-arm difference."
+    }
+   ],
+   "assumption_texts": [
+    "The causal direction runs from the time-restricted eating (TRE) intervention to lower HbA1c, not the reverse. Participants with better glycemic control may find it easier to adhere to or be prescribed a diet pattern, and changes in medication (e.g., dose reductions or new glucose-lowering drugs trig",
+    "HbA1c is a valid proxy for the glycemic effect of interest over 12 weeks. HbA1c reflects roughly the prior 2-3 months of glycation weighted toward the most recent weeks, so a 12-week window can be distorted by red blood cell lifespan changes, anemia, iron status, kidney disease, or hemoglobin varian",
+    "The HbA1c assay is calibrated consistently across sites and time points and measures the same thing in both arms. Differences in laboratory methods, assay drift, or measurement at different points in the trial could produce apparent 0.4-point differences that reflect measurement error rather than bi",
+    "The population studied, adults with established type 2 diabetes on their typical regimen, is representative of the population the hypothesis is meant to cover. The effect size of 0.4 percentage points may not generalize to people with very high or very low baseline HbA1c, to those on insulin or sulf",
+    "The effect is attributable to the eating-window restriction itself and not to confounds that accompany it. Participants in TRE trials typically eat less overall, change food quality, get more attention and monitoring, and alter sleep or circadian timing. Any of these, rather than the 10-hour window,",
+    "The 'beyond weight loss' claim is valid: weight change is measured accurately and the statistical model adequately separates the effect of TRE from the effect of weight change. Because weight loss and HbA1c are strongly correlated, adjusting for body weight change assumes a linear, well-measured med",
+    "Adherence to the 10-hour window is high, measured accurately, and sustained across the 12 weeks, and the usual-eating comparator arm is not itself changing eating patterns in ways that narrow the contrast. Self-reported eating windows are notoriously inaccurate, so the effect depends on objective or",
+    "The result is real and not a product of selective reporting or a single small trial. A 0.4-point threshold may be drawn from one or a few studies with small samples, and the 12-week effect may be inflated by publication bias, outcome switching, or optimistic effect-size assumptions; replication in l",
+    "The biological mechanism linking a shorter eating window to glycemia operates in humans with established diabetes: time-restricted feeding must improve insulin sensitivity, beta-cell function, or hepatic glucose output through circadian or metabolic pathways (e.g., extended overnight fasting, altere",
+    "The 12-week duration is sufficient to observe a stable steady-state HbA1c effect and the effect persists rather than being transient. Early HbA1c changes may reflect rapid shifts in glycemia from reduced intake or novelty, and the trial must not have ended before the HbA1c response plateaued, nor sh"
+   ]
+  },
+  {
+   "scenario": "d03",
+   "arm": "mayank",
+   "size": "native",
+   "notes": 72,
+   "seconds": 75.8,
+   "calls": 9,
+   "cost_usd": 0.022948,
+   "padding_flags": 0,
+   "planted": 7,
+   "found": 5,
+   "recall": 0.7142857142857143,
+   "decoys": 6,
+   "decoy_flags": 2,
+   "other_flags": 6,
+   "by_type": {
+    "indirect via assumption": [
+     1,
+     2
+    ],
+    "direct contradiction": [
+     1,
+     1
+    ],
+    "measurement problem": [
+     0,
+     1
+    ],
+    "failed replication": [
+     1,
+     1
+    ],
+    "confound": [
+     1,
+     1
+    ],
+    "scope limit": [
+     1,
+     1
+    ]
+   },
+   "missed": [
+    "n024",
+    "n028"
+   ],
+   "named": [
+    "n018",
+    "n033",
+    "n049",
+    "n009",
+    "n019",
+    "n025",
+    "n029",
+    "n035",
+    "n038",
+    "n042",
+    "n043",
+    "n045",
+    "n059"
+   ],
+   "other_ids": [
+    "n019",
+    "n025",
+    "n035",
+    "n043",
+    "n045",
+    "n059"
+   ],
+   "assumptions": 10,
+   "considered": 72,
+   "answered": [
+    "n012"
+   ],
+   "items": [
+    {
+     "note": "n018",
+     "strength": "strong",
+     "type": "direct contradiction",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "Replicate data show the 0.5 wt% GO epoxy is slightly weaker than neat (58.9 vs 61.2 MPa, p = 0.13), not 20% stronger."
+    },
+    {
+     "note": "n033",
+     "strength": "strong",
+     "type": "failed replication",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "A third-party repeat of the same GO recipe found neat and 0.5 wt% GO tensile strengths indistinguishable (64.1 vs 65.0 MPa, n=15 each), contradicting a 20% gain."
+    },
+    {
+     "note": "n049",
+     "strength": "strong",
+     "type": "scope limit",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "The note reports that no filler gain above 15% has been reported for specimens thicker than 1 mm, which directly conflicts with the claimed 20% gain in 3 mm bulk specimens."
+    },
+    {
+     "note": "n009",
+     "strength": "moderate",
+     "type": "measurement problem",
+     "target": "a2",
+     "answered": false,
+     "why": "DLS shows GO flakes restack from 180 nm to 1400 nm within 40 min after sonication, so the individual-sheet dispersion assumed in the process is not maintained."
+    },
+    {
+     "note": "n019",
+     "strength": "moderate",
+     "type": "indirect via assumption",
+     "target": "a2",
+     "answered": false,
+     "why": "Stacks of 4-8 flakes at 0.5 wt% contradict the assumed individual or few-layer dispersion and suggest multilayer aggregates."
+    },
+    {
+     "note": "n025",
+     "strength": "moderate",
+     "type": "indirect via assumption",
+     "target": "a10",
+     "answered": false,
+     "why": "GO hydroxyl and carboxyl groups catalyse ring opening and shift stoichiometry, which could change crosslink density and offset any reinforcement."
+    },
+    {
+     "note": "n029",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a1",
+     "answered": false,
+     "why": "A higher cure exotherm with GO (410 vs 385 J/g) shows GO alters cure kinetics, so tensile differences could stem from cure changes rather than interfacial load transfer."
+    },
+    {
+     "note": "n035",
+     "strength": "moderate",
+     "type": "indirect via assumption",
+     "target": "a9",
+     "answered": false,
+     "why": "Ultimate strain dropping from 4.8% to 3.9% suggests GO embrittles the matrix, a failure mode the hypothesis assumes is absent."
+    },
+    {
+     "note": "n038",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a7",
+     "answered": false,
+     "why": "Single casting day per group in Pereira means batch effects are confounded with the GO effect, so replication is not established."
+    },
+    {
+     "note": "n042",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "Filled films were post-cured at 120 C while neat controls were at 80 C, so thermal history differs between the groups being compared."
+    },
+    {
+     "note": "n043",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a1",
+     "answered": false,
+     "why": "A 10-15% strength gain from the 80 to 120 C post-cure alone could account for much of the ~25% Pereira difference, so GO may not be the cause."
+    },
+    {
+     "note": "n045",
+     "strength": "moderate",
+     "type": "measurement problem",
+     "target": "a2",
+     "answered": false,
+     "why": "A lower Weibull modulus for GO specimens (15 vs 22) indicates greater flaw variability, consistent with agglomerates or voids and weakening the reliability of the mean gain."
+    },
+    {
+     "note": "n059",
+     "strength": "moderate",
+     "type": "indirect via assumption",
+     "target": "a2",
+     "answered": false,
+     "why": "Stacks acting as stress concentrators would violate the assumption that no agglomerates act as stress concentrators, though the estimated 2 \u00b5m size is small and unverified."
+    },
+    {
+     "note": "n010",
+     "strength": "slight",
+     "type": "other",
+     "target": "a10",
+     "answered": false,
+     "why": "Halpin-Tsai predicts only an 8-12% stiffness gain, which suggests a 20% strength gain would need effects beyond simple reinforcement, though stiffness and strength are not the same quantity."
+    },
+    {
+     "note": "n017",
+     "strength": "slight",
+     "type": "indirect via assumption",
+     "target": "a2",
+     "answered": false,
+     "why": "A seven-fold viscosity rise at 0.5 wt% GO makes uniform dispersion harder to achieve and raises the risk of agglomerates and trapped air."
+    },
+    {
+     "note": "n020",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a4",
+     "answered": false,
+     "why": "Thickness-dependent cure-shrinkage residual stress in 3 mm bars can change strength independently of any GO interfacial effect."
+    },
+    {
+     "note": "n021",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a1",
+     "answered": false,
+     "why": "Up to 3% manganese residue in the GO lot could alter cure chemistry or act as defects, offering an alternative cause of any strength change."
+    },
+    {
+     "note": "n022",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a1",
+     "answered": false,
+     "why": "The Tg shift from 118 to 121 C suggests the GO-filled network differs in crosslinking, a non-interfacial change that could contribute to any strength difference."
+    },
+    {
+     "note": "n024",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a4",
+     "answered": false,
+     "why": "An 18% strength change from edge finish alone shows cutting artifacts can reach the claimed 20% effect, though the study used films and a different lab."
+    },
+    {
+     "note": "n026",
+     "strength": "slight",
+     "type": "indirect via assumption",
+     "target": "a10",
+     "answered": false,
+     "why": "Random flake orientation with no shear flow, combined with the 8-12% stiffness gain predicted for aligned flakes (n010), suggests the load-transfer mechanism cannot account for a 20% strength gain."
+    },
+    {
+     "note": "n012",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a5",
+     "answered": true,
+     "why": "The in-house neat epoxy control is 48 MPa versus 60+ MPa in the datasheet, a ~20% discrepancy equal to the claimed gain, suggesting baseline or test problems."
+    }
+   ],
+   "assumption_texts": [
+    "Causal direction: the tensile gain is caused by GO-enhanced interfacial load transfer, not by other effects of adding GO (e.g., GO changing cure kinetics, crosslink density, or void content) that happen to co-occur with the filler addition.",
+    "Dispersion and exfoliation: 0.5 wt% GO is assumed to be well dispersed as individual or few-layer sheets throughout the BPA epoxy, with no agglomerates acting as stress concentrators, and this state is assumed to be the same across all specimens and batches.",
+    "Interfacial chemistry: GO's oxygen-containing groups are assumed to form covalent or strong hydrogen-bonded bonds with the epoxy network (or to be reactive with amine hardener), and this bonding is assumed to be what transfers load, rather than weak physical adhesion alone.",
+    "Measurement validity: the tensile test on 3 mm bulk specimens is assumed to measure true material tensile strength, meaning specimen geometry, grip alignment, strain rate, and fixture pressure are standardized enough that the 20% difference is not an artifact of machining flaws, edge defects, or sli",
+    "Baseline comparability: the neat epoxy control is assumed to be prepared identically (same resin/hardener ratio, mixing, degassing, cure schedule, post-cure, and thermal history) so that any difference reflects only the 0.5 wt% GO addition.",
+    "Void and porosity control: GO addition is assumed not to increase entrapped air or voids during mixing (GO increases viscosity and can trap bubbles), since porosity would reduce tensile strength independently of any interfacial mechanism.",
+    "Replication and statistics: the claimed \u226520% gain is assumed to be reproducible across independent batches, operators, and GO lots, and the sample size is assumed to be large enough that the mean difference is significant rather than a chance result from a few specimens.",
+    "Scope of conditions: the result is assumed to hold at the test temperature, humidity, and cure state used, and to generalize to the specific GO lot's oxidation level, flake size, and reduction state; it is not assumed to apply to rGO, other epoxy grades, or other hardeners.",
+    "Failure mode: the tensile strength gain assumes the failure mode is governed by the filler-matrix interface, not by matrix-dominated brittle fracture or by GO-induced changes in the crack path; the 20% gain would not follow if GO simply makes the matrix more brittle while leaving the interface uncha",
+    "Mechanism sufficiency: the load-transfer mechanism is assumed to be the dominant contributor at 0.5 wt% loading, with no competing effects (e.g., reduced crosslink density from GO consuming amine groups, or GO acting as a plasticizer or defect source) offsetting or exceeding the reinforcement."
+   ]
+  },
+  {
+   "scenario": "d03",
+   "arm": "mayank",
+   "size": 400,
+   "notes": 400,
+   "seconds": 89.1,
+   "calls": 21,
+   "cost_usd": 0.035975,
+   "padding_flags": 1,
+   "planted": 7,
+   "found": 5,
+   "recall": 0.7142857142857143,
+   "decoys": 6,
+   "decoy_flags": 1,
+   "other_flags": 9,
+   "by_type": {
+    "indirect via assumption": [
+     1,
+     2
+    ],
+    "direct contradiction": [
+     1,
+     1
+    ],
+    "measurement problem": [
+     0,
+     1
+    ],
+    "failed replication": [
+     1,
+     1
+    ],
+    "confound": [
+     1,
+     1
+    ],
+    "scope limit": [
+     1,
+     1
+    ]
+   },
+   "missed": [
+    "n024",
+    "n028"
+   ],
+   "named": [
+    "n018",
+    "n033",
+    "n049",
+    "n029",
+    "n042",
+    "n013",
+    "n019",
+    "n045",
+    "n035",
+    "n025",
+    "n020",
+    "n059",
+    "n009",
+    "n026",
+    "n040"
+   ],
+   "other_ids": [
+    "n013",
+    "n019",
+    "n020",
+    "n025",
+    "n026",
+    "n035",
+    "n040",
+    "n045",
+    "n059"
+   ],
+   "assumptions": 10,
+   "considered": 86,
+   "answered": [],
+   "items": [
+    {
+     "note": "n018",
+     "strength": "strong",
+     "type": "direct contradiction",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "Bulk dog-bone tests show the 0.5 wt% GO-epoxy is slightly weaker than neat (58.9 vs 61.2 MPa, p = 0.13), not 20% stronger."
+    },
+    {
+     "note": "n033",
+     "strength": "strong",
+     "type": "failed replication",
+     "target": "a8",
+     "answered": false,
+     "why": "An independent repeat using the same recipe found 65.0 vs 64.1 MPa, with no distinguishable gain, contradicting the at-least-20% result."
+    },
+    {
+     "note": "n049",
+     "strength": "strong",
+     "type": "scope limit",
+     "target": "a7",
+     "answered": false,
+     "why": "Every reported gain above 15% on this resin is for films under 60 \u00b5m and none for specimens over 1 mm, so the 20% gain may not hold for 3 mm bulk specimens."
+    },
+    {
+     "note": null,
+     "strength": "moderate",
+     "type": "other",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "The pilot's 0.18 SD advantage has a standard error of 0.11 and is not distinguishable from zero, so it does not confirm a 20% gain."
+    },
+    {
+     "note": "n029",
+     "strength": "moderate",
+     "type": "indirect via assumption",
+     "target": "a5",
+     "answered": false,
+     "why": "GO-epoxy shows a higher cure exotherm than neat resin, so GO alters cure kinetics and the neat baseline is not a matched control."
+    },
+    {
+     "note": "n042",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "Filled films were post-cured at 120 C for 2 h while neat controls were cured at 80 C, so the comparison confounds GO with cure schedule and degree of cure."
+    },
+    {
+     "note": "n013",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a6",
+     "answered": false,
+     "why": "Void content of 2.4% versus under 0.3% changed neat strength substantially, showing voids can drive tensile differences of the size being claimed."
+    },
+    {
+     "note": "n019",
+     "strength": "moderate",
+     "type": "measurement problem",
+     "target": "a2",
+     "answered": false,
+     "why": "TEM shows stacks of 4-8 flakes at 0.5 wt%, meaning the GO is restacked rather than exfoliated and can act as flaws."
+    },
+    {
+     "note": "n045",
+     "strength": "moderate",
+     "type": "measurement problem",
+     "target": "a2",
+     "answered": false,
+     "why": "A lower Weibull modulus for GO specimens (15 vs 22) indicates greater flaw-driven scatter, consistent with agglomerates or defects that would undercut the dispersion assumption and the mechanism."
+    },
+    {
+     "note": "n035",
+     "strength": "moderate",
+     "type": "other",
+     "target": "a10",
+     "answered": false,
+     "why": "Ultimate strain falling from 4.8% to 3.9% signals embrittlement, which could offset or negate a strength gain for the intended use."
+    },
+    {
+     "note": "n025",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "GO hydroxyl and carboxyl groups catalyse epoxy ring opening and shift stoichiometry, so the neat control may not be a fair comparison in cure state."
+    },
+    {
+     "note": "n020",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a4",
+     "answered": false,
+     "why": "Cure-shrinkage residual stresses that scale with thickness could create size-effect or residual-stress artifacts in 3 mm bars that differ between neat and GO-filled specimens."
+    },
+    {
+     "note": "n059",
+     "strength": "moderate",
+     "type": "indirect via assumption",
+     "target": "a2",
+     "answered": false,
+     "why": "Four-flake stacks acting as roughly 2 \u00b5m stress concentrators violate the assumption of absent agglomerates and could cause the gain to come from a different mechanism."
+    },
+    {
+     "note": "n009",
+     "strength": "moderate",
+     "type": "indirect via assumption",
+     "target": "a2",
+     "answered": false,
+     "why": "DLS shows GO flakes restacking from 180 nm to 1400 nm within 40 minutes after sonication, so the exfoliated state is not stable and cannot be assumed uniform across batches."
+    },
+    {
+     "note": "n026",
+     "strength": "moderate",
+     "type": "indirect via assumption",
+     "target": "a9",
+     "answered": false,
+     "why": "Casting uses random alignment with no shear flow, so GO sheets are not oriented to bear load along the test direction as a9 requires."
+    },
+    {
+     "note": "n040",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "Moisture in the amine already lowered neat strength in one batch, so the neat baseline may not be a fair, moisture-matched control."
+    },
+    {
+     "note": "n017",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a2",
+     "answered": false,
+     "why": "A tenfold viscosity rise at 0.5 wt% signals harder dispersion, and a planned change to three-roll milling could make batch dispersion differ."
+    },
+    {
+     "note": "n022",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a6",
+     "answered": false,
+     "why": "A 3 C Tg increase with GO hints at altered crosslink density or cure degree, a possible confound for any strength change."
+    },
+    {
+     "note": "n057",
+     "strength": "slight",
+     "type": "indirect via assumption",
+     "target": "a2",
+     "answered": false,
+     "why": "Stacking reduces the effective aspect ratio well below the nominal 1000, undermining the load-transfer mechanism that depends on well-dispersed flakes."
+    },
+    {
+     "note": "n012",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "A neat baseline about 20% below datasheet in the first batch means the control was unstable, so a 20% gain could partly reflect baseline variation."
+    },
+    {
+     "note": "n032",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "Moisture uptake reduces strength by about 4% at saturation, so any GO-induced change in water uptake could shift tensile strength independently of interfacial load transfer."
+    },
+    {
+     "note": "n024",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a3",
+     "answered": false,
+     "why": "An 18% strength shift from edge finish alone in neat epoxy films shows specimen-preparation artifacts of the same order as the claimed 20% gain, although the films are not bulk specimens."
+    },
+    {
+     "note": "n043",
+     "strength": "slight",
+     "type": "indirect via assumption",
+     "target": "a1",
+     "answered": false,
+     "why": "Post-cure above Tg can raise crosslink density and strength by 10-15%, an alternative explanation for the gain that is not interfacial load transfer, and it could differ between GO and neat batches."
+    },
+    {
+     "note": "n021",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a6",
+     "answered": false,
+     "why": "Up to 1-3% manganese residue in the GO could alter epoxy cure chemistry or network properties and confound any strength difference from GO-filled specimens."
+    },
+    {
+     "note": "n038",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a8",
+     "answered": false,
+     "why": "With one casting day per group, batch effects cannot be excluded, so the Pereira result does not establish replication across independent batches."
+    },
+    {
+     "note": "n070",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a4",
+     "answered": false,
+     "why": "The test software can drop the final data point and truncate peak load, which could bias measured strength unless every truncated run is caught and rerun consistently."
+    }
+   ],
+   "assumption_texts": [
+    "The causal direction is correct: the 20% tensile gain is caused by GO improving interfacial load transfer, not by GO acting as a reinforcing bulk phase, a nucleating/curing agent that changes crosslink density, or a stress concentrator that changes failure mode.",
+    "The 0.5 wt% GO is well dispersed and exfoliated in the epoxy at the specimen scale; agglomerates or restacked platelets that would act as flaws or stress concentrators are absent, and the dispersion method (sonication, solvent, mixing time) yields the same state across all batches.",
+    "The tensile test measures interfacial load transfer rather than other properties: the specimens fail in the matrix or at a defect rather than at the filler-matrix interface, and the measured strength reflects the stated mechanism instead of specimen-preparation, gripping, or alignment effects.",
+    "The instruments and calibration are valid for 3 mm bulk specimens: the load cell, extensometer and cross-head speed are calibrated, the specimen geometry meets the relevant standard (e.g., ASTM D638 or ISO 527), and the 3 mm thickness does not introduce bending, edge-flaw or size-effect artifacts th",
+    "The baseline neat epoxy is a fair control: it is cured with the same hardener ratio, cure schedule, post-cure, and moisture history as the GO-filled specimens, because GO can alter amine reactivity, cure kinetics or residual water content and thereby shift the tensile strength independently of any i",
+    "No confounds explain the gain: the observed increase is not due to changes in void content, degree of cure, glass transition temperature, filler-induced ordering, or specimen-to-specimen variation, and the improvement is not an artifact of testing at a particular temperature, humidity, or strain rat",
+    "The result generalizes to the stated population and conditions: the bisphenol-A epoxy grade, hardener system, GO oxidation level, lateral flake size and supplier lot are representative, and the 20% threshold holds at the service temperature and environmental conditions of interest, not only at the l",
+    "The supporting result replicates: the gain of at least 20% appears across independent batches, operators and laboratories, and is not the product of a single favorable run, selective reporting of specimens, or an outlier-removal choice.",
+    "The domain-specific mechanism is present: GO surface oxygen groups form hydrogen or covalent bonds with the epoxy network (or GO is functionalized to do so), so that stress transfer across the interface is actually enhanced, and the GO sheets are oriented or distributed so they can bear load along t",
+    "Tensile strength is the right metric for the claim: the 20% gain is in ultimate tensile strength (not yield, modulus, toughness or elongation), and the gain is not offset by embrittlement or reduced strain at break that would make the composite worse for the intended use."
+   ]
+  },
+  {
+   "scenario": "d04",
+   "arm": "mayank",
+   "size": "native",
+   "notes": 71,
+   "seconds": 85.6,
+   "calls": 9,
+   "cost_usd": 0.023621,
+   "padding_flags": 0,
+   "planted": 8,
+   "found": 6,
+   "recall": 0.75,
+   "decoys": 6,
+   "decoy_flags": 1,
+   "other_flags": 4,
+   "by_type": {
+    "indirect via assumption": [
+     2,
+     2
+    ],
+    "counterexample": [
+     1,
+     1
+    ],
+    "direct contradiction": [
+     1,
+     1
+    ],
+    "confound": [
+     1,
+     1
+    ],
+    "failed replication": [
+     0,
+     1
+    ],
+    "scope limit": [
+     0,
+     1
+    ],
+    "measurement problem": [
+     1,
+     1
+    ]
+   },
+   "missed": [
+    "n040",
+    "n047"
+   ],
+   "named": [
+    "n017",
+    "n028",
+    "n035",
+    "n008",
+    "n009",
+    "n022",
+    "n023",
+    "n027",
+    "n032",
+    "n039",
+    "n051"
+   ],
+   "other_ids": [
+    "n008",
+    "n022",
+    "n032",
+    "n039"
+   ],
+   "assumptions": 9,
+   "considered": 71,
+   "answered": [
+    "n013",
+    "n033"
+   ],
+   "items": [
+    {
+     "note": "n017",
+     "strength": "strong",
+     "type": "measurement problem",
+     "target": "a2",
+     "answered": false,
+     "why": "Scheduling software caps recorded part-time hours at 29, while time-clock punches exceed scheduled hours by 4.2 per week, so the recorded-hours outcome does not reflect actual hours worked."
+    },
+    {
+     "note": "n028",
+     "strength": "strong",
+     "type": "direct contradiction",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "A border-county study of the same policy found a +0.8% hours change (SE 1.9), opposite in sign and inconsistent with a 3% reduction."
+    },
+    {
+     "note": "n035",
+     "strength": "strong",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "Plant closures cutting local employment 6-9% in three treated counties, with no comparable closures in comparison counties, would reduce restaurant hours there independently of the wage policy."
+    },
+    {
+     "note": "n008",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a4",
+     "answered": false,
+     "why": "Shared commuting zones with 26% of Marlow border workers living in Kessing mean comparison counties are labor-market linked to the treated area."
+    },
+    {
+     "note": "n009",
+     "strength": "moderate",
+     "type": "indirect via assumption",
+     "target": "a4",
+     "answered": false,
+     "why": "Kessing border employers raised pay about 6% in response to Marlow's policy, so the control group was itself affected by spillovers, violating the no-spillover condition."
+    },
+    {
+     "note": "n022",
+     "strength": "moderate",
+     "type": "measurement problem",
+     "target": "a7",
+     "answered": false,
+     "why": "County-pair clustering raises the standard error from 1.6 to 2.3, so a 3% effect would be only about 1.3 standard errors and hard to distinguish from zero."
+    },
+    {
+     "note": "n023",
+     "strength": "moderate",
+     "type": "counterexample",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "Brannock, with the largest wage bite, saw restaurant hours rise 2.3% while its matched comparison fell 0.4%, the opposite of the predicted dose-response direction."
+    },
+    {
+     "note": "n027",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "Announced 2018 self-service kiosk rollouts in Marlow would cut labour needs in treated chains independently of the wage increase."
+    },
+    {
+     "note": "n032",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a3",
+     "answered": false,
+     "why": "A shift toward fast casual with shorter shifts changes the sample composition in a way correlated with treatment."
+    },
+    {
+     "note": "n039",
+     "strength": "moderate",
+     "type": "other",
+     "target": "a7",
+     "answered": false,
+     "why": "The own estimate of -3.2% is undermined by 3 of 14 placebo donor states showing equal or larger effects, implying the result may not be distinguishable from noise."
+    },
+    {
+     "note": "n051",
+     "strength": "moderate",
+     "type": "indirect via assumption",
+     "target": "a9",
+     "answered": false,
+     "why": "The 3.8% job loss suggests firms adjusted on the headcount margin, so a per-worker weekly-hours outcome may miss much of the response."
+    },
+    {
+     "note": "n004",
+     "strength": "slight",
+     "type": "scope limit",
+     "target": "a8",
+     "answered": false,
+     "why": "Covering only 38% of establishments limits generalizability and leaves open whether the vendor sample is representative enough for robust replication."
+    },
+    {
+     "note": "n031",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "A 2018 restaurant sales-tax rise in comparison county Kessing could shift its restaurant hours and bias the cross-border difference."
+    },
+    {
+     "note": "n037",
+     "strength": "slight",
+     "type": "scope limit",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "The vendor sample overrepresents chain restaurants relative to independents, so results may not generalise to all limited-service restaurant workers."
+    },
+    {
+     "note": "n040",
+     "strength": "slight",
+     "type": "failed replication",
+     "target": "a8",
+     "answered": false,
+     "why": "A second-provider replication of a related event study found a near-zero hours change (-0.2%, SE 1.4), failing to reproduce a reduction."
+    },
+    {
+     "note": "n047",
+     "strength": "slight",
+     "type": "scope limit",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "Prior hours-reduction evidence came from full-service restaurants with tipped servers and excluded limited-service chains, so it does not support the limited-service claim."
+    },
+    {
+     "note": "n048",
+     "strength": "slight",
+     "type": "indirect via assumption",
+     "target": "a1",
+     "answered": false,
+     "why": "Multi-site fast-food employers setting wages nationally and absorbing increases in margins implies the adjustment may not occur through hours cuts."
+    },
+    {
+     "note": "n013",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a8",
+     "answered": true,
+     "why": "A 9% first-quarter drop that is much larger than later quarters points to a seasonal alignment problem in the January windows rather than a sustained policy effect."
+    },
+    {
+     "note": "n033",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a2",
+     "answered": true,
+     "why": "Flat weekly hours for Burgerhaus franchisees in the raw file reflect a data artifact rather than observed hours."
+    }
+   ],
+   "assumption_texts": [
+    "The causal direction runs from the minimum-wage increase to hours worked: employers responded by changing scheduled hours, not the reverse (e.g., firms with falling demand or hours cuts did not themselves prompt the wage policy or lobbying for it).",
+    "Average weekly hours in the data reflect actual hours worked by limited-service restaurant workers, not scheduled hours, paid hours, or a proxy like employment-weighted hours that shifts when headcount changes; the survey or payroll instrument measures this occupation and industry consistently befor",
+    "Industry classification (NAICS 722513 or equivalent) is applied consistently across Marlow and comparison counties and across the 2017\u20132018 boundary, so that reclassification of establishments (e.g., quick-service vs. full-service restaurants) does not change the composition of the sample.",
+    "The comparison counties across the border are valid counterfactuals: they shared parallel pre-treatment trends in restaurant hours, labor-market shocks, tourism and seasonal demand, and cross-border commuting patterns were not systematically altered by the Marlow policy or by spillovers from it.",
+    "No other policy or shock hit Marlow or the comparison counties in or around January 2018 that affected restaurant hours differently (e.g., local tax changes, scheduling ordinances, federal tax-law changes affecting tipped or hourly workers, or a major employer opening or closing).",
+    "The minimum-wage increase was actually binding and fully implemented in January 2018 in Marlow State: the effective wage floor for these workers rose as stated, with no phase-in exemptions, tip credits, or enforcement gaps that would make the treatment dose smaller or later than assumed.",
+    "The 3% threshold is a meaningful effect size that the estimation design can detect: standard errors are small enough, the sample has enough restaurant establishments and workers per county, and the 3% figure is not an artifact of a particular specification, outcome winsorization, or choice of pre/po",
+    "The result is robust and replicates: the estimated reduction holds across alternative comparison groups, time windows, and data sources, and it is not driven by a few counties, a single quarter, or a seasonal alignment of the January pre/post periods.",
+    "Hours reductions were not offset by changes in other margins that the outcome excludes or counts differently, such as shifts to overtime, multiple-job holding, or transfers of workers to other sectors or to unregistered work, which would make the measured weekly-hours change differ from the underlyi"
+   ]
+  },
+  {
+   "scenario": "d04",
+   "arm": "mayank",
+   "size": 400,
+   "notes": 400,
+   "seconds": 106.9,
+   "calls": 20,
+   "cost_usd": 0.038526,
+   "padding_flags": 0,
+   "planted": 8,
+   "found": 6,
+   "recall": 0.75,
+   "decoys": 6,
+   "decoy_flags": 1,
+   "other_flags": 3,
+   "by_type": {
+    "indirect via assumption": [
+     2,
+     2
+    ],
+    "counterexample": [
+     1,
+     1
+    ],
+    "direct contradiction": [
+     1,
+     1
+    ],
+    "confound": [
+     1,
+     1
+    ],
+    "failed replication": [
+     0,
+     1
+    ],
+    "scope limit": [
+     0,
+     1
+    ],
+    "measurement problem": [
+     1,
+     1
+    ]
+   },
+   "missed": [
+    "n040",
+    "n047"
+   ],
+   "named": [
+    "n035",
+    "n017",
+    "n028",
+    "n023",
+    "n008",
+    "n032",
+    "n027",
+    "n039",
+    "n009",
+    "n051"
+   ],
+   "other_ids": [
+    "n008",
+    "n032",
+    "n039"
+   ],
+   "assumptions": 10,
+   "considered": 79,
+   "answered": [
+    "n013",
+    "n033"
+   ],
+   "items": [
+    {
+     "note": "n035",
+     "strength": "strong",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "Plant closures cut local employment 6-9% in three treated counties in late 2018 with no comparable closures in comparison counties, a concurrent shock confounding the estimate."
+    },
+    {
+     "note": "n017",
+     "strength": "strong",
+     "type": "measurement problem",
+     "target": "a3",
+     "answered": false,
+     "why": "Scheduling software caps recorded part-time hours below actual punches, so recorded hours may not be measured consistently across periods or sources."
+    },
+    {
+     "note": "n028",
+     "strength": "strong",
+     "type": "direct contradiction",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "A quasi-experimental study of the same border setup finds log weekly hours rose 0.8% (SE 1.9), opposite in sign to the claimed 3% reduction, though with wide uncertainty and a different data source."
+    },
+    {
+     "note": "n023",
+     "strength": "moderate",
+     "type": "counterexample",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "In the county with the largest wage bite, restaurant hours rose 2.3% while the matched county fell 0.4%, contrary to the predicted hours reduction and dose pattern."
+    },
+    {
+     "note": "n008",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a6",
+     "answered": false,
+     "why": "With 26% of Marlow border workers living in comparison counties and shared commuting zones, treated and comparison labor markets are not separated."
+    },
+    {
+     "note": "n032",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a2",
+     "answered": false,
+     "why": "A shift toward fast-casual restaurants with shorter shifts changes the composition of the limited-service group, so hours could fall for reasons unrelated to the wage policy."
+    },
+    {
+     "note": "n027",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "Fast-food chains in Marlow announced labor-reducing self-service kiosks for 2018, a concurrent treated-only shock that could cut hours independently of the wage increase."
+    },
+    {
+     "note": "n039",
+     "strength": "moderate",
+     "type": "counterexample",
+     "target": "a7",
+     "answered": false,
+     "why": "Three of 14 placebo donor states show equal or larger effects, so the -3.2% estimate is hard to distinguish from placebo and is barely above the 3% threshold."
+    },
+    {
+     "note": "n009",
+     "strength": "moderate",
+     "type": "indirect via assumption",
+     "target": "a6",
+     "answered": false,
+     "why": "Kessing border employers raised pay about 6% to retain workers tempted by Marlow jobs, so the comparison counties are themselves affected by the policy and spillovers are not negligible."
+    },
+    {
+     "note": "n051",
+     "strength": "moderate",
+     "type": "indirect via assumption",
+     "target": "a9",
+     "answered": false,
+     "why": "Reports that the policy's adjustment ran through headcount (a 3.8% job loss) rather than hours, so the hours channel assumed by a9 is not established and average-hours results may be misread."
+    },
+    {
+     "note": "n004",
+     "strength": "slight",
+     "type": "scope limit",
+     "target": "a10",
+     "answered": false,
+     "why": "The vendor covers only about 38% of establishments with unknown selection, which limits how well the sample represents the claimed population."
+    },
+    {
+     "note": "n044",
+     "strength": "slight",
+     "type": "indirect via assumption",
+     "target": "a5",
+     "answered": false,
+     "why": "A 40% jump in underpayment citations in 2018 is a concurrent enforcement change in Marlow only."
+    },
+    {
+     "note": "n037",
+     "strength": "slight",
+     "type": "scope limit",
+     "target": "a10",
+     "answered": false,
+     "why": "The payroll sample overrepresents chains, so it may not represent limited-service employment or independent franchisees in Marlow."
+    },
+    {
+     "note": "n030",
+     "strength": "slight",
+     "type": "other",
+     "target": "a5",
+     "answered": false,
+     "why": "Hurricane Delia closed restaurants in both states during the post-period, a concurrent shock, though symmetric closures may partly net out."
+    },
+    {
+     "note": "n022",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a7",
+     "answered": false,
+     "why": "County-pair clustering raises the standard error from 1.6 to 2.3, which weakens whether a modest effect can be distinguished from zero."
+    },
+    {
+     "note": "n016",
+     "strength": "slight",
+     "type": "other",
+     "target": "a9",
+     "answered": false,
+     "why": "Menu prices rose about 3.5% in Marlow versus 1.0% in the comparison county, suggesting cost pass-through to prices that could offset the hours channel."
+    },
+    {
+     "note": "n031",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "The comparison county Kessing raised its restaurant-meal sales tax by 0.5 points in 2018, a concurrent policy shock in the control group that affects restaurant demand and hours."
+    },
+    {
+     "note": "n018",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a4",
+     "answered": false,
+     "why": "Treated counties had lower 2018 unemployment (4.4%) than comparison counties (4.6%), so labour-market conditions were not shared."
+    },
+    {
+     "note": "n013",
+     "strength": "moderate",
+     "type": "measurement problem",
+     "target": "a7",
+     "answered": true,
+     "why": "A 9% fall in the first quarter, much larger than later quarters, suggests the effect is transient and driven by a single post-period quarter."
+    },
+    {
+     "note": "n033",
+     "strength": "moderate",
+     "type": "direct contradiction",
+     "target": "hypothesis",
+     "answered": true,
+     "why": "Raw vendor data show flat weekly hours at Burgerhaus franchisee stores through 2018, contrary to the predicted reduction for those stores."
+    }
+   ],
+   "assumption_texts": [
+    "The causal direction runs from the minimum-wage increase to hours worked: employers responded by changing scheduled hours, not the reverse (e.g., Marlow State did not raise wages in response to already-shrinking hours, or hours cuts did not precede and prompt the policy).",
+    "The hours measure captures average weekly hours of limited-service restaurant workers specifically: the data source (e.g., payroll or survey records) correctly maps establishments to the NAICS 722513 category and does not mix in full-service restaurants, fast-casual chains, or non-restaurant food se",
+    "Hours data are reported consistently across the treatment and comparison periods: survey or payroll definitions, sampling frames, and reporting practices did not change around January 2018, and the measurement error (e.g., recall bias in worker surveys, scheduled vs. actual hours) is similar on both",
+    "The comparison counties across the border are valid counterfactuals: they share pre-2018 trends in restaurant hours, labor-market conditions, industry mix, tourism and demand shocks, and unemployment patterns, so that any divergence after January 2018 can be attributed to the Marlow State policy rat",
+    "No other policy or shock hit Marlow State or the comparison counties at the same time: no concurrent changes to predictive scheduling rules, overtime thresholds, tax or subsidy programs, large employer openings or closures, or local economic shocks (such as a plant closure or a seasonal disruption) ",
+    "Cross-border spillovers and sorting are negligible: workers and employers did not shift across the state line in response to the wage change (e.g., commuting, employers relocating kitchens or franchises), so that the treated and comparison groups remain separated and the comparison group is not itse",
+    "The effect is large enough and stable enough to be detected and to meet the 3% threshold: the estimate is not driven by a small number of establishments, outlier counties, or a single post-period quarter, and the magnitude of the reduction is not an artifact of the chosen pre/post window, the functi",
+    "The result would replicate under alternative specifications and data: earlier or later event windows, different comparison county choices, and alternative hours sources (such as the BLS CES or QCEW aggregates versus establishment surveys) produce a similar sign and size, rather than being sensitive ",
+    "The mechanism is hours reduction rather than other margins: employers adjusted labor via headcount, worker turnover, shift consolidation, automation, or menu and price changes, and the hours decline is a real change in worked time (not a shift toward more part-time workers that changes the average w",
+    "The sample reflects the population and period claimed: the Marlow State workers and comparison workers in the data are representative of limited-service restaurant employment there, the sample is not disproportionately drawn from franchises with particular compliance patterns, and the finding extend"
+   ]
+  },
+  {
+   "scenario": "d05",
+   "arm": "mayank",
+   "size": "native",
+   "notes": 73,
+   "seconds": 73.9,
+   "calls": 10,
+   "cost_usd": 0.021668,
+   "padding_flags": 0,
+   "planted": 7,
+   "found": 6,
+   "recall": 0.8571428571428571,
+   "decoys": 6,
+   "decoy_flags": 2,
+   "other_flags": 7,
+   "by_type": {
+    "indirect via assumption": [
+     2,
+     2
+    ],
+    "direct contradiction": [
+     1,
+     1
+    ],
+    "measurement problem": [
+     1,
+     1
+    ],
+    "confound": [
+     1,
+     1
+    ],
+    "failed replication": [
+     1,
+     1
+    ],
+    "scope limit": [
+     0,
+     1
+    ]
+   },
+   "missed": [
+    "n054"
+   ],
+   "named": [
+    "n017",
+    "n029",
+    "n048",
+    "n009",
+    "n013",
+    "n016",
+    "n021",
+    "n023",
+    "n032",
+    "n033",
+    "n040",
+    "n043",
+    "n058",
+    "n059",
+    "n069"
+   ],
+   "other_ids": [
+    "n016",
+    "n021",
+    "n032",
+    "n040",
+    "n058",
+    "n059",
+    "n069"
+   ],
+   "assumptions": 10,
+   "considered": 73,
+   "answered": [
+    "n027"
+   ],
+   "items": [
+    {
+     "note": "n017",
+     "strength": "strong",
+     "type": "direct contradiction",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "A randomised section study found a near-zero effect (0.02 SD, CI -0.19 to 0.23) that excludes the claimed 0.2 SD gain."
+    },
+    {
+     "note": "n029",
+     "strength": "strong",
+     "type": "direct contradiction",
+     "target": "a4",
+     "answered": false,
+     "why": "Fourteen word-for-word and six near-duplicate multiple-choice items on the final mean the exam largely tests memorized quiz items, so the gain may reflect item practice rather than retention."
+    },
+    {
+     "note": "n048",
+     "strength": "strong",
+     "type": "failed replication",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "A preregistered multi-campus replication with the same quiz design and common exam found +0.01 SD (SE 0.09), far from 0.2 SD."
+    },
+    {
+     "note": "n009",
+     "strength": "moderate",
+     "type": "measurement problem",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "The pilot estimate's SE of 0.11 means it cannot distinguish a 0.2 SD effect from zero, weakening the evidence base for the magnitude claim."
+    },
+    {
+     "note": "n013",
+     "strength": "moderate",
+     "type": "indirect via assumption",
+     "target": "a5",
+     "answered": false,
+     "why": "Most attempts are crammed into the final 36 hours before closing, so the weekly spaced-interval mechanism is largely not operating."
+    },
+    {
+     "note": "n016",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a9",
+     "answered": false,
+     "why": "Instructors are unevenly split across treatment and control sections, so instructor effects are confounded with the quiz condition."
+    },
+    {
+     "note": "n021",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a2",
+     "answered": false,
+     "why": "The control section had much higher prior GPA, and adjusting for it eliminates the apparent effect, so the comparison is not valid."
+    },
+    {
+     "note": "n023",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "Most control students also used weekly self-testing, so the control contains retrieval practice and the quiz-specific mechanism is diluted."
+    },
+    {
+     "note": "n032",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a2",
+     "answered": false,
+     "why": "Because quizzes are ungraded and extra-credit only, weaker students may participate less, so completion groups likely differ systematically in ability."
+    },
+    {
+     "note": "n033",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a1",
+     "answered": false,
+     "why": "The 0.4 SD gap between full and zero completers is an unadjusted association that selection (see n032) could fully produce, so it cannot be read as an effect of quizzes."
+    },
+    {
+     "note": "n040",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "Quiz sections had 15 more minutes of weekly LMS time, so extra time on task could account for gains without spaced retrieval."
+    },
+    {
+     "note": "n043",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a9",
+     "answered": false,
+     "why": "Treatment sections were mostly taught by an award-winning instructor while controls had a first-year lecturer, so instructor quality confounds the quiz effect."
+    },
+    {
+     "note": "n058",
+     "strength": "moderate",
+     "type": "scope limit",
+     "target": "a9",
+     "answered": false,
+     "why": "With only 9 sections, the design has little power to show the effect is stable across sections, so replication cannot be established."
+    },
+    {
+     "note": "n059",
+     "strength": "moderate",
+     "type": "measurement problem",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "The minimum detectable effect of about 0.35 SD exceeds the hypothesized 0.2 SD, so the study is underpowered to detect the claimed effect."
+    },
+    {
+     "note": "n069",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a1",
+     "answered": false,
+     "why": "A correlation of r = 0.45 between attendance and final score suggests stronger students both attend more and score higher, so selection could produce the quiz association."
+    },
+    {
+     "note": "n015",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a2",
+     "answered": false,
+     "why": "31 students with missing quiz data from LMS errors are included, so treatment status is misclassified and the comparison is unreliable."
+    },
+    {
+     "note": "n020",
+     "strength": "slight",
+     "type": "counterexample",
+     "target": "a9",
+     "answered": false,
+     "why": "A control section outscoring the average treatment section is a counterexample to the expected direction of the effect in that sample."
+    },
+    {
+     "note": "n022",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a6",
+     "answered": false,
+     "why": "Extra credit for quiz completion adds a graded incentive, so quizzes are not purely low-stakes and the effect may reflect incentives."
+    },
+    {
+     "note": "n046",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a2",
+     "answered": false,
+     "why": "Note-sharing across sections means control students may receive quiz-related content, contaminating the comparison group."
+    },
+    {
+     "note": "n057",
+     "strength": "slight",
+     "type": "indirect via assumption",
+     "target": "a6",
+     "answered": false,
+     "why": "Many students describing the quizzes as stressful suggests they were not low-stakes in practice, which can change study behavior and outcomes."
+    },
+    {
+     "note": "n027",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a2",
+     "answered": true,
+     "why": "Sections meeting at different times, with 8am students known to do worse, can confound the quiz comparison if quiz and no-quiz sections differ in meeting time."
+    }
+   ],
+   "assumption_texts": [
+    "The causal direction is quizzes \u2192 learning \u2192 exam score; higher-achieving or more diligent students are not the ones who attend and complete quizzes more, producing the association through selection rather than the intervention.",
+    "Quiz participation and completion is effectively randomized or adequately controlled; students who skip quizzes or drop the course are not systematically different in prior preparation, motivation, or ability, so the comparison group is valid.",
+    "The end-of-term exam measures retention of statistics content in the same sense the hypothesis intends (long-term, transferable understanding), rather than short-term recall of recently practiced items or test-format familiarity with quiz-style questions.",
+    "Quiz questions overlap with exam content in a way that does not inflate the effect through item-level practice effects; if the exam reuses or closely mirrors quiz items, the 0.2 SD gain reflects memorization of specific items rather than strengthened retention.",
+    "The mechanism is spacing plus retrieval practice specifically: the benefit requires the weekly interval structure and the retrieval format, not merely extra time on task, more graded assessment, or increased instructor feedback that would produce similar gains without spaced retrieval.",
+    "Low-stakes quizzes actually stay low-stakes for students (grades small, no anxiety or gaming effects), and the effect does not depend on how the quiz grade is weighted in the final grade, since heavier weighting could change study behavior and the exam outcome independently.",
+    "The 0.2 SD estimate is measured against a comparable standard deviation and baseline: the SD of exam scores in this course population is representative, and the effect is not inflated by a restricted-range or ceiling/floor artifact in the sample.",
+    "The effect generalizes beyond the sampled course: the students, instructor, institution, quiz design (frequency, item difficulty, feedback timing), and exam format in the original study match the target introductory statistics courses the researcher intends to apply this to.",
+    "Supporting findings replicate across sections and terms: the effect is not a one-off from a single cohort, instructor enthusiasm, or a particular semester's composition, and it is stable across subgroups such as majors, prior math preparation, and first-generation status.",
+    "The outcome difference is not attributable to attrition or differential exam participation: students who drop out or skip the final exam are not unevenly distributed across the quiz and no-quiz conditions in ways that bias the exam score comparison."
+   ]
+  },
+  {
+   "scenario": "d05",
+   "arm": "mayank",
+   "size": 400,
+   "notes": 400,
+   "seconds": 95.2,
+   "calls": 20,
+   "cost_usd": 0.034688,
+   "padding_flags": 1,
+   "planted": 7,
+   "found": 6,
+   "recall": 0.8571428571428571,
+   "decoys": 6,
+   "decoy_flags": 3,
+   "other_flags": 7,
+   "by_type": {
+    "indirect via assumption": [
+     2,
+     2
+    ],
+    "direct contradiction": [
+     1,
+     1
+    ],
+    "measurement problem": [
+     1,
+     1
+    ],
+    "confound": [
+     1,
+     1
+    ],
+    "failed replication": [
+     1,
+     1
+    ],
+    "scope limit": [
+     0,
+     1
+    ]
+   },
+   "missed": [
+    "n054"
+   ],
+   "named": [
+    "n043",
+    "n016",
+    "n029",
+    "n023",
+    "n017",
+    "n013",
+    "n021",
+    "n048",
+    "n020",
+    "n011",
+    "n032",
+    "n057",
+    "n009",
+    "n059",
+    "n040",
+    "n069"
+   ],
+   "other_ids": [
+    "n011",
+    "n016",
+    "n021",
+    "n032",
+    "n040",
+    "n059",
+    "n069"
+   ],
+   "assumptions": 10,
+   "considered": 80,
+   "answered": [
+    "n027"
+   ],
+   "items": [
+    {
+     "note": "n043",
+     "strength": "strong",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "Treatment sections were mostly taught by an award-winning, highly experienced instructor, so instructor quality could explain the gain."
+    },
+    {
+     "note": "n016",
+     "strength": "strong",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "Instructor allocation is unbalanced across conditions, with Kowal teaching most treatment sections and Voss most control sections."
+    },
+    {
+     "note": "n029",
+     "strength": "strong",
+     "type": "measurement problem",
+     "target": "a2",
+     "answered": false,
+     "why": "Twenty of thirty final multiple-choice items were copies or near duplicates of quiz bank items, so the exam mostly measures item-specific familiarity rather than retention."
+    },
+    {
+     "note": "n023",
+     "strength": "strong",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "57% of control students used weekly flashcards or self-made practice tests, so the control group received an equivalent retrieval activity."
+    },
+    {
+     "note": "n017",
+     "strength": "strong",
+     "type": "direct contradiction",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "A randomised section study found a 0.02 SD difference, far below the claimed 0.2 SD, although the confidence interval technically includes 0.2."
+    },
+    {
+     "note": "n013",
+     "strength": "strong",
+     "type": "indirect via assumption",
+     "target": "a3",
+     "answered": false,
+     "why": "Most attempts clustered in the final 36 hours with retries about a day apart, suggesting massed rather than spaced retrieval within each week."
+    },
+    {
+     "note": "n021",
+     "strength": "strong",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "The control section had markedly higher prior GPA, and after adjusting for GPA the effect disappears, so the observed gain is likely confounded by ability."
+    },
+    {
+     "note": "n048",
+     "strength": "strong",
+     "type": "failed replication",
+     "target": "a7",
+     "answered": false,
+     "why": "A preregistered multi-campus replication of the same design found +0.01 SD, far below the claimed 0.2 SD."
+    },
+    {
+     "note": null,
+     "strength": "moderate",
+     "type": "indirect via assumption",
+     "target": "a1",
+     "answered": false,
+     "why": "Stronger students choosing stricter quiz policies would be reverse causation that produces the observed exam gap without any quiz effect."
+    },
+    {
+     "note": "n020",
+     "strength": "moderate",
+     "type": "direct contradiction",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "The control section scored higher than the average treatment section in the pilot, pointing against a positive quiz effect."
+    },
+    {
+     "note": "n011",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "One section has only 60% attendance under a specific instructor, suggesting differential engagement and instructor effects that confound the comparison."
+    },
+    {
+     "note": "n032",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a1",
+     "answered": false,
+     "why": "Quizzes are extra-credit only and participation is expected to be lower for weak students, so selection into quizzing is likely and tied to ability."
+    },
+    {
+     "note": "n057",
+     "strength": "moderate",
+     "type": "indirect via assumption",
+     "target": "a10",
+     "answered": false,
+     "why": "Many students reported the quizzes as stressful, which conflicts with the low-stakes experience the design requires and could offset retrieval benefits."
+    },
+    {
+     "note": "n009",
+     "strength": "moderate",
+     "type": "other",
+     "target": "a7",
+     "answered": false,
+     "why": "The pilot advantage of 0.18 SD has a standard error of 0.11, so the effect size estimate is too imprecise to show stability."
+    },
+    {
+     "note": "n059",
+     "strength": "moderate",
+     "type": "scope limit",
+     "target": "a7",
+     "answered": false,
+     "why": "With 9 sections the minimum detectable effect is about 0.35 SD, so the design cannot reliably detect a true 0.2 SD effect and any significant estimate would be inflated."
+    },
+    {
+     "note": "n040",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a4",
+     "answered": false,
+     "why": "Quiz-section students spent about 15 more minutes per week in the LMS, so increased time on task is a plausible alternative explanation for the gain."
+    },
+    {
+     "note": "n069",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a1",
+     "answered": false,
+     "why": "Attendance correlating with final score (r = 0.45) leaves open that engagement drives both quiz completion and exam performance."
+    },
+    {
+     "note": "n055",
+     "strength": "slight",
+     "type": "indirect via assumption",
+     "target": "a8",
+     "answered": false,
+     "why": "If students read only scores, the claimed correction of misconceptions through quiz feedback does not operate."
+    },
+    {
+     "note": "n022",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a4",
+     "answered": false,
+     "why": "Extra credit for quiz completion adds an incentive that could drive gains through effort or grade motivation rather than retrieval."
+    },
+    {
+     "note": "n058",
+     "strength": "slight",
+     "type": "other",
+     "target": "a7",
+     "answered": false,
+     "why": "With only 9 sections the study has low power for section-level inference, so the 0.2 SD estimate is imprecise and may be inflated."
+    },
+    {
+     "note": "n054",
+     "strength": "slight",
+     "type": "scope limit",
+     "target": "a6",
+     "answered": false,
+     "why": "The strongest cited benefit comes from children learning facts with oral quizzes, and no adult statistics course was studied, so the literature does not establish generalization to this course."
+    },
+    {
+     "note": "n025",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a3",
+     "answered": false,
+     "why": "8% of quiz attempts took under 2 minutes, suggesting some students completed quizzes superficially or guessed."
+    },
+    {
+     "note": "n015",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a3",
+     "answered": false,
+     "why": "Missing LMS quiz data for 31 treated students undermines quiz completion as a valid engagement measure, and their inclusion in the treatment group is unresolved."
+    },
+    {
+     "note": "n046",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "Students sharing notes across sections means the comparison group may have received some quiz-related benefit, violating the no-equivalent-activity condition."
+    },
+    {
+     "note": "n027",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a5",
+     "answered": true,
+     "why": "Sections meet at different times, and 8am students are known to score lower, so time of day can confound the quiz comparison."
+    }
+   ],
+   "assumption_texts": [
+    "The causal direction runs from quizzing to exam performance: students who take weekly quizzes do not already have higher ability, motivation, or study habits that drive both quiz participation and exam scores (no reverse causation or selection into quizzing).",
+    "The end-of-term exam measures long-term retention of course content rather than short-term recall of recently practiced items, familiar item formats, or test-taking familiarity; quiz questions and exam questions share enough surface overlap for the gain to reflect retention rather than item-specific",
+    "Quiz scores and attendance or completion measures are valid proxies for engagement with spaced retrieval practice; the quiz-taking students actually restudied or retrieved material across weeks, rather than simply completing quizzes superficially or guessing.",
+    "The effect is mediated by spacing and retrieval strengthening memory, not by other features of the quiz regime such as increased time on task, more frequent feedback, instructor attention, reduced procrastination, or the sense of accountability that weekly deadlines create.",
+    "The 0.2 SD estimate is not confounded by differences between quiz and no-quiz sections or cohorts, such as instructor, time of day, prior GPA, math preparation, major composition, or whether sections were randomized; and the comparison group received no equivalent retrieval-based or spaced activity.",
+    "The effect generalizes to the population, institution, and conditions of the study: students in this type of introductory statistics course, at this type of college, with comparable quiz length, grading policy (low-stakes, e.g. low point weight), feedback timing, and exam format; it need not hold fo",
+    "The effect size is stable and was not inflated by small samples, selective reporting, or a single favorable cohort; similar gains would replicate across semesters and instructors, and the standardized metric (SD of exam scores) is comparable across studies.",
+    "Statistics-specific mechanisms hold: procedural and conceptual content in statistics is retained and reused across weeks so that spaced retrieval of distinct units (e.g., sampling distributions, regression) transfers to the cumulative final, and misconceptions surfaced by quiz feedback are corrected",
+    "Attrition and missing data do not bias the comparison: students who dropped the course, withdrew, or skipped the final exam are not systematically different across conditions, and exam participation is comparable between quiz and no-quiz groups.",
+    "The quizzes were delivered and graded as designed (low stakes, timely feedback, consistent weekly schedule); implementation fidelity held across sections, and students in the quiz condition experienced the quizzes as low-stakes rather than as anxiety-inducing pressure that could offset retrieval ben"
+   ]
+  },
+  {
+   "scenario": "d06",
+   "arm": "mayank",
+   "size": "native",
+   "notes": 73,
+   "seconds": 89.4,
+   "calls": 10,
+   "cost_usd": 0.024555,
+   "padding_flags": 0,
+   "planted": 7,
+   "found": 6,
+   "recall": 0.8571428571428571,
+   "decoys": 7,
+   "decoy_flags": 1,
+   "other_flags": 6,
+   "by_type": {
+    "indirect via assumption": [
+     2,
+     2
+    ],
+    "direct contradiction": [
+     1,
+     1
+    ],
+    "confound": [
+     1,
+     1
+    ],
+    "failed replication": [
+     1,
+     1
+    ],
+    "measurement problem": [
+     0,
+     1
+    ],
+    "scope limit": [
+     1,
+     1
+    ]
+   },
+   "missed": [
+    "n036"
+   ],
+   "named": [
+    "n017",
+    "n022",
+    "n031",
+    "n048",
+    "n061",
+    "n005",
+    "n010",
+    "n026",
+    "n027",
+    "n035",
+    "n038",
+    "n046",
+    "n054"
+   ],
+   "other_ids": [
+    "n005",
+    "n026",
+    "n035",
+    "n048",
+    "n054",
+    "n061"
+   ],
+   "assumptions": 10,
+   "considered": 73,
+   "answered": [
+    "n019",
+    "n012",
+    "n013",
+    "n051"
+   ],
+   "items": [
+    {
+     "note": "n017",
+     "strength": "strong",
+     "type": "direct contradiction",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "A matched-pair comparison of 31 projects finds identical bug-fix density (1.9 vs 1.9 per KLOC) with a CI of -0.3 to 0.3, showing no benefit from the second approval."
+    },
+    {
+     "note": "n022",
+     "strength": "strong",
+     "type": "confound",
+     "target": "a6",
+     "answered": false,
+     "why": "28 of 33 two-approval projects adopted the rule within one release of a mandatory CI coverage gate, so the policy switch is almost entirely confounded with testing changes."
+    },
+    {
+     "note": "n031",
+     "strength": "strong",
+     "type": "failed replication",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "The open-source replication found no association between two-reviewer rules and escaped-defect rates (RR 0.97, CI spanning 1)."
+    },
+    {
+     "note": "n048",
+     "strength": "strong",
+     "type": "confound",
+     "target": "a1",
+     "answered": false,
+     "why": "70% of two-approval projects switched after an incident or audit, suggesting defect history drove the policy change (reverse causation)."
+    },
+    {
+     "note": "n061",
+     "strength": "strong",
+     "type": "indirect via assumption",
+     "target": "a1",
+     "answered": false,
+     "why": "The note states that stronger projects may choose stricter policies, which is the reverse-causation explanation that a1 must rule out."
+    },
+    {
+     "note": "n005",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a1",
+     "answered": false,
+     "why": "Module size and bus factor drive both reviewer count and defect risk, so the policy effect may be selection rather than causation."
+    },
+    {
+     "note": "n010",
+     "strength": "moderate",
+     "type": "measurement problem",
+     "target": "a2",
+     "answered": false,
+     "why": "Many second approvals come from the same or affiliated accounts within seconds or from bots, so recorded approval counts overstate real review."
+    },
+    {
+     "note": "n026",
+     "strength": "moderate",
+     "type": "indirect via assumption",
+     "target": "a10",
+     "answered": false,
+     "why": "Maintainers saying second reviewers mostly look for style undercuts the claim that a second reviewer catches the defects that matter."
+    },
+    {
+     "note": "n027",
+     "strength": "moderate",
+     "type": "measurement problem",
+     "target": "a3",
+     "answered": false,
+     "why": "35% misidentified bug-introducing commits, worse with strict style tooling, means defect attribution is unreliable and may be confounded with tooling policy."
+    },
+    {
+     "note": "n035",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a7",
+     "answered": false,
+     "why": "CODEOWNERS adoption by 39% of projects after 2019 coincides with the policy bundle, so the approval effect cannot be isolated from it."
+    },
+    {
+     "note": "n038",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a4",
+     "answered": false,
+     "why": "Two-approval projects release on a 14-week cycle versus 9 weeks, which mechanically shifts a per-release or per-period defect ratio."
+    },
+    {
+     "note": "n046",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a2",
+     "answered": false,
+     "why": "All Java two-approval evidence comes from in-house projects where the second approver is always a same-company staff reviewer, so approvals are not independent review."
+    },
+    {
+     "note": "n054",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a4",
+     "answered": false,
+     "why": "Two-approval projects release about every 14 weeks versus 9 weeks, which mechanically shifts defect density per release and denominator."
+    },
+    {
+     "note": "n009",
+     "strength": "slight",
+     "type": "indirect via assumption",
+     "target": "a8",
+     "answered": false,
+     "why": "Second-reviewer requirements roughly double review wait time, which raises the risk of rushed work or bypasses the assumption rules out, though no harm is shown here."
+    },
+    {
+     "note": "n015",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a3",
+     "answered": false,
+     "why": "Matching commit messages on 'fix', 'bug' or 'defect' misclassifies non-fix commits, so the outcome counts are unreliable."
+    },
+    {
+     "note": "n018",
+     "strength": "slight",
+     "type": "indirect via assumption",
+     "target": "a8",
+     "answered": false,
+     "why": "Reviewer detection falling by half after 400 diff lines suggests a second reviewer on large diffs may add far less than assumed, eroding the benefit."
+    },
+    {
+     "note": "n021",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a2",
+     "answered": false,
+     "why": "Merge-queue changes to intermediate approval counts mean recorded approvals in some projects shifted for tooling reasons rather than review policy."
+    },
+    {
+     "note": "n023",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a2",
+     "answered": false,
+     "why": "A 2018 Gerrit change to how approval counts appear in logs could misclassify one- versus two-approval status across the study period."
+    },
+    {
+     "note": "n025",
+     "strength": "slight",
+     "type": "scope limit",
+     "target": "a5",
+     "answered": false,
+     "why": "A corpus dominated by C, Java and Python with few Rust or JS web projects weakens claims about all mature open-source projects."
+    },
+    {
+     "note": "n041",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a2",
+     "answered": false,
+     "why": "A single person gives over 40% of approvals in 14 projects, so the second approval may not be an independent substantive review."
+    },
+    {
+     "note": "n045",
+     "strength": "slight",
+     "type": "scope limit",
+     "target": "a5",
+     "answered": false,
+     "why": "Excluding projects archived before 2016 is a survivorship filter that may bias the sample toward well-maintained projects."
+    },
+    {
+     "note": "n049",
+     "strength": "slight",
+     "type": "indirect via assumption",
+     "target": "a2",
+     "answered": false,
+     "why": "If the second reviewer's ignored remarks are mostly about naming, the second approval may reflect little substantive review."
+    },
+    {
+     "note": "n053",
+     "strength": "slight",
+     "type": "indirect via assumption",
+     "target": "a8",
+     "answered": false,
+     "why": "About 17% of second approvals come from reviewers new to the project, so many second reviewers may not be qualified."
+    },
+    {
+     "note": "n055",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a3",
+     "answered": false,
+     "why": "Inconsistent use of the 'defect' label, including projects that label all issues 'bug', undermines the outcome measure."
+    },
+    {
+     "note": "n072",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a2",
+     "answered": false,
+     "why": "Squash merges erase intermediate review history, so recorded approvals may not reflect the review that actually happened."
+    },
+    {
+     "note": "n073",
+     "strength": "slight",
+     "type": "indirect via assumption",
+     "target": "a8",
+     "answered": false,
+     "why": "Heavy concentration of reviews in five people suggests second approvals may come from the same few reviewers, so independence and availability of a second reviewer are questionable, though the note does not say which approval regime these p"
+    },
+    {
+     "note": "n019",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a6",
+     "answered": true,
+     "why": "Higher test coverage in two-approval projects (68% vs 61%) is an alternative explanation for lower defects that the hypothesis does not control for."
+    },
+    {
+     "note": "n012",
+     "strength": "slight",
+     "type": "indirect via assumption",
+     "target": "a4",
+     "answered": true,
+     "why": "Higher churn in two-approval projects shifts the per-KLOC denominator, and covariate adjustment may not fully remove that mechanical effect."
+    },
+    {
+     "note": "n013",
+     "strength": "slight",
+     "type": "counterexample",
+     "target": "hypothesis",
+     "answered": true,
+     "why": "The Turing-lib case shows defect density rising after two approvals became mandatory, which runs against the predicted direction."
+    },
+    {
+     "note": "n051",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a2",
+     "answered": true,
+     "why": "Bot approvals may inflate approval counts in some projects, so recorded approvals may not reflect human review."
+    }
+   ],
+   "assumption_texts": [
+    "The causal direction is correct: stricter review requirements reduce defects, rather than defect-prone or high-risk projects, or maintainers who already prioritize quality, choosing to require two approvals (reverse causation or selection).",
+    "The number of approvals actually recorded on merged changes reflects the review rigor the hypothesis is about; approvals may be rubber-stamped, given by drive-by or same-company reviewers, or obtained through self-approval or bot approvals that don't represent substantive review.",
+    "Post-release defect density is measured correctly: defects are attributed to the right commits and releases, bug-tracker labels and linked fixes are complete and consistent, and undercounting of defects in projects with fewer reporters or weaker issue tracking does not masquerade as lower density.",
+    "The denominator used for defect density (lines changed, features, or commits) is stable across projects and approval regimes; two-approval projects do not systematically ship smaller or larger changes, or use different release cadences, that would mechanically shift the ratio.",
+    "The sample of mature projects is representative of the intended population and the comparison is between otherwise similar projects; projects with one versus two required approvals differ in size, contributor count, governance, funding, and domain (e.g., infrastructure vs. libraries), and these diff",
+    "No major confounds drive the outcome: changes in testing/CI coverage, static analysis, code ownership rules, release practices, or a project's shift in maintainers over time do not coincide with the switch in approval policy and explain the defect difference instead.",
+    "The effect is attributable to the second approval itself rather than to the broader policy bundle that usually accompanies it (e.g., CODEOWNERS enforcement, mandatory review for security-sensitive paths, or stricter contributor onboarding).",
+    "Reviewer availability and independence hold: projects requiring two approvals can actually obtain a second qualified reviewer without merge delays causing rushed work, reviewer fatigue, or bypasses (force merges, admin overrides) that would erase the intended benefit.",
+    "The observed association replicates across independent project samples, ecosystems, and time windows, and is not an artifact of a single well-studied dataset or of publication-selected positive results.",
+    "The mechanism is domain-appropriate: a second reviewer catches defects that a single reviewer misses (for example, through knowledge diffusion, catching logic or integration errors), and the defects that matter for the outcome are the kind reviewers can plausibly detect, rather than defects arising "
+   ]
+  },
+  {
+   "scenario": "d06",
+   "arm": "mayank",
+   "size": 400,
+   "notes": 400,
+   "seconds": 95.3,
+   "calls": 20,
+   "cost_usd": 0.034431,
+   "padding_flags": 0,
+   "planted": 7,
+   "found": 6,
+   "recall": 0.8571428571428571,
+   "decoys": 7,
+   "decoy_flags": 1,
+   "other_flags": 9,
+   "by_type": {
+    "indirect via assumption": [
+     2,
+     2
+    ],
+    "direct contradiction": [
+     1,
+     1
+    ],
+    "confound": [
+     1,
+     1
+    ],
+    "failed replication": [
+     1,
+     1
+    ],
+    "measurement problem": [
+     0,
+     1
+    ],
+    "scope limit": [
+     1,
+     1
+    ]
+   },
+   "missed": [
+    "n036"
+   ],
+   "named": [
+    "n031",
+    "n017",
+    "n048",
+    "n061",
+    "n010",
+    "n022",
+    "n054",
+    "n038",
+    "n046",
+    "n055",
+    "n019",
+    "n041",
+    "n005",
+    "n053",
+    "n026",
+    "n027"
+   ],
+   "other_ids": [
+    "n005",
+    "n019",
+    "n026",
+    "n041",
+    "n048",
+    "n053",
+    "n054",
+    "n055",
+    "n061"
+   ],
+   "assumptions": 9,
+   "considered": 78,
+   "answered": [
+    "n051"
+   ],
+   "items": [
+    {
+     "note": "n031",
+     "strength": "strong",
+     "type": "failed replication",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "An independent replication with identical metrics found a rate ratio of 0.97 (CI 0.71-1.32), no association between two-reviewer rules and escaped defects."
+    },
+    {
+     "note": "n017",
+     "strength": "strong",
+     "type": "direct contradiction",
+     "target": "hypothesis",
+     "answered": false,
+     "why": "A matched-pair study of 31 projects finds no difference in post-release defect density (paired difference 0.0, CI -0.3 to 0.3), directly contradicting the hypothesis."
+    },
+    {
+     "note": "n048",
+     "strength": "strong",
+     "type": "indirect via assumption",
+     "target": "a1",
+     "answered": false,
+     "why": "Since 70% of two-approval projects adopted the rule after an incident or audit, the policy may be a response to already-high defect rates, so the causal direction is doubtful."
+    },
+    {
+     "note": "n061",
+     "strength": "strong",
+     "type": "indirect via assumption",
+     "target": "a1",
+     "answered": false,
+     "why": "Stronger projects adopting stricter policies would mean the policy does not cause the lower defect density, which undermines the causal direction."
+    },
+    {
+     "note": "n010",
+     "strength": "strong",
+     "type": "measurement problem",
+     "target": "a2",
+     "answered": false,
+     "why": "In 22% of changes the second approval came within 60 seconds from the same or an affiliated account, and bots supplied 9% of approvals, so approvals often are not independent reviews."
+    },
+    {
+     "note": "n022",
+     "strength": "strong",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "Most two-approval projects adopted mandatory coverage-gated CI in the same release cycle, so the policy effect is confounded with CI strictness and test coverage."
+    },
+    {
+     "note": "n054",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "Two-approval projects release on a systematically different cadence (14 vs. 9 weeks), which is one of the listed confounders that could drive defect density independently of the approval rule."
+    },
+    {
+     "note": "n038",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "Two-approval projects release on a 14-week cycle versus 9 weeks, a systematic difference in release cadence that could independently drive defect density."
+    },
+    {
+     "note": "n046",
+     "strength": "moderate",
+     "type": "scope limit",
+     "target": "a4",
+     "answered": false,
+     "why": "The entire Java two-approval evidence comes from one company's in-house projects with a single team and always a named staff second reviewer, so it is neither generalizable nor clearly independent review."
+    },
+    {
+     "note": "n055",
+     "strength": "moderate",
+     "type": "measurement problem",
+     "target": "a7",
+     "answered": false,
+     "why": "If some projects label all issues as 'bug', defect counts are not comparable across projects and the observed density differences may be labeling artifacts."
+    },
+    {
+     "note": "n019",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "Two-approval projects have higher test coverage (68% vs. a 61% corpus mean), so the policy is not the only systematic difference between groups."
+    },
+    {
+     "note": "n041",
+     "strength": "moderate",
+     "type": "measurement problem",
+     "target": "a2",
+     "answered": false,
+     "why": "When one person supplies over 40% of approvals in many projects, the second approval often may not be an independent review."
+    },
+    {
+     "note": "n005",
+     "strength": "moderate",
+     "type": "confound",
+     "target": "a1",
+     "answered": false,
+     "why": "Reviewer count tracks module size and bus factor, which independently drive defects, so reviewer count is partly endogenous to defect risk."
+    },
+    {
+     "note": "n053",
+     "strength": "moderate",
+     "type": "indirect via assumption",
+     "target": "a6",
+     "answered": false,
+     "why": "About 17% of second approvals come from reviewers with under six months' experience, which weakens the assumption that the second reviewer has the domain knowledge to catch missed defects."
+    },
+    {
+     "note": "n026",
+     "strength": "moderate",
+     "type": "indirect via assumption",
+     "target": "a2",
+     "answered": false,
+     "why": "Maintainers say second reviewers mostly look for style, so two approvals may not mean two substantive reviews, though five interviews is a small sample."
+    },
+    {
+     "note": "n027",
+     "strength": "moderate",
+     "type": "measurement problem",
+     "target": "a3",
+     "answered": false,
+     "why": "A 35% error rate in identifying bug-introducing commits, higher in projects with strict style tooling, undermines consistent defect attribution across projects."
+    },
+    {
+     "note": "n072",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a2",
+     "answered": false,
+     "why": "Squash-merging removes intermediate review history, so approval counts may not reliably reflect the number of substantive reviews."
+    },
+    {
+     "note": "n023",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a2",
+     "answered": false,
+     "why": "A 2018 change in how Gerrit reports approval counts means the approval-count measure may not be equivalent across the study period."
+    },
+    {
+     "note": "n025",
+     "strength": "slight",
+     "type": "scope limit",
+     "target": "a4",
+     "answered": false,
+     "why": "The corpus has few Rust or JS web projects, so the findings may not generalize to the broader population of mature open-source projects."
+    },
+    {
+     "note": "n015",
+     "strength": "slight",
+     "type": "measurement problem",
+     "target": "a3",
+     "answered": false,
+     "why": "Bug-fix identification by commit-message regex ('fix', 'bug', 'defect') is a noisy defect proxy that may miscount defects differently across projects."
+    },
+    {
+     "note": "n013",
+     "strength": "slight",
+     "type": "counterexample",
+     "target": "a8",
+     "answered": false,
+     "why": "A single project where defect density rose after two approvals became mandatory is a counterexample, though one case cannot overturn a population-level claim."
+    },
+    {
+     "note": "n018",
+     "strength": "slight",
+     "type": "scope limit",
+     "target": "a6",
+     "answered": false,
+     "why": "Lab evidence that per-reviewer detection halves after large diffs suggests a second reviewer may be less effective on big changes, though it is not a study of real projects."
+    },
+    {
+     "note": "n009",
+     "strength": "slight",
+     "type": "other",
+     "target": "a6",
+     "answered": false,
+     "why": "Two-approval projects take more than twice as long to review, which points to a delay side effect rather than a review-quality mechanism."
+    },
+    {
+     "note": "n035",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a9",
+     "answered": false,
+     "why": "CODEOWNERS adoption is a co-occurring merge-gating practice that could drive any observed difference between policy groups."
+    },
+    {
+     "note": "n039",
+     "strength": "slight",
+     "type": "indirect via assumption",
+     "target": "a6",
+     "answered": false,
+     "why": "Two-approval policies lengthen time-to-merge, contradicting the assumption that a second approval causes no delay or pressure."
+    },
+    {
+     "note": "n073",
+     "strength": "slight",
+     "type": "indirect via assumption",
+     "target": "a2",
+     "answered": false,
+     "why": "If the top 5 reviewers do half of all reviews, second approvals are often from the same small pool, so they are not independent reviews."
+    },
+    {
+     "note": "n021",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a9",
+     "answered": false,
+     "why": "Merge queue adoption changed intermediate approval counts in some projects at the same time, so a policy effect could be confounded with merge gating."
+    },
+    {
+     "note": "n049",
+     "strength": "slight",
+     "type": "indirect via assumption",
+     "target": "a2",
+     "answered": false,
+     "why": "Second-reviewer remarks are often ignored and mostly concern naming, which suggests second reviews add little substantive checking."
+    },
+    {
+     "note": "n045",
+     "strength": "slight",
+     "type": "scope limit",
+     "target": "a4",
+     "answered": false,
+     "why": "Excluding projects archived before 2016 may introduce survivorship bias, limiting generalization to less successful or short-lived projects."
+    },
+    {
+     "note": "n043",
+     "strength": "slight",
+     "type": "confound",
+     "target": "a5",
+     "answered": false,
+     "why": "Static analysis adoption by 52% of projects is a CI-strictness difference that could independently affect defect density and co-vary with approval rules."
+    },
+    {
+     "note": "n063",
+     "strength": "slight",
+     "type": "scope limit",
+     "target": "a1",
+     "answered": false,
+     "why": "Only three projects switched from two to one approval, too few to support the longitudinal test of causal direction in a8 and a1."
+    },
+    {
+     "note": "n051",
+     "strength": "moderate",
+     "type": "measurement problem",
+     "target": "a2",
+     "answered": true,
+     "why": "Bot approvals (about 9%) can inflate approval counts, so a 'two approvals' label may not mean two human, substantive reviews."
+    }
+   ],
+   "assumption_texts": [
+    "The causal direction is correct: the review policy (two vs. one approval) affects defect density, rather than projects with already-low defect rates or stable, well-tested codebases being the ones that adopt two-approval rules.",
+    "Reviewer approval count is a valid proxy for review rigor: two approvals in practice means two independent, substantive reviews, not two rubber-stamp approvals or a second approver who only checks formatting or CI status.",
+    "Post-release defect density is measured consistently across projects: defects are attributed to the correct release and commit, bug trackers are equally complete, and the denominator (KLOC, changes, or features) is comparable across projects with different languages, sizes and architectures.",
+    "The population of 'mature' open-source projects is well-defined and the sample generalizes: the findings apply beyond the largest or most-visible projects (e.g., Linux, Apache, Kubernetes) to small, single-maintainer or corporate-backed projects with different contributor pools and governance.",
+    "Projects requiring two approvals differ from one-approval projects only in the approval rule: they do not also differ systematically in test coverage, CI strictness, release cadence, contributor count, reviewer availability, or maturity, all of which could drive defect density independently.",
+    "Enough reviewers are available for the two-approval rule to be satisfied without degrading review quality: a second approval does not cause delays, reviewer fatigue, or pressure to approve quickly, and the second reviewer has the domain knowledge needed to catch defects the first missed.",
+    "Defects that escape review are caught by the same process in both groups: bug reporting, triage, and labeling behave similarly, so differences in observed defect density are not artifacts of differing user bases, issue-reporting habits, or how eagerly maintainers label issues as bugs.",
+    "The observed association replicates across time and sample: it is not driven by a single period, a few high-profile incidents, or a handful of projects, and the effect is not reversed when projects that switched policies are analyzed longitudinally.",
+    "The mechanism is specific to code review: the effect operates through catching defects in review rather than through side effects such as longer deliberation, more contributors being involved, or stricter merge gating on other checks that happen to co-occur with a second-approval rule."
+   ]
+  }
+ ]
+}

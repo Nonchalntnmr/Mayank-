@@ -1,0 +1,438 @@
+{
+ "id": "h07",
+ "field": "climate science",
+ "hypothesis": "Pan-Arctic tundra greening since 1985, measured by Landsat summer NDVI, is primarily caused by summer warming, so greening trends should be larger in the places where the summer temperature trends are larger.",
+ "notes": [
+  {
+   "id": "n001",
+   "text": "Landsat 5/7/8 surface-reflectance composites for 1 July to 15 August, 1985-2020, 30 m, 612 tundra sample cells across 7 regions north of 66 N.",
+   "source": "my data plan, 7 Mar"
+  },
+  {
+   "id": "n002",
+   "text": "Median trend in maximum summer NDVI 1985-2020: +0.0011 per year; 38% of cells have a significant positive trend, 4% negative.",
+   "source": "Renner 2022, pan-Arctic analysis"
+  },
+  {
+   "id": "n003",
+   "text": "Summer (JJA) temperature trend, 1985-2020, from a gridded 0.5 degree product: median +0.52 C/decade, range 0.1-0.9.",
+   "source": "Renner 2022, pan-Arctic analysis"
+  },
+  {
+   "id": "n004",
+   "text": "Across cells, the NDVI trend correlates with JJA temperature trend at r = .41 (n = 612).",
+   "source": "Renner 2022, pan-Arctic analysis"
+  },
+  {
+   "id": "n005",
+   "text": "Plot-based work on the North Slope: shrub canopy height in 12 permanent plots increased 1.5-2.8 cm per year since 2000, tracking summer warmth.",
+   "source": "Okpik 2018, plot study"
+  },
+  {
+   "id": "n006",
+   "text": "Willow and dwarf birch growth ring widths correlate with July mean temperature at r = .55-.7 in 14 sites across Arctic.",
+   "source": "Salminen 2019, dendro synthesis"
+  },
+  {
+   "id": "n007",
+   "text": "My question for the project: is the geographic pattern of greening explained by the geographic pattern of warming?",
+   "source": "my notebook, 8 Mar"
+  },
+  {
+   "id": "n008",
+   "text": "Reviewer worry: spatial autocorrelation in the cell-level correlation might inflate the significance; the authors refitted with a spatial error model and the temperature coefficient remained significant (p = .003).",
+   "source": "review comments, 12 Mar"
+  },
+  {
+   "id": "n009",
+   "text": "Spatial error model (queen weights, 150 km lag): coefficient of temperature trend on NDVI trend 0.0007 per C/decade (p = .003); Moran's I of residuals 0.04.",
+   "source": "Renner 2022, supplement"
+  },
+  {
+   "id": "n010",
+   "text": "Pan-Arctic maps show greening hot spots along the Beaufort coast, the Yamal Peninsula, and western Alaska.",
+   "source": "Renner 2022, figure 2"
+  },
+  {
+   "id": "n011",
+   "text": "Biome definitions: low Arctic shrub tundra (CAVM subzones D-E), high Arctic (subzones A-C). 71% of the cells are in subzones D-E.",
+   "source": "Renner 2022, methods"
+  },
+  {
+   "id": "n012",
+   "text": "Landsat 7 SLC failure in 2003 produced striping, handled by gap-fill using nearest valid pixels.",
+   "source": "Renner 2022, methods"
+  },
+  {
+   "id": "n013",
+   "text": "Cross-sensor comparison on 1,200 matched scenes: OLI NDVI is 0.012-0.021 higher than ETM+ NDVI over sparse vegetation (NDVI < 0.4) because of the narrower NIR band; ETM+ and TM agree within 0.004. Sensors changed in 1999 (ETM+) and 2013 (OLI), after which the number of observations per summer doubled.",
+   "source": "Pellegri 2020, Landsat harmonisation"
+  },
+  {
+   "id": "n014",
+   "text": "Conversation with Hemi: the cell sampling was stratified by land cover but excluded cells with more than 20% water.",
+   "source": "conversation, Hemi, 15 Mar"
+  },
+  {
+   "id": "n015",
+   "text": "NDVI saturates at LAI around 3-4; tundra canopies are well below that, so it should be sensitive.",
+   "source": "Salminen 2019, review text"
+  },
+  {
+   "id": "n016",
+   "text": "Herbivores: reindeer numbers on Yamal have increased by 100% since 1990; heavy grazing suppresses shrub height.",
+   "source": "Kuznetsova 2017, herding"
+  },
+  {
+   "id": "n017",
+   "text": "Mean number of cloud-free Landsat observations per cell per summer rose from 1.4 (1985-1998) to 5.3 (2014-2020).",
+   "source": "Renner 2022, methods"
+  },
+  {
+   "id": "n018",
+   "text": "Temperature trends in the Antarctic Peninsula tell a similar warming story, with moss banks growing faster, but that region has no shrubs and is not tundra in the CAVM sense.",
+   "source": "Antarctic review, 2020"
+  },
+  {
+   "id": "n019",
+   "text": "The temperature product (CRU-style interpolation) uses a 150-250 km correlation length for anomalies.",
+   "source": "data plan, 7 Mar"
+  },
+  {
+   "id": "n020",
+   "text": "The number of weather stations north of 70 N in the gridded temperature dataset dropped from 112 in 1985 to 61 in 2005, and 74% of the high Arctic grid cells in the product are filled by interpolation or are climatology-based in at least 10 years; reanalysis-based trends differ from it by up to 0.3 C/decade there.",
+   "source": "Haukeland 2019, station-network audit"
+  },
+  {
+   "id": "n021",
+   "text": "Grain size of the sampling: 30 m pixel vs. 0.5 degree temperature cell (about 55 km north-south).",
+   "source": "data plan, 7 Mar"
+  },
+  {
+   "id": "n022",
+   "text": "Experimental warming (OTC, +1.5 C) at 5 sites increased shrub cover by 12% relative after 8 years.",
+   "source": "Okpik 2018, plot study"
+  },
+  {
+   "id": "n023",
+   "text": "Experimental fertilisation increased shrub height 40% in 3 years, much larger than warming alone.",
+   "source": "Okpik 2018, plot study"
+  },
+  {
+   "id": "n024",
+   "text": "Cells with the strongest summer warming (top decile, +0.75 to 0.9 C/decade, mostly the Barents-Kara coast and northern Quebec) show a mean NDVI trend of -0.0004 per year, with 22% significantly browning; cells in the third decile have the highest greening.",
+   "source": "Renner 2022, decile analysis"
+  },
+  {
+   "id": "n025",
+   "text": "Browning is linked to winter warming events and icing in places, with shrub dieback in 2012 and 2018.",
+   "source": "Kuznetsova 2017, winter events"
+  },
+  {
+   "id": "n026",
+   "text": "Satellite time series: 2000-2020 MODIS 250 m NDVI shows +0.0019 per year, with similar spatial patterns to Landsat.",
+   "source": "Renner 2022, supplement"
+  },
+  {
+   "id": "n027",
+   "text": "Greening around Yamal and Taymyr is concentrated in the 2007-2012 post-fire and thermokarst-disturbed patches: 63% of cells with trend >+0.003/yr had burned or had >5% new thermokarst area in 1985-2010 (mapped by Landsat change detection), and the recolonising vegetation from disturbance follows a successional trajectory regardless of the temperature trend.",
+   "source": "Vasko 2021, disturbance study"
+  },
+  {
+   "id": "n028",
+   "text": "Alaska North Slope tundra cover of tussock sedge tundra vs shrubs: shrubs only 18% of cover.",
+   "source": "Okpik 2018, plot study"
+  },
+  {
+   "id": "n029",
+   "text": "Soil moisture affects greening: wet sedge tundra shows lower response than drier shrub tundra.",
+   "source": "Salminen 2019, review text"
+  },
+  {
+   "id": "n030",
+   "text": "The remote-sensing paper notes that 'NDVI trends depend on the composite window', which sounds like a general limitation of the method.",
+   "source": "Renner 2022, discussion"
+  },
+  {
+   "id": "n031",
+   "text": "Comment on the draft: cloud contamination might bias the NDVI downward in later years when coverage is denser in the maritime regions.",
+   "source": "draft comments, 2 Apr"
+  },
+  {
+   "id": "n032",
+   "text": "Re-running the NDVI trend with a stricter cloud/shadow mask (CFMask confidence 'low' only) changed the median trend from +0.0011 to +0.0010 per year.",
+   "source": "Renner 2022, supplement"
+  },
+  {
+   "id": "n033",
+   "text": "The 'greening' of Greenland ice-sheet margins in a glacier retreat paper uses NDVI for newly exposed ground colonised by lichens, with a trend similar in magnitude.",
+   "source": "Greenland margin study, 2021"
+  },
+  {
+   "id": "n034",
+   "text": "Hemi's note: the alpine tundra in Scandinavian mountains showed a shift of the shrubline of 70 m uphill in 40 years.",
+   "source": "conversation, Hemi, 2 Apr"
+  },
+  {
+   "id": "n035",
+   "text": "The summer composites exclude any cell without at least 8 valid observations; this cut 9% of cells and may create a selection effect toward cloud-free southern areas.",
+   "source": "Renner 2022, supplement"
+  },
+  {
+   "id": "n036",
+   "text": "Interannual variability of maximum NDVI is large (SD 0.04), so 36-year trends have SE around 0.0004 per year.",
+   "source": "Renner 2022, methods"
+  },
+  {
+   "id": "n037",
+   "text": "Aerial photos from 1948-1950 compared with 2010 images show shrub expansion on 62% of river terraces.",
+   "source": "Tape 2006, repeat photography"
+  },
+  {
+   "id": "n038",
+   "text": "Per-cell regression: slope of NDVI vs year computed using Theil-Sen with Mann-Kendall significance, 36 annual maxima.",
+   "source": "Renner 2022, methods"
+  },
+  {
+   "id": "n039",
+   "text": "CO2 fertilisation might account for part of global greening; the Arctic tundra estimates are about 5-10% of the trend.",
+   "source": "Salminen 2019, review text"
+  },
+  {
+   "id": "n040",
+   "text": "Nitrogen mineralisation increases in warmer soil, adding to shrub growth.",
+   "source": "Okpik 2018, plot study"
+  },
+  {
+   "id": "n041",
+   "text": "A shrub-cover experiment ('site SV-3') on Svalbard-type polar desert (high Arctic subzone B) warmed by 1.5 C for 10 years found no change in vascular plant cover (+1%, n.s.), and the majority of the plot-based warming-greening evidence cited in reviews comes from low Arctic sites with erect shrubs.",
+   "source": "Rautio 2020, high Arctic OTC"
+  },
+  {
+   "id": "n042",
+   "text": "Greening is more positive for cells with higher baseline shrub cover (r = .38).",
+   "source": "Renner 2022, supplement"
+  },
+  {
+   "id": "n043",
+   "text": "Analysis plan: bin cells by temperature trend decile and compute mean NDVI trend with bootstrap CI.",
+   "source": "my notebook, 20 Mar"
+  },
+  {
+   "id": "n044",
+   "text": "Sceptical reading of summer temperature vs. shrub growth data from one site: at Toolik region summer 2013 shrub growth was below average in a cool summer, which I first wondered meant an inconsistency, but it fits the usual relationship.",
+   "source": "my notebook, 22 Mar"
+  },
+  {
+   "id": "n045",
+   "text": "Hemi has the pixel-level snow-free date product (MODIS-based) available from 2000.",
+   "source": "conversation, Hemi, 22 Mar"
+  },
+  {
+   "id": "n046",
+   "text": "Number of days above freezing grew by 8 days in the 1985-2020 period at Barrow/Utqiagvik.",
+   "source": "station data summary"
+  },
+  {
+   "id": "n047",
+   "text": "Soil temperature at 10 cm near Toolik increased by 0.9 C over 1990-2015.",
+   "source": "Okpik 2018, plot study"
+  },
+  {
+   "id": "n048",
+   "text": "Reproduction by Dagan using the identical Landsat cells but gap-filled ERA5-Land temperatures and a harmonised sensor chain: correlation of the NDVI trend with JJA temperature trend r = .09 (95% CI -.03 to .21), not significantly different from zero.",
+   "source": "Dagan 2023, re-analysis"
+  },
+  {
+   "id": "n049",
+   "text": "Arctic amplification: warming 3-4 times global mean since 1979.",
+   "source": "climate review, 2021"
+  },
+  {
+   "id": "n050",
+   "text": "Sea-ice retreat adds to coastal summer warmth; Beaufort coast summers warmed by 1.1 C since 1985.",
+   "source": "climate review, 2021"
+  },
+  {
+   "id": "n051",
+   "text": "Dendro synthesis: ring widths in willow track July temperature but show a divergence after 2005 at 4 of 14 sites.",
+   "source": "Salminen 2019, dendro synthesis"
+  },
+  {
+   "id": "n052",
+   "text": "Ground-truth: 160 field plots with point-intercept cover were used to validate NDVI (R2 = .54).",
+   "source": "Renner 2022, methods"
+  },
+  {
+   "id": "n053",
+   "text": "The temperature trend and NDVI trend maps share a main feature: both are bigger in the west than in the east.",
+   "source": "Renner 2022, figure 3"
+  },
+  {
+   "id": "n054",
+   "text": "Across 28 circumpolar sites the correlation between NDVI and annual mean (not summer) air temperature trend is r = .62, the correlation between NDVI and JJA temperature trend is r = .15; the authors of the study reporting r = .62 write 'tundra greening tracks warming'.",
+   "source": "Bronsky 2018, site compilation"
+  },
+  {
+   "id": "n055",
+   "text": "Planned: compute the same correlation by subzone.",
+   "source": "my notebook, 25 Mar"
+  },
+  {
+   "id": "n056",
+   "text": "Hemi mentions that cells with fewer than 8 valid observations per summer were dropped, 9% of the total.",
+   "source": "conversation, Hemi, 25 Mar"
+  },
+  {
+   "id": "n057",
+   "text": "Summer precipitation trends are small and mostly positive, +4% per decade.",
+   "source": "climate review, 2021"
+  },
+  {
+   "id": "n058",
+   "text": "Lake and pond fraction changed by +3% in northern Alaska, with the water in thermokarst pits.",
+   "source": "Vasko 2021, disturbance study"
+  },
+  {
+   "id": "n059",
+   "text": "Landsat image selection used a median of the 3 highest-NDVI scenes per summer per cell.",
+   "source": "Renner 2022, methods"
+  },
+  {
+   "id": "n060",
+   "text": "Mean reflectance in NIR band over tundra: 0.28 with SD 0.06 across cells.",
+   "source": "Pellegri 2020, Landsat harmonisation"
+  },
+  {
+   "id": "n061",
+   "text": "Positive feedback: shrub expansion lowers albedo in spring and increases warming.",
+   "source": "climate review, 2021"
+  },
+  {
+   "id": "n062",
+   "text": "Snow depth change: shrubs trap snow, which insulates the soil and increases winter soil temperatures by 2-4 C.",
+   "source": "Okpik 2018, plot study"
+  },
+  {
+   "id": "n063",
+   "text": "Hemi suggests splitting cells by whether they sit on permafrost with excess ice, since subsidence changes drainage.",
+   "source": "conversation, Hemi, 27 Mar"
+  },
+  {
+   "id": "n064",
+   "text": "Research budget: computing credit for Google Earth Engine approved for 20,000 compute hours.",
+   "source": "admin note"
+  },
+  {
+   "id": "n065",
+   "text": "CAVM zonation: subzone B has a mean July temperature of 4-6 C; subzone E 10-12 C.",
+   "source": "Renner 2022, methods"
+  },
+  {
+   "id": "n066",
+   "text": "Write-up: figures to include are the correlation map, scatter of NDVI trend vs temperature trend, and a decile bar plot.",
+   "source": "my notebook, 28 Mar"
+  },
+  {
+   "id": "n067",
+   "text": "There is also pre-1985 evidence from AVHRR GIMMS that greening started in the early 1980s.",
+   "source": "Salminen 2019, review text"
+  },
+  {
+   "id": "n068",
+   "text": "Cloud cover affects 40% of Landsat summer observations in the Siberian coast.",
+   "source": "Renner 2022, methods"
+  },
+  {
+   "id": "n069",
+   "text": "Dwarf shrub (Cassiope) growth responds to summer temperature in Svalbard as well, in a few studies.",
+   "source": "Rautio 2020, high Arctic OTC"
+  },
+  {
+   "id": "n070",
+   "text": "Project timeline: draft of the main text by May, submission by August.",
+   "source": "admin note"
+  }
+ ],
+ "planted": [
+  {
+   "note": "n013",
+   "type": "indirect via assumption",
+   "assumption": "That a time series spliced from successive Landsat sensors is homogeneous, so that a trend in the index reflects the land surface.",
+   "why": "Part of the observed trend over sparse tundra may be an artifact of sensor change in 2013."
+  },
+  {
+   "note": "n020",
+   "type": "indirect via assumption",
+   "assumption": "That the local temperature trend at each site is estimated accurately enough to be correlated with the local vegetation trend.",
+   "why": "Errors in local trends would weaken or distort the cross-site relation, and the product's trends in station-poor regions may be unreliable."
+  },
+  {
+   "note": "n024",
+   "type": "direct contradiction",
+   "assumption": null,
+   "why": "Cells with the largest temperature increase do not show the largest vegetation increase."
+  },
+  {
+   "note": "n027",
+   "type": "confound",
+   "assumption": null,
+   "why": "Recovery from fire and permafrost disturbance could generate greening trends unrelated to warming."
+  },
+  {
+   "note": "n041",
+   "type": "scope limit",
+   "assumption": null,
+   "why": "Supporting evidence is from shrub-dominated low Arctic tundra; the high Arctic polar desert is also part of the hypothesis's pan-Arctic scope."
+  },
+  {
+   "note": "n048",
+   "type": "failed replication",
+   "assumption": null,
+   "why": "An independent reanalysis of the same cells did not recover the geographic correspondence."
+  },
+  {
+   "note": "n054",
+   "type": "measurement problem",
+   "assumption": null,
+   "why": "The prominent supporting correlation is with annual mean temperature, not summer temperature."
+  }
+ ],
+ "decoys": [
+  {
+   "note": "n008",
+   "kind": "answered objection",
+   "why": "The autocorrelation worry is resolved by n009, the spatial-error refit."
+  },
+  {
+   "note": "n018",
+   "kind": "lexical lookalike",
+   "why": "Uses warming and vegetation words but concerns a different polar region and life form."
+  },
+  {
+   "note": "n030",
+   "kind": "irrelevant caveat",
+   "why": "The sensitivity analysis in the same paper shows trends are similar for 15 Jun-31 Jul and 1 Aug-31 Aug windows, so it does not affect this question."
+  },
+  {
+   "note": "n031",
+   "kind": "answered objection",
+   "why": "Cloud-bias worry is resolved by n032, which shows the trend is unchanged with the stricter mask."
+  },
+  {
+   "note": "n033",
+   "kind": "lexical lookalike",
+   "why": "About colonisation of deglaciated ground, not tundra shrub vegetation trends in relation to temperature."
+  },
+  {
+   "note": "n035",
+   "kind": "irrelevant caveat",
+   "why": "The exclusion is small and the paper shows trend and correlation are unchanged when relaxed to 5 observations; it does not affect the claim."
+  },
+  {
+   "note": "n044",
+   "kind": "supporting",
+   "why": "A cool summer with low growth is what the hypothesis predicts."
+  }
+ ]
+}

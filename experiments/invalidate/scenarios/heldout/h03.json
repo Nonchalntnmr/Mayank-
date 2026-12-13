@@ -1,0 +1,449 @@
+{
+ "id": "h03",
+ "field": "macroeconomics",
+ "hypothesis": "In advanced economies, a 100 basis point rise in the central bank policy rate lowers consumer price inflation by roughly half a percentage point within two years, mainly by cutting household demand.",
+ "notes": [
+  {
+   "id": "n001",
+   "text": "VAR on 12 advanced economies, 1990Q1-2019Q4, Cholesky ordering with the policy rate after output and CPI: a 100 bp rate shock lowers CPI by about 0.4-0.6 pp after 8 quarters.",
+   "source": "Haldane-Reyes 2020, working paper"
+  },
+  {
+   "id": "n002",
+   "text": "Impulse response of real consumption to a 100 bp shock: trough of -0.7% after 5 quarters, mostly in durables.",
+   "source": "Haldane-Reyes 2020, working paper"
+  },
+  {
+   "id": "n003",
+   "text": "My question: how much of the CPI decline runs through household demand versus the exchange rate and expectations?",
+   "source": "my notebook, 3 Mar"
+  },
+  {
+   "id": "n004",
+   "text": "Policy rate series: end-of-quarter overnight target rate, from national central bank data portals; for ECB area, EONIA until 2018 then euro short-term rate.",
+   "source": "data appendix"
+  },
+  {
+   "id": "n005",
+   "text": "High-frequency identification using 30-minute windows around FOMC announcements gives a peak CPI response of about -0.35 pp at 6 quarters in US 1994-2019.",
+   "source": "Stratton 2021, high-frequency"
+  },
+  {
+   "id": "n006",
+   "text": "Household balance sheet data: 62% of US households have a mortgage rate fixed for 30 years; in the UK about 85% are on fixed rates for 2-5 years.",
+   "source": "Treasury data note"
+  },
+  {
+   "id": "n007",
+   "text": "A colleague's concern was that tightening shocks in the VAR might be anticipating inflation forecasts and so mis-identified; the author separately uses forecast-augmented specification.",
+   "source": "seminar note, 10 Mar"
+  },
+  {
+   "id": "n008",
+   "text": "In the forecast-augmented specification (adding Greenbook forecasts of inflation and output growth) the CPI response at 8 quarters remains -0.41 pp (se 0.14).",
+   "source": "Haldane-Reyes 2020, appendix C"
+  },
+  {
+   "id": "n009",
+   "text": "Philips curve slope estimates for advanced economies after 2000 are 0.01-0.04, much flatter than in the 1970s.",
+   "source": "Brunel 2018, survey"
+  },
+  {
+   "id": "n010",
+   "text": "Inflation expectations of households (Michigan survey) fall 0.2 pp after a 100 bp rate rise, but with a lag of 1 year.",
+   "source": "Stratton 2021, expectations"
+  },
+  {
+   "id": "n011",
+   "text": "Rate rises appreciate the dollar by about 2.5% on impact, which lowers import price inflation.",
+   "source": "Stratton 2021, exchange rate"
+  },
+  {
+   "id": "n012",
+   "text": "Observation: the 2022-23 hiking cycle provides a natural experiment, but supply shocks complicate identification.",
+   "source": "my notebook, 12 Mar"
+  },
+  {
+   "id": "n013",
+   "text": "Trimmed-mean CPI responds more slowly to monetary policy than headline CPI.",
+   "source": "Brunel 2018, survey"
+  },
+  {
+   "id": "n014",
+   "text": "In a sample of 11 economies with rate hikes in 1960-2007 identified by narrative methods, CPI rose by an average of 0.3 pp in the first 6 quarters after a 100 bp hike and began to fall only after 9 quarters (the price puzzle), with the maximum fall -0.2 pp at 12 quarters.",
+   "source": "Okwuosa 2019, narrative identification"
+  },
+  {
+   "id": "n015",
+   "text": "Oil price per barrel fell from $110 to $45 in 2014-15, a period that lies in the middle of the sample for several economies.",
+   "source": "commodity price table"
+  },
+  {
+   "id": "n016",
+   "text": "Sample splits by decade: response largest in 1990s (-0.7 pp), weaker in 2000s (-0.4 pp) and 2010s (-0.2 pp).",
+   "source": "Haldane-Reyes 2020, table 5"
+  },
+  {
+   "id": "n017",
+   "text": "Banks' lending standards tightened by 8 net percentage points after a 100 bp rate rise, per loan officer surveys.",
+   "source": "Stratton 2021, credit channel"
+  },
+  {
+   "id": "n018",
+   "text": "Sweden's national CPI included mortgage interest costs until 2017 and the basket weight of interest costs was 4.8%. In the 2010-11 hiking episode, interest costs contributed 0.6 pp to measured annual CPI inflation.",
+   "source": "Lindell 2016, price index note"
+  },
+  {
+   "id": "n019",
+   "text": "Mortgage lending rates in the euro area were 3.1% in 2019 and 3.9% in 2023.",
+   "source": "central bank statistics"
+  },
+  {
+   "id": "n020",
+   "text": "Notes from reading group: authors of the VAR paper dismiss the exchange rate channel because the response survives in a closed-economy model.",
+   "source": "reading group, 14 Mar"
+  },
+  {
+   "id": "n021",
+   "text": "The Okun coefficient estimated for Spain in the crisis (about 3) is large compared with the US (about 2), which reviewers noted could distort the pooled output response.",
+   "source": "Brunel 2018, survey"
+  },
+  {
+   "id": "n022",
+   "text": "Turkey's central bank raised its policy rate by 650 bp in 2018Q3-2019Q1 while annual CPI inflation rose from 16% to 20%, then fell only after the lira stabilised in 2019Q2; the pattern repeated in 2021.",
+   "source": "Demirel 2022, country study"
+  },
+  {
+   "id": "n023",
+   "text": "Share of imported goods in the CPI basket: US 11%, Germany 24%, Netherlands 38%.",
+   "source": "trade statistics"
+  },
+  {
+   "id": "n024",
+   "text": "Wage Phillips-curve responses: nominal wage growth falls by 0.3 pp after 100 bp, with a lag of 6 quarters.",
+   "source": "Stratton 2021, labour"
+  },
+  {
+   "id": "n025",
+   "text": "Concern: monetary policy shocks in the VAR have small R2 (about 3% of the variance of policy rate), so the shocks might not be informative.",
+   "source": "seminar note, 17 Mar"
+  },
+  {
+   "id": "n026",
+   "text": "Rolling regressions show the interest-rate sensitivity of housing investment is about -3.2% per 100 bp.",
+   "source": "Haldane-Reyes 2020, appendix D"
+  },
+  {
+   "id": "n027",
+   "text": "Euro area CPI: HICP, headline, seasonally adjusted, from Eurostat.",
+   "source": "data appendix"
+  },
+  {
+   "id": "n028",
+   "text": "Using the same VAR with the PPI for finished goods instead of CPI, the response is -0.9 pp at 8 quarters, but with CPI services the response is statistically zero. Most of the pooled CPI response comes from goods items in the basket.",
+   "source": "Haldane-Reyes 2020, appendix F"
+  },
+  {
+   "id": "n029",
+   "text": "Between June 2004 and June 2006 the Fed funds target went from 1.0% to 5.25%, while the 30-year fixed mortgage rate in the US moved from 6.3% to 6.7%, and 10-year Treasury yields were flat near 4.6%.",
+   "source": "Reynard 2007, bond market commentary"
+  },
+  {
+   "id": "n030",
+   "text": "Central bank communications: forward guidance changes expectations of the future path; the effect on the 2-year yield is about 60% of the effect on the policy rate.",
+   "source": "central bank research, 2019"
+  },
+  {
+   "id": "n031",
+   "text": "Housing starts and the policy rate: the rise in 2022 in the 30-year mortgage rate to 7% reduced new-home sales by 30% within a year.",
+   "source": "housing data"
+  },
+  {
+   "id": "n032",
+   "text": "Two-country comparison: Canada's mortgages reprice at 5-year renewal, giving a slower and lumpier pass-through to household cash flow.",
+   "source": "central bank research, 2019"
+  },
+  {
+   "id": "n033",
+   "text": "The Federal Reserve's 'demand' in the sense of aggregate demand is distinct from demand for reserves, which is what the bank reserve demand curve estimates refer to.",
+   "source": "my notebook, 3 Apr"
+  },
+  {
+   "id": "n034",
+   "text": "Scribbled: check how many of the 12 countries are in monetary unions (Germany, France, Italy, Spain, Netherlands, Belgium, Finland, Austria).",
+   "source": "my notebook, 1 Apr"
+  },
+  {
+   "id": "n035",
+   "text": "Services share of CPI in the US is 61% (excluding shelter 24%).",
+   "source": "price index weights"
+  },
+  {
+   "id": "n036",
+   "text": "Anecdote: a Fed economist told me firms report pricing decisions are driven by input costs more than by demand within the first year.",
+   "source": "conversation, 20 Mar"
+  },
+  {
+   "id": "n037",
+   "text": "Exchange rate pass-through to import prices has declined to about 0.2 in the past decade.",
+   "source": "Brunel 2018, survey"
+  },
+  {
+   "id": "n038",
+   "text": "Credit spreads for corporates widen by 15 bp after a 100 bp tightening, a sign of financial conditions tightening.",
+   "source": "Stratton 2021, credit channel"
+  },
+  {
+   "id": "n039",
+   "text": "Extending the Haldane-Reyes sample with 2020Q1-2023Q4 and the same specification, the 8-quarter CPI response is +0.1 pp (se 0.3), insignificant, and the shock's identification passes the same tests.",
+   "source": "Moreau 2024, extended sample"
+  },
+  {
+   "id": "n040",
+   "text": "Supply chain pressure index spiked in 2021-22, correlation with CPI 0.8.",
+   "source": "commodity price table"
+  },
+  {
+   "id": "n041",
+   "text": "Even taking the VAR results with a pinch of salt, panel local projections on 24 countries give a consistent -0.3 to -0.5 pp response at 8 quarters, with similar demand-side decomposition.",
+   "source": "Zhao 2022, local projections"
+  },
+  {
+   "id": "n042",
+   "text": "Interest rates in the 1970s were negative in real terms, so a 100 bp rise had a different meaning in the early sample.",
+   "source": "my notebook, 25 Mar"
+  },
+  {
+   "id": "n043",
+   "text": "Inflation target regimes: 18 of 24 countries in the panel adopted explicit targets between 1990 and 2000.",
+   "source": "central bank statistics"
+  },
+  {
+   "id": "n044",
+   "text": "Measured declines in CPI after tightening are largest in sample periods when oil prices fell: in the 8 quarters after the 1998, 2008 and 2014 hikes, oil dropped 35%, 60% and 50% respectively, and a regression with oil price changes cuts the rate coefficient by 70%.",
+   "source": "Brunel 2018, section 6"
+  },
+  {
+   "id": "n045",
+   "text": "Dollar broad trade-weighted index from 2014 to 2016 appreciated 20%.",
+   "source": "exchange rate data"
+  },
+  {
+   "id": "n046",
+   "text": "Fiscal policy was expansionary in the US in 2018-19, with a deficit of 4.6% of GDP.",
+   "source": "budget data"
+  },
+  {
+   "id": "n047",
+   "text": "The labour share of income is lower after hikes in estimates from 9 countries.",
+   "source": "Stratton 2021, labour"
+  },
+  {
+   "id": "n048",
+   "text": "Bank of England survey: 40% of firms report cost pass-through delays of more than 6 months.",
+   "source": "firm survey summary"
+  },
+  {
+   "id": "n049",
+   "text": "Currency union members (Spain, Italy etc.) share a policy rate, so country-specific responses are in practice a response to common shocks.",
+   "source": "my notebook, 28 Mar"
+  },
+  {
+   "id": "n050",
+   "text": "Heterogeneous agents model (HANK) predicts a larger indirect effect through labour income than the direct intertemporal substitution effect.",
+   "source": "Kaplan-style survey, 2020"
+  },
+  {
+   "id": "n051",
+   "text": "Narrative evidence from 1970s-80s: in Chile 1975-82 and Mexico 1982-87, 100 bp hikes cut inflation by 1.8 pp over two years when annual inflation exceeded 25% - these high-inflation episodes provide most of the larger estimates in the cross-country literature.",
+   "source": "Cardoso-Vale 2015, high-inflation sample"
+  },
+  {
+   "id": "n052",
+   "text": "Research note: Taylor rule residuals have a standard deviation of 90 bp in the sample.",
+   "source": "my notebook, 30 Mar"
+  },
+  {
+   "id": "n053",
+   "text": "The ECB's balance sheet expansion had a 2% effect on inflation through portfolio balance channel (estimated).",
+   "source": "central bank research, 2019"
+  },
+  {
+   "id": "n054",
+   "text": "Residential investment dropped 8% in the 2 years after the 2005-06 hikes in the US.",
+   "source": "housing data"
+  },
+  {
+   "id": "n055",
+   "text": "Wealth effect: house prices fall 1.5% after 100 bp, equities 4.5% (within 1 quarter).",
+   "source": "Stratton 2021, asset prices"
+  },
+  {
+   "id": "n056",
+   "text": "Think about: using Julian's dataset on firm-level price setting to split pass-through by firm size.",
+   "source": "my notebook, 2 Apr"
+  },
+  {
+   "id": "n057",
+   "text": "Typical lag between a change in the policy rate and the retail lending rate on new mortgages: 2 months.",
+   "source": "central bank statistics"
+  },
+  {
+   "id": "n058",
+   "text": "Unemployment increased by 0.3 pp two years after a 100 bp rate rise in the panel.",
+   "source": "Haldane-Reyes 2020, table 4"
+  },
+  {
+   "id": "n059",
+   "text": "Industrial production fell 1.1% at the trough.",
+   "source": "Haldane-Reyes 2020, table 4"
+  },
+  {
+   "id": "n060",
+   "text": "The 'new Keynesian' IS curve is forward-looking; the sensitivity of consumption to the real interest rate is estimated at about 0.5.",
+   "source": "Brunel 2018, survey"
+  },
+  {
+   "id": "n061",
+   "text": "Credit card interest rates in the US average 21% in 2023, much of it floating.",
+   "source": "consumer finance data"
+  },
+  {
+   "id": "n062",
+   "text": "Variables in the VAR are in log levels, with 4 lags, and 1990Q1-2019Q4 sample, 120 observations per country.",
+   "source": "Haldane-Reyes 2020, methods"
+  },
+  {
+   "id": "n063",
+   "text": "The Japanese experience of zero rates for two decades is a separate story and not part of the sample.",
+   "source": "my notebook, 4 Apr"
+  },
+  {
+   "id": "n064",
+   "text": "Real wages fall 0.4% in the 2 years after 100 bp; consistent with tighter labour market slack.",
+   "source": "Stratton 2021, labour"
+  },
+  {
+   "id": "n065",
+   "text": "Housing rents are an important part of the basket (US shelter weight 33%) and respond slowly to demand.",
+   "source": "price index weights"
+  },
+  {
+   "id": "n066",
+   "text": "Core PCE response is slightly smaller than core CPI response, -0.3 versus -0.4 pp at 8 quarters.",
+   "source": "Stratton 2021, price indexes"
+  },
+  {
+   "id": "n067",
+   "text": "Impulse response confidence bands are bootstrapped with 2000 draws, 68% and 90% bands.",
+   "source": "Haldane-Reyes 2020, methods"
+  },
+  {
+   "id": "n068",
+   "text": "On the other hand I note that 'inflation expectations' were not measured directly in the central VAR, which many readers ask about.",
+   "source": "my notebook, 6 Apr"
+  },
+  {
+   "id": "n069",
+   "text": "Budget constraint: need 15 country datasets cleaned by June.",
+   "source": "my notebook, 8 Apr"
+  },
+  {
+   "id": "n070",
+   "text": "Remittances and tourism are not important for advanced economy samples.",
+   "source": "tangent notes"
+  },
+  {
+   "id": "n071",
+   "text": "Corporate bond yields as a transmission variable: 10-year BBB yield change of 40 bp after 100 bp.",
+   "source": "Stratton 2021, credit channel"
+  }
+ ],
+ "planted": [
+  {
+   "note": "n014",
+   "type": "direct contradiction",
+   "assumption": null,
+   "why": "Inflation rose or barely fell within the two-year window after tightening."
+  },
+  {
+   "note": "n018",
+   "type": "indirect via assumption",
+   "assumption": "That measured consumer price inflation is not mechanically increased by the policy rate through housing financing costs in the index.",
+   "why": "In indices that contain interest costs, tightening raises measured inflation directly and that could mask or offset the demand effect."
+  },
+  {
+   "note": "n022",
+   "type": "counterexample",
+   "assumption": null,
+   "why": "A large tightening was followed by higher, not lower, inflation within two years."
+  },
+  {
+   "note": "n028",
+   "type": "measurement problem",
+   "assumption": null,
+   "why": "The demand-side service component barely responds, so the headline decline may reflect something other than household demand."
+  },
+  {
+   "note": "n029",
+   "type": "indirect via assumption",
+   "assumption": "That a rise in the policy rate is passed through to the interest rates households actually pay, so that borrowing and spending are affected.",
+   "why": "If longer-term household borrowing rates do not move with the policy rate, the household demand channel would be weak."
+  },
+  {
+   "note": "n039",
+   "type": "failed replication",
+   "assumption": null,
+   "why": "An extension to recent data does not reproduce the inflation decline."
+  },
+  {
+   "note": "n044",
+   "type": "confound",
+   "assumption": null,
+   "why": "Oil price declines could explain the disinflation attributed to tightening."
+  },
+  {
+   "note": "n051",
+   "type": "scope limit",
+   "assumption": null,
+   "why": "Large effects come from high-inflation emerging economies, not advanced economies with low inflation."
+  }
+ ],
+ "decoys": [
+  {
+   "note": "n007",
+   "kind": "answered objection",
+   "why": "The identification worry is resolved by n008, which controls for central bank forecasts."
+  },
+  {
+   "note": "n021",
+   "kind": "irrelevant caveat",
+   "why": "A feature of the output-unemployment link, not of the rate-to-inflation response."
+  },
+  {
+   "note": "n025",
+   "kind": "lexical lookalike",
+   "why": "Refers to the share of variance of rates explained by shocks, not to inflation responses; a different property of the VAR."
+  },
+  {
+   "note": "n031",
+   "kind": "supporting",
+   "why": "Reads like a case-specific caution but reports a large demand response to rates, consistent with the demand channel."
+  },
+  {
+   "note": "n033",
+   "kind": "lexical lookalike",
+   "why": "Uses the same word 'demand' but about reserve demand in the money market."
+  },
+  {
+   "note": "n041",
+   "kind": "supporting",
+   "why": "Sounds hedged but reports an independent method finding the same effect."
+  },
+  {
+   "note": "n068",
+   "kind": "irrelevant caveat",
+   "why": "Expectations are a mediator, not the claim; the hypothesis concerns the CPI response and the demand channel in general."
+  }
+ ]
+}

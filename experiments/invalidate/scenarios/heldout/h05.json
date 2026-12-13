@@ -1,0 +1,438 @@
+{
+ "id": "h05",
+ "field": "public health (epidemiology)",
+ "hypothesis": "Seasonal influenza vaccination reduces the risk of influenza-associated hospitalisation in adults aged 18-64 by roughly 40%, as measured by test-negative case-control studies.",
+ "notes": [
+  {
+   "id": "n001",
+   "text": "Test-negative design: cases are hospitalised patients with acute respiratory illness testing positive for influenza by RT-PCR; controls are those testing negative. VE = (1 - adjusted OR) x 100.",
+   "source": "my methods notes, 6 Jan"
+  },
+  {
+   "id": "n002",
+   "text": "Network of 14 hospitals across 3 states, adults 18-64, 2016-17 through 2019-20 seasons: 3,812 cases and 9,640 test-negative controls.",
+   "source": "Brightwell 2021, hospital network"
+  },
+  {
+   "id": "n003",
+   "text": "Pooled adjusted VE against influenza-associated hospitalisation in adults 18-64: 41% (95% CI 34-47).",
+   "source": "Brightwell 2021, hospital network"
+  },
+  {
+   "id": "n004",
+   "text": "Adjusted for age, sex, race, calendar time, site, self-reported chronic condition, and days from onset to admission.",
+   "source": "Brightwell 2021, methods"
+  },
+  {
+   "id": "n005",
+   "text": "Vaccination status ascertained from state immunisation registry plus pharmacy records; self-report used only if registry empty.",
+   "source": "Brightwell 2021, methods"
+  },
+  {
+   "id": "n006",
+   "text": "VE by season: 2016-17 38%, 2017-18 29% (H3N2 dominant), 2018-19 44%, 2019-20 49% (B/Victoria dominant).",
+   "source": "Brightwell 2021, table 3"
+  },
+  {
+   "id": "n007",
+   "text": "My aim: summarise the VE estimate for working-age adults and look at what could bias test-negative estimates in hospital settings.",
+   "source": "my notebook, 6 Jan"
+  },
+  {
+   "id": "n008",
+   "text": "A concern that hospitals with higher testing intensity might provide fewer false negatives, but the network analysis stratified by site and adjusted for site, so the estimate was not driven by site differences.",
+   "source": "seminar notes, 9 Jan"
+  },
+  {
+   "id": "n009",
+   "text": "VE estimates by site ranged from 33% to 47% with no significant heterogeneity (I2 = 12%); the leave-one-site-out pooled VE ranged 39-43%.",
+   "source": "Brightwell 2021, supplement"
+  },
+  {
+   "id": "n010",
+   "text": "Antibody studies: HI titre 1:40 or above in 70% of vaccinated adults 28 days after vaccination.",
+   "source": "Aldous 2017, serology"
+  },
+  {
+   "id": "n011",
+   "text": "Nasal swab PCR sensitivity falls from 95% within 3 days of onset to about 70% at 7 days and 50% beyond 10 days, because of lower viral load.",
+   "source": "Penhale 2018, assay validation"
+  },
+  {
+   "id": "n012",
+   "text": "Median time from symptom onset to swab in the hospital network: 3 days (IQR 2-5).",
+   "source": "Brightwell 2021, methods"
+  },
+  {
+   "id": "n013",
+   "text": "In the pharmacy-based sub-study, vaccinated adults who got influenza had peak viral load roughly 0.8 log10 lower than unvaccinated adults, and a third of vaccinated cases were PCR positive for fewer than 4 days after onset.",
+   "source": "Rowntree 2019, viral shedding"
+  },
+  {
+   "id": "n014",
+   "text": "Hospital admissions for acute respiratory illness peak in February, with RSV and rhinovirus co-circulating.",
+   "source": "surveillance report 2019"
+  },
+  {
+   "id": "n015",
+   "text": "Healthy vaccinee effect was investigated with negative control outcome of hospital admission for injuries: vaccinated adults had OR 0.87 relative to unvaccinated.",
+   "source": "Brightwell 2021, supplement"
+  },
+  {
+   "id": "n016",
+   "text": "Vaccination coverage in adults 18-64 in the catchment: 38% in 2017-18.",
+   "source": "Brightwell 2021, methods"
+  },
+  {
+   "id": "n017",
+   "text": "Randomised trial in healthy adults 18-49 (n = 4,200) found 59% efficacy against laboratory-confirmed influenza illness, using a quadrivalent vaccine.",
+   "source": "Marchetti 2015, RCT"
+  },
+  {
+   "id": "n018",
+   "text": "Registry data completeness for adults over 18 is thought to be 80%, lower for those vaccinated in workplaces.",
+   "source": "state health department note"
+  },
+  {
+   "id": "n019",
+   "text": "Alexandra's comment: the CIs are narrow but regression adjusts for frailty only crudely.",
+   "source": "conversation, Alexandra, 14 Jan"
+  },
+  {
+   "id": "n020",
+   "text": "A reanalysis in children aged 6 months-4 years in the same network found VE 52%, higher than in adults.",
+   "source": "Brightwell 2021, supplement"
+  },
+  {
+   "id": "n021",
+   "text": "Interim 2019 outbreak analysis of a long-term care facility: 22 residents (median age 83) with influenza despite 90% vaccination.",
+   "source": "state outbreak log"
+  },
+  {
+   "id": "n022",
+   "text": "Brightwell's sample excludes people with immunosuppression or those admitted within 14 days of a previous discharge.",
+   "source": "Brightwell 2021, methods"
+  },
+  {
+   "id": "n023",
+   "text": "In my own pilot of 140 admissions at one hospital, 31% of vaccinated and 57% of unvaccinated cases were PCR positive; I had expected the opposite and first read it as a data-entry error.",
+   "source": "my notebook, 18 Jan"
+  },
+  {
+   "id": "n024",
+   "text": "Hospital C stopped routine PCR for admissions on weekends from 2018; tests ordered on weekdays only.",
+   "source": "Brightwell 2021, supplement"
+  },
+  {
+   "id": "n025",
+   "text": "Typical lag between vaccination and protection: 10-14 days.",
+   "source": "Aldous 2017, serology"
+  },
+  {
+   "id": "n026",
+   "text": "In a cohort of 6,400 hospital workers (ages 21-64, 94% vaccinated) a 2018 H3N2 outbreak on two wards gave a 31% attack rate among staff; 11 staff members were admitted with PCR-confirmed influenza, 10 of whom had been vaccinated more than three weeks before onset.",
+   "source": "Okonkwo 2019, outbreak report"
+  },
+  {
+   "id": "n027",
+   "text": "Egg-adapted H3N2 vaccine strains have an antigenic mismatch with circulating clade 3C.2a in some seasons, reducing VE.",
+   "source": "Aldous 2017, serology"
+  },
+  {
+   "id": "n028",
+   "text": "Adjusted VE in 2017-18 using an alternative reference group of test-negative patients without any respiratory virus positive: 33%.",
+   "source": "Brightwell 2021, supplement"
+  },
+  {
+   "id": "n029",
+   "text": "People vaccinated early (September) vs. late: VE in the second half of the season lower by 8 points.",
+   "source": "Brightwell 2021, waning analysis"
+  },
+  {
+   "id": "n030",
+   "text": "Data: national hospital discharge database includes ICD codes J09-J11 for influenza; sensitivity for confirmed influenza hospitalisations 55%.",
+   "source": "data dictionary"
+  },
+  {
+   "id": "n031",
+   "text": "In the registry-linked cohort, adults who accepted influenza vaccine had 45% fewer admissions for any cause in the 12 months before the season (rate ratio 0.55) and 38% fewer hospitalisations for pneumonia in the preceding summer.",
+   "source": "Haverford 2020, cohort study"
+  },
+  {
+   "id": "n032",
+   "text": "Study staff: 4 research nurses collected swabs and records; training day held in October.",
+   "source": "Brightwell 2021, methods"
+  },
+  {
+   "id": "n033",
+   "text": "Confounding by indication in the older population is a concern in cohort VE studies because of preferential vaccination of the frail.",
+   "source": "Brunner 2016, commentary"
+  },
+  {
+   "id": "n034",
+   "text": "Antigenic distance of the vaccine to circulating strains explains about 40% of the season-to-season variation in VE.",
+   "source": "Aldous 2017, serology"
+  },
+  {
+   "id": "n035",
+   "text": "Test-negative design assumes that vaccination does not affect the risk of non-influenza illness leading to hospitalisation, and that vaccination status is not related to care-seeking given illness.",
+   "source": "Jackson 2017, methods review"
+  },
+  {
+   "id": "n036",
+   "text": "A telephone survey of 2,100 adults found that those vaccinated against influenza were 1.6 times more likely to seek hospital care for a cough illness lasting 3 days or more, adjusted for age and chronic disease.",
+   "source": "Whitlock 2018, health behaviours"
+  },
+  {
+   "id": "n037",
+   "text": "For 2018-19, the US VE estimates in adults against any influenza illness (outpatient) were 29% for A(H3N2) and 44% for A(H1N1)pdm09.",
+   "source": "outpatient network report"
+  },
+  {
+   "id": "n038",
+   "text": "A randomised pragmatic trial among 18-64 year-old US veterans in a single H3N2 season (2017-18) with high-dose vs standard-dose vaccine found no difference; the registry-based observational VE for that season was 29% but the confidence interval included zero for hospitalisation among under-50s (VE 14%, 95% CI -22 to 39).",
+   "source": "Delacroix 2020, subgroup"
+  },
+  {
+   "id": "n039",
+   "text": "All cases required at least one overnight stay; emergency-department-only visits excluded.",
+   "source": "Brightwell 2021, methods"
+  },
+  {
+   "id": "n040",
+   "text": "Studies in tropical countries show year-round circulation with VE estimates 20-40% lower, but these use different vaccine formulations.",
+   "source": "Chandra 2019, tropical review"
+  },
+  {
+   "id": "n041",
+   "text": "Pre-season serology in participants: baseline HI titre was 1:40 or above in 29% of the unvaccinated.",
+   "source": "Aldous 2017, serology"
+  },
+  {
+   "id": "n042",
+   "text": "Another paper suggests that VE estimates of around 40% might fall to 25-30% if outcomes are restricted to ICU admission, but ICU patients are a small minority of hospitalised cases.",
+   "source": "Brightwell 2021, discussion"
+  },
+  {
+   "id": "n043",
+   "text": "Reviewing counts: exposure misclassification of vaccination status between 3 and 8% based on registry audit.",
+   "source": "Brightwell 2021, supplement"
+  },
+  {
+   "id": "n044",
+   "text": "Meeting with biostatistician: if misclassification is non-differential, the VE is biased toward null, not away.",
+   "source": "conversation, 20 Jan"
+  },
+  {
+   "id": "n045",
+   "text": "In the hospital network, the number of PCR-positive vaccinated cases was 1,103 of 3,812 cases; a sceptic might say that suggests the vaccine is not very protective, but that fraction (29%) is lower than the 38% coverage in the controls.",
+   "source": "my notebook, 22 Jan"
+  },
+  {
+   "id": "n046",
+   "text": "Adjustment set was selected via a DAG; time since onset included because it affects swab positivity.",
+   "source": "Brightwell 2021, methods"
+  },
+  {
+   "id": "n047",
+   "text": "Sensitivity analysis excluding patients swabbed after 7 days: VE 43%.",
+   "source": "Brightwell 2021, supplement"
+  },
+  {
+   "id": "n048",
+   "text": "Pilot of a smartphone app for symptom reporting among workplace vaccination programmes.",
+   "source": "my notebook, 25 Jan"
+  },
+  {
+   "id": "n049",
+   "text": "Authors of the workplace vaccination programme measured antibody response only: hemagglutination-inhibition seroprotection of 1:40 or higher in 82% of 18-64 year-old recipients and a 3.1-fold geometric mean titre rise, and concluded that 'about 80% of adults are protected'. No clinical outcomes recorded.",
+   "source": "Falkner 2016, workplace programme"
+  },
+  {
+   "id": "n050",
+   "text": "Waning of antibody titre: GMT drops by 50% from week 4 to week 20.",
+   "source": "Aldous 2017, serology"
+  },
+  {
+   "id": "n051",
+   "text": "Vaccine strain selection for the northern hemisphere is made in February.",
+   "source": "surveillance report 2019"
+  },
+  {
+   "id": "n052",
+   "text": "Seasonal severity: 2017-18 had the highest hospitalisation rate in adults 18-49 in a decade (60 per 100,000).",
+   "source": "surveillance report 2019"
+  },
+  {
+   "id": "n053",
+   "text": "Secondary analysis restricts to cases and controls in which the swab was taken within 4 days of onset; VE 45%.",
+   "source": "Brightwell 2021, supplement"
+  },
+  {
+   "id": "n054",
+   "text": "Annual influenza vaccination in adults is recommended by ACIP since 2010 for everyone aged 6 months and older.",
+   "source": "guideline summary"
+  },
+  {
+   "id": "n055",
+   "text": "A Japanese test-negative study of 3 seasons in adults 20-59 attempted to reproduce the 40% hospital VE using the same case definition and found 12% (95% CI -9 to 29) in the pooled analysis and 18% for hospitalised patients.",
+   "source": "Tsukamoto 2022, replication"
+  },
+  {
+   "id": "n056",
+   "text": "Hospital A had a higher fraction of patients swabbed (88% of ARI admissions) than Hospital N (47%).",
+   "source": "Brightwell 2021, supplement"
+  },
+  {
+   "id": "n057",
+   "text": "Time-varying coverage: 15% by mid-October, 33% by December, 38% final.",
+   "source": "Brightwell 2021, methods"
+  },
+  {
+   "id": "n058",
+   "text": "Annual hospitalisation incidence for influenza in adults 18-64 estimated at 28-95 per 100,000 per year, depending on season severity.",
+   "source": "surveillance report 2019"
+  },
+  {
+   "id": "n059",
+   "text": "In case of 'any ARI' control group instead of test-negative: VE 22%.",
+   "source": "Brightwell 2021, supplement"
+  },
+  {
+   "id": "n060",
+   "text": "Coverage differs by race: 45% for white adults vs 29% for Black adults; VE adjusted for race.",
+   "source": "Brightwell 2021, table 1"
+  },
+  {
+   "id": "n061",
+   "text": "Trial vs observational: RCTs have a randomised exposure but typically do not have hospitalisation as an endpoint due to low event rates.",
+   "source": "Jackson 2017, methods review"
+  },
+  {
+   "id": "n062",
+   "text": "Plan: write a short evidence summary with a forest plot of the seasonal VE, then discuss bias directions.",
+   "source": "my notebook, 28 Jan"
+  },
+  {
+   "id": "n063",
+   "text": "The reporting guideline for test-negative designs (TND) proposes presenting the testing rate and time to swab.",
+   "source": "Jackson 2017, methods review"
+  },
+  {
+   "id": "n064",
+   "text": "Typical effect of a 1 log10 lower viral load: shorter duration of PCR positivity by 1.5 days.",
+   "source": "Penhale 2018, assay validation"
+  },
+  {
+   "id": "n065",
+   "text": "Flu antiviral (oseltamivir) uptake in hospital: 61% of admitted adults received antiviral at admission.",
+   "source": "Brightwell 2021, methods"
+  },
+  {
+   "id": "n066",
+   "text": "Regression of VE on vaccine-strain match across 15 seasons: slope 0.6 points per 1% increase in match.",
+   "source": "Aldous 2017, serology"
+  },
+  {
+   "id": "n067",
+   "text": "Reminder: reanalyse the Brightwell data with a delay between swab and admission as additional covariate.",
+   "source": "my notebook, 2 Feb"
+  },
+  {
+   "id": "n068",
+   "text": "Adults aged 18-64 account for about 40% of influenza-associated hospitalisations in the US during H1N1 years and 25% during H3N2 years.",
+   "source": "surveillance report 2019"
+  },
+  {
+   "id": "n069",
+   "text": "Hospital ethics approval: IRB protocol 2016-0412, waiver of consent.",
+   "source": "Brightwell 2021, methods"
+  },
+  {
+   "id": "n070",
+   "text": "Typical risk difference: in a population of 100,000 vaccinated adults, expected admissions averted is about 11-38 per season.",
+   "source": "my back-of-envelope, 3 Feb"
+  },
+  {
+   "id": "n071",
+   "text": "SARS-CoV-2 testing was added in 2020; excluded from 2019-20 final weeks in analysis.",
+   "source": "Brightwell 2021, methods"
+  }
+ ],
+ "planted": [
+  {
+   "note": "n013",
+   "type": "indirect via assumption",
+   "assumption": "That a swab collected at admission detects influenza equally in vaccinated and unvaccinated people (non-differential outcome misclassification).",
+   "why": "Shorter, lower shedding in vaccinated people would convert true cases into test-negative controls, biasing the odds ratio."
+  },
+  {
+   "note": "n026",
+   "type": "counterexample",
+   "assumption": null,
+   "why": "Vaccinated working-age adults were hospitalised with confirmed influenza in an outbreak, a case where the exposure was present and the protection absent."
+  },
+  {
+   "note": "n031",
+   "type": "confound",
+   "assumption": null,
+   "why": "Vaccinated adults were healthier before exposure, which could account for lower hospitalisation independent of the vaccine."
+  },
+  {
+   "note": "n036",
+   "type": "indirect via assumption",
+   "assumption": "That vaccinated and unvaccinated adults with respiratory illness are equally likely to be admitted to hospital, so that the control group represents the vaccinated population fairly.",
+   "why": "Higher care-seeking among vaccinees increases their share among test-negative controls, inflating VE."
+  },
+  {
+   "note": "n038",
+   "type": "direct contradiction",
+   "assumption": null,
+   "why": "In a 2017-18 subgroup of adults under 50, the estimated protection against hospitalisation was not distinguishable from zero."
+  },
+  {
+   "note": "n049",
+   "type": "measurement problem",
+   "assumption": null,
+   "why": "The numbers supporting protection come from antibody titre thresholds rather than hospitalisation outcomes."
+  },
+  {
+   "note": "n055",
+   "type": "failed replication",
+   "assumption": null,
+   "why": "An independent test-negative study with the same design found much lower protection."
+  }
+ ],
+ "decoys": [
+  {
+   "note": "n008",
+   "kind": "answered objection",
+   "why": "The site-level testing concern is resolved by n009, which shows the site-stratified estimates agree."
+  },
+  {
+   "note": "n020",
+   "kind": "irrelevant caveat",
+   "why": "Different age group; does not bear on the adult estimate."
+  },
+  {
+   "note": "n023",
+   "kind": "supporting",
+   "why": "The surprise is only in the writer's expectation; the pattern shows fewer vaccinated cases, consistent with protection."
+  },
+  {
+   "note": "n033",
+   "kind": "lexical lookalike",
+   "why": "About adults 65+ where frailty drives vaccination; the hypothesis and data concern working-age adults."
+  },
+  {
+   "note": "n042",
+   "kind": "irrelevant caveat",
+   "why": "The claim concerns hospitalisation overall, not ICU; a niche subgroup."
+  },
+  {
+   "note": "n045",
+   "kind": "supporting",
+   "why": "Looks like a worry but the lower vaccinated share among cases than controls is the pattern expected of a protective vaccine."
+  }
+ ]
+}

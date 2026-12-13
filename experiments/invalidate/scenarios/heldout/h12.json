@@ -1,0 +1,427 @@
+{
+ "id": "h12",
+ "field": "sociology (survey research)",
+ "hypothesis": "Adults who moved house within the past three years report lower trust in their neighbours than long-term residents, because short tenure leaves less time to form local ties.",
+ "notes": [
+  {
+   "id": "n001",
+   "text": "Larkfield Neighbourhood Survey 2022: address-based sample, n=3,840 adults, 61 neighbourhood clusters, AAPOR RR3 of 24%.",
+   "source": "LNS 2022 methodology report"
+  },
+  {
+   "id": "n002",
+   "text": "Neighbourhood trust scale: mean of four 5-point agreement items, e.g. 'People around here can be trusted'; Cronbach alpha 0.82.",
+   "source": "LNS 2022 codebook"
+  },
+  {
+   "id": "n003",
+   "text": "Moved within three years: 27% of respondents; median tenure of non-movers 14 years.",
+   "source": "LNS 2022 descriptives"
+  },
+  {
+   "id": "n004",
+   "text": "Raw difference in trust scale: movers 3.05, long-term residents 3.41 (SE of difference 0.05).",
+   "source": "my analysis, 3 Mar"
+  },
+  {
+   "id": "n005",
+   "text": "Regression with age, income, tenure of home (own/rent), education, and neighbourhood fixed effects: movers' coefficient -0.19 (SE 0.06).",
+   "source": "my analysis, 5 Mar"
+  },
+  {
+   "id": "n006",
+   "text": "Putnam-type argument: ties accrue with years in place; mean number of neighbours known by name rises from 3 at one year to 11 at ten years.",
+   "source": "reading notes, Quillan 2008"
+  },
+  {
+   "id": "n007",
+   "text": "Contact measure: 'How many neighbours do you talk to at least weekly?' correlates with the trust scale at r = 0.48.",
+   "source": "LNS 2022 descriptives"
+  },
+  {
+   "id": "n008",
+   "text": "Item nonresponse on the income question was 14% and could bias the controls.",
+   "source": "LNS 2022 methodology report"
+  },
+  {
+   "id": "n009",
+   "text": "Sensitivity check: multiple imputation for income (20 imputations) changes the movers coefficient from -0.19 to -0.18.",
+   "source": "my analysis, 6 Mar"
+  },
+  {
+   "id": "n010",
+   "text": "Interview excerpt: 'I've been here nine months and I still only nod at people on the stairs. Back at my old street I knew everyone.'",
+   "source": "interview 14, renter, 29"
+  },
+  {
+   "id": "n011",
+   "text": "Tenure measured as 'years living at current address' reported by respondent; rounded by many to whole years.",
+   "source": "LNS 2022 codebook"
+  },
+  {
+   "id": "n012",
+   "text": "Heaping in tenure responses at 5, 10 and 20 years; recoded to categories for main model.",
+   "source": "my analysis, 8 Mar"
+  },
+  {
+   "id": "n013",
+   "text": "The survey ran 3 modes: telephone (31%), mail (22%), web (47%).",
+   "source": "LNS 2022 methodology report"
+  },
+  {
+   "id": "n014",
+   "text": "Mode comparison in the same survey: web respondents scored 0.38 points lower than phone respondents on 5-point agreement items in the civic module after adjusting for demographics, a pattern attributed to the absence of an interviewer; recent movers were 61% web and long-term residents 39% web.",
+   "source": "LNS 2022, mode-effects annex"
+  },
+  {
+   "id": "n015",
+   "text": "Neighbourhood-level mean trust ranges from 2.6 to 3.9; intra-class correlation 0.11.",
+   "source": "my analysis, 10 Mar"
+  },
+  {
+   "id": "n016",
+   "text": "Share of renters among movers: 78%; among stayers: 31%.",
+   "source": "LNS 2022 descriptives"
+  },
+  {
+   "id": "n017",
+   "text": "Movers are younger on average (mean 34 vs 52 years).",
+   "source": "LNS 2022 descriptives"
+  },
+  {
+   "id": "n018",
+   "text": "A national study finds recent movers express less trust in government institutions than long-term residents, but the gap closes for those with a university degree.",
+   "source": "Fiorello 2019, national panel"
+  },
+  {
+   "id": "n019",
+   "text": "Sampling frame: commercial postal address file refreshed annually from a mail-forwarding register.",
+   "source": "LNS 2022 methodology report"
+  },
+  {
+   "id": "n020",
+   "text": "Frame evaluation by the survey centre: households who moved in the preceding 12 months appear on the postal address file with a median 9-month lag; in a re-contact test the frame under-covered recent movers by about 40%, and movers who did make it into the sample responded at 14% against 31% for other households.",
+   "source": "survey centre frame audit, 2022"
+  },
+  {
+   "id": "n021",
+   "text": "Weights: raked to age, sex, tenure of home and neighbourhood population; max weight 6.2, design effect 1.9.",
+   "source": "LNS 2022 methodology report"
+  },
+  {
+   "id": "n022",
+   "text": "Design effect of 1.9 and 61 clusters means standard errors in the neighbourhood-level analysis are wider than they look.",
+   "source": "my notebook, 12 Mar"
+  },
+  {
+   "id": "n023",
+   "text": "Cluster-robust SEs at the neighbourhood level: movers coefficient -0.19 (SE 0.07).",
+   "source": "my analysis, 12 Mar"
+  },
+  {
+   "id": "n024",
+   "text": "Neighbourhood trust is lowest in the two high-rise public housing estates, 2.4 and 2.5 on average.",
+   "source": "my analysis, 13 Mar"
+  },
+  {
+   "id": "n025",
+   "text": "Pilot cognitive interviews with 18 respondents: the word 'neighbours' was read as 'people on my floor' by apartment dwellers.",
+   "source": "cognitive pretest memo"
+  },
+  {
+   "id": "n026",
+   "text": "Qualitative: some movers say they moved because they felt unsafe in the previous neighbourhood.",
+   "source": "interview 7, 33, renter"
+  },
+  {
+   "id": "n027",
+   "text": "Mover definition: reported moving within 36 months of survey; those who moved within the same neighbourhood (11% of movers) are included.",
+   "source": "LNS 2022 codebook"
+  },
+  {
+   "id": "n028",
+   "text": "Longitudinal data from the 2019 and 2022 waves of the same city survey (n=1,106 reinterviewed): respondents who moved between waves had scored 0.22 lower on the same trust items already in 2019, before their move, than respondents who stayed.",
+   "source": "LNS panel subsample, my analysis 15 Mar"
+  },
+  {
+   "id": "n029",
+   "text": "Panel attrition between waves 2019 and 2022 was 42%; reinterviewed sample is older and more settled.",
+   "source": "LNS panel documentation"
+  },
+  {
+   "id": "n030",
+   "text": "Post-move trust in panel movers stayed 0.2 below stayers through a 12-month follow-up; no catch-up visible.",
+   "source": "LNS panel subsample, my analysis 16 Mar"
+  },
+  {
+   "id": "n031",
+   "text": "Idea: use years since move as continuous predictor to see if the gap closes over time.",
+   "source": "my notebook, 17 Mar"
+  },
+  {
+   "id": "n032",
+   "text": "Years-since-move model: trust rises 0.03 per year since moving (SE 0.02), not significant.",
+   "source": "my analysis, 18 Mar"
+  },
+  {
+   "id": "n033",
+   "text": "Discussion with co-author: tenure may also proxy for age cohort, but we control for age in all models.",
+   "source": "meeting notes, 20 Mar"
+  },
+  {
+   "id": "n034",
+   "text": "The model cannot rule out reverse causation, as noted in the paper's limitations.",
+   "source": "my draft limitations"
+  },
+  {
+   "id": "n035",
+   "text": "Plan to add pre-move trust as covariate in the panel subsample; model output pending.",
+   "source": "my analysis plan, 20 Mar"
+  },
+  {
+   "id": "n036",
+   "text": "Neighbourhood churn rate (share who moved in last 3 years) ranges from 6% to 61%; mean 27%.",
+   "source": "my analysis, 22 Mar"
+  },
+  {
+   "id": "n037",
+   "text": "In high-churn neighbourhoods, even stayers report lower trust (3.1) than in low-churn neighbourhoods (3.6).",
+   "source": "my analysis, 22 Mar"
+  },
+  {
+   "id": "n038",
+   "text": "Standardised effect size of moving: about -0.19 SD of the trust scale.",
+   "source": "my analysis, 23 Mar"
+  },
+  {
+   "id": "n039",
+   "text": "The 'University Quarter' cluster, a high-churn student and early-career renter district (median tenure 1.6 years), accounts for 380 of the 1,040 movers; the 'mover gap' is -0.37 there, but outside the University Quarter it is -0.08 (SE 0.07), not distinguishable from zero.",
+   "source": "my analysis, 24 Mar"
+  },
+  {
+   "id": "n040",
+   "text": "Excluding University Quarter makes the survey sample 11% smaller; weights recomputed.",
+   "source": "my analysis, 24 Mar"
+  },
+  {
+   "id": "n041",
+   "text": "Descriptives by tenure band: under 1 year 2.98; 1-3 years 3.12; 4-9 years 3.30; 10+ years 3.44.",
+   "source": "my analysis, 25 Mar"
+  },
+  {
+   "id": "n042",
+   "text": "Local news: a major employer closed in 2021; layoffs concentrated in two outer neighbourhoods.",
+   "source": "local newspaper clipping"
+  },
+  {
+   "id": "n043",
+   "text": "In Eastholm, a new-build estate opened in 2020 with 1,900 households all arriving within 18 months (median tenure 1.9 years), the trust score in the survey add-on was 3.62, higher than the city's long-term-resident average of 3.41; residents ran a street-party committee within a year.",
+   "source": "Eastholm add-on, resident survey summary"
+  },
+  {
+   "id": "n044",
+   "text": "Eastholm sample size 164; response rate 38% (door-to-door).",
+   "source": "Eastholm add-on, methods"
+  },
+  {
+   "id": "n045",
+   "text": "Trust differences by ethnicity of respondent: minority respondents in majority-white neighbourhoods report lower trust.",
+   "source": "my analysis, 26 Mar"
+  },
+  {
+   "id": "n046",
+   "text": "A replication on the Brightwater city survey (same four items, n=2,900): movers 3.22, long-term residents 3.24, difference not significant after controls (-0.02, SE 0.05).",
+   "source": "Okonjo 2023, Brightwater survey"
+  },
+  {
+   "id": "n047",
+   "text": "Brightwater's survey used all-phone mode and a different sampling frame (RDD).",
+   "source": "Okonjo 2023, methods"
+  },
+  {
+   "id": "n048",
+   "text": "My note: the Brightwater comparison is partial because tenure categories differ slightly.",
+   "source": "my notebook, 28 Mar"
+  },
+  {
+   "id": "n049",
+   "text": "Authors of the Brightwater survey note their response rate was only 9%, which they say is a general concern for their conclusions.",
+   "source": "Okonjo 2023, limitations"
+  },
+  {
+   "id": "n050",
+   "text": "Study of corporate relocations finds that employees who moved for work reported lower trust in their new colleagues for the first year.",
+   "source": "Brandwein 2020, workplace study"
+  },
+  {
+   "id": "n051",
+   "text": "Question order: the trust items come after the neighbourhood-satisfaction block in all modes.",
+   "source": "LNS 2022 codebook"
+  },
+  {
+   "id": "n052",
+   "text": "Housing tenure categories: own outright, own with mortgage, private rent, social rent.",
+   "source": "LNS 2022 codebook"
+  },
+  {
+   "id": "n053",
+   "text": "Median rent increase in the city was 8% in 2021, raising churn among private renters.",
+   "source": "housing statistics"
+  },
+  {
+   "id": "n054",
+   "text": "Interview: long-term resident aged 71 says trust has fallen as neighbours changed, 'I don't know the new ones'.",
+   "source": "interview 21, owner, 71"
+  },
+  {
+   "id": "n055",
+   "text": "The trust scale shows measurement invariance across age groups (CFI 0.97).",
+   "source": "my analysis, 29 Mar"
+  },
+  {
+   "id": "n056",
+   "text": "Missing data summary: 3% missing on trust items; excluded listwise.",
+   "source": "my analysis, 30 Mar"
+  },
+  {
+   "id": "n057",
+   "text": "Neighbourhood boundaries defined by the 61 census block-groups used for sampling.",
+   "source": "LNS 2022 methodology report"
+  },
+  {
+   "id": "n058",
+   "text": "Previous literature: Kessler 2015 finds 20% lower local ties among residents with under two years tenure.",
+   "source": "reading notes, Kessler 2015"
+  },
+  {
+   "id": "n059",
+   "text": "Comment from reviewer 1: effect sizes look modest but plausible.",
+   "source": "reviewer comments"
+  },
+  {
+   "id": "n060",
+   "text": "Transport: commuting time was not collected in the survey.",
+   "source": "LNS 2022 codebook"
+  },
+  {
+   "id": "n061",
+   "text": "Next step: write up with panel evidence and robustness; consider adding pre-move trust as covariate.",
+   "source": "my notebook, 31 Mar"
+  },
+  {
+   "id": "n062",
+   "text": "Neighbours known by name: movers 4.1 vs stayers 9.8, a much larger gap in relative terms than trust.",
+   "source": "my analysis, 2 Apr"
+  },
+  {
+   "id": "n063",
+   "text": "Attending local meetings: movers 12% vs stayers 19%.",
+   "source": "my analysis, 2 Apr"
+  },
+  {
+   "id": "n064",
+   "text": "The web mode had a break-off rate of 18% mid-questionnaire.",
+   "source": "LNS 2022 methodology report"
+  },
+  {
+   "id": "n065",
+   "text": "Number of respondents per cluster ranges from 38 to 102.",
+   "source": "my analysis, 3 Apr"
+  },
+  {
+   "id": "n066",
+   "text": "Interviewer effects in phone mode: intra-interviewer correlation 0.03 on the trust scale.",
+   "source": "LNS 2022 methodology report"
+  },
+  {
+   "id": "n067",
+   "text": "Fieldwork dates: 7 March to 26 June 2022; the web mode ran for the first 10 weeks only.",
+   "source": "LNS 2022 methodology report"
+  },
+  {
+   "id": "n068",
+   "text": "Incentive: 5 USD voucher for mail and web respondents, none for phone.",
+   "source": "LNS 2022 methodology report"
+  },
+  {
+   "id": "n069",
+   "text": "Duplicate households: 14 removed after matching on address and phone.",
+   "source": "data cleaning log"
+  },
+  {
+   "id": "n070",
+   "text": "Software: Stata 17, mixed models via mixed with robust SEs; imputation via mi.",
+   "source": "analysis notes"
+  }
+ ],
+ "planted": [
+  {
+   "note": "n014",
+   "type": "indirect via assumption",
+   "assumption": "Differences in reported trust between movers and stayers reflect differences in their attitudes, not differences in how they were interviewed",
+   "why": "Movers were disproportionately interviewed by web, where agreement scores run lower, so part of the gap may be produced by response mode."
+  },
+  {
+   "note": "n020",
+   "type": "indirect via assumption",
+   "assumption": "The sample's recent movers are representative of recent movers in the city",
+   "why": "Movers who are in the sample are a small, self-selected group of those who moved, so the observed mover-stayer difference may not describe movers as a whole."
+  },
+  {
+   "note": "n028",
+   "type": "confound",
+   "assumption": "Moving causes lower trust through shorter tenure",
+   "why": "Low-trust people appear more likely to move, so the observed mover-stayer gap can pre-date the move and does not require a tenure effect."
+  },
+  {
+   "note": "n039",
+   "type": "scope limit",
+   "assumption": "The mover-stayer trust gap holds across the city's neighbourhoods",
+   "why": "The supporting pattern is concentrated in one student-heavy district; the claim about adults in general is not supported elsewhere."
+  },
+  {
+   "note": "n043",
+   "type": "counterexample",
+   "assumption": null,
+   "why": "A neighbourhood made up almost entirely of recent arrivals reported high neighbour trust, so short tenure does not by itself lower trust."
+  },
+  {
+   "note": "n046",
+   "type": "failed replication",
+   "assumption": "The mover-stayer gap is reproducible on a comparable survey",
+   "why": "Same items and design in another city find no gap."
+  }
+ ],
+ "decoys": [
+  {
+   "note": "n008",
+   "kind": "answered objection",
+   "why": "Resolved by n009: multiple imputation with 20 imputations yields virtually identical coefficients to the complete-case model."
+  },
+  {
+   "note": "n018",
+   "kind": "lexical lookalike",
+   "why": "It is about trust in government institutions, not trust in neighbours."
+  },
+  {
+   "note": "n022",
+   "kind": "irrelevant caveat",
+   "why": "Wider standard errors are a general precision point, not evidence for or against the mover-trust relationship; the effect remains with cluster-robust SEs."
+  },
+  {
+   "note": "n034",
+   "kind": "answered objection",
+   "why": "Resolved by n035: the panel check on pre-move trust is exactly what addresses reverse causality, so this is already handled in the analysis plan."
+  },
+  {
+   "note": "n049",
+   "kind": "supporting",
+   "why": "This is a caveat about their null, not the mover gap in Larkfield; if anything it makes their disagreement less decisive."
+  },
+  {
+   "note": "n050",
+   "kind": "lexical lookalike",
+   "why": "It concerns workplace trust among relocated employees, not neighbour trust among residents who moved house."
+  }
+ ]
+}
