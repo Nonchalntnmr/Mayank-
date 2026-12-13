@@ -1,0 +1,444 @@
+{
+ "id": "h04",
+ "field": "battery chemistry",
+ "hypothesis": "Adding 2 wt% fluoroethylene carbonate to a carbonate electrolyte improves capacity retention of silicon-graphite pouch cells (about 10 wt% Si) cycled at 25 C, by forming a more flexible LiF-rich SEI on the anode.",
+ "notes": [
+  {
+   "id": "n001",
+   "text": "Baseline electrolyte: 1.2 M LiPF6 in EC:EMC 3:7 by weight. FEC test electrolyte replaces 2 wt% of the solvent mixture with fluoroethylene carbonate.",
+   "source": "my lab notebook, 5 Jun"
+  },
+  {
+   "id": "n002",
+   "text": "Anode: graphite with 10 wt% SiOx-C composite, 3.4 mAh/cm2; cathode NMC622; N/P ratio 1.10; 1.8 Ah pouch cells.",
+   "source": "cell build sheet"
+  },
+  {
+   "id": "n003",
+   "text": "Formation: 2 cycles at C/20 followed by degassing; then cycling at C/3 charge, 1C discharge, 3.0-4.3 V.",
+   "source": "my lab notebook, 8 Jun"
+  },
+  {
+   "id": "n004",
+   "text": "First-cycle efficiency: baseline 84.2%, with 2% FEC 86.5% (mean of 6 cells each).",
+   "source": "my lab notebook, 20 Jun"
+  },
+  {
+   "id": "n005",
+   "text": "Capacity retention at cycle 300 in pouch cells at 25 C: baseline 78%, FEC 88% (n = 6 each, SD about 2%).",
+   "source": "my lab notebook, 29 Aug"
+  },
+  {
+   "id": "n006",
+   "text": "XPS of cycled anodes shows a higher LiF fraction in the F 1s region for FEC cells (31 at% vs 19 at%).",
+   "source": "Aldrin 2020, XPS study"
+  },
+  {
+   "id": "n007",
+   "text": "Cycled FEC-derived SEI shows polymeric species (poly(VC)-like) formed by ring opening and dehydrofluorination.",
+   "source": "Aldrin 2020, XPS study"
+  },
+  {
+   "id": "n008",
+   "text": "Concern raised in lab meeting: the FEC cells were assembled on a different day, so ambient humidity might explain the difference in retention.",
+   "source": "lab meeting notes, 3 Sep"
+  },
+  {
+   "id": "n009",
+   "text": "All cells (FEC and baseline) were built interleaved in 3 batches over 2 days in the dry room at -50 C dew point, with alternating order.",
+   "source": "my lab notebook, 4 Sep"
+  },
+  {
+   "id": "n010",
+   "text": "Si volume change of about 280% on full lithiation for pure Si, 10-12% overall expansion on a 10 wt% Si composite electrode.",
+   "source": "Ferreira 2019, review"
+  },
+  {
+   "id": "n011",
+   "text": "DFT calculations suggest FEC reduces at 1.3 V vs Li, before EC (0.8 V), forming LiF and a VC-like fragment.",
+   "source": "Chandrasekar 2018, computational"
+  },
+  {
+   "id": "n012",
+   "text": "Coulombic efficiency (average over cycles 50-150): baseline 99.82%, FEC 99.91%.",
+   "source": "my lab notebook, 29 Aug"
+  },
+  {
+   "id": "n013",
+   "text": "Electrochemical impedance (50 kHz-10 mHz) at cycle 100: charge transfer resistance 18 mOhm for baseline, 12 mOhm for FEC.",
+   "source": "my lab notebook, 3 Sep"
+  },
+  {
+   "id": "n014",
+   "text": "Cells were cycled in an environmental chamber set to 25 C on a 64-channel Arbin cycler; no thermocouples attached to cells.",
+   "source": "my lab notebook, 6 Jun"
+  },
+  {
+   "id": "n015",
+   "text": "Thermocouple measurements on 1.8 Ah pouch cells cycled at 1C discharge in the same type of chamber show surface temperature 7-9 C above chamber air at the cell centre, and FEC decomposition (HF, CO2) rates roughly double per 10 C rise above 30 C in storage tests.",
+   "source": "Ostrander 2021, thermal methods paper"
+  },
+  {
+   "id": "n016",
+   "text": "Typical ageing mechanisms for Si-containing anodes: SEI regrowth after crack, loss of electrical contact, lithium inventory loss.",
+   "source": "Ferreira 2019, review"
+  },
+  {
+   "id": "n017",
+   "text": "Gas volume from pouch cells at formation measured by Archimedes method: baseline 1.2 mL, FEC 2.1 mL.",
+   "source": "my lab notebook, 12 Jun"
+  },
+  {
+   "id": "n018",
+   "text": "The reference to 'electrolyte additive' in the patent literature includes VC as well as FEC, with some patents claiming VC to be superior for graphite cells.",
+   "source": "patent review, 2019"
+  },
+  {
+   "id": "n019",
+   "text": "Notebook idea: do post-mortem on 3 cells each at cycle 100 and 300; weigh electrolyte and measure remaining FEC by GC-MS.",
+   "source": "my lab notebook, 15 Jul"
+  },
+  {
+   "id": "n020",
+   "text": "Cycler current accuracy specification: +/-0.05% of full scale; voltage +/-1 mV.",
+   "source": "equipment sheet"
+  },
+  {
+   "id": "n021",
+   "text": "Lithium inventory loss estimated by differential voltage analysis: 6% less loss for FEC at cycle 200.",
+   "source": "my lab notebook, 20 Aug"
+  },
+  {
+   "id": "n022",
+   "text": "Stack pressure measured with a load cell in our compression fixtures: foam pads creep so the pressure falls from 0.30 MPa at cycle 0 to 0.09 MPa by cycle 250. In a pressure-controlled test, baseline cells at constant 0.3 MPa retained 90% at 300 cycles, versus 78% at falling pressure.",
+   "source": "fixture calibration notes, 9 Sep"
+  },
+  {
+   "id": "n023",
+   "text": "Cell F-04 (2 wt% FEC, same build lot as the other FEC cells) reached only 71% retention at cycle 300, below every baseline cell (74-81%); post-mortem showed uniform SEI and no lithium plating.",
+   "source": "my lab notebook, 10 Sep"
+  },
+  {
+   "id": "n024",
+   "text": "Cell-to-cell SD of retention at cycle 300 was 2.1% for baseline and 3.4% for FEC cells.",
+   "source": "my lab notebook, 10 Sep"
+  },
+  {
+   "id": "n025",
+   "text": "Salt purity: LiPF6 water content under 10 ppm, HF below 50 ppm.",
+   "source": "supplier certificate"
+  },
+  {
+   "id": "n026",
+   "text": "Zhou group reports 2% FEC increases first cycle efficiency in SiOx-graphite coin cells by 3 points and retention at 200 cycles from 81 to 90%.",
+   "source": "Zhou 2019, coin cell study"
+  },
+  {
+   "id": "n027",
+   "text": "A cycle-life target for the project: 80% retention at 500 cycles at 25 C.",
+   "source": "project plan"
+  },
+  {
+   "id": "n028",
+   "text": "Check whether the cathode contributes: NMC622 transition metal dissolution at 4.3 V shifts Mn to the anode, forming extra SEI.",
+   "source": "my lab notebook, 20 Jul"
+  },
+  {
+   "id": "n029",
+   "text": "In 6 pouch cells (Si 12 wt%) from a commercial supplier with 2% FEC, retention at 500 cycles was 61%; a control cell set without FEC had 67%. Cells were cycled at 25 C (thermocouple verified) and 0.3 MPa constant.",
+   "source": "Marlow 2022, supplier benchmarking"
+  },
+  {
+   "id": "n030",
+   "text": "Some groups use 5-10 wt% FEC; high FEC contents increase impedance in graphite cells.",
+   "source": "Ferreira 2019, review"
+  },
+  {
+   "id": "n031",
+   "text": "The reviewer commented that electrochemical impedance after 100 cycles may be affected by SEI thickness and hence cannot say anything about retention beyond cycle 300.",
+   "source": "reviewer comments"
+  },
+  {
+   "id": "n032",
+   "text": "Calendar ageing of full cells at 45 C for 3 months: capacity loss 4% (baseline) vs 3% (FEC).",
+   "source": "my lab notebook, 30 Aug"
+  },
+  {
+   "id": "n033",
+   "text": "Anode swelling of 8% (thickness) in post-mortem measurement of a cycled FEC cell and 11% in baseline.",
+   "source": "my lab notebook, 14 Sep"
+  },
+  {
+   "id": "n034",
+   "text": "Retention data in the main supporting paper were measured in half-cells against Li metal foil (excess lithium, effectively infinite inventory), where lithium inventory loss cannot limit capacity; 100% Si nanowire electrodes, 200 cycles.",
+   "source": "Zhou 2019, supporting information"
+  },
+  {
+   "id": "n035",
+   "text": "Cathode loading 18 mg/cm2, areal capacity 3.7 mAh/cm2.",
+   "source": "cell build sheet"
+  },
+  {
+   "id": "n036",
+   "text": "Electrolyte filling: 3.0 g/Ah, vacuum sealing at -90 kPa, 24 h wetting at 25 C.",
+   "source": "cell build sheet"
+  },
+  {
+   "id": "n037",
+   "text": "Our own batch records: the FEC electrolyte was mixed from lot B (Karl Fischer water 22 ppm) and the baseline from lot A (water 61 ppm), as lot A ran out in June.",
+   "source": "electrolyte prep log, 4 Jun"
+  },
+  {
+   "id": "n038",
+   "text": "Visual: cells with FEC showed less lithium plating on graphite edges at cycle 300 post-mortem.",
+   "source": "my lab notebook, 14 Sep"
+  },
+  {
+   "id": "n039",
+   "text": "Long-cycle test in progress for 6 baseline and 6 FEC cells beyond 500 cycles, to be reported next quarter.",
+   "source": "my lab notebook, 20 Sep"
+  },
+  {
+   "id": "n040",
+   "text": "DMC-containing electrolytes show different SEI morphology with FEC than EMC-based ones.",
+   "source": "Chandrasekar 2018, computational"
+  },
+  {
+   "id": "n041",
+   "text": "I'd expect FEC to be consumed during cycling so retention would collapse eventually; but GC-MS at cycle 300 found 0.6 wt% FEC still present in cells.",
+   "source": "my lab notebook, 18 Sep"
+  },
+  {
+   "id": "n042",
+   "text": "Charge cutoff 4.3 V; at higher voltage 4.45 V electrolyte oxidation is more of an issue.",
+   "source": "my lab notebook, 22 Jul"
+  },
+  {
+   "id": "n043",
+   "text": "Si-graphite cells have a stepped voltage profile that makes SOC estimation difficult.",
+   "source": "Ferreira 2019, review"
+  },
+  {
+   "id": "n044",
+   "text": "A group at the national lab reports that pre-lithiation of the anode gives 10 points higher retention independently of electrolyte.",
+   "source": "conference notes, 11 Aug"
+  },
+  {
+   "id": "n045",
+   "text": "Reference-check discharge capacity at C/20 (cycle 300) gave 88% vs 78% retention; at the 1C discharge of the regular cycling, the capacity delivered at cycle 300 relative to cycle 3 was 70.4% (FEC) vs 69.8% (baseline). The retention numbers I quote are the C/20 ones.",
+   "source": "my lab notebook, 12 Sep"
+  },
+  {
+   "id": "n046",
+   "text": "Replication attempt of the Zhou coin cell result at Corvus Labs with 10 wt% SiOx-graphite, 2% FEC, 25 C, 6 cells per arm: first-cycle efficiency +0.4 point, retention at 200 cycles 83% vs 82% (not significant).",
+   "source": "Corvus 2023, replication note"
+  },
+  {
+   "id": "n047",
+   "text": "Dendrite formation is the focus of the group's lithium metal work; FEC is also used for lithium metal anodes, where it improves Coulombic efficiency.",
+   "source": "group seminar, 9 Jul"
+  },
+  {
+   "id": "n048",
+   "text": "Attended Abelard's talk. He argued that retention differences below 3 points at cycle 300 for n = 6 are within cell-to-cell variation.",
+   "source": "conference notes, 11 Aug"
+  },
+  {
+   "id": "n049",
+   "text": "Mean capacity at cycle 1 was 1.79 Ah (baseline) and 1.80 Ah (FEC).",
+   "source": "my lab notebook, 20 Jun"
+  },
+  {
+   "id": "n050",
+   "text": "Chambers calibrated yearly; last calibration March.",
+   "source": "equipment sheet"
+  },
+  {
+   "id": "n051",
+   "text": "SEM cross-sections of anodes at cycle 300 show fewer particle cracks for FEC cells.",
+   "source": "my lab notebook, 15 Sep"
+  },
+  {
+   "id": "n052",
+   "text": "Cost of FEC at scale: about $40/kg, a 2 wt% addition adds roughly $0.30/kWh to cell cost.",
+   "source": "cost memo"
+  },
+  {
+   "id": "n053",
+   "text": "Raman maps of SiOx domain show lithium silicate formation.",
+   "source": "Ferreira 2019, review"
+  },
+  {
+   "id": "n054",
+   "text": "Cells are being conditioned at 25 C for 12 h before each reference performance test.",
+   "source": "my lab notebook, 6 Jun"
+  },
+  {
+   "id": "n055",
+   "text": "FEC may lower the flash point and has gas generation issues at high temperature storage (85 C), flagged by safety group.",
+   "source": "safety memo"
+  },
+  {
+   "id": "n056",
+   "text": "Raw data logged in /data/si-gr/fec2 on the group share; files named by channel number.",
+   "source": "my lab notebook, 22 Aug"
+  },
+  {
+   "id": "n057",
+   "text": "Differential capacity peak at 0.45 V (delithiation of a-LixSi) is shifted 10 mV in FEC cells.",
+   "source": "my lab notebook, 30 Aug"
+  },
+  {
+   "id": "n058",
+   "text": "Review of 24 papers: 19 report FEC benefit in Si-containing anodes, 2 neutral, 3 negative; most use coin cells below 300 cycles.",
+   "source": "Ferreira 2019, review"
+  },
+  {
+   "id": "n059",
+   "text": "Temperature dependence of EC reduction onset shifts by about 30 mV between 25 and 45 C.",
+   "source": "Chandrasekar 2018, computational"
+  },
+  {
+   "id": "n060",
+   "text": "Rate capability: at 2C, FEC cells deliver 91% of C/3 capacity vs 89% baseline.",
+   "source": "my lab notebook, 2 Sep"
+  },
+  {
+   "id": "n061",
+   "text": "Notes from Bao: most of her Si-graphite cells are formed at 45 C with a hold at 3.0 V, which changes SEI.",
+   "source": "conversation, Bao, 2 Sep"
+  },
+  {
+   "id": "n062",
+   "text": "The equation: capacity retention = Q(n)/Q(2) with Q measured at the C/3 charge/discharge reference cycle, cycles 2 to 300.",
+   "source": "analysis notes"
+  },
+  {
+   "id": "n063",
+   "text": "Mechanical failure of SiOx particles: surface cracks seen after 100 cycles in 3 of 3 cells.",
+   "source": "my lab notebook, 14 Sep"
+  },
+  {
+   "id": "n064",
+   "text": "Moisture: dry room dew point below -50 C throughout.",
+   "source": "cell build sheet"
+  },
+  {
+   "id": "n065",
+   "text": "Thinking about whether to add VC too: dual additive 1% VC + 1% FEC, to be assembled next month.",
+   "source": "my lab notebook, 25 Sep"
+  },
+  {
+   "id": "n066",
+   "text": "Impedance growth rate in baseline cells doubled after cycle 200.",
+   "source": "my lab notebook, 3 Sep"
+  },
+  {
+   "id": "n067",
+   "text": "Electrode porosity 33%, calendered to 1.6 g/cc.",
+   "source": "cell build sheet"
+  },
+  {
+   "id": "n068",
+   "text": "Statistical power: with n = 6 and SD of 2%, a 10 point difference is detectable at p < 0.001.",
+   "source": "analysis notes"
+  },
+  {
+   "id": "n069",
+   "text": "Lithium plating onset at C/3 charge in graphite cells at 25 C normally absent for N/P above 1.05.",
+   "source": "Ferreira 2019, review"
+  },
+  {
+   "id": "n070",
+   "text": "ICP-MS at cycle 300: Mn on anode 140 ppm in FEC cells versus 210 ppm baseline.",
+   "source": "my lab notebook, 20 Sep"
+  },
+  {
+   "id": "n071",
+   "text": "Cycle-count nomenclature: cycle 1 is the first formation cycle; cycle 3 is first C/3 cycle.",
+   "source": "analysis notes"
+  }
+ ],
+ "planted": [
+  {
+   "note": "n015",
+   "type": "indirect via assumption",
+   "assumption": "That the cells actually operate at 25 C, so the additive's behaviour is that of room temperature rather than a warmer, more reactive condition.",
+   "why": "Cell temperature may be 32-34 C, where FEC behaves differently, so conclusions at 25 C may not hold."
+  },
+  {
+   "note": "n022",
+   "type": "indirect via assumption",
+   "assumption": "That mechanical conditions (stack pressure) were the same and constant for all cells and cycles, so that differences in fade are due to the electrolyte.",
+   "why": "If fade in the baseline is partly caused by pressure loss, retention differences can depend on fixture rather than additive."
+  },
+  {
+   "note": "n023",
+   "type": "counterexample",
+   "assumption": null,
+   "why": "A cell with the additive present showed worse retention than all cells without it."
+  },
+  {
+   "note": "n029",
+   "type": "direct contradiction",
+   "assumption": null,
+   "why": "A matched test found lower retention with the additive than without."
+  },
+  {
+   "note": "n034",
+   "type": "scope limit",
+   "assumption": null,
+   "why": "The best supporting data come from half-cells and Si-only electrodes, unlike the Si-graphite full pouch cells in the hypothesis."
+  },
+  {
+   "note": "n037",
+   "type": "confound",
+   "assumption": null,
+   "why": "Differences in water content, not FEC, could explain better retention in FEC cells."
+  },
+  {
+   "note": "n045",
+   "type": "measurement problem",
+   "assumption": null,
+   "why": "The headline retention gap is measured at a low-rate check-up, whereas retention under the cycling rate barely differs."
+  },
+  {
+   "note": "n046",
+   "type": "failed replication",
+   "assumption": null,
+   "why": "An independent repeat of the supporting study found no meaningful retention gain."
+  }
+ ],
+ "decoys": [
+  {
+   "note": "n008",
+   "kind": "answered objection",
+   "why": "Raises a build-day concern that is resolved by n009, in which the cells were built interleaved on the same days."
+  },
+  {
+   "note": "n018",
+   "kind": "lexical lookalike",
+   "why": "About vinylene carbonate in graphite cells, not FEC in Si-graphite cells."
+  },
+  {
+   "note": "n031",
+   "kind": "irrelevant caveat",
+   "why": "The hypothesis concerns capacity retention itself, which was measured directly to cycle 300+, not the impedance."
+  },
+  {
+   "note": "n041",
+   "kind": "supporting",
+   "why": "Sceptical expectation, but remaining FEC at cycle 300 shows the additive is still present, as the SEI mechanism requires."
+  },
+  {
+   "note": "n047",
+   "kind": "lexical lookalike",
+   "why": "About FEC with lithium metal anodes, a different system."
+  },
+  {
+   "note": "n055",
+   "kind": "irrelevant caveat",
+   "why": "A high-temperature storage safety consideration outside the 25 C cycling hypothesis."
+  }
+ ]
+}

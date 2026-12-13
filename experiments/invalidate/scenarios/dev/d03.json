@@ -1,0 +1,443 @@
+{
+ "id": "d03",
+ "field": "materials science (polymer composites)",
+ "hypothesis": "Adding 0.5 wt% graphene oxide to a cured bisphenol-A epoxy raises the tensile strength of 3 mm bulk specimens by at least 20%, because GO improves load transfer across the filler-matrix interface.",
+ "notes": [
+  {
+   "id": "n001",
+   "text": "Graphene oxide (GO) carries epoxy, hydroxyl and carboxyl groups on its basal plane and edges, so it can in principle react with amine hardener and bond covalently to the matrix.",
+   "source": "Voss & Tran 2018, review"
+  },
+  {
+   "id": "n002",
+   "text": "Our matrix: bisphenol-A diglycidyl ether (epoxy equivalent 188) cured with a cycloaliphatic amine at 100:34 by weight.",
+   "source": "my lab notebook, 6 Jan"
+  },
+  {
+   "id": "n003",
+   "text": "GO from Hummers method, C/O ratio about 2.1, lateral size 0.5-2 micrometres (AFM, 40 flakes).",
+   "source": "Supplier certificate, batch G-17"
+  },
+  {
+   "id": "n004",
+   "text": "Specimens: Type I dog-bones, 3 mm thick, cast in silicone moulds, cured 24 h at 25 C then 2 h at 80 C.",
+   "source": "Protocol sheet, bulk tensile"
+  },
+  {
+   "id": "n005",
+   "text": "Reported gain: 0.5 wt% GO raised tensile strength by 26% (63 to 79 MPa) in a thin film of 30 micrometres thickness cast on glass.",
+   "source": "Pereira et al. 2019, film study"
+  },
+  {
+   "id": "n006",
+   "text": "Dispersion protocol: probe sonicate GO in acetone 30 min, add to resin, stir 2 h at 60 C under vacuum to strip solvent, add hardener.",
+   "source": "my lab notebook, 9 Jan"
+  },
+  {
+   "id": "n007",
+   "text": "Raman I(D)/I(G) of GO flakes ~0.98; unchanged after sonication, so flake damage is limited.",
+   "source": "my lab notebook, 15 Jan"
+  },
+  {
+   "id": "n008",
+   "text": "Interfacial shear strength of GO-epoxy measured by single-flake pull-out in Dang 2020: 28 MPa vs 12 MPa for pristine graphene.",
+   "source": "Dang 2020, micromechanics"
+  },
+  {
+   "id": "n009",
+   "text": "DLS on acetone/GO suspension after sonication ends: Z-average 180 nm at t=0, 460 nm at 15 min, 1400 nm at 40 min as the flakes restack.",
+   "source": "my lab notebook, 21 Jan"
+  },
+  {
+   "id": "n010",
+   "text": "Halpin-Tsai predicts a stiffness gain of 8-12% at 0.5 wt% for aligned flakes with aspect ratio 500.",
+   "source": "my calculation, 3 Feb"
+  },
+  {
+   "id": "n011",
+   "text": "FTIR shows a shoulder at 1,730 cm-1 consistent with ester formation in GO-epoxy at the 0.5 wt% loading.",
+   "source": "my lab notebook, 4 Feb"
+  },
+  {
+   "id": "n012",
+   "text": "Neat epoxy dog-bones in our first batch had a strength of only 48 MPa, well below the 60+ in the supplier datasheet.",
+   "source": "my lab notebook, 10 Feb"
+  },
+  {
+   "id": "n013",
+   "text": "Void content by X-ray CT in the first batch was 2.4%; after adding a 60 C vacuum degassing step it dropped below 0.3% and neat strength reached 62 MPa.",
+   "source": "my lab notebook, 17 Feb"
+  },
+  {
+   "id": "n014",
+   "text": "Crosshead speed for all bulk tensile tests: 2 mm/min, per ASTM D638; extensometer on gauge section.",
+   "source": "Protocol sheet, bulk tensile"
+  },
+  {
+   "id": "n015",
+   "text": "Environmental chamber was set at 23 C and 50% RH for conditioning, 48 h minimum.",
+   "source": "Protocol sheet, bulk tensile"
+  },
+  {
+   "id": "n016",
+   "text": "Weighed GO loadings by analytical balance, +/- 0.1 mg; 0.5 wt% corresponds to about 0.17 g per 34 g resin batch.",
+   "source": "my lab notebook, 22 Feb"
+  },
+  {
+   "id": "n017",
+   "text": "Viscosity of resin at 60 C rises from 0.25 to 1.8 Pa s at 0.5 wt% GO, so mixing gets harder; planning a three-roll mill as alternative.",
+   "source": "my lab notebook, 25 Feb"
+  },
+  {
+   "id": "n018",
+   "text": "Neat epoxy and 0.5 wt% GO-epoxy bulk dog-bones, ten per group, 2 mm/min: neat 61.2 +/- 2.9 MPa; filled 58.9 +/- 3.6 MPa; Welch test p = 0.13.",
+   "source": "Okonkwo group, bulk tensile data, 2022"
+  },
+  {
+   "id": "n019",
+   "text": "TEM of ultramicrotomed sections shows stacks of 4-8 flakes in the GO sample at 0.5 wt%.",
+   "source": "my lab notebook, 2 Mar"
+  },
+  {
+   "id": "n020",
+   "text": "Dr. Ibarra points out that cure shrinkage in the bulk bars may induce residual stresses that scale with thickness.",
+   "source": "meeting notes, 8 Mar"
+  },
+  {
+   "id": "n021",
+   "text": "The GO supplier's data sheet says GO may contain 1-3% manganese residue from the oxidation step.",
+   "source": "Supplier certificate, batch G-17"
+  },
+  {
+   "id": "n022",
+   "text": "Tg by DMA: neat 118 C, 0.5 wt% GO 121 C.",
+   "source": "my lab notebook, 12 Mar"
+  },
+  {
+   "id": "n023",
+   "text": "Fracture surfaces under SEM show more river markings and crack deflection at filled specimens.",
+   "source": "my lab notebook, 14 Mar"
+  },
+  {
+   "id": "n024",
+   "text": "Film specimens in the Pereira work were cut with a steel die; a methods study on neat epoxy films from the same group found edge finish alone changed tensile strength by 18% between die-cut and laser-cut edges (n=12 per group).",
+   "source": "Pereira lab edge study, 2020"
+  },
+  {
+   "id": "n025",
+   "text": "Reaction with amine: hydroxyl and carboxylic groups on GO catalyse epoxy ring opening and can shift stoichiometry slightly.",
+   "source": "Voss & Tran 2018, review"
+  },
+  {
+   "id": "n026",
+   "text": "Mechanical alignment is random in our casting; no shear flow during cure.",
+   "source": "Protocol sheet, bulk tensile"
+  },
+  {
+   "id": "n027",
+   "text": "Pereira et al. also report increased Young's modulus of 15% at 0.5 wt%.",
+   "source": "Pereira et al. 2019, film study"
+  },
+  {
+   "id": "n028",
+   "text": "Nanoindentation hardness and reduced modulus rose 21% and 17% with 0.5 wt% GO in epoxy coatings on steel (Berkovich tip, 200 nm depth, n=40 indents).",
+   "source": "Mallory & Cho 2021, coatings"
+  },
+  {
+   "id": "n029",
+   "text": "The reaction exotherm of GO-epoxy is higher than neat resin at 0.5 wt% loading, 410 vs 385 J/g.",
+   "source": "my DSC notes, 20 Mar"
+  },
+  {
+   "id": "n030",
+   "text": "Cost: 1 g of GO ~ 40 USD at the research scale; epoxy cost negligible.",
+   "source": "Purchasing sheet"
+  },
+  {
+   "id": "n031",
+   "text": "Mara's batch (2021) used the same GO, 0.5 wt%, in a polyamide matrix; reported +14% strength.",
+   "source": "Group meeting minutes"
+  },
+  {
+   "id": "n032",
+   "text": "Humidity uptake of epoxy at 50% RH is 0.8 wt% after 7 days; strength falls 4% at saturation.",
+   "source": "Cure study 2020"
+  },
+  {
+   "id": "n033",
+   "text": "A third-party attempt to repeat the Pereira film recipe (same GO supplier, same sonication, same cure) found tensile strengths of 64.1 MPa for neat and 65.0 MPa for 0.5 wt% GO, not distinguishable (n=15 each).",
+   "source": "Hollander lab technical note 2021"
+  },
+  {
+   "id": "n034",
+   "text": "Lab visit to the materials institute: they use a calendering step to disperse GO.",
+   "source": "my notes, 3 Apr"
+  },
+  {
+   "id": "n035",
+   "text": "Ultimate strain falls from 4.8% to 3.9% in the filled epoxy on average.",
+   "source": "my lab notebook, 25 Mar"
+  },
+  {
+   "id": "n036",
+   "text": "Specimen labelling: A=neat, B=0.5 wt% GO, C=1.0 wt% GO; blind-coded for test operator.",
+   "source": "Protocol sheet, bulk tensile"
+  },
+  {
+   "id": "n037",
+   "text": "The interfacial shear strength of 28 MPa in the pull-out work is far below carbon-fibre/epoxy values, so GO is not a miracle filler.",
+   "source": "my reading note, Dang 2020"
+  },
+  {
+   "id": "n038",
+   "text": "Pereira's film data came from a single casting day per group, so batch effects can't be excluded.",
+   "source": "Pereira et al. 2019, methods"
+  },
+  {
+   "id": "n039",
+   "text": "Pereira supplementary table: films cast on three separate days showed strength 78-80 MPa for the GO group and 62-64 for neat.",
+   "source": "Pereira et al. 2019, supp. table S2"
+  },
+  {
+   "id": "n040",
+   "text": "Possible cause of low neat strength in the vacuum batch: moisture in amine.",
+   "source": "my lab notebook, 29 Mar"
+  },
+  {
+   "id": "n041",
+   "text": "One 1.0 wt% GO batch gelled during mixing; discarded.",
+   "source": "my lab notebook, 6 Apr"
+  },
+  {
+   "id": "n042",
+   "text": "In the Pereira study the filled films were post-cured 2 h at 120 C after demoulding, and the neat controls at 80 C, as listed in the experimental section.",
+   "source": "Pereira et al. 2019, experimental"
+  },
+  {
+   "id": "n043",
+   "text": "Typical epoxy post-cure above Tg increases crosslink density; strength can rise 10-15% from 80 to 120 C.",
+   "source": "Cure study 2020"
+  },
+  {
+   "id": "n044",
+   "text": "Spent a day in the glovebox weighing GO powder; static makes it fly.",
+   "source": "my lab notebook, 8 Apr"
+  },
+  {
+   "id": "n045",
+   "text": "Weibull modulus of neat dog-bones: 22; of GO ones: 15.",
+   "source": "my analysis notes, 12 Apr"
+  },
+  {
+   "id": "n046",
+   "text": "Quick optical micrographs of cast surfaces: no visible agglomerates above 20 micrometres in either group.",
+   "source": "my lab notebook, 18 Apr"
+  },
+  {
+   "id": "n047",
+   "text": "Alternative: reduce GO and functionalise with amine silane to improve compatibility.",
+   "source": "my notes, 16 Apr"
+  },
+  {
+   "id": "n048",
+   "text": "Epoxy dog-bones thickness 3 mm; thin film comparison needs 30 micrometre casting by doctor blade, which we do not have set up.",
+   "source": "my lab notebook, 20 Apr"
+  },
+  {
+   "id": "n049",
+   "text": "Films below about 50 micrometres in thickness behave as nearly two-dimensional: flakes lie in plane, flaw size is limited by thickness, and every reported filler gain over 15% in the literature on this resin is for films under 60 micrometres, none for specimens thicker than 1 mm.",
+   "source": "Voss & Tran 2018, thickness analysis"
+  },
+  {
+   "id": "n050",
+   "text": "Possible extension: compare compressive strength and impact toughness.",
+   "source": "my notes, 23 Apr"
+  },
+  {
+   "id": "n051",
+   "text": "The three-roll mill is booked every Thursday by the polymers group; ask for a slot.",
+   "source": "Admin notes"
+  },
+  {
+   "id": "n052",
+   "text": "Safety: GO powder is an inhalation hazard; weigh only in the hood.",
+   "source": "Lab SOP"
+  },
+  {
+   "id": "n053",
+   "text": "Elastic modulus of neat epoxy: 2.9 GPa; of filled: 3.1 GPa.",
+   "source": "my analysis notes, 12 Apr"
+  },
+  {
+   "id": "n054",
+   "text": "Researchers at Cobalt University report a 'graphene oxide membrane epoxy-coated pipe' that increases burst strength by 30%.",
+   "source": "Coatings Digest 2021"
+  },
+  {
+   "id": "n055",
+   "text": "Oven calibration: logged temperature offset +3 C at 120 C.",
+   "source": "Equipment log"
+  },
+  {
+   "id": "n056",
+   "text": "Visit: Instron service calibrated the 5 kN load cell on 3 Feb; error < 0.5%.",
+   "source": "Equipment log"
+  },
+  {
+   "id": "n057",
+   "text": "Aspect ratio: GO flakes of 1 micrometre lateral size and 1 nm thickness give 1000, but stacks reduce effective aspect ratio.",
+   "source": "my calculation, 5 May"
+  },
+  {
+   "id": "n058",
+   "text": "Mara suggests we try 0.1 wt% as many papers find an optimum below 0.3 wt%.",
+   "source": "my notes, 6 May"
+  },
+  {
+   "id": "n059",
+   "text": "Impact of flake stacks: each 4-flake stack acts as a stress concentrator of about 2 micrometres.",
+   "source": "my reasoning, 7 May"
+  },
+  {
+   "id": "n060",
+   "text": "Ran 5 more neat specimens from a new resin lot; strength 60.5 +/- 2.4 MPa.",
+   "source": "my lab notebook, 10 May"
+  },
+  {
+   "id": "n061",
+   "text": "Rubber-toughened epoxies in literature show strength drop with filler; ours is unmodified.",
+   "source": "my reading note, 14 May"
+  },
+  {
+   "id": "n062",
+   "text": "Check lot-to-lot variation of epoxy (lots 7 and 9).",
+   "source": "my notes, 11 May"
+  },
+  {
+   "id": "n063",
+   "text": "Gauge-length speckle pattern for DIC prepared with airbrush; not used for the current tests.",
+   "source": "Equipment log"
+  },
+  {
+   "id": "n064",
+   "text": "Draft figure: strength vs wt% GO; need 0.1, 0.25, 0.5, 1.0.",
+   "source": "my notes, 13 May"
+  },
+  {
+   "id": "n065",
+   "text": "Student worked out an analytic crack-bridging model; assumes perfect adhesion.",
+   "source": "Student report, May"
+  },
+  {
+   "id": "n066",
+   "text": "Conference deadline 3 July; abstract not needed until June.",
+   "source": "Admin notes"
+  },
+  {
+   "id": "n067",
+   "text": "Reminder: reorder amine hardener; 2 months lead time.",
+   "source": "Admin notes"
+  },
+  {
+   "id": "n068",
+   "text": "Specimens stored in desiccator until test; humidity 15%.",
+   "source": "Protocol sheet, bulk tensile"
+  },
+  {
+   "id": "n069",
+   "text": "Another group's atomistic simulations of GO-epoxy show interfacial adhesion energy 3x higher than neat graphene.",
+   "source": "Atomistics preprint, 2021"
+  },
+  {
+   "id": "n070",
+   "text": "Test frame software sometimes loses the final data point; rerun if peak truncated.",
+   "source": "Equipment log"
+  },
+  {
+   "id": "n071",
+   "text": "Plan to write up even null results; supervisor agrees.",
+   "source": "meeting notes, 20 May"
+  },
+  {
+   "id": "n072",
+   "text": "Second TEM session booked for June.",
+   "source": "Admin notes"
+  }
+ ],
+ "planted": [
+  {
+   "note": "n009",
+   "type": "indirect via assumption",
+   "assumption": "That the filler remains dispersed during the two-hour mixing and degassing before cure.",
+   "why": "The protocol spends two hours between sonication and cure, long enough for the flakes to re-agglomerate and lose load-transfer area."
+  },
+  {
+   "note": "n018",
+   "type": "direct contradiction",
+   "assumption": null,
+   "why": "Bulk specimens at the stated loading came out no stronger, and nominally slightly weaker, than unfilled resin."
+  },
+  {
+   "note": "n024",
+   "type": "indirect via assumption",
+   "assumption": "That specimen preparation flaws affect filled and neat samples equally.",
+   "why": "Edge microcracks dominate film strength, so strength differences between groups may arise from cutting rather than filler."
+  },
+  {
+   "note": "n028",
+   "type": "measurement problem",
+   "assumption": null,
+   "why": "The reported gain concerns near-surface hardness and modulus, not tensile strength of the cured body."
+  },
+  {
+   "note": "n033",
+   "type": "failed replication",
+   "assumption": null,
+   "why": "An independent repeat of the film recipe did not reproduce the strength gain."
+  },
+  {
+   "note": "n042",
+   "type": "confound",
+   "assumption": null,
+   "why": "The GO group received a hotter post-cure, which by itself raises crosslink density and strength."
+  },
+  {
+   "note": "n049",
+   "type": "scope limit",
+   "assumption": null,
+   "why": "The supportive literature concerns thin films, whereas the claim is for bulk 3 mm specimens."
+  }
+ ],
+ "decoys": [
+  {
+   "note": "n012",
+   "kind": "answered objection",
+   "why": "Looks like a bad specimen process, but n013 found bubbles trapped by cold degassing and the problem was fixed in later batches."
+  },
+  {
+   "note": "n021",
+   "kind": "irrelevant caveat",
+   "why": "Trace metal residue is a purity issue that has not been linked to tensile strength in these loadings."
+  },
+  {
+   "note": "n029",
+   "kind": "supporting",
+   "why": "Higher cure enthalpy points to GO participating in the cure chemistry, consistent with stronger interfacial bonding."
+  },
+  {
+   "note": "n037",
+   "kind": "supporting",
+   "why": "Skeptical tone but the same study found 2x the interfacial strength of pristine graphene, which supports improved load transfer."
+  },
+  {
+   "note": "n038",
+   "kind": "answered objection",
+   "why": "Seems like a confound, but n039 shows later casting days for the same films gave the same strengths."
+  },
+  {
+   "note": "n054",
+   "kind": "lexical lookalike",
+   "why": "This is about a pipe coating test of burst pressure, not tensile strength of GO-filled cured epoxy specimens."
+  }
+ ]
+}

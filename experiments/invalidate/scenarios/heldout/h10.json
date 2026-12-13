@@ -1,0 +1,442 @@
+{
+ "id": "h10",
+ "field": "development economics",
+ "hypothesis": "Unconditional cash transfers of about 30 USD per month raise secondary-school enrolment among girls in rural Chiwala district by at least 8 percentage points within two years, by relieving household school-fee constraints.",
+ "notes": [
+  {
+   "id": "n001",
+   "text": "Chiwala district: 214,000 people, 83% in smallholder agriculture; median household cash income about 41 USD per month.",
+   "source": "district profile, census 2018"
+  },
+  {
+   "id": "n002",
+   "text": "Pilot design: 120 villages randomised, 60 treatment villages receive 30 USD per month per household for 24 months, paid by mobile money.",
+   "source": "Armitage 2022, pre-analysis plan"
+  },
+  {
+   "id": "n003",
+   "text": "Primary outcome: girls aged 13-17 enrolled in secondary school at the endline survey, reported by the household head and checked against the school register.",
+   "source": "Armitage 2022, pre-analysis plan"
+  },
+  {
+   "id": "n004",
+   "text": "Baseline girls' secondary enrolment: 38% in treatment villages, 37% in control.",
+   "source": "Armitage 2022, baseline report"
+  },
+  {
+   "id": "n005",
+   "text": "Baseline balance: treatment villages had somewhat higher baseline livestock holdings (p=0.04), raising the worry that the arms were not comparable.",
+   "source": "Armitage 2022, baseline report"
+  },
+  {
+   "id": "n006",
+   "text": "Joint F-test of balance across 22 baseline covariates: p = 0.41; adjusting for baseline livestock leaves the treatment effect virtually unchanged (change of 0.3 pp).",
+   "source": "Armitage 2022, robustness appendix"
+  },
+  {
+   "id": "n007",
+   "text": "Endline (month 24): girls' enrolment 52% in treatment villages versus 41% in control, a difference of 11 percentage points (SE 3.1).",
+   "source": "Armitage 2022, endline results"
+  },
+  {
+   "id": "n008",
+   "text": "Household survey: transfer money spent mostly on food (46%), school costs (22%), agricultural inputs (17%), health (9%).",
+   "source": "Armitage 2022, expenditure module"
+  },
+  {
+   "id": "n009",
+   "text": "Mobile-money take-up: 94% of eligible households collected payments in at least 20 of 24 months.",
+   "source": "payment provider records"
+  },
+  {
+   "id": "n010",
+   "text": "Notebook: effect on boys much smaller, 3 pp, consistent with parents prioritising girls' fee payments? Check with focus groups.",
+   "source": "my notebook, 14 Jan"
+  },
+  {
+   "id": "n011",
+   "text": "Focus group in Msasa village: mothers say 'we paid the fees before, but only when the harvest sold; now the money comes every month and she stays enrolled.'",
+   "source": "focus group transcript, Feb"
+  },
+  {
+   "id": "n012",
+   "text": "Total secondary fees: day school about 22 USD per term in 2016 baseline, plus uniform and exam charges.",
+   "source": "Armitage 2022, baseline report"
+  },
+  {
+   "id": "n013",
+   "text": "Ministry of Education circular: tuition fees for day secondary schools were abolished in Chiwala and neighbouring districts from January 2017; remaining levies (exam registration, PTA contribution) average 6 USD per year, and schools may not send pupils home for unpaid levies.",
+   "source": "Education Ministry circular 4/2017"
+  },
+  {
+   "id": "n014",
+   "text": "Attrition: 18% of baseline households could not be located at endline; attrition similar by arm (17% vs 19%).",
+   "source": "Armitage 2022, attrition table"
+  },
+  {
+   "id": "n015",
+   "text": "Worry: attrition of 18% could bias the estimate if movers are mostly girls who dropped out.",
+   "source": "reviewer comment, 2 Mar"
+  },
+  {
+   "id": "n016",
+   "text": "Lee bounds for the enrolment effect given differential attrition: lower bound 8.4 pp, upper bound 12.9 pp.",
+   "source": "Armitage 2022, robustness appendix"
+  },
+  {
+   "id": "n017",
+   "text": "Survey enumerators were hired locally and not told village treatment status, though villagers often knew.",
+   "source": "Armitage 2022, field protocol"
+  },
+  {
+   "id": "n018",
+   "text": "Test scores: no significant difference in numeracy at endline, 0.04 SD (SE 0.06).",
+   "source": "Armitage 2022, secondary outcomes"
+  },
+  {
+   "id": "n019",
+   "text": "Early marriage among girls 15-17: 7% treatment vs 11% control (SE 1.8).",
+   "source": "Armitage 2022, secondary outcomes"
+  },
+  {
+   "id": "n020",
+   "text": "Headteacher interviews in 14 of the pilot schools: the register is only purged at year end, and a pupil who stopped attending in term 1 stays on it because the capitation grant is paid per name; one head estimated 'maybe one in six names' are not actually attending.",
+   "source": "field interviews, schools survey memo"
+  },
+  {
+   "id": "n021",
+   "text": "Spot-check by enumerators on a single day at 22 schools counted roughly the same pupil numbers as the register in treatment and control.",
+   "source": "Armitage 2022, spot-check protocol"
+  },
+  {
+   "id": "n022",
+   "text": "Transfer size: 30 USD equals about 40% of baseline household income.",
+   "source": "Armitage 2022, pre-analysis plan"
+  },
+  {
+   "id": "n023",
+   "text": "Inflation in the district ran at 9% over the period; transfer value was not indexed.",
+   "source": "central bank note"
+  },
+  {
+   "id": "n024",
+   "text": "Cost-effectiveness: 3,100 USD per additional girl-year of enrolment at 11 pp effect.",
+   "source": "my back-of-envelope, 20 Mar"
+  },
+  {
+   "id": "n025",
+   "text": "Community meeting minutes record that village chiefs complained about households not selected into the pilot.",
+   "source": "meeting minutes, village M12"
+  },
+  {
+   "id": "n026",
+   "text": "The school-feeding programme run by an NGO expanded to 41 of the 60 treatment villages' catchment schools in the second year of the study but only 17 of 60 control villages' schools, according to the NGO's delivery records.",
+   "source": "NGO delivery records, shared by project officer"
+  },
+  {
+   "id": "n027",
+   "text": "Girls' secondary schools in the district number 31; average distance from village to nearest 6.2 km.",
+   "source": "education GIS layer"
+  },
+  {
+   "id": "n028",
+   "text": "Mobile phone ownership at baseline 58%; transfers were paid to the registered SIM of the adult woman.",
+   "source": "Armitage 2022, baseline report"
+  },
+  {
+   "id": "n029",
+   "text": "Spillover check: control villages adjacent to treatment villages show enrolment 2 pp higher than distant control villages, not significant.",
+   "source": "Armitage 2022, spillover analysis"
+  },
+  {
+   "id": "n030",
+   "text": "A conditional cash transfer programme in Latin America increased secondary enrolment by 5-8 pp, but conditions on attendance were enforced.",
+   "source": "Delcroix 2016, literature review"
+  },
+  {
+   "id": "n031",
+   "text": "Unconditional transfers in Kenya raised enrolment by 4 pp in a similar pilot; the paper cautions this was not significant.",
+   "source": "Okello 2019, working paper"
+  },
+  {
+   "id": "n032",
+   "text": "Pre-registered a heterogeneity test by household income tercile; the poorest tercile showed the largest effect (15 pp).",
+   "source": "Armitage 2022, heterogeneity"
+  },
+  {
+   "id": "n033",
+   "text": "Notebook: should I report effects per 100 USD transferred to compare with other programmes?",
+   "source": "my notebook, 2 Apr"
+  },
+  {
+   "id": "n034",
+   "text": "Pastoral households in the dry northern wards of Chiwala (n=212, kept as a separate stratum) received identical transfers; girls' enrolment was 24% in both arms at endline, the same difference as at baseline, as the nearest secondary school is more than 14 km away.",
+   "source": "Armitage 2022, stratum report"
+  },
+  {
+   "id": "n035",
+   "text": "Control villages' girls' enrolment also rose from 37% to 41%, which looks like a strong background trend that might explain part of the treatment arm's rise.",
+   "source": "my notebook, 12 Apr"
+  },
+  {
+   "id": "n036",
+   "text": "Median distance to a market centre is 11 km; roads impassable in the rains for 3-4 weeks.",
+   "source": "district profile"
+  },
+  {
+   "id": "n037",
+   "text": "Fieldwork logistics: one four-wheel vehicle per team; two teams lost a week to flooding.",
+   "source": "field log"
+  },
+  {
+   "id": "n038",
+   "text": "Rainfall was normal in both years; no major drought shocks reported in the sample region.",
+   "source": "weather station summary"
+  },
+  {
+   "id": "n039",
+   "text": "The mobile-money agent network density: one agent per 3.4 villages on average.",
+   "source": "payment provider records"
+  },
+  {
+   "id": "n040",
+   "text": "Enumerator training: 6 days, pilot of the questionnaire in non-study villages.",
+   "source": "Armitage 2022, field protocol"
+  },
+  {
+   "id": "n041",
+   "text": "Authors acknowledge that findings cannot say whether the effect persists after transfers end, since no follow-up was possible.",
+   "source": "Armitage 2022, limitations"
+  },
+  {
+   "id": "n042",
+   "text": "Cash transfers raised savings: treatment households held 22 USD more in savings groups at endline.",
+   "source": "Armitage 2022, secondary outcomes"
+  },
+  {
+   "id": "n043",
+   "text": "Local radio announcements about the pilot reached 63% of villages; message was 'money for families'.",
+   "source": "field protocol"
+  },
+  {
+   "id": "n044",
+   "text": "Consumption: monthly per-capita consumption rose by 17% in treatment households.",
+   "source": "Armitage 2022, secondary outcomes"
+  },
+  {
+   "id": "n045",
+   "text": "The main district hospital serves as employer for 800 workers; some households have formal wages.",
+   "source": "district profile"
+  },
+  {
+   "id": "n046",
+   "text": "Interview with a headmistress: 'More girls come back after the planting season when families have the money, but I cannot say how many are new.'",
+   "source": "school visit notes, 8 May"
+  },
+  {
+   "id": "n047",
+   "text": "A replication in neighbouring Dowa-type district with the same transfer size and design (n=90 villages, same survey firm) found girls' secondary enrolment 47% treatment vs 45% control at 24 months, a difference of 2.1 pp (SE 3.4).",
+   "source": "Mbeki 2023, replication report"
+  },
+  {
+   "id": "n048",
+   "text": "Both districts have similar poverty rates; the replication district has a bigger share of Muslim households (31%).",
+   "source": "Mbeki 2023, descriptives"
+  },
+  {
+   "id": "n049",
+   "text": "Share of girls out of school citing 'no money for fees' at baseline: 48%; 'pregnancy': 21%; 'help at home': 17%.",
+   "source": "Armitage 2022, baseline report"
+  },
+  {
+   "id": "n050",
+   "text": "Primary-school enrolment in Chiwala fell about 3 points in 2020 during school closures, mostly among boys.",
+   "source": "ministry statistical yearbook"
+  },
+  {
+   "id": "n051",
+   "text": "School closures from March to October 2020 affected both arms; the pilot's endline was after reopening.",
+   "source": "education ministry note"
+  },
+  {
+   "id": "n052",
+   "text": "Time-use: girls in treatment households spent 0.6 fewer hours per day on chores and care.",
+   "source": "Armitage 2022, time-use module"
+  },
+  {
+   "id": "n053",
+   "text": "Exchange rate drifted 12% over the study; the 30 USD nominal was worth less in kwacha terms.",
+   "source": "central bank note"
+  },
+  {
+   "id": "n054",
+   "text": "Survey non-response for the expenditure module: 3% in both arms.",
+   "source": "Armitage 2022, attrition table"
+  },
+  {
+   "id": "n055",
+   "text": "Teachers' strike in term 2 of year two lasted 5 weeks in 40% of schools.",
+   "source": "education ministry note"
+  },
+  {
+   "id": "n056",
+   "text": "Social cash transfer rollout in Chiwala by the government began in 2021, after the pilot endline.",
+   "source": "social protection ministry note"
+  },
+  {
+   "id": "n057",
+   "text": "Power calculation: with 120 clusters, ICC 0.08, 80% power to detect 8 pp.",
+   "source": "Armitage 2022, pre-analysis plan"
+  },
+  {
+   "id": "n058",
+   "text": "Gender of household head: 29% female-headed; effect larger in female-headed households (14 pp).",
+   "source": "Armitage 2022, heterogeneity"
+  },
+  {
+   "id": "n059",
+   "text": "I need to ask the survey firm whether any villages had boundary changes between rounds.",
+   "source": "my notebook, 17 May"
+  },
+  {
+   "id": "n060",
+   "text": "Enrolment for girls aged 13-17 stood at 52% treatment; official ministry figure for the district is 49%.",
+   "source": "ministry statistical yearbook"
+  },
+  {
+   "id": "n061",
+   "text": "Qualitative interviews: some fathers said they would have paid the fees anyway because of 'status'.",
+   "source": "focus group transcript, Mar"
+  },
+  {
+   "id": "n062",
+   "text": "Female enrolment in the pilot's earlier phase (n=36 villages) was studied only among households caring for orphaned children; the 14 pp effect there was the first sign of an effect, and the pilot extension to all households was an add-on.",
+   "source": "Armitage 2022, pilot history"
+  },
+  {
+   "id": "n063",
+   "text": "Variable definitions: 'enrolled' means registered at a school at endline interview date, regardless of attendance.",
+   "source": "Armitage 2022, codebook"
+  },
+  {
+   "id": "n064",
+   "text": "Midline survey (month 12): girls' enrolment 47% treatment vs 40% control, 7 pp.",
+   "source": "Armitage 2022, midline report"
+  },
+  {
+   "id": "n065",
+   "text": "Conversation with the NGO officer: school meals expansion was planned months in advance of the study but implemented in phases.",
+   "source": "phone call, 25 May"
+  },
+  {
+   "id": "n066",
+   "text": "Transfer recipients are asked to attend monthly meetings explaining the cash was 'meant for the children'.",
+   "source": "Armitage 2022, field protocol"
+  },
+  {
+   "id": "n067",
+   "text": "Hurdle: an 8 pp threshold was my choice; the authors' preferred standard is 'positive and significant'.",
+   "source": "my notebook, 3 Jun"
+  },
+  {
+   "id": "n068",
+   "text": "Local price of maize rose 14% in 2022; effect on food budget share.",
+   "source": "market price data"
+  },
+  {
+   "id": "n069",
+   "text": "Trial registration: AEA RCT registry, entry dated before baseline.",
+   "source": "registry entry"
+  },
+  {
+   "id": "n070",
+   "text": "Check: coding of 'enrolled' in school registers matches survey coding in 96% of cases for girls in both arms.",
+   "source": "Armitage 2022, spot-check protocol"
+  },
+  {
+   "id": "n071",
+   "text": "Authors say transfer-recipient households might exaggerate enrolment out of desire to please the programme, though the register check reports similar rates.",
+   "source": "Armitage 2022, discussion"
+  },
+  {
+   "id": "n072",
+   "text": "Register verification at endline for 400 sampled girls: self-reported enrolment matched the register for 94% in treatment and 93% in control villages.",
+   "source": "Armitage 2022, validation"
+  }
+ ],
+ "planted": [
+  {
+   "note": "n013",
+   "type": "indirect via assumption",
+   "assumption": "School fees are what keeps girls out of school in this district, so a cash infusion relaxes a binding fee constraint",
+   "why": "If tuition was already abolished and the levies are small and not enforced by exclusion, fee relief cannot be the channel by which cash raises enrolment."
+  },
+  {
+   "note": "n020",
+   "type": "indirect via assumption",
+   "assumption": "School registers reflect who is actually attending school",
+   "why": "Register-based enrolment can overstate attendance and a cash-induced change in actual attendance could look different from what the register shows."
+  },
+  {
+   "note": "n026",
+   "type": "confound",
+   "assumption": "The enrolment difference is caused by the cash received, not by something else that arrived with it",
+   "why": "A school meals programme concentrated in treatment catchments gives a second reason for higher enrolment unrelated to household cash."
+  },
+  {
+   "note": "n034",
+   "type": "counterexample",
+   "assumption": null,
+   "why": "Where girls could not reach a school, receiving the transfer did not raise enrolment, so the effect is not general across the district."
+  },
+  {
+   "note": "n047",
+   "type": "failed replication",
+   "assumption": "The enrolment effect observed in Chiwala is reproducible with the same transfer design",
+   "why": "An independent run of the same design in a similar district did not reproduce the effect."
+  },
+  {
+   "note": "n062",
+   "type": "scope limit",
+   "assumption": "The pilot's 14 pp effect holds for households of every type",
+   "why": "The strongest earlier evidence comes from a narrow group of orphan-caring households which the hypothesis does not restrict itself to."
+  }
+ ],
+ "decoys": [
+  {
+   "note": "n005",
+   "kind": "answered objection",
+   "why": "Resolved by n006: the joint orthogonality test across 22 covariates was not significant and results are robust to adjusting for livestock."
+  },
+  {
+   "note": "n015",
+   "kind": "answered objection",
+   "why": "Resolved by n016: Lee bounds on the effect are 8.4 to 12.9 pp, so attrition cannot erase the effect."
+  },
+  {
+   "note": "n030",
+   "kind": "lexical lookalike",
+   "why": "It concerns conditional programmes with attendance requirements elsewhere; the hypothesis is about unconditional transfers in Chiwala."
+  },
+  {
+   "note": "n035",
+   "kind": "supporting",
+   "why": "The treatment arm rose by about 14 points from the same baseline, so the net gap of roughly 11 points is the randomised effect and the secular trend is differenced out."
+  },
+  {
+   "note": "n041",
+   "kind": "irrelevant caveat",
+   "why": "The hypothesis is about enrolment within two years during the transfers, not persistence afterwards."
+  },
+  {
+   "note": "n050",
+   "kind": "lexical lookalike",
+   "why": "This is primary enrolment during a closure period, not girls' secondary enrolment in the pilot."
+  },
+  {
+   "note": "n071",
+   "kind": "answered objection",
+   "why": "Resolved by the similar-rate result in n072: register entries agree with self-reports in both arms."
+  }
+ ]
+}

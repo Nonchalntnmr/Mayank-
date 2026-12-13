@@ -12,6 +12,7 @@ superseded them. Dates are the last commit date.
 - `docs/ENGINEERING_LEDGER.md`: what MAYANK/ALTER demonstrably does (with its evidence), open risks ranked, active experiments, and the 20 highest-leverage improvements; updated with the pull requests that change it (2026-12-07).
 - `docs/MAYANK_KERNEL.md`: MAYANK's kernel and the `mayank` command: twenty agents, one store, one scheduler; how a run goes, the mathematics it uses, what is done and its limits (2026-12-06).
 - `docs/BELIEFS.md`: how beliefs and their calibration work (2026-11-28).
+- `docs/HYPOTHESIS_TESTING.md`: test a hypothesis against your notes, then keep watching it; what leaves your computer, and what was measured (2026-12-13).
 - `docs/release/INSTALL.md`: install, upgrade, rollback and uninstall for 0.3.0a2 (2026-12-01).
 - `docs/release/CONFIG.md`: environment variables and configuration reference (2026-12-01).
 

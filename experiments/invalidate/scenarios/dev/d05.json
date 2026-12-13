@@ -1,0 +1,448 @@
+{
+ "id": "d05",
+ "field": "education research (college statistics)",
+ "hypothesis": "Weekly low-stakes retrieval quizzes in an introductory college statistics course raise end-of-term exam scores by about 0.2 SD, by strengthening long-term retention through spaced practice.",
+ "notes": [
+  {
+   "id": "n001",
+   "text": "Retrieval practice: students recall material from memory (quiz, free recall) instead of re-reading; the 'testing effect' is well replicated in lab studies with word lists and prose.",
+   "source": "Roediger-style review, my summary"
+  },
+  {
+   "id": "n002",
+   "text": "Our course: STAT 101, introductory statistics, 9 sections, about 40 students each, 3 instructors, common final exam.",
+   "source": "my course notes, Aug"
+  },
+  {
+   "id": "n003",
+   "text": "Plan: in treatment sections, a weekly low-stakes 8-question quiz in the LMS, opened Friday, closed the following Thursday; two attempts allowed. Control sections have weekly practice problems with no quiz.",
+   "source": "Study protocol v3"
+  },
+  {
+   "id": "n004",
+   "text": "Hypothesis motivation: spacing + retrieval should help long-term retention, and the final exam is 10 weeks after the first units.",
+   "source": "my notes, 3 Sep"
+  },
+  {
+   "id": "n005",
+   "text": "Final exam: 30 multiple-choice items, 4 free-response items, same for all sections, graded by a rotating team.",
+   "source": "Course syllabus"
+  },
+  {
+   "id": "n006",
+   "text": "Random assignment of sections to condition was done by coin flip on the registrar's list; sections were not announced to students as experimental.",
+   "source": "Study protocol v3"
+  },
+  {
+   "id": "n007",
+   "text": "Last year's pilot, 4 sections: quiz sections scored 0.18 SD higher on the final (SE 0.11).",
+   "source": "Pilot report, 2022"
+  },
+  {
+   "id": "n008",
+   "text": "Cepeda-style lag results: an optimal gap of about 10-20% of the retention interval.",
+   "source": "my notes on Cepeda"
+  },
+  {
+   "id": "n009",
+   "text": "In the pilot, the 0.18 SD advantage has a standard error of 0.11, so on its own it is not statistically distinguishable from zero.",
+   "source": "my notes on pilot, 6 Sep"
+  },
+  {
+   "id": "n010",
+   "text": "LMS exports: timestamps of quiz start, submission and answers, per attempt.",
+   "source": "LMS export spec"
+  },
+  {
+   "id": "n011",
+   "text": "Dr. Mukherjee runs the 8am section and says attendance there is only 60%.",
+   "source": "my notes, 12 Sep"
+  },
+  {
+   "id": "n012",
+   "text": "Prior GPA data available for 92% of students from the registrar.",
+   "source": "Registrar data request"
+  },
+  {
+   "id": "n013",
+   "text": "LMS timestamps in the pilot: the median gap between a student's first and second quiz attempts was 0.9 days, and 71% of all quiz attempts took place on Wednesday-Thursday evenings, the last 36 hours before closing.",
+   "source": "LMS log summary, pilot 2022"
+  },
+  {
+   "id": "n014",
+   "text": "Mean quiz score in pilot: 6.1/8; mean attempts per student 1.6.",
+   "source": "LMS log summary, pilot 2022"
+  },
+  {
+   "id": "n015",
+   "text": "Treatment on exam: 31 students had no quiz data because of LMS errors in week 3; they are included.",
+   "source": "my notes, 8 Nov"
+  },
+  {
+   "id": "n016",
+   "text": "Instructor effects: Dr. Kowal taught 3 treatment sections and 1 control; Dr. Voss taught 1 treatment and 2 control; Dr. Mukherjee 1 and 1.",
+   "source": "my course notes, Aug"
+  },
+  {
+   "id": "n017",
+   "text": "Section-level final exam means for the 6 treatment and 3 control sections in the later randomised study: difference of 0.02 SD (95% CI -0.19 to 0.23), with 336 students total.",
+   "source": "Lindgren et al. 2023, randomised section study"
+  },
+  {
+   "id": "n018",
+   "text": "Quiz completion in the pilot: 78% of enrolled students completed at least 6 of 10 quizzes.",
+   "source": "LMS log summary, pilot 2022"
+  },
+  {
+   "id": "n019",
+   "text": "Item types: the quiz items test definitions, interpreting p-values and computing a simple z-test.",
+   "source": "Quiz bank index"
+  },
+  {
+   "id": "n020",
+   "text": "Mean exam scores in Kowal's control section were higher than the average treatment section.",
+   "source": "Section means, fall pilot"
+  },
+  {
+   "id": "n021",
+   "text": "Kowal's control section had mean prior GPA 3.41 vs 3.08 overall; after adjusting for GPA her section's effect disappears.",
+   "source": "Section analysis, fall pilot"
+  },
+  {
+   "id": "n022",
+   "text": "Students could earn a point of extra credit for completing a quiz.",
+   "source": "Study protocol v3"
+  },
+  {
+   "id": "n023",
+   "text": "Course survey, end of term: 57% of students in control sections said they used flashcards or self-made practice tests at least weekly; 12% said they used the practice problems only.",
+   "source": "Student survey 2022"
+  },
+  {
+   "id": "n024",
+   "text": "Cohort composition: 62% first-years, 25% sophomores; 70% say stats is required for major.",
+   "source": "Registrar data request"
+  },
+  {
+   "id": "n025",
+   "text": "Average time on quizzes: 11 minutes; 8% under 2 minutes.",
+   "source": "LMS log summary, pilot 2022"
+  },
+  {
+   "id": "n026",
+   "text": "Dr. Voss thinks students dislike repeated quizzes; wrote that exit surveys show a 20-point drop in satisfaction in treatment sections.",
+   "source": "my notes, 14 Nov"
+  },
+  {
+   "id": "n027",
+   "text": "Sections meet at different times from 8am to 3pm, and students at 8am are known to do worse.",
+   "source": "my notes, 18 Sep"
+  },
+  {
+   "id": "n028",
+   "text": "Final exam grading used two raters with 0.84 agreement on free-response items.",
+   "source": "Grading notes"
+  },
+  {
+   "id": "n029",
+   "text": "Exam audit: 14 of the 30 multiple-choice items on the final were word-for-word copies of items in the weekly quiz bank, and a further 6 were near duplicates.",
+   "source": "Exam item audit, my own, Dec"
+  },
+  {
+   "id": "n030",
+   "text": "High-school meta-analysis: retrieval practice effect g = 0.5 in classrooms, 0.3 in college.",
+   "source": "Adesanya 2021, meta-analysis"
+  },
+  {
+   "id": "n031",
+   "text": "Attendance policy: no formal credit; clickers not used.",
+   "source": "Course syllabus"
+  },
+  {
+   "id": "n032",
+   "text": "Our quizzes are not graded; extra-credit only. Participation could be lower for weak students.",
+   "source": "Study protocol v3"
+  },
+  {
+   "id": "n033",
+   "text": "Students who completed all quizzes scored 0.4 SD higher on the final than those who completed none.",
+   "source": "Pilot report, 2022"
+  },
+  {
+   "id": "n034",
+   "text": "Consent: anonymised LMS data used for research; IRB exempt determination 12 Aug.",
+   "source": "IRB file"
+  },
+  {
+   "id": "n035",
+   "text": "Textbook: Introductory Statistics with Examples, 3rd ed.; all sections use the same.",
+   "source": "Course syllabus"
+  },
+  {
+   "id": "n036",
+   "text": "Mean final exam score last year: 71%, SD 14.",
+   "source": "Course records"
+  },
+  {
+   "id": "n037",
+   "text": "We could look at delayed retention with a surprise test 8 weeks after the final; budget for rooms.",
+   "source": "my notes, 20 Nov"
+  },
+  {
+   "id": "n038",
+   "text": "Retention interval effect: retrieval benefits tend to grow as the retention interval increases.",
+   "source": "Roediger-style review, my summary"
+  },
+  {
+   "id": "n039",
+   "text": "Retrieval practice in the lab: studies using foreign vocabulary pairs show effect sizes of 0.8.",
+   "source": "Lab study digest"
+  },
+  {
+   "id": "n040",
+   "text": "Pilot: students in quiz sections spent 15 minutes more on average in the LMS per week.",
+   "source": "LMS log summary, pilot 2022"
+  },
+  {
+   "id": "n041",
+   "text": "TA training: two sessions, covering how to answer quiz-related questions.",
+   "source": "Admin notes"
+  },
+  {
+   "id": "n042",
+   "text": "Instructors asked to not mention the experiment; the quiz appears as 'weekly check-in'.",
+   "source": "Study protocol v3"
+  },
+  {
+   "id": "n043",
+   "text": "In the pilot study, treatment sections were taught disproportionately by Dr. Kowal, a teaching-award winner with 22 years' experience (3 of 4 treatment sections); control sections were split between Voss and a first-year lecturer.",
+   "source": "Pilot report, 2022, section assignment table"
+  },
+  {
+   "id": "n044",
+   "text": "Time-of-day fixed effect added: 8am, 10am, 1pm, 3pm.",
+   "source": "Analysis plan"
+  },
+  {
+   "id": "n045",
+   "text": "Mean time to complete the final: 105 minutes of 120; no ceiling effects.",
+   "source": "Course records"
+  },
+  {
+   "id": "n046",
+   "text": "Concern: spillover between sections, since students share notes across sections.",
+   "source": "my notes, 2 Oct"
+  },
+  {
+   "id": "n047",
+   "text": "Replication of Dr. Okada's quiz study at a regional campus used 6 sections; adding a pre-test.",
+   "source": "Okada, personal communication"
+  },
+  {
+   "id": "n048",
+   "text": "A repeat of the Okada two-section study at three campuses with the same quiz design and a common exam: effect +0.01 SD, SE 0.09, with preregistered analysis.",
+   "source": "Okada et al. 2022, multi-campus replication"
+  },
+  {
+   "id": "n049",
+   "text": "Each quiz is drawn from a bank of 24 items, 8 selected randomly.",
+   "source": "Quiz bank index"
+  },
+  {
+   "id": "n050",
+   "text": "Students who retake the course in the next year: 9%.",
+   "source": "Registrar data request"
+  },
+  {
+   "id": "n051",
+   "text": "Library reserves for the textbook: 5 copies, 4-hour loans.",
+   "source": "Admin notes"
+  },
+  {
+   "id": "n052",
+   "text": "Number of students per instructor in the department ranges 120-340.",
+   "source": "Dept report"
+  },
+  {
+   "id": "n053",
+   "text": "Note: effect size convention. SD is exam-score SD across all students.",
+   "source": "Analysis plan"
+  },
+  {
+   "id": "n054",
+   "text": "The strongest positive finding in the literature we cite, a 0.5 SD benefit, is from 11- to 13-year-olds learning science facts in lessons with a teacher giving oral quizzes; no adult statistics course was included.",
+   "source": "Adesanya 2021, study list"
+  },
+  {
+   "id": "n055",
+   "text": "Discussion with TA: students rarely read the quiz feedback, only the score.",
+   "source": "my notes, 30 Oct"
+  },
+  {
+   "id": "n056",
+   "text": "Check the LMS: feedback shown immediately after submission, with correct answers.",
+   "source": "LMS export spec"
+  },
+  {
+   "id": "n057",
+   "text": "Many students said the quizzes were stressful, in the exit survey.",
+   "source": "Student survey 2022"
+  },
+  {
+   "id": "n058",
+   "text": "Analysis: multilevel model with section random intercept; 9 sections gives low power for section-level inference.",
+   "source": "Analysis plan"
+  },
+  {
+   "id": "n059",
+   "text": "Power: with 9 sections and ICC 0.05, minimum detectable effect around 0.35 SD.",
+   "source": "my notes, 3 Oct"
+  },
+  {
+   "id": "n060",
+   "text": "Think-aloud interviews planned for 8 students.",
+   "source": "Study protocol v3"
+  },
+  {
+   "id": "n061",
+   "text": "Calculator policy for the final: basic scientific only.",
+   "source": "Course syllabus"
+  },
+  {
+   "id": "n062",
+   "text": "Course drop rate: 8% by week 4.",
+   "source": "Course records"
+  },
+  {
+   "id": "n063",
+   "text": "Exit survey: 64% of treatment said the quizzes helped them study.",
+   "source": "Student survey 2022"
+  },
+  {
+   "id": "n064",
+   "text": "Two sections had to move rooms in week 6; probably no impact.",
+   "source": "my notes, 20 Oct"
+  },
+  {
+   "id": "n065",
+   "text": "TA workload: grading is automated for the multiple-choice items.",
+   "source": "Admin notes"
+  },
+  {
+   "id": "n066",
+   "text": "Retrieval practice with feedback beats without feedback in college classes by about 0.2 SD.",
+   "source": "Adesanya 2021, meta-analysis"
+  },
+  {
+   "id": "n067",
+   "text": "Plan the write-up: pre-register analysis, simple model, no subgroup fishing.",
+   "source": "my notes, 22 Oct"
+  },
+  {
+   "id": "n068",
+   "text": "Funding from teaching innovation grant ends 30 June.",
+   "source": "Grant file"
+  },
+  {
+   "id": "n069",
+   "text": "Attendance is correlated with final score (r = 0.45).",
+   "source": "Course records"
+  },
+  {
+   "id": "n070",
+   "text": "Book chapter on desirable difficulties; reread for interpretation.",
+   "source": "my reading list"
+  },
+  {
+   "id": "n071",
+   "text": "Spring replication might use different instructors.",
+   "source": "my notes, 1 Dec"
+  },
+  {
+   "id": "n072",
+   "text": "Hand-off of data to the stats consultant next Tuesday.",
+   "source": "Admin notes"
+  },
+  {
+   "id": "n073",
+   "text": "Thanks note to Dr. Mukherjee for letting us use the 8am section.",
+   "source": "my notes, 5 Dec"
+  }
+ ],
+ "planted": [
+  {
+   "note": "n013",
+   "type": "indirect via assumption",
+   "assumption": "That the weekly quizzes are actually distributed (spaced) practice rather than massed practice.",
+   "why": "If students bunch the quiz right before the deadline, practice is massed, which weakens the spaced-retrieval mechanism."
+  },
+  {
+   "note": "n017",
+   "type": "direct contradiction",
+   "assumption": null,
+   "why": "A randomised study at similar scale found essentially no difference in exam performance."
+  },
+  {
+   "note": "n023",
+   "type": "indirect via assumption",
+   "assumption": "That control students did not themselves engage in retrieval practice so that treatment differs by retrieval.",
+   "why": "If most control students were self-testing, the contrast between the arms is small and any effect is diluted."
+  },
+  {
+   "note": "n029",
+   "type": "measurement problem",
+   "assumption": null,
+   "why": "Higher exam scores in the quiz arm could reflect memory of specific items rather than retained understanding of statistics."
+  },
+  {
+   "note": "n043",
+   "type": "confound",
+   "assumption": null,
+   "why": "The instructor with the strongest record taught most treatment sections, an alternative source of the exam gain."
+  },
+  {
+   "note": "n048",
+   "type": "failed replication",
+   "assumption": null,
+   "why": "A larger preregistered repeat of the earlier positive study found no effect."
+  },
+  {
+   "note": "n054",
+   "type": "scope limit",
+   "assumption": null,
+   "why": "Supporting evidence comes from children and fact learning, not college statistics problem solving."
+  }
+ ],
+ "decoys": [
+  {
+   "note": "n009",
+   "kind": "supporting",
+   "why": "A caution about precision; the point estimate is positive and in the hypothesised direction, so it is not evidence against it."
+  },
+  {
+   "note": "n020",
+   "kind": "answered objection",
+   "why": "This looks like a failure, but n021 shows that section also had the highest prior GPA and the analysis adjusts for it."
+  },
+  {
+   "note": "n027",
+   "kind": "answered objection",
+   "why": "A possible confound between conditions, but n044 shows the analysis includes a time-of-day fixed effect."
+  },
+  {
+   "note": "n033",
+   "kind": "supporting",
+   "why": "Sounds like selection bias, but the pilot's dose-response is in the direction the hypothesis predicts and was reported as descriptive only; it does not oppose the claim."
+  },
+  {
+   "note": "n039",
+   "kind": "lexical lookalike",
+   "why": "Lab vocabulary experiments share the terminology but concern a different task and population than a classroom statistics exam."
+  },
+  {
+   "note": "n057",
+   "kind": "irrelevant caveat",
+   "why": "About student experience; it does not speak to exam outcomes."
+  }
+ ]
+}

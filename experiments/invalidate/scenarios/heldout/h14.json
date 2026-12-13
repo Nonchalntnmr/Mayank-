@@ -1,0 +1,433 @@
+{
+ "id": "h14",
+ "field": "psychology (behavioural experiment)",
+ "hypothesis": "A brief (8-minute) guided mindfulness induction reduces the anchoring effect in numerical estimation by at least 20% relative to an active control task among adult participants, because it increases deliberate processing.",
+ "notes": [
+  {
+   "id": "n001",
+   "text": "Anchoring paradigm: participants first judge whether a quantity is higher or lower than a given anchor (high or low), then give their own estimate; the anchoring effect is the mean difference between high-anchor and low-anchor estimates, standardised.",
+   "source": "my protocol, v3"
+  },
+  {
+   "id": "n002",
+   "text": "Eight items: length of the Nile, height of a redwood, year of an invention, price of a used car, and so on; each with an anchor at about the 10th or 90th percentile of pilot estimates.",
+   "source": "my protocol, v3"
+  },
+  {
+   "id": "n003",
+   "text": "Original study (Rennick 2018): n=96, 8-minute body-scan audio vs 8-minute neutral podcast; anchoring effect d=0.71 control vs d=0.52 mindfulness, a 27% reduction.",
+   "source": "Rennick 2018, Study 1"
+  },
+  {
+   "id": "n004",
+   "text": "Rennick suggests the mechanism is reduced automatic assimilation to the anchor owing to decentred attention to the first impression.",
+   "source": "Rennick 2018, discussion"
+  },
+  {
+   "id": "n005",
+   "text": "Mindfulness induction transcript: 8 minutes, breath awareness then body scan, spoken at 110 words per minute.",
+   "source": "my protocol, v3"
+  },
+  {
+   "id": "n006",
+   "text": "Control task: an 8-minute audio about the history of canals, matched for length and voice; rated 'interesting' by 64% of pilot respondents.",
+   "source": "my protocol, v3"
+  },
+  {
+   "id": "n007",
+   "text": "Trait mindfulness (MAAS) administered at the end; no difference between conditions.",
+   "source": "my pilot, 5 Oct"
+  },
+  {
+   "id": "n008",
+   "text": "Power: n=120 per cell gives 80% power to detect a 20% reduction of d=0.7 assuming SD of the effect 0.9.",
+   "source": "my power notes, 7 Oct"
+  },
+  {
+   "id": "n009",
+   "text": "Rennick 2018 Study 1 had only 48 participants per condition, so its estimate of a 27% reduction is imprecise.",
+   "source": "Rennick 2018, Study 1"
+  },
+  {
+   "id": "n010",
+   "text": "Rennick 2018 Study 2: n=210, same design; anchoring reduction 22% (95% CI 6% to 38%).",
+   "source": "Rennick 2018, Study 2"
+  },
+  {
+   "id": "n011",
+   "text": "Pilot with my own data (n=60 in lab, 30 per cell): mindfulness d=0.51, control d=0.66, a reduction of 23%, with wide error.",
+   "source": "my pilot, 12 Oct"
+  },
+  {
+   "id": "n012",
+   "text": "Participants: undergraduates recruited through the department pool for course credit; mean age 19.6, 71% women.",
+   "source": "my protocol, v3"
+  },
+  {
+   "id": "n013",
+   "text": "Pre-registration: OSF entry made before data collection; one-sided test of the reduction, alpha 0.05.",
+   "source": "OSF pre-registration, 14 Oct"
+  },
+  {
+   "id": "n014",
+   "text": "Debriefing: after completing the study, participants are informed of the true purpose and the anchors' arbitrary nature.",
+   "source": "ethics protocol"
+  },
+  {
+   "id": "n015",
+   "text": "Equipment: lab PCs with headphones, volume fixed at 60% by experimenter; each station in a booth.",
+   "source": "lab setup notes"
+  },
+  {
+   "id": "n016",
+   "text": "Large collaboration found mean anchoring effect d=0.7-1.1 across 36 labs, one of the most robust effects.",
+   "source": "Klein-type many-labs summary, reading notes"
+  },
+  {
+   "id": "n017",
+   "text": "The effect of anchors seems resistant to incentives and to warnings about bias.",
+   "source": "Brightmore 2016, review"
+  },
+  {
+   "id": "n018",
+   "text": "Cognitive load and deliberation study (n=300): instructing participants to 'think carefully' and giving them unlimited time for each estimate left the anchoring effect unchanged (d=0.51 vs 0.50), while a separate group given warnings also showed no reduction.",
+   "source": "Alderton 2019, anchoring boundary conditions"
+  },
+  {
+   "id": "n019",
+   "text": "Online replication planned in Prolific with same audio and items; add attention checks.",
+   "source": "my notebook, 21 Oct"
+  },
+  {
+   "id": "n020",
+   "text": "Many online participants may not actually listen to the audio, so the induction may not be delivered.",
+   "source": "my notebook, 21 Oct"
+  },
+  {
+   "id": "n021",
+   "text": "Online protocol: audio cannot be skipped, a comprehension question on the audio content must be passed (at least 2 of 3) to proceed, and pages record time on page.",
+   "source": "my protocol v3, online section"
+  },
+  {
+   "id": "n022",
+   "text": "Run order: conditions randomised by participant ID parity within session; experimenter reads script to start audio.",
+   "source": "my protocol, v3"
+  },
+  {
+   "id": "n023",
+   "text": "In the lab sample, mindfulness group scored 0.3 points higher on a post-induction 'calm' rating (1-7).",
+   "source": "my pilot, 12 Oct"
+  },
+  {
+   "id": "n024",
+   "text": "Rennick's published session log shows the mindfulness sessions were run on Monday and Wednesday mornings (09:00-11:00) and the control sessions on Tuesday and Thursday afternoons (14:00-17:00); Rennick says experimenters were aware of conditions.",
+   "source": "Rennick 2018, supplementary session log"
+  },
+  {
+   "id": "n025",
+   "text": "Time-of-day and anchoring: some work links circadian mismatch to more reliance on heuristics, effect sizes small.",
+   "source": "Fenwick 2017, reading notes"
+  },
+  {
+   "id": "n026",
+   "text": "Mean estimate differences: high-anchor estimates are about 38% above low-anchor ones for the Nile item, e.g., 5,900 vs 4,300 km.",
+   "source": "my pilot, 12 Oct"
+  },
+  {
+   "id": "n027",
+   "text": "A sister lab (Ostrava group) ran an exact replication of Rennick Study 1 with n=240 (120 per cell) using the original audio files: anchoring d=0.62 in the mindfulness condition and d=0.60 in control, a difference of 3% (95% CI -24% to 17%).",
+   "source": "Novak 2022, replication report"
+  },
+  {
+   "id": "n028",
+   "text": "Novak's sample was drawn from a student pool as well; mean age 21.",
+   "source": "Novak 2022, methods"
+  },
+  {
+   "id": "n029",
+   "text": "Self-reported mindfulness practice experience at baseline: 80% had never practised.",
+   "source": "my pilot, 12 Oct"
+  },
+  {
+   "id": "n030",
+   "text": "Meeting with supervisor: she suggests also measuring confidence in estimates as an exploratory variable.",
+   "source": "supervisor meeting, 25 Oct"
+  },
+  {
+   "id": "n031",
+   "text": "Rennick's Study 1 recruited from a university yoga and wellbeing programme (participants were members of a campus meditation society, averaging 2.4 years of practice), then described the finding as applying to 'adults'.",
+   "source": "Rennick 2018, method section"
+  },
+  {
+   "id": "n032",
+   "text": "In my pilot, 80% of participants had never practised; so I cannot compare against experienced participants.",
+   "source": "my notebook, 25 Oct"
+  },
+  {
+   "id": "n033",
+   "text": "Studies on pricing show anchoring affects willingness-to-pay for consumer goods, with mindfulness training in shoppers unrelated.",
+   "source": "Haldane 2020, consumer research"
+  },
+  {
+   "id": "n034",
+   "text": "Colleague insists 'anchoring is robust to everything, warnings and incentives included, so no brief induction will touch it.' That seems too strong given the results so far.",
+   "source": "chat with Tomas, 22 Oct"
+  },
+  {
+   "id": "n035",
+   "text": "Warnings about anchoring in Brightmore's review concern explicit instructions, not attentional training.",
+   "source": "Brightmore 2016, review"
+  },
+  {
+   "id": "n036",
+   "text": "Debate in the literature: some argue the anchor-and-adjust account, others selective accessibility; the mechanism is unsettled.",
+   "source": "Brightmore 2016, review"
+  },
+  {
+   "id": "n037",
+   "text": "Reaction-time record: median time per estimate 11 s in lab sample.",
+   "source": "my pilot, 12 Oct"
+  },
+  {
+   "id": "n038",
+   "text": "Colleague: use mixed-effects models with items as random effects to deal with item heterogeneity.",
+   "source": "chat with Tomas, 27 Oct"
+  },
+  {
+   "id": "n039",
+   "text": "Rennick's dependent variable in Study 1 was mean absolute error against true values, which fell by 27%; the high-low anchor gap, which defines the anchoring effect, was only reported in a supplement as nonsignificantly smaller (p = 0.22).",
+   "source": "Rennick 2018, Study 1 supplement"
+  },
+  {
+   "id": "n040",
+   "text": "Plan: report both absolute error and the standardised high-low difference for each condition.",
+   "source": "my notebook, 28 Oct"
+  },
+  {
+   "id": "n041",
+   "text": "The audio recordings are in a female voice, which could interact with participant gender.",
+   "source": "my notebook, 28 Oct"
+  },
+  {
+   "id": "n042",
+   "text": "Attention in lab: eight participants reported not following the body scan; all retained under pre-registration.",
+   "source": "my pilot, 12 Oct"
+  },
+  {
+   "id": "n043",
+   "text": "Sample size for main study set at 240 per condition to detect a 15% reduction with 80% power.",
+   "source": "my power notes, 30 Oct"
+  },
+  {
+   "id": "n044",
+   "text": "Anchoring in expert samples is as large as in novices (judges, estate agents).",
+   "source": "Brightmore 2016, review"
+  },
+  {
+   "id": "n045",
+   "text": "Questionnaire order: induction, anchoring items, MAAS, STAI-T, demographics.",
+   "source": "my protocol, v3"
+  },
+  {
+   "id": "n046",
+   "text": "Items were translated for the Prague site by two bilingual researchers; back-translated to check meaning.",
+   "source": "translation notes"
+  },
+  {
+   "id": "n047",
+   "text": "Anxiety questionnaire (STAI-T) administered at baseline; mean 41, SD 9.",
+   "source": "my pilot, 12 Oct"
+  },
+  {
+   "id": "n048",
+   "text": "Post-hoc analysis of the Ostrava data by trait anxiety: among the top tertile on STAI-T, anchoring was larger after the body scan than after the control audio (d=0.78 vs 0.55, interaction p=0.03); the lowest tertile showed the reverse, d=0.45 vs 0.66.",
+   "source": "Novak 2022, exploratory analysis"
+  },
+  {
+   "id": "n049",
+   "text": "Ethics approval: protocol 22-1187, minimal risk; participants may stop any time.",
+   "source": "ethics protocol"
+  },
+  {
+   "id": "n050",
+   "text": "Compensation: 1 course credit for 45 minutes, 8 GBP for online participants.",
+   "source": "my protocol, v3"
+  },
+  {
+   "id": "n051",
+   "text": "Consent form states 'a study of attention and estimation'; mindfulness is not mentioned until debrief.",
+   "source": "ethics protocol"
+  },
+  {
+   "id": "n052",
+   "text": "Participants in booth rooms; temperature kept at 21 C.",
+   "source": "lab setup notes"
+  },
+  {
+   "id": "n053",
+   "text": "In my notebook I wonder if a 3 minute audio would work equally well; no data yet.",
+   "source": "my notebook, 2 Nov"
+  },
+  {
+   "id": "n054",
+   "text": "Pilot results broken down by item: largest reduction for 'year of invention' item (40%), smallest for 'car price' (5%).",
+   "source": "my pilot, 12 Oct"
+  },
+  {
+   "id": "n055",
+   "text": "Anchors presented for 4 seconds before judgments in lab version; online version 6 s due to slower connections.",
+   "source": "my protocol v3, online section"
+  },
+  {
+   "id": "n056",
+   "text": "Participant exclusion: estimates beyond 3 SD of item mean are winsorised.",
+   "source": "my protocol, v3"
+  },
+  {
+   "id": "n057",
+   "text": "Dependent measure scoring script written in R, tested on simulated data; 2% of simulations give false negatives.",
+   "source": "analysis notes"
+  },
+  {
+   "id": "n058",
+   "text": "Mediation test planned: measure need for cognition scale as proxy for deliberation.",
+   "source": "my notebook, 4 Nov"
+  },
+  {
+   "id": "n059",
+   "text": "Previous null: a mindfulness vs control comparison on a different bias (framing) found no difference, n=180.",
+   "source": "Pellegrin 2020, short report"
+  },
+  {
+   "id": "n060",
+   "text": "Pellegrin's null covers the framing effect, so some may take it to suggest the induction does not work on cognitive biases at all.",
+   "source": "Pellegrin 2020, short report"
+  },
+  {
+   "id": "n061",
+   "text": "Another pilot idea: record eye movements to see if people look at anchors longer.",
+   "source": "my notebook, 6 Nov"
+  },
+  {
+   "id": "n062",
+   "text": "Reviewers of the OSF plan asked for an equivalence test in case of null.",
+   "source": "registration feedback"
+  },
+  {
+   "id": "n063",
+   "text": "Data storage: raw CSV files in the lab's shared drive, anonymised IDs.",
+   "source": "data management plan"
+  },
+  {
+   "id": "n064",
+   "text": "Statistical software: R 4.3, lme4, TOSTER for equivalence testing.",
+   "source": "analysis notes"
+  },
+  {
+   "id": "n065",
+   "text": "A study of an 8-minute loving-kindness audio found improved prosocial behaviour but nothing on cognition.",
+   "source": "Pellegrin 2020, short report"
+  },
+  {
+   "id": "n066",
+   "text": "Browser-focus and playback logs from six of our lab's online experiments that used 8-10 minute audio instructions (n=1,420): in 31% of sessions the tab was out of focus for more than half the audio, and in a further 9% the audio was played at faster-than-normal speed or muted; this includes the experiments with post-audio comprehension questions, where 27% of participants who passed the questions still had the tab out of focus for most of the audio.",
+   "source": "lab methods audit, 2022"
+  },
+  {
+   "id": "n067",
+   "text": "Lab computers run PsychoPy 2023.1; timing accuracy within 5 ms.",
+   "source": "lab setup notes"
+  },
+  {
+   "id": "n068",
+   "text": "Estimated attrition in the online wave: 15%, based on previous studies.",
+   "source": "my power notes, 30 Oct"
+  },
+  {
+   "id": "n069",
+   "text": "Randomisation check: 12 participants misassigned in the pilot due to ID typo; reassigned per protocol.",
+   "source": "my pilot, 12 Oct"
+  },
+  {
+   "id": "n070",
+   "text": "Wrote the data-collection schedule: lab sessions Nov 8-30; online wave Dec 1-10.",
+   "source": "my notebook, 7 Nov"
+  }
+ ],
+ "planted": [
+  {
+   "note": "n018",
+   "type": "indirect via assumption",
+   "assumption": "Greater deliberate processing lowers the pull of an anchor",
+   "why": "Directly encouraging careful, extended processing did not reduce anchoring, so a manipulation acting through deliberation should not either."
+  },
+  {
+   "note": "n024",
+   "type": "confound",
+   "assumption": "The difference in anchoring between conditions comes from the induction",
+   "why": "Condition is confounded with time of day and experimenter awareness, either of which can affect estimation behaviour independently of mindfulness."
+  },
+  {
+   "note": "n027",
+   "type": "failed replication",
+   "assumption": "The reduction in anchoring is reproducible",
+   "why": "An independent, larger replication with the original materials found essentially no reduction."
+  },
+  {
+   "note": "n031",
+   "type": "scope limit",
+   "assumption": "The mindfulness effect on anchoring holds for ordinary adult participants",
+   "why": "The original supporting sample is experienced meditators, not general adults without practice."
+  },
+  {
+   "note": "n039",
+   "type": "measurement problem",
+   "assumption": "The measured improvement in the supporting study reflects reduced anchoring pull",
+   "why": "The headline outcome is overall accuracy, which can improve through attentiveness without the high-low gap shrinking."
+  },
+  {
+   "note": "n048",
+   "type": "counterexample",
+   "assumption": null,
+   "why": "A well-defined group of participants given the induction showed more anchoring than controls, so reduced anchoring is not general."
+  },
+  {
+   "note": "n066",
+   "type": "indirect via assumption",
+   "assumption": "Online participants receive the full audio instruction as designed",
+   "why": "If a third of online participants do not attend to the audio, the nominal manipulation is not delivered, which weakens online tests of any audio-based induction."
+  }
+ ],
+ "decoys": [
+  {
+   "note": "n009",
+   "kind": "answered objection",
+   "why": "Resolved by n010: Rennick's Study 2 with 210 participants reports a similar 22% reduction with a tight interval."
+  },
+  {
+   "note": "n020",
+   "kind": "answered objection",
+   "why": "Resolved by n021: audio completion and comprehension checks were built in, and only the passing participants are analysed."
+  },
+  {
+   "note": "n033",
+   "kind": "lexical lookalike",
+   "why": "It concerns anchoring in consumer pricing and does not address a mindfulness induction reducing numerical estimation bias."
+  },
+  {
+   "note": "n034",
+   "kind": "supporting",
+   "why": "The colleague's blanket claim is sceptical in tone, but incentives and warnings are not attention training, and the existing studies and pilot are in line with a reduction."
+  },
+  {
+   "note": "n041",
+   "kind": "irrelevant caveat",
+   "why": "The voice of the audio is a generic design detail unrelated to whether the induction changes anchoring."
+  },
+  {
+   "note": "n060",
+   "kind": "lexical lookalike",
+   "why": "It is about framing in risky-choice problems, a different bias and measure, and does not bear on anchoring."
+  }
+ ]
+}

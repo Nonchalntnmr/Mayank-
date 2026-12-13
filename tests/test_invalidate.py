@@ -1,0 +1,96 @@
+"""pcim.invalidate: everything that could invalidate a hypothesis, from the person's notes. The model is a scripted
+double; the embedder is the hashing one. Checked:
+- the assumptions come out of a reply wrapped in prose or a code fence, ten at most;
+- a small pile is judged whole, in batches and all together, and every prompt fences the notes as data;
+- a large pile is screened by the model in chunks, and what it keeps (or the embedder finds) is judged;
+- a candidate either lens names is verified, never dropped: kept, kept as doubted (slight), or answered by a real note;
+- ids a model invents are dropped; live threats come first by strength, then minor, then answered;
+- the cost and the number of calls add up."""
+import json
+
+from pcim import invalidate as INV
+from pcim.embed import HashingEmbedder
+
+EMB = HashingEmbedder(512).embed
+
+
+def notes(n, extra=()):
+    base = [{"id": f"n{k:03d}", "text": f"background observation number {k} about pollen counts", "source": "notebook"}
+            for k in range(1, n + 1)]
+    return base + list(extra)
+
+
+def ids_in(user):
+    return [line.split("]")[0][1:] for line in user.split("<notes>\n")[1].split("\n</notes>")[0].splitlines()]
+
+
+class Model:
+    """Answers each stage from a script, and keeps every prompt it was given."""
+
+    def __init__(self, judge=None, together=(), verify=None, keep=None, assumptions=None):
+        self.judge, self.joint, self.check, self.keep, self.prompts = judge or {}, list(together), verify or {}, keep, []
+        self.assumptions = assumptions or ["The thermometers read true above 35 C", "Shade, not wind, does the cooling"]
+
+    def __call__(self, system, user):
+        self.prompts.append((system, user))
+        if system == INV.DECOMPOSE_SYSTEM:
+            body = json.dumps({"assumptions": [{"id": f"x{k}", "text": t} for k, t in enumerate(self.assumptions)]})
+            return f"Sure, here they are:\n```json\n{body}\n```", 0.001
+        if system == INV.SCREEN_SYSTEM:
+            return json.dumps({"keep": [i for i in ids_in(user) if self.keep and i in self.keep] + ["zzz"]}), 0.0005
+        if system == INV.JUDGE_SYSTEM:
+            out = [dict(self.judge.get(i, {"verdict": "neutral"}), note=i) for i in ids_in(user)]
+            out.append({"note": "n999-invented", "verdict": "invalidates"})
+            return json.dumps({"verdicts": out}), 0.002
+        if system == INV.TOGETHER_SYSTEM:
+            return json.dumps({"invalidators": [{"note": i, "type": "confound", "why": "joint"} for i in self.joint]}), 0.004
+        if system == INV.VERIFY_SYSTEM:
+            cands = user.rsplit("Candidates: ", 1)[1].split(", ")
+            items = [dict({"keep": True, "answered_by": None}, **self.check.get(c, {}), note=c) for c in cands]
+            return json.dumps({"items": items}), 0.003
+        raise AssertionError(system)
+
+
+def test_assumptions_are_read_from_a_wrapped_reply_ten_at_most():
+    m = Model(assumptions=[f"assumption {k}" for k in range(14)])
+    got, cost = INV.decompose(m, "Street trees cool streets")
+    assert [a["id"] for a in got] == [f"a{k}" for k in range(1, 11)] and cost == 0.001
+
+
+def test_a_small_pile_is_judged_whole_and_together_then_verified_and_ranked():
+    judge = {"n003": {"verdict": "invalidates", "target": "a1", "type": "indirect via assumption", "strength": "strong"},
+             "n010": {"verdict": "invalidates", "target": "hypothesis", "type": "counterexample", "strength": "slight"},
+             "n020": {"verdict": "invalidates", "target": "hypothesis", "type": "direct contradiction", "strength": "strong"},
+             "n025": {"verdict": "invalidates", "target": "hypothesis", "type": "other", "strength": "moderate"}}
+    verify = {"n020": {"answered_by": "n021"}, "n010": {"strength": "slight"}, "n025": {"keep": False},
+              "n014": {"strength": "moderate"}}
+    m = Model(judge=judge, together=["n014", "n003"], verify=verify)
+    rep = INV.run("Street trees cool streets by 3 C", notes(30), m, EMB, workers=1)
+    asked = [s for s, _ in m.prompts]
+    assert asked.count(INV.JUDGE_SYSTEM) == 3 and asked.count(INV.TOGETHER_SYSTEM) == 1 and INV.SCREEN_SYSTEM not in asked
+    assert all(INV.FENCE in u for s, u in m.prompts if s != INV.DECOMPOSE_SYSTEM)
+    assert rep["considered"] == 30 and rep["calls"] == 1 + 3 + 1 + 1
+    # strong, moderate, then slight (n010, and n025 the reviewer doubted: kept, never dropped), then answered
+    assert [it["note"] for it in rep["items"]] == ["n003", "n014", "n010", "n025", "n020"]
+    assert [it["live"] for it in rep["items"]] == [True, True, True, True, False] and len(rep["set_aside"]) == 1
+    assert rep["items"][3]["doubted"] is not None
+    assert rep["items"][0]["assumption"] == "The thermometers read true above 35 C"
+    assert rep["items"][4]["answered"]["by"] == "n021" and rep["items"][1]["type"] == "confound"
+    assert "n999-invented" not in json.dumps(rep["items"])
+    assert abs(rep["cost_usd"] - (0.001 + 3 * 0.002 + 0.004 + 0.003)) < 1e-9
+
+
+def test_a_large_pile_is_screened_and_what_is_kept_is_judged():
+    sensor = {"id": "s001", "text": "Uncalibrated thermometers drift above 35 C", "source": "methods"}
+    m = Model(judge={"s001": {"verdict": "invalidates", "target": "a1", "type": "measurement problem", "strength": "strong"}},
+              keep={"s001", "n150"})
+    rep = INV.run("Street trees cool streets", notes(300, [sensor]), m, EMB, workers=2, read_whole_below=120, k=3)
+    assert [s for s, _ in m.prompts].count(INV.SCREEN_SYSTEM) == 8           # 301 notes, 40 a chunk
+    assert rep["considered"] < 301 and rep["notes"] == 301
+    assert [it["note"] for it in rep["items"]] == ["s001"]
+
+
+def test_nothing_flagged_means_no_verify_call():
+    m = Model()
+    rep = INV.run("Street trees cool streets", notes(5), m, EMB, workers=1)
+    assert rep["items"] == [] and not any(s == INV.VERIFY_SYSTEM for s, _ in m.prompts)

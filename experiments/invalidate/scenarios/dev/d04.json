@@ -1,0 +1,444 @@
+{
+ "id": "d04",
+ "field": "labour economics (minimum wage)",
+ "hypothesis": "The January 2018 minimum-wage increase in Marlow State reduced average weekly hours of limited-service restaurant workers by at least 3% relative to comparable counties across the border.",
+ "notes": [
+  {
+   "id": "n001",
+   "text": "Marlow State raised its minimum wage from 9.25 to 12.50 per hour on 1 January 2018, a 35% increase; the neighbouring state of Kessing stayed at the federal minimum of 7.25.",
+   "source": "State labour dept bulletin 2018"
+  },
+  {
+   "id": "n002",
+   "text": "Design: border-county pair difference-in-differences. 11 Marlow counties adjacent to Kessing matched to 11 contiguous Kessing counties.",
+   "source": "my analysis plan, v2"
+  },
+  {
+   "id": "n003",
+   "text": "Outcome: average weekly hours per worker in limited-service restaurants (fast food), from employer payroll records, 2016Q1-2019Q4.",
+   "source": "my analysis plan, v2"
+  },
+  {
+   "id": "n004",
+   "text": "Data come from a payroll processing vendor, Tallis Payroll, covering about 38% of restaurant establishments in the area.",
+   "source": "Data agreement, Tallis"
+  },
+  {
+   "id": "n005",
+   "text": "Prior event study of a 2014 increase in another state found 2.7% fewer hours in fast food after 12 months.",
+   "source": "Brandvold 2017, event study"
+  },
+  {
+   "id": "n006",
+   "text": "Standard theory with monopsony: employment effects can be zero or positive when employers have wage-setting power.",
+   "source": "Lecture notes, labour econ"
+  },
+  {
+   "id": "n007",
+   "text": "Pre-trend check: event-study coefficients for 2016Q1-2017Q4 are within +/-0.8% and not jointly significant (p = 0.41).",
+   "source": "my analysis notes, 14 Mar"
+  },
+  {
+   "id": "n008",
+   "text": "Border counties share commuting zones; 26% of Marlow border workers live in Kessing counties.",
+   "source": "Census LEHD extract"
+  },
+  {
+   "id": "n009",
+   "text": "Kessing employers in the border counties raised starting pay about 6% between 2017Q4 and 2018Q2, which managers told surveyors was to keep staff who could otherwise commute to Marlow jobs.",
+   "source": "Employer interviews, Kessing border, 2018"
+  },
+  {
+   "id": "n010",
+   "text": "Average restaurant worker age in the vendor sample: 29; 41% under 25.",
+   "source": "Tallis data summary"
+  },
+  {
+   "id": "n011",
+   "text": "The vendor payroll does not include tip income, so any analysis of total earnings would understate pay.",
+   "source": "Tallis data summary"
+  },
+  {
+   "id": "n012",
+   "text": "My difference-in-differences baseline: -4.1% hours (SE 1.6) at 4 quarters out, using the vendor's recorded hours.",
+   "source": "my analysis notes, 20 Mar"
+  },
+  {
+   "id": "n013",
+   "text": "Hours recorded for the first quarter after the increase show a fall of 9%, much larger than later quarters.",
+   "source": "my analysis notes, 22 Mar"
+  },
+  {
+   "id": "n014",
+   "text": "Q1 2018 dip also appears in Q1 2016 and Q1 2017 (about -8% each year) in both states; seasonal quarter fixed effects remove it.",
+   "source": "my analysis notes, 23 Mar"
+  },
+  {
+   "id": "n015",
+   "text": "Meeting with advisor: she wants the main result to be hours, not headcount, because teens may cut hours but not jobs.",
+   "source": "my notes, 25 Mar"
+  },
+  {
+   "id": "n016",
+   "text": "Restaurant chain menu prices rose about 3.5% in Marlow vs 1.0% in Kessing over the year (price survey).",
+   "source": "Local price survey 2018"
+  },
+  {
+   "id": "n017",
+   "text": "Shift-scheduling software used by large franchisees caps recorded hours at 29 per week for staff classed as part time to stay under benefit thresholds; time-clock punches in the payroll audit exceeded scheduled hours by a mean 4.2 hours a week for these workers.",
+   "source": "Labour inspectorate audit of 40 franchisees, 2019"
+  },
+  {
+   "id": "n018",
+   "text": "Control counties' unemployment rate in 2018 averaged 4.6%; treated counties 4.4%.",
+   "source": "State labour stats"
+  },
+  {
+   "id": "n019",
+   "text": "Added covariates: county population, share of workers under 25, quarterly weather days (snow).",
+   "source": "my analysis plan, v2"
+  },
+  {
+   "id": "n020",
+   "text": "Brandvold's event study clusters standard errors at the state level; with two states this is a problem.",
+   "source": "my reading note"
+  },
+  {
+   "id": "n021",
+   "text": "Border county commuting shares (LEHD) refreshed in 2019.",
+   "source": "Census LEHD extract"
+  },
+  {
+   "id": "n022",
+   "text": "Using my own clustering at county pair level, SE rises to 2.3 from 1.6.",
+   "source": "my analysis notes, 2 Apr"
+  },
+  {
+   "id": "n023",
+   "text": "Brannock County had the largest wage bite in Marlow (share of workers earning under 12.50 in 2017: 71%); restaurant weekly hours there rose 2.3% between 2017 and 2018, while the matched Kessing county's fell 0.4%.",
+   "source": "County pair table, appendix B"
+  },
+  {
+   "id": "n024",
+   "text": "Restaurants in Marlow reported a 12% rise in job applications in early 2018 according to the state job board.",
+   "source": "State job board report"
+  },
+  {
+   "id": "n025",
+   "text": "Is it better to use log hours or hours? Log; most results unchanged.",
+   "source": "my analysis notes, 4 Apr"
+  },
+  {
+   "id": "n026",
+   "text": "Minimum wage of 12.50 also applies to tipped workers? No; tipped minimum remained 5.40 in Marlow.",
+   "source": "State labour dept bulletin 2018"
+  },
+  {
+   "id": "n027",
+   "text": "Several fast-food chains in Marlow announced self-service kiosks in 2018, which would reduce labour needs.",
+   "source": "Trade press, March 2018"
+  },
+  {
+   "id": "n028",
+   "text": "Quasi-experimental study of Marlow border counties using the state's unemployment insurance wage records: log weekly hours changed by +0.8% (SE 1.9) in treated counties relative to Kessing, 2017-2019, with 11 pairs.",
+   "source": "Alder & Whitcombe 2021, working paper"
+  },
+  {
+   "id": "n029",
+   "text": "Alder & Whitcombe use hours from employer UI reports, which list total hours for 22% of establishments.",
+   "source": "Alder & Whitcombe 2021, data appendix"
+  },
+  {
+   "id": "n030",
+   "text": "Hurricane Delia (Sept 2018) closed several restaurants in both states for 1-3 weeks.",
+   "source": "Weather service summary"
+  },
+  {
+   "id": "n031",
+   "text": "A neighbour (Kessing) county raised sales tax on restaurant meals by 0.5 points in 2018.",
+   "source": "County finance record"
+  },
+  {
+   "id": "n032",
+   "text": "Compositional note: Marlow's restaurant sector shifted toward fast casual, which has shorter shifts.",
+   "source": "Industry brief 2019"
+  },
+  {
+   "id": "n033",
+   "text": "Burgerhaus franchisee stores show flat weekly hours through 2018 in the raw vendor file.",
+   "source": "my analysis notes, 6 Apr"
+  },
+  {
+   "id": "n034",
+   "text": "Data dictionary reply: hours for Burgerhaus-group franchisees are imputed from sales and not time-clock based; I dropped these 31 establishments from the main sample.",
+   "source": "Tallis data dictionary reply, 8 Apr"
+  },
+  {
+   "id": "n035",
+   "text": "In Marlow, plant closures hit three of the 11 treated counties in the second half of 2018 (the Doran paper mill and two warehouse operations), cutting local employment by 6-9% in those counties, while no equivalent closures occurred in the Kessing comparison counties.",
+   "source": "Marlow economic development office, closure list 2018"
+  },
+  {
+   "id": "n036",
+   "text": "Nonlinear effects: Dube-style estimates suggest hours effects are concentrated for increases over 25%.",
+   "source": "Lecture notes, labour econ"
+  },
+  {
+   "id": "n037",
+   "text": "The payroll vendor sample overrepresents chain restaurants relative to independents.",
+   "source": "Tallis data summary"
+  },
+  {
+   "id": "n038",
+   "text": "Rate of response of employment to a minimum wage increase: elasticity typically -0.1 to -0.3 for teen employment in the literature.",
+   "source": "Cheng 2019, meta-analysis"
+  },
+  {
+   "id": "n039",
+   "text": "Our own spec with synthetic control: -3.2% hours; placebo distribution shows 3 of 14 donor states with equal or larger effect.",
+   "source": "my analysis notes, 18 Apr"
+  },
+  {
+   "id": "n040",
+   "text": "Replication of Brandvold's 2014-increase event study using a second payroll provider, with the same specification, found hours change of -0.2% (SE 1.4) at 12 months.",
+   "source": "Nunez 2022, replication note"
+  },
+  {
+   "id": "n041",
+   "text": "Teen employment share: 18% of the vendor sample are aged 16-19.",
+   "source": "Tallis data summary"
+  },
+  {
+   "id": "n042",
+   "text": "Marlow minimum wage will be indexed to inflation starting 2021.",
+   "source": "State labour dept bulletin 2018"
+  },
+  {
+   "id": "n043",
+   "text": "A county newspaper headline 'Minimum wage hike hurts restaurants' reported owners closing early on weekdays.",
+   "source": "Marlow Gazette, Feb 2018"
+  },
+  {
+   "id": "n044",
+   "text": "Compliance: the labour dept issued 134 citations for underpayment in 2018, up 40% on 2017.",
+   "source": "State labour dept report"
+  },
+  {
+   "id": "n045",
+   "text": "Spillovers from higher wages to workers earning 12.50-15 were visible in Marlow wage data (about 4% increase).",
+   "source": "my analysis notes, 29 Apr"
+  },
+  {
+   "id": "n046",
+   "text": "I should show the main graph with 95% bands, quarters on x axis.",
+   "source": "my to-do list"
+  },
+  {
+   "id": "n047",
+   "text": "Support for hours reductions in the Meridian study came from full-service restaurants and cafes, where the 2014 increase fell on tipped servers; the sample excluded limited-service chains.",
+   "source": "Meridian 2018, sample description"
+  },
+  {
+   "id": "n048",
+   "text": "Multi-site fast-food employers set wages nationally; local increases may be absorbed in lower margins.",
+   "source": "Industry brief 2019"
+  },
+  {
+   "id": "n049",
+   "text": "Possible instrument: pre-policy share of workers below the new minimum, by county.",
+   "source": "my notes, 20 Apr"
+  },
+  {
+   "id": "n050",
+   "text": "Reminder: ask for the vendor's data dictionary regarding 'hours' variable.",
+   "source": "my to-do list"
+  },
+  {
+   "id": "n051",
+   "text": "A headcount-based study: the Marlow border counties lost 3.8% of limited-service restaurant jobs relative to Kessing counties after the increase (establishment-level quarterly employment, QCEW-type count).",
+   "source": "Hargreaves 2019, jobs analysis"
+  },
+  {
+   "id": "n052",
+   "text": "State fiscal note projected a net 1,800 job loss across all sectors by 2019.",
+   "source": "State fiscal office note"
+  },
+  {
+   "id": "n053",
+   "text": "Is there anything on turnover? Sage suggests higher wages lower quit rates; that might raise tenure and hours.",
+   "source": "my notes, 2 May"
+  },
+  {
+   "id": "n054",
+   "text": "Median tenure of vendor sample workers: 7 months.",
+   "source": "Tallis data summary"
+  },
+  {
+   "id": "n055",
+   "text": "Employer survey (n=212): 38% reported cutting hours, 22% raised prices, 15% cut hiring.",
+   "source": "Marlow business association survey"
+  },
+  {
+   "id": "n056",
+   "text": "Compare 2018 growth in restaurant revenue: Marlow +4.1%, Kessing +3.8%.",
+   "source": "Sales tax records"
+  },
+  {
+   "id": "n057",
+   "text": "Check if 2019 federal tax change affects tipped credit.",
+   "source": "my to-do list"
+  },
+  {
+   "id": "n058",
+   "text": "Wald test for equality of coefficients across quarters: not rejected.",
+   "source": "my analysis notes, 9 May"
+  },
+  {
+   "id": "n059",
+   "text": "Holiday calendar: 2018 had 53 Mondays in the Q1 vendor weeks; trivial but checking.",
+   "source": "my to-do list"
+  },
+  {
+   "id": "n060",
+   "text": "Border discontinuity design may be better than county pair; need geocoded establishment data.",
+   "source": "my notes, 11 May"
+  },
+  {
+   "id": "n061",
+   "text": "The 11 pairs matched by population density and restaurant employment in 2016.",
+   "source": "my analysis plan, v2"
+  },
+  {
+   "id": "n062",
+   "text": "Teens in Marlow are less likely to hold two jobs than in Kessing (4% vs 9%).",
+   "source": "Survey of income, extract"
+  },
+  {
+   "id": "n063",
+   "text": "Meeting notes: use 2020 as an end date? No, pandemic.",
+   "source": "my notes, 14 May"
+  },
+  {
+   "id": "n064",
+   "text": "Interview with a franchise owner: she cut closing shift staffing by one person after the increase.",
+   "source": "my interview notes, 3 Apr"
+  },
+  {
+   "id": "n065",
+   "text": "Grant report due in July: need summary of preliminary results.",
+   "source": "Admin notes"
+  },
+  {
+   "id": "n066",
+   "text": "Bootstrap CIs for the synthetic control approach computed with 500 replications.",
+   "source": "my analysis notes, 30 May"
+  },
+  {
+   "id": "n067",
+   "text": "Public comment from the restaurant association claims 2,000 jobs lost, with no data.",
+   "source": "Press file"
+  },
+  {
+   "id": "n068",
+   "text": "Data cleaning: removed 62 establishments with fewer than 4 quarters of data.",
+   "source": "my analysis notes, 5 Apr"
+  },
+  {
+   "id": "n069",
+   "text": "Hours variance across establishments is large; the interquartile range is 18-31 hours per worker per week.",
+   "source": "Tallis data summary"
+  },
+  {
+   "id": "n070",
+   "text": "Look at part-time vs full-time classification changes in 2018.",
+   "source": "my to-do list"
+  },
+  {
+   "id": "n071",
+   "text": "Calendar: seminar presentation 12 June.",
+   "source": "Admin notes"
+  }
+ ],
+ "planted": [
+  {
+   "note": "n009",
+   "type": "indirect via assumption",
+   "assumption": "That the neighbouring state's counties are unaffected by the policy and so serve as a clean comparison.",
+   "why": "Spillover wage increases in the control counties would shrink the measured gap in hours even if the policy changed hours in Marlow."
+  },
+  {
+   "note": "n017",
+   "type": "indirect via assumption",
+   "assumption": "That recorded hours in the vendor data equal hours actually worked.",
+   "why": "If hours are administratively capped, observed hours cannot fall or rise as actual hours do, so the outcome is censored."
+  },
+  {
+   "note": "n023",
+   "type": "counterexample",
+   "assumption": null,
+   "why": "The county where the policy bit hardest saw hours increase, not decrease."
+  },
+  {
+   "note": "n028",
+   "type": "direct contradiction",
+   "assumption": null,
+   "why": "A study with comparable design found no fall in hours, in fact a slightly positive point estimate."
+  },
+  {
+   "note": "n035",
+   "type": "confound",
+   "assumption": null,
+   "why": "Local demand shocks coincide with the policy in treated counties, an alternative explanation for falling restaurant hours."
+  },
+  {
+   "note": "n040",
+   "type": "failed replication",
+   "assumption": null,
+   "why": "The supporting precedent could not be reproduced with a different data source."
+  },
+  {
+   "note": "n047",
+   "type": "scope limit",
+   "assumption": null,
+   "why": "The best-known supporting estimate comes from a different segment than limited-service restaurants."
+  },
+  {
+   "note": "n051",
+   "type": "measurement problem",
+   "assumption": null,
+   "why": "This measures the number of jobs, not hours per worker, which is the quantity at issue."
+  }
+ ],
+ "decoys": [
+  {
+   "note": "n011",
+   "kind": "irrelevant caveat",
+   "why": "The claim concerns hours, not earnings, so missing tip income does not affect it."
+  },
+  {
+   "note": "n013",
+   "kind": "answered objection",
+   "why": "Looks like an outlier that could be a spike unrelated to the policy, but n014 shows it comes from holiday seasonality that the model's quarter fixed effects absorb."
+  },
+  {
+   "note": "n027",
+   "kind": "supporting",
+   "why": "Automation pressure after a wage rise is the kind of channel by which hours would fall, so it supports rather than undermines the claim."
+  },
+  {
+   "note": "n033",
+   "kind": "answered objection",
+   "why": "Flat hours in a large chain look like counter-evidence, but n034 shows those hours are imputed from sales and the stores were excluded from the analysis sample."
+  },
+  {
+   "note": "n037",
+   "kind": "irrelevant caveat",
+   "why": "Chains are the target of the question (limited-service restaurants), so sample composition is largely aligned with the claim."
+  },
+  {
+   "note": "n043",
+   "kind": "lexical lookalike",
+   "why": "Anecdotal press coverage of closing hours of operation, not data on weekly worker hours."
+  }
+ ]
+}

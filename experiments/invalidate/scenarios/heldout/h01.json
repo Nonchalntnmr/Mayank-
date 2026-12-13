@@ -1,0 +1,448 @@
+{
+ "id": "h01",
+ "field": "neuroscience",
+ "hypothesis": "In healthy young adults, N2 spindle density during the night after training predicts the overnight improvement in finger-tapping sequence speed, because sleep spindles drive consolidation of the motor sequence.",
+ "notes": [
+  {
+   "id": "n001",
+   "text": "Motor sequence learning (5-element finger tapping, 4-1-3-2-4) shows rapid online gains in the first 4-6 blocks, then a plateau within a session.",
+   "source": "Lab protocol doc v3"
+  },
+  {
+   "id": "n002",
+   "text": "Spindles scored as 11-16 Hz bursts of 0.5-3 s in N2 at C3/C4; density = count per minute of N2. Detector: bandpass, RMS threshold at 95th percentile of the individual's N2 sigma.",
+   "source": "my analysis notes, 2 Feb"
+  },
+  {
+   "id": "n003",
+   "text": "Group of 24 young adults (19-28 y) trained at 21:00, retested at 09:00. Mean speed gain 13.4% (sequences/30 s), SD 6.1.",
+   "source": "Okafor 2017, overnight cohort"
+  },
+  {
+   "id": "n004",
+   "text": "Spindle density at C3 in that cohort ranged 1.8-4.1 /min; correlation with overnight gain r = .47, p = .02.",
+   "source": "Okafor 2017, overnight cohort"
+  },
+  {
+   "id": "n005",
+   "text": "Meeting with Dana: wants the main analysis to use fast spindles (13-16 Hz) at centroparietal sites only. Will rerun after the fix to the montage file.",
+   "source": "conversation, Dana, 9 Feb"
+  },
+  {
+   "id": "n006",
+   "text": "Several of the reviewers' worries concern whether participants' caffeine intake before the retest could inflate speed at the morning session.",
+   "source": "Reviewer 2 comments, draft 1"
+  },
+  {
+   "id": "n007",
+   "text": "All participants abstained from caffeine and alcohol for 24 h before each session, checked by a diary and a morning salivary caffeine strip.",
+   "source": "Okafor 2017, methods"
+  },
+  {
+   "id": "n008",
+   "text": "Slow oscillation-spindle coupling precision in young adults is higher than in older adults, with preferred phase near the up-state peak.",
+   "source": "Bellamy 2019, review"
+  },
+  {
+   "id": "n009",
+   "text": "Targeted memory reactivation during N2 with a sequence-linked tone raised next-day accuracy by 4% relative to a control tone.",
+   "source": "Rahim 2020, TMR study"
+  },
+  {
+   "id": "n010",
+   "text": "Tapping apparatus: four-key USB box, 1 kHz sampling; keypress latency measured at 2 ms.",
+   "source": "equipment log"
+  },
+  {
+   "id": "n011",
+   "text": "Wake-retest control group trained at 09:00 and retested at 21:00 showed a 3.1% gain, versus 13.4% in the overnight group.",
+   "source": "Okafor 2017, control arm"
+  },
+  {
+   "id": "n012",
+   "text": "Hippocampal-striatal functional connectivity at retest was higher after sleep than after wake in a 12-person fMRI subsample.",
+   "source": "Okafor 2017, supplementary"
+  },
+  {
+   "id": "n013",
+   "text": "Thinking about whether to add a spindle-amplitude measure in addition to density. Amplitude varies with skull thickness, so probably not comparable between people.",
+   "source": "my notebook, 14 Feb"
+  },
+  {
+   "id": "n014",
+   "text": "Von Economo (spindle) neuron density in anterior cingulate is lower in this cortical region of the macaque than in humans (about 1/4).",
+   "source": "Nimmo 2015, comparative anatomy"
+  },
+  {
+   "id": "n015",
+   "text": "Participants' habitual sleep: mean 7.6 h, bedtime 23:10 +/- 50 min, screened with 7 days of actigraphy.",
+   "source": "Okafor 2017, methods"
+  },
+  {
+   "id": "n016",
+   "text": "Overnight gain is computed as (retest speed - end-of-training speed) / end-of-training speed, using the mean of the last 3 training blocks.",
+   "source": "analysis plan, v2"
+  },
+  {
+   "id": "n017",
+   "text": "The Rahim lab recorded with 64-channel gel caps; the Okafor lab with 32-channel gel caps. Impedance below 10 kOhm in both.",
+   "source": "equipment log"
+  },
+  {
+   "id": "n018",
+   "text": "Test-retest of speed at morning session: after only a 10-minute break and no sleep, participants regained about 60% of the speed they lost at the end of training (fatigue recovery), with a 40-min break about 85%.",
+   "source": "Valdes 2014, tapping fatigue study"
+  },
+  {
+   "id": "n019",
+   "text": "N3 duration correlates with spindle density across nights within person at about r = .3.",
+   "source": "Bellamy 2019, review"
+  },
+  {
+   "id": "n020",
+   "text": "Sleep staging by two raters following AASM rules; epoch 30 s; interrater kappa .84.",
+   "source": "Okafor 2017, methods"
+  },
+  {
+   "id": "n021",
+   "text": "Idea: preregister a spindle-gain analysis using the individual's own sigma peak frequency rather than fixed 11-16 Hz bands.",
+   "source": "my notebook, 16 Feb"
+  },
+  {
+   "id": "n022",
+   "text": "I was ready to dismiss the spindle account, but in my own pilot of 22 young adults the spindle-gain correlation came out at r = .41 for fast spindles at Pz.",
+   "source": "my pilot data, 20 Feb"
+  },
+  {
+   "id": "n023",
+   "text": "A meta-analysis of 14 studies reports a pooled spindle-memory correlation of r = .29 (95% CI .18-.39) but with strong heterogeneity (I2 = 62%).",
+   "source": "Tanaka and Weir 2021, meta-analysis"
+  },
+  {
+   "id": "n024",
+   "text": "Declarative word-pair retention across a night correlates with spindle density in some but not all studies; effects tend to be larger for emotionally neutral material.",
+   "source": "Bellamy 2019, review"
+  },
+  {
+   "id": "n025",
+   "text": "Training session lasted 12 min with 12 blocks of 30 s separated by 30 s rests.",
+   "source": "Okafor 2017, methods"
+  },
+  {
+   "id": "n026",
+   "text": "Rodent work shows that disrupting thalamic reticular nucleus bursts reduces spindle number and impairs cortical replay of motor patterns.",
+   "source": "Lindqvist 2018, mouse"
+  },
+  {
+   "id": "n027",
+   "text": "In the first (adaptation) night in the lab, N2 spindle density was 21% lower and sleep latency 24 min longer than on nights 2 and 3 (n = 30). Only one night was recorded in studies without an adaptation night.",
+   "source": "Kerr 2016, first-night study"
+  },
+  {
+   "id": "n028",
+   "text": "Left-handed participants (n = 3) were excluded from the Okafor cohort and the task was performed with the non-dominant left hand.",
+   "source": "Okafor 2017, methods"
+  },
+  {
+   "id": "n029",
+   "text": "Reminder: ask Dana about licence for the spindle detector toolbox before sharing the pipeline.",
+   "source": "my notebook, 22 Feb"
+  },
+  {
+   "id": "n030",
+   "text": "EEG was sampled at 256 Hz, which would be inadequate for studying high-frequency oscillations above 80 Hz but is more than enough for spindles.",
+   "source": "equipment log"
+  },
+  {
+   "id": "n031",
+   "text": "Caffeine half-life in healthy adults is 4-6 hours, and sleep latency lengthens with doses taken after 15:00.",
+   "source": "pharmacology notes"
+  },
+  {
+   "id": "n032",
+   "text": "In a randomised double-blind study, a hypnotic that raised N2 spindle density by 38% relative to placebo did not change the overnight tapping gain (11.2% vs 11.5%, n = 28 per arm).",
+   "source": "Hollis 2021, drug trial"
+  },
+  {
+   "id": "n033",
+   "text": "Mean gain across studies of the 5-element task ranges from 8% to 20% depending on training duration.",
+   "source": "Tanaka and Weir 2021, meta-analysis"
+  },
+  {
+   "id": "n034",
+   "text": "The preregistered primary outcome for the Hollis trial was overnight change in the number of correct sequences per block.",
+   "source": "Hollis 2021, registry entry"
+  },
+  {
+   "id": "n035",
+   "text": "Spindle detector validation: against two human scorers, F1 = 0.78 for automated vs. 0.83 between humans on 20 recordings.",
+   "source": "analysis notes, 3 Mar"
+  },
+  {
+   "id": "n036",
+   "text": "The slow wave (0.5-1 Hz) amplitude trends lower with age after 25; in our 19-28 range the effect is small.",
+   "source": "Bellamy 2019, review"
+  },
+  {
+   "id": "n037",
+   "text": "Overnight gain was higher in participants who reported a feeling of 'having a clear head' in the morning (r = .25).",
+   "source": "Okafor 2017, questionnaires"
+  },
+  {
+   "id": "n038",
+   "text": "Spindle density at C3 was correlated with pre-sleep baseline tapping speed (r = .52) in the cohort, and gain was computed as a ratio in which baseline speed enters the denominator.",
+   "source": "Okafor 2017, supplementary table 4"
+  },
+  {
+   "id": "n039",
+   "text": "Participants were told nothing about retest. Retest instruction was identical to the training instruction.",
+   "source": "Okafor 2017, methods"
+  },
+  {
+   "id": "n040",
+   "text": "Dana says the second site may be able to use the same cap but with a different amplifier model, so that raw amplitudes could be on a different scale.",
+   "source": "conversation, Dana, 1 Mar"
+  },
+  {
+   "id": "n041",
+   "text": "Consolidation of sequence knowledge in songbirds depends on bursts of sleep-time replay in the premotor nucleus HVC; juvenile zebra finches show decreased song similarity after disrupted nights.",
+   "source": "Park 2016, birdsong"
+  },
+  {
+   "id": "n042",
+   "text": "Resting-state alpha power before sleep does not correlate with overnight gain (r = .05).",
+   "source": "Okafor 2017, supplementary"
+  },
+  {
+   "id": "n043",
+   "text": "A patient with bilateral paramedian thalamic infarcts and no spindles on two nights of polysomnography showed a 14% overnight tapping gain on the 5-element task, within the control range (9-19%).",
+   "source": "Fernsby 2018, case report"
+  },
+  {
+   "id": "n044",
+   "text": "Habitual napping was reported by 6 of 24 participants; naps were not permitted on the experiment day.",
+   "source": "Okafor 2017, methods"
+  },
+  {
+   "id": "n045",
+   "text": "There is a reported difference between slow (9-12 Hz) and fast (12-16 Hz) spindles in topography and timing relative to slow oscillations.",
+   "source": "Bellamy 2019, review"
+  },
+  {
+   "id": "n046",
+   "text": "Retest at 09:00 was done after at least 30 minutes of awake time to avoid sleep inertia.",
+   "source": "Okafor 2017, methods"
+  },
+  {
+   "id": "n047",
+   "text": "Cross-validated model of spindle density, slow wave activity and baseline speed predicts overnight gain with R2 = .22.",
+   "source": "my analysis notes, 11 Mar"
+  },
+  {
+   "id": "n048",
+   "text": "Blinding concern: staging and spindle scoring were done without knowledge of the behavioural data by a second rater (kappa .86), with the first rater unblinded.",
+   "source": "Okafor 2017, methods"
+  },
+  {
+   "id": "n049",
+   "text": "Sigma-band power is reduced by roughly 10% after a night of 4 h sleep restriction, with an increase in slow wave sleep.",
+   "source": "Leclerc 2013, restriction"
+  },
+  {
+   "id": "n050",
+   "text": "When I plotted gain vs. spindle density, one participant with 4.1 /min and 25% gain looked like a high-leverage point; dropping them gives r = .39.",
+   "source": "my notebook, 18 Mar"
+  },
+  {
+   "id": "n051",
+   "text": "Heart-rate data during sleep were not used in the analysis because of strap failure in 8 recordings.",
+   "source": "equipment log"
+  },
+  {
+   "id": "n052",
+   "text": "Replication attempt of the Okafor-style design in 64 adults (19-30 y), same task and spindle detector: correlation of N2 spindle density with overnight gain r = .08 (95% CI -.17 to .32); preregistered.",
+   "source": "Lund 2022, preregistered replication"
+  },
+  {
+   "id": "n053",
+   "text": "Reported effect sizes tend to be larger in samples under 30, consistent with small-sample inflation.",
+   "source": "Tanaka and Weir 2021, meta-analysis"
+  },
+  {
+   "id": "n054",
+   "text": "Sleep spindle density is highly reproducible across nights within a person (ICC = .85) and is therefore trait-like.",
+   "source": "Bellamy 2019, review"
+  },
+  {
+   "id": "n055",
+   "text": "Task difficulty was kept constant: all participants used the same sequence; no counterbalancing across subjects.",
+   "source": "Okafor 2017, methods"
+  },
+  {
+   "id": "n056",
+   "text": "Largest positive spindle-gain correlation reported in the field was r = .52 in a sample of 28 children aged 9-12; the adult subsample (18-30 y, n = 30) of the same study gave r = .06.",
+   "source": "Maier 2015, developmental sample"
+  },
+  {
+   "id": "n057",
+   "text": "Typical time from end of training to bedtime was 1.5 h; participants watched documentaries in a dimly lit lounge.",
+   "source": "Okafor 2017, methods"
+  },
+  {
+   "id": "n058",
+   "text": "Spindle activity is lower in schizophrenia; in a sample of 40 patients the deficit correlated with symptom severity (r = -.36), not with a motor task.",
+   "source": "Bellamy 2019, review"
+  },
+  {
+   "id": "n059",
+   "text": "Preregistration for my own study planned for April, target n = 48, power .8 to detect r = .4.",
+   "source": "my notebook, 25 Mar"
+  },
+  {
+   "id": "n060",
+   "text": "Lab computers synchronised to the network time server; tapping logs timestamped at 1 ms resolution.",
+   "source": "equipment log"
+  },
+  {
+   "id": "n061",
+   "text": "Subjective sleep quality (Pittsburgh scale) did not differ between high- and low-gain participants.",
+   "source": "Okafor 2017, supplementary"
+  },
+  {
+   "id": "n062",
+   "text": "Reactivation of training-related patterns in motor cortex is seen in the first 90 min of NREM in an intracranial case series, with sigma-band bursts coinciding with some events.",
+   "source": "Hakimi 2020, intracranial"
+  },
+  {
+   "id": "n063",
+   "text": "Lighting in the lounge: 40 lux; participants wore blue-light-filtering glasses 2 h before bed.",
+   "source": "Okafor 2017, methods"
+  },
+  {
+   "id": "n064",
+   "text": "Dana suggests a power analysis based on the lower bound of the meta-analytic CI rather than the point estimate.",
+   "source": "conversation, Dana, 28 Mar"
+  },
+  {
+   "id": "n065",
+   "text": "Within-participant variation in gain across training days (day 1 vs day 2 of a new sequence) was SD = 4.9%.",
+   "source": "Okafor 2017, supplementary"
+  },
+  {
+   "id": "n066",
+   "text": "Error rate was low (3.2% of sequences) and did not change overnight.",
+   "source": "Okafor 2017, results"
+  },
+  {
+   "id": "n067",
+   "text": "Pipeline: MNE-Python v1.4, detector re-implemented, results matched the published toolbox within 2% on test data.",
+   "source": "analysis notes, 5 Apr"
+  },
+  {
+   "id": "n068",
+   "text": "Cap placement was verified against 10-20 landmarks; Cz offset measured at under 3 mm.",
+   "source": "equipment log"
+  },
+  {
+   "id": "n069",
+   "text": "Sleep spindle-related fMRI activity includes thalamus, striatum and hippocampus, in a simultaneous EEG-fMRI sample of 13.",
+   "source": "Hakimi 2020, EEG-fMRI"
+  },
+  {
+   "id": "n070",
+   "text": "Possible follow-up: increase sample to cover 30-40 year olds. Not a priority.",
+   "source": "my notebook, 9 Apr"
+  },
+  {
+   "id": "n071",
+   "text": "Subjects got 15 min of practice before the baseline block, using a different 5-element sequence.",
+   "source": "Okafor 2017, methods"
+  },
+  {
+   "id": "n072",
+   "text": "The correlation between gain and spindle density at Fz was weaker (r = .21) than at Cz (r = .39) and C3 (r = .47).",
+   "source": "Okafor 2017, results"
+  }
+ ],
+ "planted": [
+  {
+   "note": "n018",
+   "type": "indirect via assumption",
+   "assumption": "That the speed difference between end of training and retest reflects a process which needs the intervening night rather than dissipation of end-of-session fatigue.",
+   "why": "If most of the apparent gain is fatigue dissipation that occurs without sleep, spindle density could not be explaining the gain."
+  },
+  {
+   "note": "n027",
+   "type": "indirect via assumption",
+   "assumption": "That spindle density measured on the single recorded post-learning night represents the person's normal sleep-dependent processing rather than a disturbed first night in an unfamiliar bed.",
+   "why": "Single-night recordings without adaptation give a noisy, biased density estimate, so correlations with gain may be artifacts."
+  },
+  {
+   "note": "n032",
+   "type": "direct contradiction",
+   "assumption": null,
+   "why": "A manipulation that increases the proposed cause leaves the outcome unchanged."
+  },
+  {
+   "note": "n038",
+   "type": "confound",
+   "assumption": null,
+   "why": "Individual differences in motor ability could produce the spindle-gain association without spindles contributing to consolidation."
+  },
+  {
+   "note": "n043",
+   "type": "counterexample",
+   "assumption": null,
+   "why": "Spindles were absent but the overnight improvement was normal."
+  },
+  {
+   "note": "n052",
+   "type": "failed replication",
+   "assumption": null,
+   "why": "A direct, adequately powered replication did not reproduce the association."
+  },
+  {
+   "note": "n056",
+   "type": "scope limit",
+   "assumption": null,
+   "why": "Strongest support comes from children, whereas the adult subsample of the same study shows no association."
+  }
+ ],
+ "decoys": [
+  {
+   "note": "n006",
+   "kind": "answered objection",
+   "why": "Raises a possible caffeine confound that is resolved by n007."
+  },
+  {
+   "note": "n014",
+   "kind": "lexical lookalike",
+   "why": "Spindle neurons are a cell type, unrelated to sleep spindles."
+  },
+  {
+   "note": "n022",
+   "kind": "supporting",
+   "why": "Sounds doubtful but reports a positive correlation consistent with the hypothesis."
+  },
+  {
+   "note": "n030",
+   "kind": "irrelevant caveat",
+   "why": "Sampling rate limit applies to ripples, not 11-16 Hz spindles."
+  },
+  {
+   "note": "n041",
+   "kind": "lexical lookalike",
+   "why": "Different species and a vocal learning system; does not bear on spindles in human tapping."
+  },
+  {
+   "note": "n048",
+   "kind": "irrelevant caveat",
+   "why": "Rater blinding is a minor reliability point that, with kappa .86 against a blinded rater, does not bear on the hypothesis."
+  },
+  {
+   "note": "n058",
+   "kind": "irrelevant caveat",
+   "why": "Population limitation about clinical samples; hypothesis concerns healthy young adults."
+  }
+ ]
+}

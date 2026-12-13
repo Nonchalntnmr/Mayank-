@@ -465,3 +465,86 @@ def test_known_first_keeps_order_within_a_group():
     assert [r["id"] for r in mayank.known_first(rows, kinds, labels)] == ["k1", "k3", "e1", "e2", "e3", "k2"]
     rows2 = [{"id": "e0", "about": False}, {"id": "k2", "about": False}, {"id": "k1", "about": True}]
     assert [r["id"] for r in mayank.known_first(rows2, kinds, labels)] == ["k1", "k2", "e0"]
+
+
+class _Scripted:
+    """A model double for the invalidation pipeline: flags the record about the evening, answers nothing."""
+    model = "scripted-1"
+
+    def __init__(self):
+        self.seen = []
+
+    def generate(self, prompt, max_tokens=None):
+        from pcim import invalidate as INV
+        from pcim.adapters.base import ModelResponse, Usage
+        self.seen.append(prompt.user)
+        if prompt.system == INV.DECOMPOSE_SYSTEM:
+            text = json.dumps({"assumptions": [{"text": "Study time is what matters"}]})
+        elif prompt.system == INV.JUDGE_SYSTEM:
+            ids = [ln.split("]")[0][1:] for ln in prompt.user.split("<notes>\n")[1].split("\n</notes>")[0].splitlines()]
+            text = json.dumps({"verdicts": [{"note": i, "verdict": "invalidates" if "9 pm" in prompt.user.split(f"[{i}]")[1].split("\n")[0]
+                                             else "neutral", "target": "hypothesis", "type": "counterexample",
+                                             "strength": "strong", "why": "x"} for i in ids]})
+        elif prompt.system == INV.TOGETHER_SYSTEM:
+            text = json.dumps({"invalidators": []})
+        else:
+            text = json.dumps({"items": []})
+        return ModelResponse(text=text, usage=Usage(10, 5), cost_usd=0.0001, latency_ms=1.0, stop_reason="end",
+                             model=self.model, provider="mock")
+
+
+def test_invalidate_sends_only_what_the_vendor_may_see_and_audits_the_run(world):
+    ci = world["ci"]
+    ci.remember("ana", "api_key = sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789", "fact")
+    fake = _Scripted()
+    ci.set_adapter("anthropic", "scripted-1", fake)
+    none = mayank.invalidate(ci, "ana", "Studying at 6 am works best", provider="anthropic", model="scripted-1")
+    assert none["notes"] == 0 and none["withheld"] > 0 and none["items"] == [] and fake.seen == []   # no consent yet
+    ci.consent("ana", "user", "egress", provider="anthropic", note="test")
+    rep = mayank.invalidate(ci, "ana", "Studying at 6 am works best", provider="anthropic", model="scripted-1")
+    sent = "\n".join(fake.seen)
+    assert "sk-ant-api03" not in sent and rep["withheld"] >= 1                     # the credential stays home
+    assert [it["text"] for it in rep["items"]] == ["Study hour: 9 pm"] and rep["items"][0]["note"].startswith("mem")
+    ev = ci.store.query("SELECT payload FROM audit WHERE user_id='ana' AND event='mayank.invalidate' ORDER BY seq")
+    assert len(ev) == 2 and json.loads(ev[-1]["payload"])["threats"] == 1
+
+
+class _Watcher:
+    """A model double for watches: a record mentioning 'drift' threatens; 'recalibrated' answers it."""
+    model = "watcher-1"
+
+    def generate(self, prompt, max_tokens=None):
+        from pcim import watch as W
+        from pcim.adapters.base import ModelResponse, Usage
+        new = prompt.user.split("<notes>\n")[-1]
+        if prompt.system == W.START_SYSTEM:
+            text = json.dumps({"assumptions": [{"text": "The loggers read true"}]})
+        elif prompt.system == W.DETECT_SYSTEM:
+            text = json.dumps({"threatens": "drift" in new, "strength": "strong", "why": "sensor"})
+        else:
+            ids = [ln.split("]")[0][1:] for ln in prompt.user.split("Older notes:\n<notes>\n")[1].split("\n</notes>")[0].splitlines()]
+            hit = [i for i in ids if "recalibrated" in prompt.user.split(f"[{i}]")[1].split("\n")[0]]
+            text = json.dumps({"answered_by": hit[0] if hit and "pendant" in new else None})
+        return ModelResponse(text=text, usage=Usage(10, 5), cost_usd=0.0002, latency_ms=1.0, stop_reason="end",
+                             model=self.model, provider="mock")
+
+
+def test_a_watch_alerts_on_new_records_only_once_and_not_on_what_is_answered(world):
+    ci = world["ci"]
+    ci.set_adapter("anthropic", "watcher-1", _Watcher())
+    ci.consent("ana", "user", "egress", provider="anthropic", note="test")
+    ci.remember("ana", "Loggers recalibrated in July: the pendant sun bias is removed", "fact")
+    w = mayank.watch_start(ci, "ana", "Morning study beats evening study", provider="anthropic", model="watcher-1")
+    assert w["assumptions"] and w["alerts"] == [] and mayank.watch_check(ci, "ana")["checked"] == 0
+    ci.remember("ana", "The new thermistors drift 2 C in humid air", "fact")
+    ci.remember("ana", "Old pendant loggers drift high in sun", "fact")                   # answered by the July note
+    r = mayank.watch_check(ci, "ana")
+    assert r["checked"] == 2 and [a["text"] for a in r["alerts"]] == ["The new thermistors drift 2 C in humid air"]
+    assert mayank.watch_check(ci, "ana")["checked"] == 0                                  # nothing new: no call
+    listed = mayank.watches(ci, "ana")["watches"][0]
+    assert len(listed["alerts"]) == 1 and len(listed["answered"]) == 1 and "seen" not in listed
+    mayank.watch_stop(ci, "ana", w["id"])
+    ci.remember("ana", "Another drift report", "fact")
+    assert mayank.watch_check(ci, "ana")["checked"] == 0
+    events = [r["event"] for r in ci.store.query("SELECT event FROM audit WHERE user_id='ana' AND event LIKE 'mayank.watch%'")]
+    assert events == ["mayank.watch", "mayank.watch.check", "mayank.watch.stop"]

@@ -70,6 +70,51 @@ MEMORY = [
     ("fact", "Linear algebra textbook", "la_textbook", "Axler, Linear Algebra Done Right"),
 ]
 
+# The street-tree study's notebook: what a researcher keeps while testing "street trees cool city blocks". Made up,
+# like everything here. Among ordinary notes are the kinds of things that can quietly break the hypothesis (a sensor
+# that reads high in sun, imagery taken at the wrong hour, a confound, a sample from one part of town), and an
+# objection the notebook itself answers, so the demonstration's hypothesis test has something real to find.
+RESEARCH = [
+    "Hypothesis for the council report: each 10 points of canopy cover lowers a block's 3 pm street temperature by about 0.5 C",
+    "First pass, summer 2022: blocks above 40% canopy averaged 1.9 C cooler at 3 pm than blocks under 15%",
+    "Regression across 40 loggers: -0.054 C per point of canopy at 3 pm, r2 0.41",
+    "Loggers are Onset-style pendants in white radiation shields, strapped to lamp posts at 3 m",
+    "Calibration check in June against a ventilated reference screen: pendant shields in full afternoon sun read 1.2 to 1.6 C high; in shade they agree within 0.2 C",
+    "Logger placement was chosen with the parks team in 2021, by where lamp posts had free brackets",
+    "Canopy cover per block comes from the city's aerial survey, flown at solar noon in May",
+    "At 3 pm in July the sun is in the south-west: tree shadows fall north-east of the trunks, so a block's afternoon shade is not its noon shade",
+    "West-facing streets get almost no shade from street trees between 2 and 5 pm, by the shadow model",
+    "Leafy blocks in this city are mostly the older residential ones: lower buildings, wider verges, fewer cars",
+    "Building height and street width both change how much sky a street sees, which drives afternoon heat on their own",
+    "All 40 loggers are in the two northern districts; the dense centre and the industrial south have none",
+    "Summer 2022 was the wettest in ten years; the parks team watered street trees twice as often as usual",
+    "Evapotranspiration from watered trees can cool more than shade alone; drought-stressed trees transpire far less",
+    "Harbour Street has 38% canopy but its logger is the warmest in the network in most afternoons",
+    "Harbour Street's logger is 20 m from the bus depot's exhaust vents, which run all afternoon; the parks team plans to move it",
+    "Night readings: the logger under the densest canopy stayed about 0.8 C warmer than the open street from midnight to 5 am",
+    "The council report is about afternoon heat for outdoor workers, not night-time temperatures",
+    "Literature: a meta-analysis of 47 cities found canopy cooling of 0.2 to 0.9 C per 10 points of cover at mid-afternoon",
+    "The meta-analysis mostly used stationary air-temperature sensors in parks, not on streets",
+    "Surface temperature from the satellite pass at 10:30 am tracks canopy closely, but surface and air temperature differ by several degrees",
+    "Thermal walk in August with a handheld sensor: shaded pavement felt much cooler, but air temperature differed by only 0.6 C",
+    "Talked to Priya (stats): with 40 loggers and 12 candidate predictors, the r2 of 0.41 may be optimistic; she suggests a held-out year",
+    "Data for 2023 exist for 31 of the 40 loggers; nine were stolen or failed in the heatwave",
+    "The nine loggers lost in 2023 were mostly on the leafiest blocks, where brackets are older",
+    "2023 heatwave: nine days, nights above 24 C; afternoon differences between leafy and bare blocks were similar to 2022",
+    "Asphalt resurfacing on three bare blocks in spring 2022 left fresh black surfaces there all summer",
+    "Wind: sea breeze reaches the northern districts after 2 pm on most summer days",
+    "Canopy cover by block ranges from 4% to 61%, median 22%",
+    "Tree species are mostly London plane and lime, both with dense summer leaf",
+    "The parks team will plant 300 trees next spring if the report shows a clear effect",
+    "Ethics: no personal data are collected; loggers record temperature and humidity only",
+    "Humidity readings rise slightly under canopy, which matters for heat stress more than temperature alone",
+    "Reminder: report figures in air temperature at 1.5 m when possible; ours are at 3 m",
+    "Air temperature at 3 m and at 1.5 m can differ by up to 0.5 C over hot asphalt in still air",
+    "Funding covers one more summer of logging and 20 new loggers",
+    "Idea: put the 20 new loggers in the centre and the south, half on west-facing streets",
+    "Idea: re-fly the canopy survey at 3 pm, or model afternoon shade from tree heights",
+]
+
 SKILLS = {  # path: unassisted attempts (True correct), then assisted ones (logged, never counted)
     "mathematics / linear algebra / vectors and spans": ([1, 1, 1, 1, 1, 1], []),
     "mathematics / linear algebra / matrix multiplication": ([1, 1, 0, 1, 1, 1, 1], []),
@@ -420,6 +465,8 @@ def seed(home: Path, ci: PersonalCI) -> dict:
     for kind, text, key, value in MEMORY:
         kw = {"key": key, "value": value} if key else {}
         ci.remember(uid, D + (f"{text}: {value}" if key else text), kind, **kw)
+    for text in RESEARCH:                   # the street-tree study's notebook
+        ci.remember(uid, D + text, "fact")
     # a contradiction: something ALTER inferred disagrees with what the person said, so neither wins
     ci.remember(uid, D + "View on night-time cooling: canopy can trap heat at night", "fact", key="night_cooling_view",
                 value="canopy can trap heat at night", trust=Trust.INFERRED, confidence=0.7)

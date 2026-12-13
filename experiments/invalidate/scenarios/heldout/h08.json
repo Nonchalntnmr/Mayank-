@@ -1,0 +1,427 @@
+{
+ "id": "h08",
+ "field": "oncology (drug trial)",
+ "hypothesis": "Adding the PI3K-alpha inhibitor alpelvaxib to fulvestrant extends median progression-free survival by at least 4 months in postmenopausal women with PIK3CA-mutated, HR-positive, HER2-negative metastatic breast cancer.",
+ "notes": [
+  {
+   "id": "n001",
+   "text": "Phase 1 dose escalation of alpelvaxib (n=48): maximum tolerated dose 300 mg daily; dose-limiting toxicity was grade 3 hyperglycaemia at 400 mg.",
+   "source": "Okafor 2021, phase 1"
+  },
+  {
+   "id": "n002",
+   "text": "PIK3CA hotspot mutations (E542K, E545K, H1047R) keep p110-alpha constitutively active and are associated with reduced sensitivity to oestrogen deprivation in cell lines.",
+   "source": "Mendes 2018, review"
+  },
+  {
+   "id": "n003",
+   "text": "Standard second-line endocrine backbone: fulvestrant 500 mg IM on days 1, 15, 29, then every 28 days.",
+   "source": "clinic guideline summary, my notes"
+  },
+  {
+   "id": "n004",
+   "text": "ALPINE-A design: randomised, double-blind, 1:1, n=341 with PIK3CA-mutated tumours, primary endpoint investigator-assessed PFS, stratified by visceral disease and prior endocrine lines.",
+   "source": "Lindqvist 2023, ALPINE-A methods"
+  },
+  {
+   "id": "n005",
+   "text": "ALPINE-A primary result: median PFS 9.8 months (alpelvaxib + fulvestrant) vs 5.7 months (placebo + fulvestrant), HR 0.65, 95% CI 0.50-0.85.",
+   "source": "Lindqvist 2023, ALPINE-A results"
+  },
+  {
+   "id": "n006",
+   "text": "The 4.1-month gap in ALPINE-A is what my power calculation for the follow-on trial is anchored to; I assumed the control arm median stays near 5.7.",
+   "source": "my notebook, 3 Mar"
+  },
+  {
+   "id": "n007",
+   "text": "PIK3CA is mutated in roughly 40% of HR-positive, HER2-negative breast cancers in large genomic series.",
+   "source": "Brandt 2020, genomic atlas"
+  },
+  {
+   "id": "n008",
+   "text": "Treatment discontinuation for adverse events was 6.4% in the alpelvaxib arm vs 0.6% on placebo, so early dropouts could dilute or inflate the survival comparison.",
+   "source": "Lindqvist 2023, ALPINE-A safety"
+  },
+  {
+   "id": "n009",
+   "text": "Grade 3-4 hyperglycaemia occurred in 36.6% on the combination; managed with metformin and dose interruption in most cases.",
+   "source": "Lindqvist 2023, ALPINE-A safety"
+  },
+  {
+   "id": "n010",
+   "text": "Call with the trial pharmacist: alpelvaxib tablets must be taken with food; fasting exposure is about 30% lower.",
+   "source": "pharmacy call, 11 Apr"
+  },
+  {
+   "id": "n011",
+   "text": "Rash of any grade in 52% of patients; antihistamine prophylaxis cut grade 3 rash from 20% to 9% in a small substudy.",
+   "source": "Lindqvist 2023, supplement"
+  },
+  {
+   "id": "n012",
+   "text": "Intention-to-treat population for PFS included all 341 randomised patients regardless of treatment discontinuation, with censoring only at last adequate tumour assessment.",
+   "source": "ALPINE-A statistical analysis plan"
+  },
+  {
+   "id": "n013",
+   "text": "Subgroup of ALPINE-A with prior chemotherapy for metastatic disease (n=62): PFS HR 0.58, wider CI because of small numbers.",
+   "source": "Lindqvist 2023, subgroup table"
+  },
+  {
+   "id": "n014",
+   "text": "Blinded independent central review of the scans from the same randomised study put the median PFS difference at 1.6 months (HR 0.84, 95% CI 0.63-1.12); the investigator reads were more favourable at 14 of 22 sites.",
+   "source": "Lindqvist 2023, ALPINE-A BICR appendix"
+  },
+  {
+   "id": "n015",
+   "text": "Median follow-up in ALPINE-A was 20.3 months; 82% of the planned PFS events had occurred at the data cut.",
+   "source": "Lindqvist 2023, ALPINE-A results"
+  },
+  {
+   "id": "n016",
+   "text": "Tumour sample type: 71% archival tissue, 29% fresh biopsy; no difference in PFS by sample type.",
+   "source": "ALPINE-A, translational table"
+  },
+  {
+   "id": "n017",
+   "text": "Overall survival data from ALPINE-A are immature (31% of deaths), so no conclusion on OS is possible yet.",
+   "source": "Lindqvist 2023, ALPINE-A results"
+  },
+  {
+   "id": "n018",
+   "text": "Quality-of-life questionnaires (EORTC QLQ-C30) were collected at weeks 8, 16 and 24; completion fell to 71% by week 24.",
+   "source": "ALPINE-A, PRO appendix"
+  },
+  {
+   "id": "n019",
+   "text": "Plasma ctDNA at baseline was collected in 188 patients, mostly to explore resistance mutations emerging on treatment.",
+   "source": "ALPINE-A, translational plan"
+  },
+  {
+   "id": "n020",
+   "text": "Lab validation of the plasma ddPCR PIK3CA panel against matched tissue sequencing (n=96): sensitivity for E545K was 69% at variant allele fraction under 1%, and overall false-negative rate was 31%; positive calls were reliable.",
+   "source": "Hartmann lab, assay validation memo"
+  },
+  {
+   "id": "n021",
+   "text": "My thought: should the follow-on trial require tissue confirmation? It adds about 9 days to screening.",
+   "source": "my notebook, 19 Apr"
+  },
+  {
+   "id": "n022",
+   "text": "Cost per cycle of alpelvaxib at list price is roughly 9,400 USD; payer coverage is the main barrier outside trials.",
+   "source": "health economics note, Voss 2024"
+  },
+  {
+   "id": "n023",
+   "text": "Everolimus plus exemestane is the older mTOR-based approach; PFS gain over exemestane alone was about 4.6 months in BOLERO-style trials.",
+   "source": "review notes, mTOR class"
+  },
+  {
+   "id": "n024",
+   "text": "Dose reduction to 250 mg occurred in 41% of the combination arm, median time to first reduction 5.1 weeks.",
+   "source": "Lindqvist 2023, supplement"
+  },
+  {
+   "id": "n025",
+   "text": "A xenograft study reports alpelvaxib failed to shrink PIK3CA-mutant ovarian clear cell tumours in mice; tumours grew at the same rate as vehicle.",
+   "source": "Tanaka 2022, preclinical"
+  },
+  {
+   "id": "n026",
+   "text": "Biomarker note: PTEN loss by immunohistochemistry was present in 12% and did not change the treatment effect estimate.",
+   "source": "ALPINE-A, exploratory analyses"
+  },
+  {
+   "id": "n027",
+   "text": "In the registry cohort (n=212, 9 centres) that pooled real-world users of the same combination with PIK3CA status confirmed on tissue, median PFS was 6.4 months against 5.6 months for a matched fulvestrant-only group, HR 0.89.",
+   "source": "Ostrom 2024, registry analysis"
+  },
+  {
+   "id": "n028",
+   "text": "Paper excerpt: 'Hyperglycaemia is on-target for PI3K-alpha inhibition because of the role of the pathway in insulin signalling.'",
+   "source": "Mendes 2018, review"
+  },
+  {
+   "id": "n029",
+   "text": "Conversation with Dr. Alvarez: she thinks the placebo arm did unusually poorly versus historic fulvestrant medians of 6-7 months.",
+   "source": "hallway chat, 22 Apr"
+  },
+  {
+   "id": "n030",
+   "text": "Protocol deviation count in ALPINE-A: 9.1% major deviations, balanced between arms.",
+   "source": "ALPINE-A, CSR synopsis"
+  },
+  {
+   "id": "n031",
+   "text": "Ethnic composition of ALPINE-A: 64% white, 21% Asian, 6% Black, 9% other or unknown.",
+   "source": "ALPINE-A, demographics"
+  },
+  {
+   "id": "n032",
+   "text": "Median age 63 (range 35-86); all patients postmenopausal, by protocol, with ECOG 0-1.",
+   "source": "ALPINE-A, demographics"
+  },
+  {
+   "id": "n033",
+   "text": "Pharmacokinetic substudy of fulvestrant 500 mg: in patients with BMI above 35, day-28 trough concentrations were 38% lower than in patients with BMI below 25, a pattern attributed to depot absorption from subcutaneous fat.",
+   "source": "Ng 2020, PK substudy"
+  },
+  {
+   "id": "n034",
+   "text": "Statistical note: HR 0.65 with 341 patients and 213 events gives power of about 88% for HR 0.65 under proportional hazards.",
+   "source": "my notebook, 6 May"
+  },
+  {
+   "id": "n035",
+   "text": "Treatment-emergent diarrhoea 28% on the combination; loperamide prophylaxis not mandated in the protocol.",
+   "source": "Lindqvist 2023, supplement"
+  },
+  {
+   "id": "n036",
+   "text": "Reviewer comment: 'the placebo arm PFS of 5.7 months seems short; maybe the control arm was unlucky.' The comment is unsupported by data.",
+   "source": "peer review excerpt, manuscript draft"
+  },
+  {
+   "id": "n037",
+   "text": "Historical pooled control analysis of fulvestrant monotherapy in the PIK3CA-mutated second-line setting: median PFS 5.5 months (95% CI 4.9-6.3), consistent with the trial placebo arm.",
+   "source": "Whitcombe 2021, pooled analysis"
+  },
+  {
+   "id": "n038",
+   "text": "Meeting minute: steering committee agreed that the follow-on trial will use BICR for the primary endpoint.",
+   "source": "steering minutes, 30 May"
+  },
+  {
+   "id": "n039",
+   "text": "Cardiac safety: QTc prolongation above 60 ms was seen in 1.2%; no torsades events.",
+   "source": "Lindqvist 2023, supplement"
+  },
+  {
+   "id": "n040",
+   "text": "Alpelvaxib is metabolised mainly by CYP3A4; avoid strong inducers like rifampicin.",
+   "source": "drug label draft"
+  },
+  {
+   "id": "n041",
+   "text": "Time to first subsequent therapy: 14.2 vs 9.9 months in combination vs control, a secondary endpoint.",
+   "source": "Lindqvist 2023, secondary endpoints"
+  },
+  {
+   "id": "n042",
+   "text": "Enrolment geography: 41 sites across Europe, North America and Asia; 62% of patients from sites in Europe.",
+   "source": "ALPINE-A, site list"
+  },
+  {
+   "id": "n043",
+   "text": "Tumour burden: 58% visceral disease at baseline; bone-only disease 14%.",
+   "source": "ALPINE-A, baseline table"
+  },
+  {
+   "id": "n044",
+   "text": "Objective response rate: 26.6% vs 12.8% among patients with measurable disease.",
+   "source": "Lindqvist 2023, secondary endpoints"
+  },
+  {
+   "id": "n045",
+   "text": "A cohort study from a Kyoto centre (n=74) found that all patients in whom the combination produced a PFS beyond 12 months had baseline CA 15-3 under 30 U/mL; none of those with higher CA 15-3 and PIK3CA mutation had PFS beyond 7 months on combination, matching their controls.",
+   "source": "Sato 2023, single-centre cohort"
+  },
+  {
+   "id": "n046",
+   "text": "Prior CDK4/6 inhibitor use in ALPINE-A: 34% had received one; treatment effect similar by subgroup.",
+   "source": "ALPINE-A, subgroup table"
+  },
+  {
+   "id": "n047",
+   "text": "Plan for the grant: aim for 220 events, interim futility analysis at 40% information fraction.",
+   "source": "my notebook, 9 Jun"
+  },
+  {
+   "id": "n048",
+   "text": "Fasting glucose monitoring schedule: weekly for 8 weeks, then every 4 weeks; HbA1c at baseline and every 12 weeks.",
+   "source": "protocol excerpt"
+  },
+  {
+   "id": "n049",
+   "text": "Colleague points out the E542K and H1047R mutants may differ in sensitivity; pooled analyses so far do not split them.",
+   "source": "lab meeting notes, 15 Jun"
+  },
+  {
+   "id": "n050",
+   "text": "Regulatory briefing: FDA reviewers noted that confidence in the PFS gain depended on PIK3CA assay used and requested a companion diagnostic validated on tissue.",
+   "source": "FDA briefing excerpt"
+  },
+  {
+   "id": "n051",
+   "text": "ALPINE-A enrolment assay: therascreen-type tissue PCR kit, validated against NGS with 98% concordance; plasma testing was not used for eligibility.",
+   "source": "ALPINE-A methods supplement"
+  },
+  {
+   "id": "n052",
+   "text": "Grade 3 stomatitis 4%; dexamethasone mouthwash recommended for first 8 weeks.",
+   "source": "Lindqvist 2023, supplement"
+  },
+  {
+   "id": "n053",
+   "text": "PI3K-beta inhibitors are a distinct class with different toxicity, mostly tested in PTEN-null tumours.",
+   "source": "review notes, drug class"
+  },
+  {
+   "id": "n054",
+   "text": "Median duration of treatment: 8.9 months on combination, 5.4 on placebo.",
+   "source": "Lindqvist 2023, results"
+  },
+  {
+   "id": "n055",
+   "text": "Funding: ALPINE-A was sponsored by the manufacturer; the statistical analysis was performed by the sponsor.",
+   "source": "ALPINE-A, disclosures"
+  },
+  {
+   "id": "n056",
+   "text": "The manufacturer-sponsored trial's statisticians wrote the analysis plan; independent verification was not performed.",
+   "source": "editorial comment, journal"
+  },
+  {
+   "id": "n057",
+   "text": "Number of PFS events: 213 of 341 patients (62%).",
+   "source": "Lindqvist 2023, results"
+  },
+  {
+   "id": "n058",
+   "text": "Anti-emetic use was similar in the two arms; nausea any grade 41% vs 24%.",
+   "source": "Lindqvist 2023, supplement"
+  },
+  {
+   "id": "n059",
+   "text": "The follow-on study I am modelling enrolled patients from 2021 onward, a period when most patients had already received a CDK4/6 inhibitor; the ALPINE-A control PFS came from 2017-2019 enrolment, and a pooled analysis shows control-arm PFS rose by about 1.8 months between those eras as post-progression management changed.",
+   "source": "Whitcombe 2021, era analysis"
+  },
+  {
+   "id": "n060",
+   "text": "Treatment arms in ALPINE-A balanced for region and prior endocrine lines by stratified randomisation.",
+   "source": "ALPINE-A, methods"
+  },
+  {
+   "id": "n061",
+   "text": "Phase 3 follow-up in Chinese patients (n=120) is ongoing; no efficacy data yet.",
+   "source": "trial registry entry"
+  },
+  {
+   "id": "n062",
+   "text": "Alpelvaxib exposure in hepatic impairment: AUC increased 1.9-fold in Child-Pugh B; dose adjustment recommended.",
+   "source": "Okafor 2022, special populations"
+  },
+  {
+   "id": "n063",
+   "text": "Expert panel consensus: tissue-based testing remains first choice; plasma testing is acceptable when tissue is unavailable.",
+   "source": "ESMO-style guideline summary"
+  },
+  {
+   "id": "n064",
+   "text": "Notebook: should compare against capivasertib-class AKT inhibitors as an alternative for pathway-altered tumours.",
+   "source": "my notebook, 2 Jul"
+  },
+  {
+   "id": "n065",
+   "text": "Median time to onset of grade 3 hyperglycaemia: 15 days; most events occurred within the first cycle.",
+   "source": "Lindqvist 2023, supplement"
+  },
+  {
+   "id": "n066",
+   "text": "Hazard ratio for PFS in the subgroup with liver metastases: 0.61; without liver metastases 0.68.",
+   "source": "Lindqvist 2023, subgroup table"
+  },
+  {
+   "id": "n067",
+   "text": "Unplanned analysis: patients dose-reduced early had similar PFS to those who stayed on full dose.",
+   "source": "Lindqvist 2023, post hoc"
+  },
+  {
+   "id": "n068",
+   "text": "Reminder to email the biostatistician for the Schoenfeld residual plot; proportional hazards check pending.",
+   "source": "my notebook, 10 Jul"
+  },
+  {
+   "id": "n069",
+   "text": "Alpelvaxib formulation: 50 mg and 150 mg film-coated tablets; shelf life 24 months at room temperature.",
+   "source": "drug label draft"
+  },
+  {
+   "id": "n070",
+   "text": "Patient advocacy input: patients rank avoiding hyperglycaemia above a one-month PFS gain.",
+   "source": "advocacy workshop notes"
+  }
+ ],
+ "planted": [
+  {
+   "note": "n014",
+   "type": "measurement problem",
+   "assumption": "The 4-month figure reflects the assessment method used for the endpoint",
+   "why": "Supporting PFS gain is the investigator-assessed number; the central blinded read of the same scans shows a much smaller, non-significant gap."
+  },
+  {
+   "note": "n020",
+   "type": "indirect via assumption",
+   "assumption": "Patients classed as PIK3CA-mutated or wild-type by plasma testing are classed correctly",
+   "why": "Eligibility or subgroup labels based on plasma genotyping would miss a third of mutants, who would then sit in the wild-type group diluting or confounding the comparison."
+  },
+  {
+   "note": "n027",
+   "type": "failed replication",
+   "assumption": "The trial effect size reproduces outside the trial setting",
+   "why": "Independent attempt to reproduce the supporting benefit in routine practice found under one month of gain."
+  },
+  {
+   "note": "n033",
+   "type": "indirect via assumption",
+   "assumption": "Fulvestrant delivers a uniform endocrine effect across patients, so the add-on's benefit is read against a constant backbone",
+   "why": "Backbone exposure varies with body mass, so apparent combination effects can differ by BMI strata and the trial arms' balance on BMI matters."
+  },
+  {
+   "note": "n045",
+   "type": "counterexample",
+   "assumption": null,
+   "why": "A mutation-positive subgroup received the combination with no PFS benefit over controls, so the effect does not hold across the whole mutated population."
+  },
+  {
+   "note": "n059",
+   "type": "confound",
+   "assumption": "Differences in outcome between arms are attributable to the drug rather than to enrolment era or concurrent practice",
+   "why": "Trial-era effects in who was enrolled and how progression was managed could explain part of the benefit when comparing to a historical benchmark."
+  }
+ ],
+ "decoys": [
+  {
+   "note": "n008",
+   "kind": "answered objection",
+   "why": "The dropout worry is resolved by n012: the analysis was intention-to-treat, so discontinuers stay in the PFS comparison."
+  },
+  {
+   "note": "n017",
+   "kind": "irrelevant caveat",
+   "why": "The hypothesis concerns progression-free survival, not overall survival."
+  },
+  {
+   "note": "n025",
+   "kind": "lexical lookalike",
+   "why": "This is a preclinical ovarian model of the same drug, not a trial in breast cancer patients combined with fulvestrant."
+  },
+  {
+   "note": "n036",
+   "kind": "supporting",
+   "why": "The reviewer's scepticism concerns the control arm, but the published CIs and the 6.4-month historical control analysis in n037 are consistent with the benefit."
+  },
+  {
+   "note": "n050",
+   "kind": "answered objection",
+   "why": "The companion diagnostic worry is resolved by n051: ALPINE-A used a tissue-validated assay for enrolment."
+  },
+  {
+   "note": "n056",
+   "kind": "irrelevant caveat",
+   "why": "Sponsor involvement is a general limitation but says nothing specific about whether the PFS gain is real in this population; the data are available for check."
+  }
+ ]
+}

@@ -84,6 +84,9 @@ footer a { color: var(--ink2); }
   .lede { font-size: 17px; }
 }
 @media (prefers-reduced-motion: reduce) { .hero video { display: none; } .hero { padding-top: 8px; } }
+table.measured { border-collapse: collapse; width: 100%; margin: 12px 0 8px; font-size: 15px; }
+table.measured th, table.measured td { text-align: left; padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,.08); }
+table.measured th { font-weight: 500; color: #a9a39a; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -93,56 +96,50 @@ footer a { color: var(--ink2); }
 </header>
 <main>
   <section class="hero">
-    <video src="/static/demo.@@CLIP@@" poster="/static/og.jpg" autoplay muted loop playsinline aria-label="The MAYANK field turning and changing form: an AI's memory as points of light"></video>
-    <h1>Your AI should remember you.<br>You should own what it remembers.</h1>
-    <p class="lede">ALTER is a context layer between you and the AI models you use. It keeps what they should know about you on your own computer, tells each model only what it needs, and records everything it sends. MAYANK draws all of it as one field you can explore.</p>
-    <p class="cta"><a class="primary" href="/#demo">▶ Watch the demo, narrated, under three minutes</a><a href="/">Explore the field</a></p>
+    <video src="/static/demo.@@CLIP@@" poster="/static/og.jpg" autoplay muted loop playsinline aria-label="The MAYANK field turning and changing form: a researcher's notes as points of light"></video>
+    <h1>Know what could break your hypothesis,<br>before your reviewer does.</h1>
+    <p class="lede">MAYANK reads your research notes for everything that could prove your hypothesis wrong. Then it keeps watching: every new note is checked the moment it arrives, and it remembers which objections your own notes already answer. It runs on your computer, with the model you choose.</p>
+    <p class="cta"><a class="primary" href="/#test">▶ See it test a hypothesis</a><a href="/#demo">Watch the narrated demo</a></p>
   </section>
 
-  <h2>Why it exists</h2>
-  <p>Each AI assistant learns about you on its own, in its own account. What one knows, the next does not, and it is hard to see what was told to which model, or to take any of it with you.</p>
-  <p>ALTER turns that around: one memory, on your computer, that every model you use can draw on, and only as much of it as each request needs.</p>
-
+  <h2>How it works</h2>
   <div class="cards">
-    <div><h3>One memory, yours</h3><p>What ALTER learns stays on your computer, in one store, for every model you use. There is no service of ours to upload it to: none exists.</p></div>
-    <div><h3>Each model told only what it needs</h3><p>For every request, ALTER chooses what the model should know and leaves out what it should not see. <code>alter context</code> shows what it can see, and where each piece came from.</p></div>
-    <div><h3>A record you can check</h3><p>Every action goes into a hash-chained audit log: what was sent to which model, what was deleted, what was done for you.</p></div>
-    <div><h3>Work that proves itself</h3><p>Give ALTER a goal in a project and it works through it, asking before it writes or runs tests. A goal counts as done only when the project's tests pass after its last change.</p></div>
+    <div><h3>Test</h3><p>Write the hypothesis. MAYANK lists what it silently rests on (the instruments, the sample, the design) and reads every note against each of those, so a methods detail that breaks it is found even when it never mentions your subject.</p></div>
+    <div><h3>Watch</h3><p>Keep the hypothesis under watch, and every note you add is checked as it arrives. You hear about the one that could break it when it lands, not when you next think to ask.</p></div>
+    <div><h3>Remember</h3><p>An objection your notes already answer is recognised as answered, so the watch does not raise it again. That is the difference memory makes, and it is the part we measured.</p></div>
+    <div><h3>Show its work</h3><p>Every threat names the note, the assumption it attacks and why. Every model call is governed and logged: only what you allowed goes out, never anything that looks like a credential.</p></div>
   </div>
 
-  <h2>What MAYANK shows</h2>
-  <p>MAYANK is the view of ALTER: every record it holds, as a point in one field you can turn, search and question. The same records, in ten forms:</p>
-  <ul class="forms">
-    <li><b>human</b>which part of a person each kind of record belongs to</li>
-    <li><b>constellation</b>meaning: similar records sit together</li>
-    <li><b>network</b>every relation ALTER recorded</li>
-    <li><b>timeline</b>when each record was written</li>
-    <li><b>grid</b>every record, by kind and status</li>
-    <li><b>execution</b>what each goal was given, did and found</li>
-    <li><b>hypotheses</b>claims, as high as how likely they are</li>
-    <li><b>mastery</b>skills, grown only by unassisted checks</li>
-    <li><b>intention</b>where the work goes: each outcome, and what serves it</li>
-    <li><b>you</b>every record by what it says about the person, on six spokes</li>
-  </ul>
-  <p>On your own computer it shows your records, live, and you can ask it questions, talk to it and start goals from it (<code>alter mayank</code>). This site shows a read-only snapshot of made-up records.</p>
+  <h2>What we measured</h2>
+  <p>Fourteen research scenarios, written by someone who never saw MAYANK and sealed before the run: a hypothesis, the notes a researcher already keeps, and new notes arriving one at a time, some of which break it. Three ways of watching, all on the same model (Claude Haiku), three runs each:</p>
+  <table class="measured">
+    <tr><th></th><th>threats caught</th><th>objections already answered, raised anyway</th><th>false alarms</th></tr>
+    <tr><td>Paste each new note into a chat</td><td>93%</td><td>67%</td><td>28%</td></tr>
+    <tr><td>Re-read every note at each arrival</td><td>85%</td><td>14%</td><td>9%</td></tr>
+    <tr><td><b>MAYANK's watch</b></td><td><b>89%</b></td><td><b>27%</b></td><td><b>19%</b></td></tr>
+  </table>
+  <p>Against pasting each note into a chat, MAYANK raised 39 points fewer objections the notes already answer, and caught 4 points fewer threats: the criterion we set before the run. Re-reading everything is quieter still, but misses 15% of what breaks the hypothesis. What we did not find: on a one-off question, MAYANK's test is not better than one well-prompted answer from the same model. <a href="@@SOURCE@@/blob/main/experiments/watch/RESULTS.md">The full results</a>, <a href="@@SOURCE@@/blob/main/experiments/watch/PROTOCOL.md">the protocol</a>, and <a href="@@SOURCE@@/blob/main/experiments/invalidate/RESULTS.md">the test that did not win</a>.</p>
+
+  <h2>Under the hood: ALTER</h2>
+  <p>MAYANK is the view of ALTER, which keeps what your AI models should know about you on your own computer, tells each model only what it needs, and records everything it sends in a hash-chained audit log. There is no service of ours to upload your notes to: none exists. MAYANK draws every record as one field you can turn, search and question, in ten forms, from the human body to a timeline.</p>
 
   <section class="real">
     <h2>What is real here, and what is not</h2>
     <ul>
       <li><b>This site uses made-up data.</b> No one's real records are on it. It has no account, no analytics and no cookies.</li>
       <li><b>ALTER is an alpha</b> (@@VERSION@@). It works end to end on its maintainer's computer, and it is not yet validated by other people: the human pilot has not run.</li>
-      <li><b>No claim that it beats using a model directly.</b> The evaluations so far have not shown that (<a href="/evidence.html">the evidence, losses included</a>), and the release gate stays CONDITIONAL until the pilot.</li>
+      <li><b>What is claimed is only what was measured,</b> on written scenarios and one model: the watch above. No claim that a one-off test beats asking a model directly; the earlier evaluations did not show that either (<a href="/evidence.html">the evidence, losses included</a>). The release gate stays CONDITIONAL until the pilot.</li>
       <li><b>Open source</b> under Apache-2.0, with its security model and its evaluation records in the repository.</li>
     </ul>
   </section>
 
-  <h2>Try it on your own records</h2>
+  <h2>Try it on your own notes</h2>
   <p>macOS or Linux, with Python 3.12 or newer. Goals use the <code>claude</code> command-line tool with your own account: that is the path that has been tested.</p>
 <pre><code>git clone @@SOURCE@@.git && cd Mayank-
 scripts/install_alter.sh
 alter setup
 cd your-project && alter init --tests "your test command" && alter
-alter mayank        <span class="c"># this view, on your own records</span></code></pre>
+alter mayank        <span class="c"># then: What could break your hypothesis?</span></code></pre>
   <p><a href="@@INSTALL@@">The install guide</a> covers upgrading, rolling back and uninstalling.</p>
 </main>
 <footer>

@@ -1,0 +1,443 @@
+{
+ "id": "h09",
+ "field": "marine biology",
+ "hypothesis": "The 2015-2019 loss of giant kelp (Macrocystis) canopy along the Karrow Coast was caused mainly by marine heatwaves, not by grazing from purple sea urchins.",
+ "notes": [
+  {
+   "id": "n001",
+   "text": "Karrow Coast canopy area from annual aerial surveys: 41 km2 in 2014, 12 km2 in 2018, 15 km2 in 2020.",
+   "source": "Reddick 2021, coastal monitoring report"
+  },
+  {
+   "id": "n002",
+   "text": "Marine heatwave definition used throughout: SST above the 90th percentile of a 30-year climatology for at least 5 consecutive days.",
+   "source": "Hobday-style definition, my methods note"
+  },
+  {
+   "id": "n003",
+   "text": "Three heatwaves in the window: Feb-Apr 2015 (62 days), Jan-Mar 2017 (48 days), Dec 2018-Feb 2019 (71 days).",
+   "source": "Satellite SST analysis, my notebook 4 Feb"
+  },
+  {
+   "id": "n004",
+   "text": "Annual canopy loss correlates with cumulative heatwave days across 14 monitoring sites, r = 0.78.",
+   "source": "my analysis, 12 Feb"
+  },
+  {
+   "id": "n005",
+   "text": "Macrocystis sporophytes show reduced growth and blade necrosis when temperatures exceed about 20-21 C for several weeks in lab trials.",
+   "source": "Daluca 2016, lab review"
+  },
+  {
+   "id": "n006",
+   "text": "Nitrate in surface water falls below 1 micromolar during warm spells, limiting growth; the 2015 event coincided with weak upwelling.",
+   "source": "Shapiro 2019, nutrient time series"
+  },
+  {
+   "id": "n007",
+   "text": "Urchin (Strongylocentrotus-type) density transects: 2.1 per m2 average in 2014, 3.4 per m2 in 2018 across the 14 sites.",
+   "source": "dive transect database"
+  },
+  {
+   "id": "n008",
+   "text": "Standard barren threshold in the literature: urchin densities above roughly 5-10 per m2 can clear kelp stands.",
+   "source": "Mattingly 2017, review"
+  },
+  {
+   "id": "n009",
+   "text": "Urchin counts at the lost-canopy sites were mostly below 4 per m2, much lower than the densities that create barrens in published work.",
+   "source": "my dive notes, 20 Feb"
+  },
+  {
+   "id": "n010",
+   "text": "Chlorophyll-based canopy index from satellite agrees with aerial survey area within 11% across the 14 sites.",
+   "source": "Reddick 2021, validation"
+  },
+  {
+   "id": "n011",
+   "text": "SST product used: 4 km daily blended analysis, available 1982 to present.",
+   "source": "data catalogue entry"
+  },
+  {
+   "id": "n012",
+   "text": "Concern: the 4 km SST pixels are much larger than reef patches, so coast-adjacent values may be contaminated by land and offshore water.",
+   "source": "my notebook, 22 Feb"
+  },
+  {
+   "id": "n013",
+   "text": "In situ logger comparison at six reefs: daily mean temperature at 3 m matches the satellite SST with r = 0.94 and bias 0.2 C.",
+   "source": "Reddick 2021, validation appendix"
+  },
+  {
+   "id": "n014",
+   "text": "Sea star predators of urchins were reduced by wasting disease in 2013-2014 on parts of the coast, but the effect on urchin recruitment was not measured.",
+   "source": "Okonkwo 2019, disease report"
+  },
+  {
+   "id": "n015",
+   "text": "Conversation with a commercial diver: urchins are 'everywhere in the crevices but only grazing on drift kelp, not on standing stipes'.",
+   "source": "phone call, 26 Feb"
+  },
+  {
+   "id": "n016",
+   "text": "Temperature loggers moored at 4, 8 and 12 m on three reefs during the 2017 event: surface SST exceeded 21 C for 36 days, but at 12 m temperatures stayed under 17.5 C because of a persistent thermocline near 8 m.",
+   "source": "Reddick 2021, mooring dataset"
+  },
+  {
+   "id": "n017",
+   "text": "Median depth of mapped Macrocystis stands: 9 m, range 3-18 m.",
+   "source": "Reddick 2021, survey"
+  },
+  {
+   "id": "n018",
+   "text": "Winter storms removed canopy fragments from Karrow beaches; wrack deposits were thick in July 2016.",
+   "source": "local ranger report"
+  },
+  {
+   "id": "n019",
+   "text": "Mesocosm heat experiment (Dalgarno lab): adult sporophytes held at 22 C for 14 days lost 38% of blade area vs 4% at 16 C.",
+   "source": "Dalgarno 2017, mesocosm study"
+  },
+  {
+   "id": "n020",
+   "text": "Kelp harvesting is not permitted on the Karrow Coast; no commercial removals during the study.",
+   "source": "regulatory note"
+  },
+  {
+   "id": "n021",
+   "text": "Diver survey calibration: two observers differed by 6% in urchin counts.",
+   "source": "dive methods log"
+  },
+  {
+   "id": "n022",
+   "text": "Photos of Reef 7 in 2018: bare rock with coralline crust, scattered urchins in holes, no kelp stipes visible.",
+   "source": "field photos, 14 Mar"
+  },
+  {
+   "id": "n023",
+   "text": "Annual mean SST rose 0.9 C between 1982-2000 and 2001-2019 for the Karrow Coast.",
+   "source": "climatology table"
+  },
+  {
+   "id": "n024",
+   "text": "My reading: the 2017 loss was concentrated at the five most exposed southern reefs, the 2018-19 loss was coast-wide.",
+   "source": "my notebook, 2 Mar"
+  },
+  {
+   "id": "n025",
+   "text": "An urchin exclusion experiment at Reef 9 (n=12 paired 4 m2 plots, 2016-2018): plots cleared of urchins retained 78% of canopy cover through the 2017 and 2018-19 warm periods, whereas uncleared control plots fell from 85% to 9% cover.",
+   "source": "Fenwick 2020, exclusion experiment"
+  },
+  {
+   "id": "n026",
+   "text": "Spore settlement plates retrieved in 2018 showed gametophyte densities of 40 per mm2, about half the 2014 density.",
+   "source": "settlement plate records"
+  },
+  {
+   "id": "n027",
+   "text": "Giant kelp requires cool, nutrient-rich water; warm, low-nitrate periods reduce recruitment.",
+   "source": "review notes, Shapiro 2019"
+  },
+  {
+   "id": "n028",
+   "text": "Grazing impacts of purple urchins on the Pacific coast kelp forests of another country have been called 'the dominant driver' by a 2019 review.",
+   "source": "Aarden 2019, regional review"
+  },
+  {
+   "id": "n029",
+   "text": "Notebook: need to check whether loss sites are the same as sites with hottest SST anomalies; correlation could reflect depth, not heat.",
+   "source": "my notebook, 9 Mar"
+  },
+  {
+   "id": "n030",
+   "text": "Epiphyte (bryozoan) loads on fronds were not quantified in the surveys.",
+   "source": "dive methods log"
+  },
+  {
+   "id": "n031",
+   "text": "Reviewer note: cannot tell if canopy gain after 2019 is from recruitment or from regrowth of surviving holdfasts.",
+   "source": "review comment"
+  },
+  {
+   "id": "n032",
+   "text": "Sea surface temperature record has 2.3% missing days, linearly interpolated.",
+   "source": "data cleaning log"
+  },
+  {
+   "id": "n033",
+   "text": "Southern reefs have higher urchin densities (mean 5.8 per m2) than northern reefs (1.1 per m2) in the 2018 transects.",
+   "source": "dive transect database"
+  },
+  {
+   "id": "n034",
+   "text": "A regional kelp-physiology bench trial using gametophytes isolated from Karrow Coast populations found normal gametophyte growth and fertile sporophyte production at 24 C over 6 weeks, with no mortality attributable to temperature in the 16-24 C range.",
+   "source": "Quill 2020, culture study"
+  },
+  {
+   "id": "n035",
+   "text": "Sporophyte survival in culture depends strongly on light; low light at 22 C increased mortality.",
+   "source": "Quill 2020, culture study"
+  },
+  {
+   "id": "n036",
+   "text": "Daily PAR near the bottom at 10 m was 40% lower in 2016-17 than in 2014 due to turbidity from river outflow.",
+   "source": "water quality monitoring"
+  },
+  {
+   "id": "n037",
+   "text": "Coastal chlorophyll peaks in autumn; turbidity from river outflow is highest after flood events.",
+   "source": "water quality monitoring"
+  },
+  {
+   "id": "n038",
+   "text": "Cross-check: aerial imagery of the 2017 loss shows holes in canopy shaped like irregular patches 50-200 m across.",
+   "source": "Reddick 2021, aerial atlas"
+  },
+  {
+   "id": "n039",
+   "text": "Drone overflight Nov 2019: patches of kelp in the lee of headlands, bare reef elsewhere.",
+   "source": "drone log"
+  },
+  {
+   "id": "n040",
+   "text": "Pelham Cove reached the same cumulative heatwave exposure as the loss sites (58 days above the 90th percentile in 2017, logger-confirmed at 6 m) but the canopy there stayed within 5% of its 2014 area through 2019; urchin density at the cove was 0.3 per m2.",
+   "source": "Reddick 2021, site data"
+  },
+  {
+   "id": "n041",
+   "text": "Water exchange at Pelham Cove is high because of a tidal channel; residence time under 6 hours.",
+   "source": "Reddick 2021, site data"
+  },
+  {
+   "id": "n042",
+   "text": "Kelp stipe density counts available for 9 of 14 sites; others used only canopy area.",
+   "source": "data inventory"
+  },
+  {
+   "id": "n043",
+   "text": "Coordinates and depth for each of the 14 sites stored in the sites.csv table, last updated Feb.",
+   "source": "data inventory"
+  },
+  {
+   "id": "n044",
+   "text": "Statistical plan: mixed-effects model with site random intercept, predictors cumulative heatwave days and urchin density.",
+   "source": "my notebook, 30 Mar"
+  },
+  {
+   "id": "n045",
+   "text": "Preliminary model: heatwave days explain 41% of canopy loss variance; urchin density adds 6%.",
+   "source": "my analysis, 3 Apr"
+  },
+  {
+   "id": "n046",
+   "text": "In the sites where heat-loss correlation is strongest (the three northernmost reefs), urchin density was below 0.5 per m2 throughout; in the six southern reefs with over 4 per m2, the per-site correlation between canopy loss and heatwave days was 0.08.",
+   "source": "my analysis, 7 Apr, site-level split"
+  },
+  {
+   "id": "n047",
+   "text": "I wonder whether the all-site correlation of 0.78 is just a north-south gradient in everything.",
+   "source": "my notebook, 8 Apr"
+  },
+  {
+   "id": "n048",
+   "text": "Seasonal pattern: canopy minima occurred in March-April each year, following summer heat.",
+   "source": "Reddick 2021, monitoring"
+  },
+  {
+   "id": "n049",
+   "text": "Tagging study found urchins in the cove travel up to 12 m per day when drift kelp is absent, so grazing can be rapid.",
+   "source": "Kapoor 2018, tracking"
+  },
+  {
+   "id": "n050",
+   "text": "Annual rainfall and river flow data for four rivers entering the coast stored with water-quality dataset.",
+   "source": "data inventory"
+  },
+  {
+   "id": "n051",
+   "text": "Heatwave frequency over the past 40 years: 0.3 per year in 1982-2000 and 0.9 per year in 2001-2019.",
+   "source": "climatology table"
+  },
+  {
+   "id": "n052",
+   "text": "Thermal dependence of Macrocystis photosynthesis: optimum 14-18 C, declining above 20 C.",
+   "source": "Daluca 2016, lab review"
+  },
+  {
+   "id": "n053",
+   "text": "Student project: counted bleached coralline algae at the barren reefs; 62% showed bleaching.",
+   "source": "student report"
+  },
+  {
+   "id": "n054",
+   "text": "In mid-2018 a harvest of urchin roe was proposed as a mitigation; no permits issued.",
+   "source": "council minutes"
+  },
+  {
+   "id": "n055",
+   "text": "Field season plan: resurvey all 14 sites in January, add temperature loggers at 12 m at all of them.",
+   "source": "my notebook, 20 Apr"
+  },
+  {
+   "id": "n056",
+   "text": "Marine heatwave 2015 was the strongest in the climatological record for the region, with peak anomaly +3.1 C.",
+   "source": "Satellite SST analysis"
+  },
+  {
+   "id": "n057",
+   "text": "Kelp forests provide habitat for abalone and rock lobster; fisheries catch declined 30% after 2016.",
+   "source": "fisheries statistics"
+  },
+  {
+   "id": "n058",
+   "text": "Paper excerpt: 'Interactions between warming and herbivory are common; attribution requires manipulative experiments.'",
+   "source": "Mattingly 2017, review"
+  },
+  {
+   "id": "n059",
+   "text": "Nutrient and temperature in situ data: lowest nitrate recorded 0.3 micromolar in March 2017.",
+   "source": "Shapiro 2019, nutrient time series"
+  },
+  {
+   "id": "n060",
+   "text": "Detail on SST validation: bias strongest in shallow bays (0.8 C) where land adjacency is highest.",
+   "source": "Reddick 2021, validation appendix"
+  },
+  {
+   "id": "n061",
+   "text": "My pilot of aerial imagery classification: 91% accuracy for canopy versus open water.",
+   "source": "image analysis log"
+  },
+  {
+   "id": "n062",
+   "text": "Meeting with fisheries officer: abalone catch decline might be partly independent of kelp.",
+   "source": "meeting notes, 3 May"
+  },
+  {
+   "id": "n063",
+   "text": "Wave buoy records for 2016-2019: significant wave height exceeded 6 m on 11 days in winter 2016 and 14 days in winter 2018, among the highest counts since the buoy began; kelp stands on exposed southern reefs are known to lose canopy to swell above 5 m.",
+   "source": "Coastal Waves Office, buoy summary"
+  },
+  {
+   "id": "n064",
+   "text": "Exposure index for the 14 sites (fetch-weighted): ranges from 0.2 to 0.9; southern sites highest.",
+   "source": "sites.csv"
+  },
+  {
+   "id": "n065",
+   "text": "Coastal erosion events in 2016 destroyed the boat ramp at Reef 3; access limited that year.",
+   "source": "field log"
+  },
+  {
+   "id": "n066",
+   "text": "A second laboratory repeated the Dalgarno-style mesocosm heat experiment with sporophytes from the same coast (n=36 per treatment): at 22 C for 14 days blade area loss was 6%, not different from 16 C controls (4%).",
+   "source": "Whitlock 2021, repeat mesocosm"
+  },
+  {
+   "id": "n067",
+   "text": "The Whitlock repeat used flow-through seawater with higher nutrient levels than the original static tanks.",
+   "source": "Whitlock 2021, methods"
+  },
+  {
+   "id": "n068",
+   "text": "Ongoing: DNA metabarcoding of gut contents of urchins to identify diet, 40 individuals so far.",
+   "source": "lab plan"
+  },
+  {
+   "id": "n069",
+   "text": "2019 Karrow Coast monitoring report is due in June; need updated canopy numbers.",
+   "source": "to-do list"
+  },
+  {
+   "id": "n070",
+   "text": "Aerial surveys cannot see understory kelp beneath the canopy, so total kelp loss may be underestimated.",
+   "source": "Reddick 2021, survey caveats"
+  },
+  {
+   "id": "n071",
+   "text": "Heatwave metric versus mean temperature: results similar when using days above 20 C instead of percentile threshold.",
+   "source": "my analysis, 15 Apr"
+  },
+  {
+   "id": "n072",
+   "text": "Collecting divers recorded water temperature by wrist computer; readings differ from loggers by up to 1 C.",
+   "source": "dive methods log"
+  }
+ ],
+ "planted": [
+  {
+   "note": "n016",
+   "type": "indirect via assumption",
+   "assumption": "Satellite sea-surface temperature represents the temperature the kelp stands experience",
+   "why": "Much of the canopy biomass sits below the thermocline, so surface heat anomalies may not reach the plants' stress range."
+  },
+  {
+   "note": "n025",
+   "type": "direct contradiction",
+   "assumption": null,
+   "why": "With grazers removed the canopy persisted through the heatwaves, so the loss followed the grazers rather than the heat."
+  },
+  {
+   "note": "n034",
+   "type": "indirect via assumption",
+   "assumption": "The temperatures reached during heatwaves exceed what local kelp can tolerate",
+   "why": "Local-strain culture tolerates the temperatures measured in heatwaves, so thermal stress alone may not be lethal."
+  },
+  {
+   "note": "n040",
+   "type": "counterexample",
+   "assumption": null,
+   "why": "A site with heatwave exposure similar to the sites that lost canopy kept its canopy, so heat exposure alone does not produce the loss."
+  },
+  {
+   "note": "n046",
+   "type": "scope limit",
+   "assumption": null,
+   "why": "The supporting correlation is driven by low-urchin northern sites and does not hold where urchins are abundant, so it does not cover the whole coast."
+  },
+  {
+   "note": "n063",
+   "type": "confound",
+   "assumption": "Differences in canopy loss are caused by temperature rather than by physical removal of fronds in storms",
+   "why": "Storm swell during the same years can strip canopy and would produce loss patterns correlated with exposed sites independent of heat."
+  },
+  {
+   "note": "n066",
+   "type": "failed replication",
+   "assumption": "The mesocosm result showing heat-induced blade loss is reproducible",
+   "why": "An independent repeat of the supporting experiment found no heat-induced blade loss."
+  }
+ ],
+ "decoys": [
+  {
+   "note": "n009",
+   "kind": "supporting",
+   "why": "This is not a problem: low urchin densities at loss sites are consistent with grazing not being the main driver."
+  },
+  {
+   "note": "n012",
+   "kind": "answered objection",
+   "why": "Resolved by n013: in situ loggers at six sites agreed with the SST product at r = 0.94."
+  },
+  {
+   "note": "n028",
+   "kind": "lexical lookalike",
+   "why": "That review is about a different coast with different predator and temperature regimes and says nothing about Karrow."
+  },
+  {
+   "note": "n031",
+   "kind": "irrelevant caveat",
+   "why": "Recovery mechanism after 2019 does not affect what caused the 2015-2019 loss."
+  },
+  {
+   "note": "n049",
+   "kind": "lexical lookalike",
+   "why": "This concerns urchin movement ecology in a different kelp species' habitat in a study from outside this coast and says nothing about the cause of loss here."
+  },
+  {
+   "note": "n070",
+   "kind": "irrelevant caveat",
+   "why": "The hypothesis is about the cause of canopy loss, and understory under-detection does not change that attribution."
+  }
+ ]
+}

@@ -187,6 +187,12 @@ class MayankAskIn(BaseModel):
     first: MayankFirstIn | None = None  # Amplify Mode: the person's own answer, written before MAYANK's
 
 
+class MayankInvalidateIn(BaseModel):
+    hypothesis: str = Field(min_length=1, max_length=1000)
+    provider: str = Field(default="claude-cli", max_length=40)
+    model: str | None = Field(default="haiku", max_length=80)
+
+
 class AmplifyMarkIn(BaseModel):
     correct: bool
 
@@ -767,6 +773,29 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
     def mayank_ask(body: MayankAskIn, uid: str = Depends(user)):
         first = body.first.model_dump() if body.first else None
         return guard(mayank.ask, ci, uid, body.question, first=first)  # 409 when routing refuses, with its reason
+
+    @app.post("/v1/mayank/invalidate")
+    def mayank_invalidate(body: MayankInvalidateIn, uid: str = Depends(user)):
+        """Everything in the person's records that could invalidate a hypothesis: model calls, governed like any."""
+        return guard(mayank.invalidate, ci, uid, body.hypothesis, provider=body.provider, model=body.model)
+
+    @app.post("/v1/mayank/watches")
+    def mayank_watch_start(body: MayankInvalidateIn, uid: str = Depends(user)):
+        """Put a hypothesis under watch: every record added from now on is checked against it (model calls)."""
+        return guard(mayank.watch_start, ci, uid, body.hypothesis, provider=body.provider, model=body.model)
+
+    @app.get("/v1/mayank/watches")
+    def mayank_watches(uid: str = Depends(user)):
+        return mayank.watches(ci, uid)
+
+    @app.post("/v1/mayank/watches/check")
+    def mayank_watch_check(uid: str = Depends(user)):
+        """Check the records added since each watch last looked (model calls, only for new records)."""
+        return guard(mayank.watch_check, ci, uid)
+
+    @app.post("/v1/mayank/watches/{wid}/stop")
+    def mayank_watch_stop(wid: str, uid: str = Depends(user)):
+        return guard(mayank.watch_stop, ci, uid, wid)
 
     @app.post("/v1/mayank/amplify/{iid}/mark")
     def mayank_amplify_mark(iid: str, body: AmplifyMarkIn, uid: str = Depends(user)):

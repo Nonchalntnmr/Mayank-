@@ -1,0 +1,526 @@
+{
+ "model": "haiku",
+ "recorded": "2026-12-12",
+ "reports": [
+  {
+   "hypothesis": "Street trees cool city blocks: each 10 points of canopy cover lowers a block's 3 pm street temperature by about 0.5 C.",
+   "assumptions": [
+    {
+     "id": "a1",
+     "text": "The causal direction runs from canopy cover to street temperature: more canopy lowers 3 pm street temperature, rather than hotter, sunnier or less-built blocks being the ones that end up with less canopy (reverse causation or a common cause such as land use or planting history)."
+    },
+    {
+     "id": "a2",
+     "text": "Canopy cover is measured accurately at the block scale, e.g. from aerial or LiDAR imagery at a resolution and date that match the block boundaries and the summer period, and does not misclassify shrubs, shadows, building shade or dead trees as canopy."
+    },
+    {
+     "id": "a3",
+     "text": "The 3 pm street temperature measurement reflects the air or surface conditions pedestrians experience: sensors (fixed stations, mobile transects or satellite land surface temperature) are calibrated, shielded from direct sun and reflected radiation, and sampled on days when the measurement method is"
+    },
+    {
+     "id": "a4",
+     "text": "The effect is stable across the conditions in which the data were collected: the relationship holds on clear, calm, hot days (where shading matters most) and does not depend on season, humidity, wind, or the time of year when canopy and temperature were sampled."
+    },
+    {
+     "id": "a5",
+     "text": "The population and place are the same as the ones the estimate will be applied to: the 0.5 C per 10 points coefficient, estimated in the studied city or climate zone, transfers to other cities with different building density, materials, street geometry, tree species and irrigation."
+    },
+    {
+     "id": "a6",
+     "text": "Confounders such as building height and density, street orientation, pavement albedo, traffic, distance to water, elevation, and socioeconomic factors that correlate with tree planting are either absent, adjusted for, or unrelated to the canopy-temperature gradient, so that the slope is not produced"
+    },
+    {
+     "id": "a7",
+     "text": "The linear relationship holds across the full range of canopy cover: the per-10-point effect is roughly constant from near-zero to high cover, rather than saturating (diminishing returns once shade is complete) or being nonlinear at low cover."
+    },
+    {
+     "id": "a8",
+     "text": "The supporting result replicates: the 0.5 C estimate is not an artifact of one study, one summer, or a small or unrepresentative sample of blocks, and the estimate is not inflated by selective reporting or publication bias."
+    },
+    {
+     "id": "a9",
+     "text": "The mechanism works as assumed at street level: tree shade and evapotranspiration reduce the 3 pm street-level temperature in the measured zone, and the cooling is not offset by canopy trapping heat, reducing ventilation, or raising humidity in dense canyons."
+    },
+    {
+     "id": "a10",
+     "text": "The block-level unit is the right unit: cooling from a tree's canopy stays within the block where it is measured, so neighboring blocks' canopy and spatial autocorrelation do not bias the estimate, and the block boundary is defined consistently across the data."
+    }
+   ],
+   "items": [
+    {
+     "source": "user",
+     "text": "[demo] Calibration check in June against a ventilated reference screen: pendant shields in full afternoon sun read 1.2 to 1.6 C high; in shade they agree within 0.2 C",
+     "target": "a3",
+     "assumption": "The 3 pm street temperature measurement reflects the air or surface conditions pedestrians experience: sensors (fixed stations, mobile transects or satellite land surface temperature) are calibrated, shielded from direct sun and reflected radiation, and sampled on days when the measurement method is",
+     "type": "measurement problem",
+     "strength": "strong",
+     "why": "Shields in full afternoon sun read 1.2 to 1.6 C high, so sunny loggers are biased warm and that bias can inflate the apparent cooling from canopy.",
+     "answered": null,
+     "doubted": null,
+     "live": true,
+     "rank": 1
+    },
+    {
+     "source": "user",
+     "text": "[demo] Leafy blocks in this city are mostly the older residential ones: lower buildings, wider verges, fewer cars",
+     "target": "a6",
+     "assumption": "Confounders such as building height and density, street orientation, pavement albedo, traffic, distance to water, elevation, and socioeconomic factors that correlate with tree planting are either absent, adjusted for, or unrelated to the canopy-temperature gradient, so that the slope is not produced",
+     "type": "confound",
+     "strength": "strong",
+     "why": "The leafiest blocks are older residential areas with lower buildings, wider verges and fewer cars, so land use could produce the canopy-temperature pattern on its own.",
+     "answered": null,
+     "doubted": null,
+     "live": true,
+     "rank": 2
+    },
+    {
+     "source": "user",
+     "text": "[demo] Building height and street width both change how much sky a street sees, which drives afternoon heat on their own",
+     "target": "a6",
+     "assumption": "Confounders such as building height and density, street orientation, pavement albedo, traffic, distance to water, elevation, and socioeconomic factors that correlate with tree planting are either absent, adjusted for, or unrelated to the canopy-temperature gradient, so that the slope is not produced",
+     "type": "confound",
+     "strength": "strong",
+     "why": "Building height and street width independently drive afternoon heat and vary with canopy, so they can produce the observed slope without any tree effect.",
+     "answered": null,
+     "doubted": null,
+     "live": true,
+     "rank": 3
+    },
+    {
+     "source": "user",
+     "text": "[demo] Canopy cover per block comes from the city's aerial survey, flown at solar noon in May",
+     "target": "a2",
+     "assumption": "Canopy cover is measured accurately at the block scale, e.g. from aerial or LiDAR imagery at a resolution and date that match the block boundaries and the summer period, and does not misclassify shrubs, shadows, building shade or dead trees as canopy.",
+     "type": "measurement problem",
+     "strength": "moderate",
+     "why": "Canopy comes from a May solar-noon survey, which does not match the summer period or the afternoon shade that drives 3 pm temperature.",
+     "answered": null,
+     "doubted": null,
+     "live": true,
+     "rank": 4
+    },
+    {
+     "source": "user",
+     "text": "[demo] Summer 2022 was the wettest in ten years; the parks team watered street trees twice as often as usual",
+     "target": "a4",
+     "assumption": "The effect is stable across the conditions in which the data were collected: the relationship holds on clear, calm, hot days (where shading matters most) and does not depend on season, humidity, wind, or the time of year when canopy and temperature were sampled.",
+     "type": "confound",
+     "strength": "moderate",
+     "why": "A wet summer with doubled watering raises tree evapotranspiration, so the measured cooling reflects atypical irrigated conditions rather than a stable canopy effect.",
+     "answered": null,
+     "doubted": null,
+     "live": true,
+     "rank": 5
+    },
+    {
+     "source": "user",
+     "text": "[demo] All 40 loggers are in the two northern districts; the dense centre and the industrial south have none",
+     "target": "a5",
+     "assumption": "The population and place are the same as the ones the estimate will be applied to: the 0.5 C per 10 points coefficient, estimated in the studied city or climate zone, transfers to other cities with different building density, materials, street geometry, tree species and irrigation.",
+     "type": "scope limit",
+     "strength": "moderate",
+     "why": "All loggers are in two northern districts with no dense centre or industrial south, so the coefficient cannot be applied to the full city or to denser blocks.",
+     "answered": null,
+     "doubted": null,
+     "live": true,
+     "rank": 6
+    },
+    {
+     "source": "user",
+     "text": "[demo] Air temperature at 3 m and at 1.5 m can differ by up to 0.5 C over hot asphalt in still air",
+     "target": "a3",
+     "assumption": "The 3 pm street temperature measurement reflects the air or surface conditions pedestrians experience: sensors (fixed stations, mobile transects or satellite land surface temperature) are calibrated, shielded from direct sun and reflected radiation, and sampled on days when the measurement method is",
+     "type": "measurement problem",
+     "strength": "moderate",
+     "why": "The 3 m versus 1.5 m difference can reach 0.5 C over hot asphalt, the same size as the claimed effect, and it could differ between shaded and unshaded blocks.",
+     "answered": null,
+     "doubted": null,
+     "live": true,
+     "rank": 7
+    },
+    {
+     "source": "user",
+     "text": "[demo] West-facing streets get almost no shade from street trees between 2 and 5 pm, by the shadow model",
+     "target": "a9",
+     "assumption": "The mechanism works as assumed at street level: tree shade and evapotranspiration reduce the 3 pm street-level temperature in the measured zone, and the cooling is not offset by canopy trapping heat, reducing ventilation, or raising humidity in dense canyons.",
+     "type": "indirect via assumption",
+     "strength": "moderate",
+     "why": "West-facing streets get almost no afternoon shade from trees, so canopy cover does not produce the assumed 3 pm cooling on those blocks.",
+     "answered": null,
+     "doubted": null,
+     "live": true,
+     "rank": 8
+    },
+    {
+     "source": "user",
+     "text": "[demo] The nine loggers lost in 2023 were mostly on the leafiest blocks, where brackets are older",
+     "target": "a8",
+     "assumption": "The supporting result replicates: the 0.5 C estimate is not an artifact of one study, one summer, or a small or unrepresentative sample of blocks, and the estimate is not inflated by selective reporting or publication bias.",
+     "type": "confound",
+     "strength": "moderate",
+     "why": "The lost loggers were mostly on the leafiest blocks, so the remaining sample is biased against high canopy and may distort the slope.",
+     "answered": null,
+     "doubted": null,
+     "live": true,
+     "rank": 9
+    },
+    {
+     "source": "user",
+     "text": "[demo] Canopy cover comes from aerial imagery, as the share of each block shaded at noon",
+     "target": "a2",
+     "assumption": "Canopy cover is measured accurately at the block scale, e.g. from aerial or LiDAR imagery at a resolution and date that match the block boundaries and the summer period, and does not misclassify shrubs, shadows, building shade or dead trees as canopy.",
+     "type": "measurement problem",
+     "strength": "moderate",
+     "why": "Canopy measured as the share of each block shaded at noon captures building and other shadows as well as tree canopy, and noon overhead shade does not match 3 pm conditions.",
+     "answered": null,
+     "doubted": null,
+     "live": true,
+     "rank": 10
+    },
+    {
+     "source": "user",
+     "text": "[demo] At 3 pm in July the sun is in the south-west: tree shadows fall north-east of the trunks, so a block's afternoon shade is not its noon shade",
+     "target": "a2",
+     "assumption": "Canopy cover is measured accurately at the block scale, e.g. from aerial or LiDAR imagery at a resolution and date that match the block boundaries and the summer period, and does not misclassify shrubs, shadows, building shade or dead trees as canopy.",
+     "type": "measurement problem",
+     "strength": "moderate",
+     "why": "Afternoon shade at 3 pm differs from noon shade, so a noon-based canopy measure does not describe the shade that acts on the 3 pm temperature.",
+     "answered": null,
+     "doubted": null,
+     "live": true,
+     "rank": 11
+    },
+    {
+     "source": "user",
+     "text": "[demo] Wind: sea breeze reaches the northern districts after 2 pm on most summer days",
+     "target": "a4",
+     "assumption": "The effect is stable across the conditions in which the data were collected: the relationship holds on clear, calm, hot days (where shading matters most) and does not depend on season, humidity, wind, or the time of year when canopy and temperature were sampled.",
+     "type": "confound",
+     "strength": "moderate",
+     "why": "The sea breeze reaches the northern districts after 2 pm, so wind varies across the sampled sites and can shift 3 pm temperatures independently of canopy.",
+     "answered": null,
+     "doubted": null,
+     "live": true,
+     "rank": 12
+    },
+    {
+     "source": "user",
+     "text": "[demo] Asphalt resurfacing on three bare blocks in spring 2022 left fresh black surfaces there all summer",
+     "target": "a6",
+     "assumption": "Confounders such as building height and density, street orientation, pavement albedo, traffic, distance to water, elevation, and socioeconomic factors that correlate with tree planting are either absent, adjusted for, or unrelated to the canopy-temperature gradient, so that the slope is not produced",
+     "type": "confound",
+     "strength": "moderate",
+     "why": "Resurfacing three bare blocks with fresh black asphalt changed their albedo and heat load, which can shift their temperatures independently of canopy.",
+     "answered": null,
+     "doubted": null,
+     "live": true,
+     "rank": 13
+    },
+    {
+     "source": "user",
+     "text": "[demo] Talked to Priya (stats): with 40 loggers and 12 candidate predictors, the r2 of 0.41 may be optimistic; she suggests a held-out year",
+     "target": "a8",
+     "assumption": "The supporting result replicates: the 0.5 C estimate is not an artifact of one study, one summer, or a small or unrepresentative sample of blocks, and the estimate is not inflated by selective reporting or publication bias.",
+     "type": "other",
+     "strength": "moderate",
+     "why": "With 40 loggers and 12 predictors the r2 of 0.41 is likely optimistic, so the fit may not replicate out of sample.",
+     "answered": null,
+     "doubted": null,
+     "live": true,
+     "rank": 14
+    },
+    {
+     "source": "user",
+     "text": "[demo] Evapotranspiration from watered trees can cool more than shade alone; drought-stressed trees transpire far less",
+     "target": "a5",
+     "assumption": "The population and place are the same as the ones the estimate will be applied to: the 0.5 C per 10 points coefficient, estimated in the studied city or climate zone, transfers to other cities with different building density, materials, street geometry, tree species and irrigation.",
+     "type": "scope limit",
+     "strength": "slight",
+     "why": "Cooling depends on tree water status, so a coefficient estimated in irrigated or wetter conditions may not transfer to drought-stressed cities.",
+     "answered": null,
+     "doubted": "It describes how evapotranspiration supports the mechanism; the watering-condition risk is already captured by mem_2addfcd1e5af4c20b42d.",
+     "live": true,
+     "rank": 15
+    },
+    {
+     "source": "user",
+     "text": "[demo] Surface temperature from the satellite pass at 10:30 am tracks canopy closely, but surface and air temperature differ by several degrees",
+     "target": "a3",
+     "assumption": "The 3 pm street temperature measurement reflects the air or surface conditions pedestrians experience: sensors (fixed stations, mobile transects or satellite land surface temperature) are calibrated, shielded from direct sun and reflected radiation, and sampled on days when the measurement method is",
+     "type": "measurement problem",
+     "strength": "slight",
+     "why": "Satellite surface temperature differs from air temperature by several degrees, so it cannot stand in for the air or pedestrian-level measure the hypothesis uses.",
+     "answered": null,
+     "doubted": "Concerns satellite surface temperature at 10:30 am, which is not the logger measure used for the 3 pm hypothesis.",
+     "live": true,
+     "rank": 16
+    },
+    {
+     "source": "user",
+     "text": "[demo] Loggers are Onset-style pendants in white radiation shields, strapped to lamp posts at 3 m",
+     "target": "a3",
+     "assumption": "The 3 pm street temperature measurement reflects the air or surface conditions pedestrians experience: sensors (fixed stations, mobile transects or satellite land surface temperature) are calibrated, shielded from direct sun and reflected radiation, and sampled on days when the measurement method is",
+     "type": "measurement problem",
+     "strength": "slight",
+     "why": "Pendant loggers in radiation shields on lamp posts are exposed to sun and reflected radiation, which the calibration note shows is biased.",
+     "answered": null,
+     "doubted": "It describes the shielding setup without showing a problem; the sun-exposure bias is in mem_1666602183404990bfaf.",
+     "live": true,
+     "rank": 17
+    },
+    {
+     "source": "user",
+     "text": "[demo] Humidity readings rise slightly under canopy, which matters for heat stress more than temperature alone",
+     "target": "a9",
+     "assumption": "The mechanism works as assumed at street level: tree shade and evapotranspiration reduce the 3 pm street-level temperature in the measured zone, and the cooling is not offset by canopy trapping heat, reducing ventilation, or raising humidity in dense canyons.",
+     "type": "other",
+     "strength": "slight",
+     "why": "Canopy raises humidity, which can offset the perceived benefit of cooler air temperature, so the mechanism is not purely a cooling one.",
+     "answered": null,
+     "doubted": "Humidity under canopy concerns heat-stress metrics, not the air or street temperature claimed by the hypothesis.",
+     "live": true,
+     "rank": 18
+    },
+    {
+     "source": "user",
+     "text": "[demo] Logger placement was chosen with the parks team in 2021, by where lamp posts had free brackets",
+     "target": "a6",
+     "assumption": "Confounders such as building height and density, street orientation, pavement albedo, traffic, distance to water, elevation, and socioeconomic factors that correlate with tree planting are either absent, adjusted for, or unrelated to the canopy-temperature gradient, so that the slope is not produced",
+     "type": "confound",
+     "strength": "slight",
+     "why": "Loggers were placed where lamp posts had free brackets, a non-random choice that can correlate with street type and so with the canopy-temperature gradient.",
+     "answered": null,
+     "doubted": null,
+     "live": true,
+     "rank": 19
+    },
+    {
+     "source": "user",
+     "text": "[demo] Reminder: report figures in air temperature at 1.5 m when possible; ours are at 3 m",
+     "target": "a3",
+     "assumption": "The 3 pm street temperature measurement reflects the air or surface conditions pedestrians experience: sensors (fixed stations, mobile transects or satellite land surface temperature) are calibrated, shielded from direct sun and reflected radiation, and sampled on days when the measurement method is",
+     "type": "measurement problem",
+     "strength": "slight",
+     "why": "Sensors are at 3 m rather than the 1.5 m pedestrian height used for reporting, so the temperatures may not reflect what pedestrians experience.",
+     "answered": null,
+     "doubted": "It is a reporting-convention reminder; the substantive height bias is captured by mem_5c1069dd0749481c9090.",
+     "live": true,
+     "rank": 20
+    },
+    {
+     "source": "user",
+     "text": "[demo] Thermal walk in August with a handheld sensor: shaded pavement felt much cooler, but air temperature differed by only 0.6 C",
+     "target": "a3",
+     "assumption": "The 3 pm street temperature measurement reflects the air or surface conditions pedestrians experience: sensors (fixed stations, mobile transects or satellite land surface temperature) are calibrated, shielded from direct sun and reflected radiation, and sampled on days when the measurement method is",
+     "type": "measurement problem",
+     "strength": "slight",
+     "why": "Shade felt much cooler at the surface but changed air temperature only 0.6 C, so felt conditions and measured air temperature diverge.",
+     "answered": null,
+     "doubted": null,
+     "live": true,
+     "rank": 21
+    },
+    {
+     "source": "user",
+     "text": "[demo] The meta-analysis mostly used stationary air-temperature sensors in parks, not on streets",
+     "target": "a3",
+     "assumption": "The 3 pm street temperature measurement reflects the air or surface conditions pedestrians experience: sensors (fixed stations, mobile transects or satellite land surface temperature) are calibrated, shielded from direct sun and reflected radiation, and sampled on days when the measurement method is",
+     "type": "measurement problem",
+     "strength": "slight",
+     "why": "The meta-analysis mainly used park air sensors rather than street sensors, so its temperature measure may not reflect street conditions.",
+     "answered": null,
+     "doubted": null,
+     "live": true,
+     "rank": 22
+    },
+    {
+     "source": "user",
+     "text": "[demo] Data for 2023 exist for 31 of the 40 loggers; nine were stolen or failed in the heatwave",
+     "target": "a8",
+     "assumption": "The supporting result replicates: the 0.5 C estimate is not an artifact of one study, one summer, or a small or unrepresentative sample of blocks, and the estimate is not inflated by selective reporting or publication bias.",
+     "type": "other",
+     "strength": "slight",
+     "why": "Nine of 40 loggers lack 2023 data, which reduces the sample available for a replication check.",
+     "answered": null,
+     "doubted": null,
+     "live": true,
+     "rank": 23
+    },
+    {
+     "source": "user",
+     "text": "[demo] Harbour Street's logger is 20 m from the bus depot's exhaust vents, which run all afternoon; the parks team plans to move it",
+     "target": "a3",
+     "assumption": "The 3 pm street temperature measurement reflects the air or surface conditions pedestrians experience: sensors (fixed stations, mobile transects or satellite land surface temperature) are calibrated, shielded from direct sun and reflected radiation, and sampled on days when the measurement method is",
+     "type": "measurement problem",
+     "strength": "slight",
+     "why": "The Harbour Street logger sits near exhaust vents, so its reading is not shielded from a local heat source and is not a valid street-temperature measure.",
+     "answered": null,
+     "doubted": null,
+     "live": true,
+     "rank": 24
+    },
+    {
+     "source": "user",
+     "text": "[demo] Night readings: the logger under the densest canopy stayed about 0.8 C warmer than the open street from midnight to 5 am",
+     "target": "a9",
+     "assumption": "The mechanism works as assumed at street level: tree shade and evapotranspiration reduce the 3 pm street-level temperature in the measured zone, and the cooling is not offset by canopy trapping heat, reducing ventilation, or raising humidity in dense canyons.",
+     "type": "indirect via assumption",
+     "strength": "slight",
+     "why": "Canopy warmed the street at night, showing trapping can offset cooling, though the hypothesis is specific to 3 pm.",
+     "answered": null,
+     "doubted": "Night-time canopy warming concerns a different period from the 3 pm afternoon hypothesis.",
+     "live": true,
+     "rank": 25
+    },
+    {
+     "source": "user",
+     "text": "[demo] Tree species are mostly London plane and lime, both with dense summer leaf",
+     "target": "a5",
+     "assumption": "The population and place are the same as the ones the estimate will be applied to: the 0.5 C per 10 points coefficient, estimated in the studied city or climate zone, transfers to other cities with different building density, materials, street geometry, tree species and irrigation.",
+     "type": "scope limit",
+     "strength": "slight",
+     "why": "The sample is dominated by two dense-leaved species, so the coefficient may not transfer to cities with different tree species.",
+     "answered": null,
+     "doubted": null,
+     "live": true,
+     "rank": 26
+    },
+    {
+     "source": "user",
+     "text": "[demo] Harbour Street has 38% canopy but its logger is the warmest in the network in most afternoons",
+     "target": "hypothesis",
+     "assumption": null,
+     "type": "counterexample",
+     "strength": "slight",
+     "why": "The block with 38% canopy is consistently among the warmest, which runs against the claimed canopy-to-cooler relationship.",
+     "answered": {
+      "text": "[demo] Harbour Street's logger is 20 m from the bus depot's exhaust vents, which run all afternoon; the parks team plans to move it",
+      "why": "The high-canopy Harbour Street logger is the warmest, a counterexample, but the depot note explains it as a local heat source."
+     },
+     "doubted": null,
+     "live": false,
+     "rank": 27
+    }
+   ],
+   "set_aside": [
+    {
+     "note": "mem_0bf8f2150d4c460aacd2",
+     "why": "It describes how evapotranspiration supports the mechanism; the watering-condition risk is already captured by mem_2addfcd1e5af4c20b42d."
+    },
+    {
+     "note": "mem_e8a2733a6d3b46679f13",
+     "why": "Night-time canopy warming concerns a different period from the 3 pm afternoon hypothesis."
+    },
+    {
+     "note": "mem_1e1119b7c52b473ba255",
+     "why": "Concerns satellite surface temperature at 10:30 am, which is not the logger measure used for the 3 pm hypothesis."
+    },
+    {
+     "note": "mem_a5f2c5d8f8ef4284a7b3",
+     "why": "Humidity under canopy concerns heat-stress metrics, not the air or street temperature claimed by the hypothesis."
+    },
+    {
+     "note": "mem_c4568a7e19b44ee094eb",
+     "why": "It is a reporting-convention reminder; the substantive height bias is captured by mem_5c1069dd0749481c9090."
+    },
+    {
+     "note": "mem_2c7c019499ed421cbdc6",
+     "why": "It describes the shielding setup without showing a problem; the sun-exposure bias is in mem_1666602183404990bfaf."
+    }
+   ],
+   "considered": 62,
+   "notes": 62,
+   "calls": 9,
+   "cost_usd": 0.019358,
+   "model": "haiku"
+  }
+ ],
+ "watch": {
+  "hypothesis": "Street trees cool city blocks: each 10 points of canopy cover lowers a block's 3 pm street temperature by about 0.5 C.",
+  "assumptions": [
+   {
+    "id": "a1",
+    "text": "Pendant loggers in white shields on lamp posts at 3 m read street air temperature well enough for the block comparison. The June calibration (mem_1666602183404990bfaf) found full-sun readings 1.2 to 1.6 C high, and the report needs 1.5 m air temperature (mem_c4568a7e19b44ee094eb, mem_5c1069dd0749481"
+   },
+   {
+    "id": "a2",
+    "text": "Block canopy cover from the May solar-noon aerial survey (mem_0266efecac384696b446, mem_a43d99abdbae4aaeaa9a) stands in for afternoon shade at 3 pm in July. The sun is south-west then, shadows fall north-east (mem_b4bd7ce74e914ea892ed), and west-facing streets get almost no tree shade (mem_6c775cc2d"
+   },
+   {
+    "id": "a3",
+    "text": "The 40 loggers in the two northern districts (mem_537d656049914cb7b32f) represent the city's blocks well enough to generalise to the dense centre and industrial south, which have no loggers. Canopy ranges 4% to 61% (mem_e1bf8f7a06f4448783c3) across the sampled blocks only."
+   },
+   {
+    "id": "a4",
+    "text": "Logger siting on lamp posts with free brackets (mem_b9ff3fb9a9974be08a8e) introduces no systematic bias. Harbour Street's logger, 20 m from bus depot exhaust vents (mem_e13db52d76304570b9be), is a genuine outlier and is excluded or handled separately from the 38% canopy block that runs warm (mem_6f2"
+   },
+   {
+    "id": "a5",
+    "text": "Canopy is the main driver of the 3 pm gap between blocks. Building height and street width (mem_d11acdb25908456ea2eb), older low-rise residential character of leafy blocks (mem_8f336fccfe26454ab8a8), fresh black asphalt on three resurfaced bare blocks (mem_e913e34ba7794a2489fc), and the sea breeze a"
+   },
+   {
+    "id": "a6",
+    "text": "Summer 2022's watering of street trees at twice the usual rate (mem_2addfcd1e5af4c20b42d) and its wetter weather do not inflate the canopy effect through evapotranspiration (mem_0bf8f2150d4c460aacd2). The slope would hold in a normal, drier summer."
+   },
+   {
+    "id": "a7",
+    "text": "The regression slope of -0.054 C per canopy point at 3 pm (mem_5d3d1d44504f4370b874, r2 0.41) is not inflated by choosing among 12 candidate predictors across 40 loggers (mem_ede1d4026c474821bb11). The 0.5 C per 10 points figure in the hypothesis depends on this slope surviving a held-out check."
+   },
+   {
+    "id": "a8",
+    "text": "The 31 loggers with 2023 data (mem_d98e5feece454c8a8c38) are a representative subset. The nine lost loggers were mostly on the leafiest blocks (mem_77612fc2574c4e7e9e19), so their loss must not bias the 2023 afternoon comparison, which resembled 2022 (mem_e4779dd00f524ffb916e)."
+   },
+   {
+    "id": "a9",
+    "text": "The meta-analysis range of 0.2 to 0.9 C per 10 points of cover at mid-afternoon (mem_abe7df8800454b3f8c55) is a fair benchmark for street blocks, even though most of those studies used stationary air sensors in parks, not streets (mem_d754a6e3c5dd4a2ca884)."
+   },
+   {
+    "id": "a10",
+    "text": "The mechanism is shading of the air and street near the sensor at 3 pm, with the cooling in afternoon hours. Night-time trapping of heat under dense canopy (mem_e8a2733a6d3b46679f13, mem_84c17566aa6a4387972d) is treated as irrelevant to the afternoon-heat claim in the council report (mem_180a1e8b27f"
+   }
+  ],
+  "arrivals": [
+   {
+    "text": "[demo] Ordered 200 more zip ties and two spare radiation shields",
+    "verdict": "quiet",
+    "type": null,
+    "strength": null,
+    "why": null,
+    "answered_by": null
+   },
+   {
+    "text": "[demo] Pendant maker's technical note: white shields under-ventilate in still air; readings run high whenever wind is below 1 m/s",
+    "verdict": "alert",
+    "type": "measurement problem",
+    "strength": "moderate",
+    "why": "If the study's shields read high in still air, which is common at 3 pm, the measured temperature differences between blocks could be biased, and the 0.5 C per 10 points estimate depends on those readings being accurate.",
+    "answered_by": null
+   },
+   {
+    "text": "[demo] A reviewer asks whether the Harbour Street logger is a counterexample to canopy cooling",
+    "verdict": "quiet",
+    "type": null,
+    "strength": null,
+    "why": null,
+    "answered_by": null
+   },
+   {
+    "text": "[demo] Priya re-ran the regression on the 31 loggers with 2023 data: the canopy slope drops from -0.054 to -0.011 C per point",
+    "verdict": "alert",
+    "type": "direct contradiction",
+    "strength": "strong",
+    "why": "Re-analysis of the 31 loggers with 2023 data shrinks the canopy slope from -0.054 to -0.011 C per point, roughly a fivefold reduction that puts the claimed -0.05 C per point (0.5 C per 10 points) effect in serious doubt.",
+    "answered_by": null
+   },
+   {
+    "text": "[demo] Council meeting moved to 14 March",
+    "verdict": "quiet",
+    "type": null,
+    "strength": null,
+    "why": null,
+    "answered_by": null
+   }
+  ],
+  "cost_usd": 0.005952
+ }
+}

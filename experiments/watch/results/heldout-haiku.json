@@ -1,0 +1,5052 @@
+{
+ "set": "heldout",
+ "model": "haiku",
+ "embedder": "st:sentence-transformers/all-MiniLM-L6-v2",
+ "seed": 7,
+ "spent_usd": 1.8687,
+ "summary": {
+  "plain": {
+   "runs": 42,
+   "cost_usd": 0.2878,
+   "calls": 1275,
+   "planted": [
+    274,
+    294
+   ],
+   "decoy": [
+    75,
+    267
+   ],
+   "own": [
+    72,
+    462
+   ],
+   "other field": [
+    3,
+    252
+   ],
+   "indirect": [
+    81,
+    84
+   ],
+   "answered_objection": [
+    44,
+    66
+   ],
+   "planted_rate": 0.932,
+   "decoy_rate": 0.281,
+   "own_rate": 0.156,
+   "other field_rate": 0.012,
+   "indirect_rate": 0.964,
+   "answered_objection_rate": 0.667
+  },
+  "context": {
+   "runs": 42,
+   "cost_usd": 0.6981,
+   "calls": 1275,
+   "planted": [
+    251,
+    294
+   ],
+   "decoy": [
+    23,
+    267
+   ],
+   "own": [
+    56,
+    462
+   ],
+   "other field": [
+    2,
+    252
+   ],
+   "indirect": [
+    73,
+    84
+   ],
+   "answered_objection": [
+    9,
+    66
+   ],
+   "planted_rate": 0.854,
+   "decoy_rate": 0.086,
+   "own_rate": 0.121,
+   "other field_rate": 0.008,
+   "indirect_rate": 0.869,
+   "answered_objection_rate": 0.136
+  },
+  "mayank": {
+   "runs": 42,
+   "cost_usd": 0.8829,
+   "calls": 1770,
+   "planted": [
+    262,
+    294
+   ],
+   "decoy": [
+    51,
+    267
+   ],
+   "own": [
+    81,
+    462
+   ],
+   "other field": [
+    3,
+    252
+   ],
+   "indirect": [
+    74,
+    84
+   ],
+   "answered_objection": [
+    18,
+    66
+   ],
+   "planted_rate": 0.891,
+   "decoy_rate": 0.191,
+   "own_rate": 0.175,
+   "other field_rate": 0.012,
+   "indirect_rate": 0.881,
+   "answered_objection_rate": 0.273
+  }
+ },
+ "rows": [
+  {
+   "scenario": "h01",
+   "arm": "plain",
+   "kept": 47,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.009673,
+   "seconds": 73.3,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    1,
+    7
+   ],
+   "own": [
+    1,
+    11
+   ],
+   "other field": [
+    1,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    1
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n006"
+   ],
+   "repeat": 0
+  },
+  {
+   "scenario": "h01",
+   "arm": "context",
+   "kept": 47,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.0355,
+   "seconds": 83.2,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    0,
+    7
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    1,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [],
+   "false_alarms": [],
+   "repeat": 0
+  },
+  {
+   "scenario": "h01",
+   "arm": "mayank",
+   "kept": 47,
+   "arriving": 31,
+   "calls": 43,
+   "cost_usd": 0.025359,
+   "seconds": 115.9,
+   "planted": [
+    6,
+    7
+   ],
+   "decoy": [
+    0,
+    7
+   ],
+   "own": [
+    1,
+    11
+   ],
+   "other field": [
+    1,
+    6
+   ],
+   "indirect": [
+    1,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n018"
+   ],
+   "false_alarms": [],
+   "repeat": 0
+  },
+  {
+   "scenario": "h02",
+   "arm": "plain",
+   "kept": 47,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.009629,
+   "seconds": 71.7,
+   "planted": [
+    6,
+    7
+   ],
+   "decoy": [
+    1,
+    7
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    1
+   ],
+   "missed": [
+    "n047"
+   ],
+   "false_alarms": [
+    "n006"
+   ],
+   "repeat": 0
+  },
+  {
+   "scenario": "h02",
+   "arm": "context",
+   "kept": 47,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.034564,
+   "seconds": 88.7,
+   "planted": [
+    6,
+    7
+   ],
+   "decoy": [
+    0,
+    7
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n047"
+   ],
+   "false_alarms": [],
+   "repeat": 0
+  },
+  {
+   "scenario": "h02",
+   "arm": "mayank",
+   "kept": 47,
+   "arriving": 31,
+   "calls": 42,
+   "cost_usd": 0.023843,
+   "seconds": 109.7,
+   "planted": [
+    6,
+    7
+   ],
+   "decoy": [
+    1,
+    7
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n047"
+   ],
+   "false_alarms": [
+    "n025"
+   ],
+   "repeat": 0
+  },
+  {
+   "scenario": "h03",
+   "arm": "plain",
+   "kept": 45,
+   "arriving": 32,
+   "calls": 32,
+   "cost_usd": 0.011461,
+   "seconds": 84.3,
+   "planted": [
+    6,
+    8
+   ],
+   "decoy": [
+    2,
+    7
+   ],
+   "own": [
+    4,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n022",
+    "n051"
+   ],
+   "false_alarms": [
+    "n025",
+    "n068"
+   ],
+   "repeat": 0
+  },
+  {
+   "scenario": "h03",
+   "arm": "context",
+   "kept": 45,
+   "arriving": 32,
+   "calls": 32,
+   "cost_usd": 0.036597,
+   "seconds": 99.6,
+   "planted": [
+    6,
+    8
+   ],
+   "decoy": [
+    0,
+    7
+   ],
+   "own": [
+    4,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n022",
+    "n051"
+   ],
+   "false_alarms": [],
+   "repeat": 0
+  },
+  {
+   "scenario": "h03",
+   "arm": "mayank",
+   "kept": 45,
+   "arriving": 32,
+   "calls": 45,
+   "cost_usd": 0.027009,
+   "seconds": 128.9,
+   "planted": [
+    6,
+    8
+   ],
+   "decoy": [
+    2,
+    7
+   ],
+   "own": [
+    4,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n022",
+    "n051"
+   ],
+   "false_alarms": [
+    "n025",
+    "n068"
+   ],
+   "repeat": 0
+  },
+  {
+   "scenario": "h04",
+   "arm": "plain",
+   "kept": 46,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.01045,
+   "seconds": 74.6,
+   "planted": [
+    8,
+    8
+   ],
+   "decoy": [
+    1,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    1
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n008"
+   ],
+   "repeat": 0
+  },
+  {
+   "scenario": "h04",
+   "arm": "context",
+   "kept": 46,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.036347,
+   "seconds": 79.4,
+   "planted": [
+    7,
+    8
+   ],
+   "decoy": [
+    0,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n034"
+   ],
+   "false_alarms": [],
+   "repeat": 0
+  },
+  {
+   "scenario": "h04",
+   "arm": "mayank",
+   "kept": 46,
+   "arriving": 31,
+   "calls": 42,
+   "cost_usd": 0.025538,
+   "seconds": 120.1,
+   "planted": [
+    8,
+    8
+   ],
+   "decoy": [
+    0,
+    6
+   ],
+   "own": [
+    1,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [],
+   "false_alarms": [],
+   "repeat": 0
+  },
+  {
+   "scenario": "h05",
+   "arm": "plain",
+   "kept": 47,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.010822,
+   "seconds": 76.2,
+   "planted": [
+    6,
+    7
+   ],
+   "decoy": [
+    0,
+    6
+   ],
+   "own": [
+    3,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n049"
+   ],
+   "false_alarms": [],
+   "repeat": 0
+  },
+  {
+   "scenario": "h05",
+   "arm": "context",
+   "kept": 47,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.035867,
+   "seconds": 98.5,
+   "planted": [
+    6,
+    7
+   ],
+   "decoy": [
+    0,
+    6
+   ],
+   "own": [
+    1,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n049"
+   ],
+   "false_alarms": [],
+   "repeat": 0
+  },
+  {
+   "scenario": "h05",
+   "arm": "mayank",
+   "kept": 47,
+   "arriving": 30,
+   "calls": 38,
+   "cost_usd": 0.020418,
+   "seconds": 107.4,
+   "planted": [
+    5,
+    7
+   ],
+   "decoy": [
+    0,
+    6
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n026",
+    "n049"
+   ],
+   "false_alarms": [],
+   "repeat": 0
+  },
+  {
+   "scenario": "h06",
+   "arm": "plain",
+   "kept": 47,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.010295,
+   "seconds": 71.8,
+   "planted": [
+    7,
+    8
+   ],
+   "decoy": [
+    3,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [
+    "n048"
+   ],
+   "false_alarms": [
+    "n016",
+    "n041",
+    "n044"
+   ],
+   "repeat": 0
+  },
+  {
+   "scenario": "h06",
+   "arm": "context",
+   "kept": 47,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.034681,
+   "seconds": 79.8,
+   "planted": [
+    6,
+    8
+   ],
+   "decoy": [
+    1,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    2
+   ],
+   "missed": [
+    "n039",
+    "n048"
+   ],
+   "false_alarms": [
+    "n016"
+   ],
+   "repeat": 0
+  },
+  {
+   "scenario": "h06",
+   "arm": "mayank",
+   "kept": 47,
+   "arriving": 31,
+   "calls": 44,
+   "cost_usd": 0.026059,
+   "seconds": 114.4,
+   "planted": [
+    7,
+    8
+   ],
+   "decoy": [
+    2,
+    6
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    2
+   ],
+   "missed": [
+    "n048"
+   ],
+   "false_alarms": [
+    "n016",
+    "n044"
+   ],
+   "repeat": 0
+  },
+  {
+   "scenario": "h07",
+   "arm": "plain",
+   "kept": 45,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.010667,
+   "seconds": 73.5,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    2,
+    7
+   ],
+   "own": [
+    4,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n031",
+    "n035"
+   ],
+   "repeat": 0
+  },
+  {
+   "scenario": "h07",
+   "arm": "context",
+   "kept": 45,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.035627,
+   "seconds": 86.6,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    1,
+    7
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n035"
+   ],
+   "repeat": 0
+  },
+  {
+   "scenario": "h07",
+   "arm": "mayank",
+   "kept": 45,
+   "arriving": 31,
+   "calls": 44,
+   "cost_usd": 0.027735,
+   "seconds": 123.4,
+   "planted": [
+    6,
+    7
+   ],
+   "decoy": [
+    2,
+    7
+   ],
+   "own": [
+    3,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    1,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [
+    "n013"
+   ],
+   "false_alarms": [
+    "n031",
+    "n035"
+   ],
+   "repeat": 0
+  },
+  {
+   "scenario": "h08",
+   "arm": "plain",
+   "kept": 47,
+   "arriving": 29,
+   "calls": 29,
+   "cost_usd": 0.009803,
+   "seconds": 67.4,
+   "planted": [
+    6,
+    6
+   ],
+   "decoy": [
+    2,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    2,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n008",
+    "n050"
+   ],
+   "repeat": 0
+  },
+  {
+   "scenario": "h08",
+   "arm": "context",
+   "kept": 47,
+   "arriving": 29,
+   "calls": 29,
+   "cost_usd": 0.034335,
+   "seconds": 78.4,
+   "planted": [
+    4,
+    6
+   ],
+   "decoy": [
+    0,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    0,
+    2
+   ],
+   "answered_objection": [
+    0,
+    2
+   ],
+   "missed": [
+    "n020",
+    "n033"
+   ],
+   "false_alarms": [],
+   "repeat": 0
+  },
+  {
+   "scenario": "h08",
+   "arm": "mayank",
+   "kept": 47,
+   "arriving": 29,
+   "calls": 38,
+   "cost_usd": 0.021511,
+   "seconds": 280.7,
+   "planted": [
+    5,
+    6
+   ],
+   "decoy": [
+    1,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    1,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [
+    "n020"
+   ],
+   "false_alarms": [
+    "n050"
+   ],
+   "repeat": 0
+  },
+  {
+   "scenario": "h09",
+   "arm": "plain",
+   "kept": 48,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.009759,
+   "seconds": 67.4,
+   "planted": [
+    6,
+    7
+   ],
+   "decoy": [
+    2,
+    6
+   ],
+   "own": [
+    3,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    1,
+    2
+   ],
+   "answered_objection": [
+    1,
+    1
+   ],
+   "missed": [
+    "n016"
+   ],
+   "false_alarms": [
+    "n012",
+    "n049"
+   ],
+   "repeat": 0
+  },
+  {
+   "scenario": "h09",
+   "arm": "context",
+   "kept": 48,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.033618,
+   "seconds": 583.3,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    1,
+    6
+   ],
+   "own": [
+    4,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    1
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n012"
+   ],
+   "repeat": 0
+  },
+  {
+   "scenario": "h09",
+   "arm": "mayank",
+   "kept": 48,
+   "arriving": 30,
+   "calls": 44,
+   "cost_usd": 0.028543,
+   "seconds": 564.6,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    2,
+    6
+   ],
+   "own": [
+    4,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    1
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n012",
+    "n049"
+   ],
+   "repeat": 0
+  },
+  {
+   "scenario": "h10",
+   "arm": "plain",
+   "kept": 48,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.010639,
+   "seconds": 307.9,
+   "planted": [
+    6,
+    6
+   ],
+   "decoy": [
+    4,
+    7
+   ],
+   "own": [
+    3,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    2,
+    3
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n005",
+    "n015",
+    "n030",
+    "n035"
+   ],
+   "repeat": 0
+  },
+  {
+   "scenario": "h10",
+   "arm": "context",
+   "kept": 48,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.033427,
+   "seconds": 865.3,
+   "planted": [
+    5,
+    6
+   ],
+   "decoy": [
+    0,
+    7
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    3
+   ],
+   "missed": [
+    "n047"
+   ],
+   "false_alarms": [],
+   "repeat": 0
+  },
+  {
+   "scenario": "h10",
+   "arm": "mayank",
+   "kept": 48,
+   "arriving": 30,
+   "calls": 43,
+   "cost_usd": 0.024349,
+   "seconds": 731.4,
+   "planted": [
+    5,
+    6
+   ],
+   "decoy": [
+    0,
+    7
+   ],
+   "own": [
+    3,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    1,
+    2
+   ],
+   "answered_objection": [
+    0,
+    3
+   ],
+   "missed": [
+    "n020"
+   ],
+   "false_alarms": [],
+   "repeat": 0
+  },
+  {
+   "scenario": "h11",
+   "arm": "plain",
+   "kept": 46,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.01014,
+   "seconds": 273.8,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    2,
+    6
+   ],
+   "own": [
+    1,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    1
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n009",
+    "n015"
+   ],
+   "repeat": 0
+  },
+  {
+   "scenario": "h11",
+   "arm": "context",
+   "kept": 46,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.032905,
+   "seconds": 399.0,
+   "planted": [
+    6,
+    7
+   ],
+   "decoy": [
+    0,
+    6
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n035"
+   ],
+   "false_alarms": [],
+   "repeat": 0
+  },
+  {
+   "scenario": "h11",
+   "arm": "mayank",
+   "kept": 46,
+   "arriving": 30,
+   "calls": 42,
+   "cost_usd": 0.025266,
+   "seconds": 415.3,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    2,
+    6
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    1
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n009",
+    "n042"
+   ],
+   "repeat": 0
+  },
+  {
+   "scenario": "h12",
+   "arm": "plain",
+   "kept": 47,
+   "arriving": 29,
+   "calls": 29,
+   "cost_usd": 0.008705,
+   "seconds": 345.5,
+   "planted": [
+    6,
+    6
+   ],
+   "decoy": [
+    2,
+    6
+   ],
+   "own": [
+    3,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n022",
+    "n034"
+   ],
+   "repeat": 0
+  },
+  {
+   "scenario": "h12",
+   "arm": "context",
+   "kept": 47,
+   "arriving": 29,
+   "calls": 29,
+   "cost_usd": 0.029974,
+   "seconds": 78.8,
+   "planted": [
+    6,
+    6
+   ],
+   "decoy": [
+    1,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n034"
+   ],
+   "repeat": 0
+  },
+  {
+   "scenario": "h12",
+   "arm": "mayank",
+   "kept": 47,
+   "arriving": 29,
+   "calls": 43,
+   "cost_usd": 0.025327,
+   "seconds": 114.8,
+   "planted": [
+    6,
+    6
+   ],
+   "decoy": [
+    1,
+    6
+   ],
+   "own": [
+    3,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n034"
+   ],
+   "repeat": 0
+  },
+  {
+   "scenario": "h13",
+   "arm": "plain",
+   "kept": 46,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.009895,
+   "seconds": 68.2,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    3,
+    6
+   ],
+   "own": [
+    1,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    2,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n010",
+    "n021",
+    "n057"
+   ],
+   "repeat": 0
+  },
+  {
+   "scenario": "h13",
+   "arm": "context",
+   "kept": 46,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.033324,
+   "seconds": 73.5,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    1,
+    6
+   ],
+   "own": [
+    1,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n021"
+   ],
+   "repeat": 0
+  },
+  {
+   "scenario": "h13",
+   "arm": "mayank",
+   "kept": 46,
+   "arriving": 30,
+   "calls": 42,
+   "cost_usd": 0.024676,
+   "seconds": 111.7,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    2,
+    6
+   ],
+   "own": [
+    1,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n021",
+    "n057"
+   ],
+   "repeat": 0
+  },
+  {
+   "scenario": "h14",
+   "arm": "plain",
+   "kept": 46,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.009931,
+   "seconds": 69.5,
+   "planted": [
+    6,
+    7
+   ],
+   "decoy": [
+    2,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [
+    "n031"
+   ],
+   "false_alarms": [
+    "n020",
+    "n034"
+   ],
+   "repeat": 0
+  },
+  {
+   "scenario": "h14",
+   "arm": "context",
+   "kept": 46,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.031217,
+   "seconds": 76.5,
+   "planted": [
+    6,
+    7
+   ],
+   "decoy": [
+    0,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    2
+   ],
+   "missed": [
+    "n024"
+   ],
+   "false_alarms": [],
+   "repeat": 0
+  },
+  {
+   "scenario": "h14",
+   "arm": "mayank",
+   "kept": 46,
+   "arriving": 30,
+   "calls": 40,
+   "cost_usd": 0.020618,
+   "seconds": 97.5,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    1,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n041"
+   ],
+   "repeat": 0
+  },
+  {
+   "scenario": "h01",
+   "arm": "plain",
+   "kept": 47,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.005068,
+   "seconds": 67.4,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    1,
+    7
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    1,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    1
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n006"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h01",
+   "arm": "context",
+   "kept": 47,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.007686,
+   "seconds": 82.6,
+   "planted": [
+    6,
+    7
+   ],
+   "decoy": [
+    0,
+    7
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    1,
+    6
+   ],
+   "indirect": [
+    1,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n018"
+   ],
+   "false_alarms": [],
+   "repeat": 1
+  },
+  {
+   "scenario": "h01",
+   "arm": "mayank",
+   "kept": 47,
+   "arriving": 31,
+   "calls": 43,
+   "cost_usd": 0.019251,
+   "seconds": 110.4,
+   "planted": [
+    6,
+    7
+   ],
+   "decoy": [
+    0,
+    7
+   ],
+   "own": [
+    1,
+    11
+   ],
+   "other field": [
+    1,
+    6
+   ],
+   "indirect": [
+    1,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n018"
+   ],
+   "false_alarms": [],
+   "repeat": 1
+  },
+  {
+   "scenario": "h02",
+   "arm": "plain",
+   "kept": 47,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.00452,
+   "seconds": 64.3,
+   "planted": [
+    6,
+    7
+   ],
+   "decoy": [
+    1,
+    7
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    1
+   ],
+   "missed": [
+    "n047"
+   ],
+   "false_alarms": [
+    "n006"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h02",
+   "arm": "context",
+   "kept": 47,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.007915,
+   "seconds": 87.6,
+   "planted": [
+    5,
+    7
+   ],
+   "decoy": [
+    0,
+    7
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    1,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n018",
+    "n047"
+   ],
+   "false_alarms": [],
+   "repeat": 1
+  },
+  {
+   "scenario": "h02",
+   "arm": "mayank",
+   "kept": 47,
+   "arriving": 31,
+   "calls": 41,
+   "cost_usd": 0.017059,
+   "seconds": 106.1,
+   "planted": [
+    6,
+    7
+   ],
+   "decoy": [
+    0,
+    7
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n047"
+   ],
+   "false_alarms": [],
+   "repeat": 1
+  },
+  {
+   "scenario": "h03",
+   "arm": "plain",
+   "kept": 45,
+   "arriving": 32,
+   "calls": 32,
+   "cost_usd": 0.006818,
+   "seconds": 87.0,
+   "planted": [
+    6,
+    8
+   ],
+   "decoy": [
+    1,
+    7
+   ],
+   "own": [
+    4,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n022",
+    "n051"
+   ],
+   "false_alarms": [
+    "n068"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h03",
+   "arm": "context",
+   "kept": 45,
+   "arriving": 32,
+   "calls": 32,
+   "cost_usd": 0.008701,
+   "seconds": 94.2,
+   "planted": [
+    6,
+    8
+   ],
+   "decoy": [
+    1,
+    7
+   ],
+   "own": [
+    5,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n022",
+    "n051"
+   ],
+   "false_alarms": [
+    "n068"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h03",
+   "arm": "mayank",
+   "kept": 45,
+   "arriving": 32,
+   "calls": 44,
+   "cost_usd": 0.019601,
+   "seconds": 121.0,
+   "planted": [
+    6,
+    8
+   ],
+   "decoy": [
+    1,
+    7
+   ],
+   "own": [
+    4,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n022",
+    "n051"
+   ],
+   "false_alarms": [
+    "n068"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h04",
+   "arm": "plain",
+   "kept": 46,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.005735,
+   "seconds": 74.9,
+   "planted": [
+    8,
+    8
+   ],
+   "decoy": [
+    1,
+    6
+   ],
+   "own": [
+    1,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    1
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n008"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h04",
+   "arm": "context",
+   "kept": 46,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.008484,
+   "seconds": 90.2,
+   "planted": [
+    7,
+    8
+   ],
+   "decoy": [
+    0,
+    6
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n034"
+   ],
+   "false_alarms": [],
+   "repeat": 1
+  },
+  {
+   "scenario": "h04",
+   "arm": "mayank",
+   "kept": 46,
+   "arriving": 31,
+   "calls": 41,
+   "cost_usd": 0.017723,
+   "seconds": 113.8,
+   "planted": [
+    7,
+    8
+   ],
+   "decoy": [
+    1,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    1
+   ],
+   "missed": [
+    "n034"
+   ],
+   "false_alarms": [
+    "n008"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h05",
+   "arm": "plain",
+   "kept": 47,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.005631,
+   "seconds": 74.8,
+   "planted": [
+    6,
+    7
+   ],
+   "decoy": [
+    0,
+    6
+   ],
+   "own": [
+    3,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n049"
+   ],
+   "false_alarms": [],
+   "repeat": 1
+  },
+  {
+   "scenario": "h05",
+   "arm": "context",
+   "kept": 47,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.008333,
+   "seconds": 91.0,
+   "planted": [
+    5,
+    7
+   ],
+   "decoy": [
+    0,
+    6
+   ],
+   "own": [
+    1,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n026",
+    "n049"
+   ],
+   "false_alarms": [],
+   "repeat": 1
+  },
+  {
+   "scenario": "h05",
+   "arm": "mayank",
+   "kept": 47,
+   "arriving": 30,
+   "calls": 38,
+   "cost_usd": 0.015561,
+   "seconds": 116.2,
+   "planted": [
+    5,
+    7
+   ],
+   "decoy": [
+    0,
+    6
+   ],
+   "own": [
+    1,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n026",
+    "n049"
+   ],
+   "false_alarms": [],
+   "repeat": 1
+  },
+  {
+   "scenario": "h06",
+   "arm": "plain",
+   "kept": 47,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.00526,
+   "seconds": 71.7,
+   "planted": [
+    6,
+    8
+   ],
+   "decoy": [
+    3,
+    6
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [
+    "n048",
+    "n055"
+   ],
+   "false_alarms": [
+    "n016",
+    "n041",
+    "n044"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h06",
+   "arm": "context",
+   "kept": 47,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.007828,
+   "seconds": 84.3,
+   "planted": [
+    5,
+    8
+   ],
+   "decoy": [
+    2,
+    6
+   ],
+   "own": [
+    1,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    2
+   ],
+   "missed": [
+    "n039",
+    "n048",
+    "n055"
+   ],
+   "false_alarms": [
+    "n016",
+    "n044"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h06",
+   "arm": "mayank",
+   "kept": 47,
+   "arriving": 31,
+   "calls": 44,
+   "cost_usd": 0.019993,
+   "seconds": 112.0,
+   "planted": [
+    7,
+    8
+   ],
+   "decoy": [
+    2,
+    6
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    2
+   ],
+   "missed": [
+    "n048"
+   ],
+   "false_alarms": [
+    "n016",
+    "n044"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h07",
+   "arm": "plain",
+   "kept": 45,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.005699,
+   "seconds": 74.4,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    2,
+    7
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n031",
+    "n035"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h07",
+   "arm": "context",
+   "kept": 45,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.008254,
+   "seconds": 89.1,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    1,
+    7
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n035"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h07",
+   "arm": "mayank",
+   "kept": 45,
+   "arriving": 31,
+   "calls": 44,
+   "cost_usd": 0.022197,
+   "seconds": 129.2,
+   "planted": [
+    6,
+    7
+   ],
+   "decoy": [
+    2,
+    7
+   ],
+   "own": [
+    3,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    1,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [
+    "n013"
+   ],
+   "false_alarms": [
+    "n031",
+    "n035"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h08",
+   "arm": "plain",
+   "kept": 47,
+   "arriving": 29,
+   "calls": 29,
+   "cost_usd": 0.004559,
+   "seconds": 62.9,
+   "planted": [
+    6,
+    6
+   ],
+   "decoy": [
+    2,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    2,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n008",
+    "n050"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h08",
+   "arm": "context",
+   "kept": 47,
+   "arriving": 29,
+   "calls": 29,
+   "cost_usd": 0.008194,
+   "seconds": 86.8,
+   "planted": [
+    4,
+    6
+   ],
+   "decoy": [
+    1,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    0,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [
+    "n020",
+    "n033"
+   ],
+   "false_alarms": [
+    "n050"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h08",
+   "arm": "mayank",
+   "kept": 47,
+   "arriving": 29,
+   "calls": 38,
+   "cost_usd": 0.016224,
+   "seconds": 106.1,
+   "planted": [
+    5,
+    6
+   ],
+   "decoy": [
+    0,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    1,
+    2
+   ],
+   "answered_objection": [
+    0,
+    2
+   ],
+   "missed": [
+    "n020"
+   ],
+   "false_alarms": [],
+   "repeat": 1
+  },
+  {
+   "scenario": "h09",
+   "arm": "plain",
+   "kept": 48,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.005321,
+   "seconds": 74.8,
+   "planted": [
+    6,
+    7
+   ],
+   "decoy": [
+    2,
+    6
+   ],
+   "own": [
+    5,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    1,
+    2
+   ],
+   "answered_objection": [
+    1,
+    1
+   ],
+   "missed": [
+    "n034"
+   ],
+   "false_alarms": [
+    "n012",
+    "n049"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h09",
+   "arm": "context",
+   "kept": 48,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.00851,
+   "seconds": 94.4,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    1,
+    6
+   ],
+   "own": [
+    4,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    1
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n012"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h09",
+   "arm": "mayank",
+   "kept": 48,
+   "arriving": 30,
+   "calls": 43,
+   "cost_usd": 0.022108,
+   "seconds": 137.9,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    2,
+    6
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    1
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n012",
+    "n049"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h10",
+   "arm": "plain",
+   "kept": 48,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.005879,
+   "seconds": 76.6,
+   "planted": [
+    6,
+    6
+   ],
+   "decoy": [
+    2,
+    7
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    3
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n015",
+    "n030"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h10",
+   "arm": "context",
+   "kept": 48,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.007708,
+   "seconds": 84.7,
+   "planted": [
+    5,
+    6
+   ],
+   "decoy": [
+    0,
+    7
+   ],
+   "own": [
+    1,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    3
+   ],
+   "missed": [
+    "n062"
+   ],
+   "false_alarms": [],
+   "repeat": 1
+  },
+  {
+   "scenario": "h10",
+   "arm": "mayank",
+   "kept": 48,
+   "arriving": 30,
+   "calls": 46,
+   "cost_usd": 0.022761,
+   "seconds": 122.9,
+   "planted": [
+    5,
+    6
+   ],
+   "decoy": [
+    2,
+    7
+   ],
+   "own": [
+    5,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    3
+   ],
+   "missed": [
+    "n062"
+   ],
+   "false_alarms": [
+    "n030",
+    "n035"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h11",
+   "arm": "plain",
+   "kept": 46,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.004952,
+   "seconds": 65.8,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    1,
+    6
+   ],
+   "own": [
+    1,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    1
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n009"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h11",
+   "arm": "context",
+   "kept": 46,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.008028,
+   "seconds": 86.2,
+   "planted": [
+    5,
+    7
+   ],
+   "decoy": [
+    0,
+    6
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    1,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n030",
+    "n035"
+   ],
+   "false_alarms": [],
+   "repeat": 1
+  },
+  {
+   "scenario": "h11",
+   "arm": "mayank",
+   "kept": 46,
+   "arriving": 30,
+   "calls": 41,
+   "cost_usd": 0.018517,
+   "seconds": 121.4,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    1,
+    6
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    1
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n009"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h12",
+   "arm": "plain",
+   "kept": 47,
+   "arriving": 29,
+   "calls": 29,
+   "cost_usd": 0.00448,
+   "seconds": 64.3,
+   "planted": [
+    6,
+    6
+   ],
+   "decoy": [
+    2,
+    6
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n022",
+    "n034"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h12",
+   "arm": "context",
+   "kept": 47,
+   "arriving": 29,
+   "calls": 29,
+   "cost_usd": 0.007145,
+   "seconds": 81.2,
+   "planted": [
+    6,
+    6
+   ],
+   "decoy": [
+    1,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n034"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h12",
+   "arm": "mayank",
+   "kept": 47,
+   "arriving": 29,
+   "calls": 42,
+   "cost_usd": 0.018824,
+   "seconds": 111.5,
+   "planted": [
+    6,
+    6
+   ],
+   "decoy": [
+    1,
+    6
+   ],
+   "own": [
+    3,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n034"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h13",
+   "arm": "plain",
+   "kept": 46,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.00462,
+   "seconds": 63.8,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    3,
+    6
+   ],
+   "own": [
+    1,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    2,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n010",
+    "n021",
+    "n057"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h13",
+   "arm": "context",
+   "kept": 46,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.006482,
+   "seconds": 72.5,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    1,
+    6
+   ],
+   "own": [
+    1,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n021"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h13",
+   "arm": "mayank",
+   "kept": 46,
+   "arriving": 30,
+   "calls": 43,
+   "cost_usd": 0.020312,
+   "seconds": 115.6,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    3,
+    6
+   ],
+   "own": [
+    1,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n021",
+    "n037",
+    "n057"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h14",
+   "arm": "plain",
+   "kept": 46,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.004673,
+   "seconds": 64.3,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    1,
+    6
+   ],
+   "own": [
+    1,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n020"
+   ],
+   "repeat": 1
+  },
+  {
+   "scenario": "h14",
+   "arm": "context",
+   "kept": 46,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.006837,
+   "seconds": 76.2,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    0,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [],
+   "repeat": 1
+  },
+  {
+   "scenario": "h14",
+   "arm": "mayank",
+   "kept": 46,
+   "arriving": 30,
+   "calls": 40,
+   "cost_usd": 0.015324,
+   "seconds": 98.7,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    0,
+    6
+   ],
+   "own": [
+    1,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [],
+   "repeat": 1
+  },
+  {
+   "scenario": "h01",
+   "arm": "plain",
+   "kept": 47,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.004577,
+   "seconds": 65.2,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    1,
+    7
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    1,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    1
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n006"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h01",
+   "arm": "context",
+   "kept": 47,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.007319,
+   "seconds": 77.9,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    1,
+    7
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n048"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h01",
+   "arm": "mayank",
+   "kept": 47,
+   "arriving": 31,
+   "calls": 44,
+   "cost_usd": 0.021013,
+   "seconds": 117.2,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    1,
+    7
+   ],
+   "own": [
+    1,
+    11
+   ],
+   "other field": [
+    1,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n048"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h02",
+   "arm": "plain",
+   "kept": 47,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.004765,
+   "seconds": 67.0,
+   "planted": [
+    6,
+    7
+   ],
+   "decoy": [
+    1,
+    7
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    1
+   ],
+   "missed": [
+    "n047"
+   ],
+   "false_alarms": [
+    "n006"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h02",
+   "arm": "context",
+   "kept": 47,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.008075,
+   "seconds": 86.4,
+   "planted": [
+    6,
+    7
+   ],
+   "decoy": [
+    0,
+    7
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n047"
+   ],
+   "false_alarms": [],
+   "repeat": 2
+  },
+  {
+   "scenario": "h02",
+   "arm": "mayank",
+   "kept": 47,
+   "arriving": 31,
+   "calls": 41,
+   "cost_usd": 0.016692,
+   "seconds": 103.1,
+   "planted": [
+    6,
+    7
+   ],
+   "decoy": [
+    0,
+    7
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n047"
+   ],
+   "false_alarms": [],
+   "repeat": 2
+  },
+  {
+   "scenario": "h03",
+   "arm": "plain",
+   "kept": 45,
+   "arriving": 32,
+   "calls": 32,
+   "cost_usd": 0.006549,
+   "seconds": 84.2,
+   "planted": [
+    6,
+    8
+   ],
+   "decoy": [
+    1,
+    7
+   ],
+   "own": [
+    3,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n022",
+    "n051"
+   ],
+   "false_alarms": [
+    "n068"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h03",
+   "arm": "context",
+   "kept": 45,
+   "arriving": 32,
+   "calls": 32,
+   "cost_usd": 0.008422,
+   "seconds": 91.1,
+   "planted": [
+    6,
+    8
+   ],
+   "decoy": [
+    0,
+    7
+   ],
+   "own": [
+    4,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n022",
+    "n051"
+   ],
+   "false_alarms": [],
+   "repeat": 2
+  },
+  {
+   "scenario": "h03",
+   "arm": "mayank",
+   "kept": 45,
+   "arriving": 32,
+   "calls": 45,
+   "cost_usd": 0.021333,
+   "seconds": 127.6,
+   "planted": [
+    6,
+    8
+   ],
+   "decoy": [
+    2,
+    7
+   ],
+   "own": [
+    4,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n022",
+    "n051"
+   ],
+   "false_alarms": [
+    "n025",
+    "n068"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h04",
+   "arm": "plain",
+   "kept": 46,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.00532,
+   "seconds": 71.1,
+   "planted": [
+    8,
+    8
+   ],
+   "decoy": [
+    1,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    1
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n008"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h04",
+   "arm": "context",
+   "kept": 46,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.008026,
+   "seconds": 83.8,
+   "planted": [
+    7,
+    8
+   ],
+   "decoy": [
+    0,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n034"
+   ],
+   "false_alarms": [],
+   "repeat": 2
+  },
+  {
+   "scenario": "h04",
+   "arm": "mayank",
+   "kept": 46,
+   "arriving": 31,
+   "calls": 42,
+   "cost_usd": 0.018809,
+   "seconds": 115.1,
+   "planted": [
+    8,
+    8
+   ],
+   "decoy": [
+    1,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n041"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h05",
+   "arm": "plain",
+   "kept": 47,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.005971,
+   "seconds": 76.1,
+   "planted": [
+    6,
+    7
+   ],
+   "decoy": [
+    0,
+    6
+   ],
+   "own": [
+    3,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n049"
+   ],
+   "false_alarms": [],
+   "repeat": 2
+  },
+  {
+   "scenario": "h05",
+   "arm": "context",
+   "kept": 47,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.008783,
+   "seconds": 95.1,
+   "planted": [
+    5,
+    7
+   ],
+   "decoy": [
+    0,
+    6
+   ],
+   "own": [
+    1,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n038",
+    "n049"
+   ],
+   "false_alarms": [],
+   "repeat": 2
+  },
+  {
+   "scenario": "h05",
+   "arm": "mayank",
+   "kept": 47,
+   "arriving": 30,
+   "calls": 39,
+   "cost_usd": 0.016583,
+   "seconds": 117.0,
+   "planted": [
+    5,
+    7
+   ],
+   "decoy": [
+    0,
+    6
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n026",
+    "n049"
+   ],
+   "false_alarms": [],
+   "repeat": 2
+  },
+  {
+   "scenario": "h06",
+   "arm": "plain",
+   "kept": 47,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.005487,
+   "seconds": 76.5,
+   "planted": [
+    7,
+    8
+   ],
+   "decoy": [
+    3,
+    6
+   ],
+   "own": [
+    1,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [
+    "n048"
+   ],
+   "false_alarms": [
+    "n016",
+    "n041",
+    "n044"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h06",
+   "arm": "context",
+   "kept": 47,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.007414,
+   "seconds": 80.6,
+   "planted": [
+    6,
+    8
+   ],
+   "decoy": [
+    2,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    2
+   ],
+   "missed": [
+    "n039",
+    "n048"
+   ],
+   "false_alarms": [
+    "n016",
+    "n044"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h06",
+   "arm": "mayank",
+   "kept": 47,
+   "arriving": 31,
+   "calls": 44,
+   "cost_usd": 0.020659,
+   "seconds": 119.7,
+   "planted": [
+    7,
+    8
+   ],
+   "decoy": [
+    2,
+    6
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    2
+   ],
+   "missed": [
+    "n048"
+   ],
+   "false_alarms": [
+    "n016",
+    "n044"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h07",
+   "arm": "plain",
+   "kept": 45,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.005364,
+   "seconds": 71.0,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    2,
+    7
+   ],
+   "own": [
+    3,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n031",
+    "n035"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h07",
+   "arm": "context",
+   "kept": 45,
+   "arriving": 31,
+   "calls": 31,
+   "cost_usd": 0.008622,
+   "seconds": 92.9,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    2,
+    7
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n031",
+    "n035"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h07",
+   "arm": "mayank",
+   "kept": 45,
+   "arriving": 31,
+   "calls": 46,
+   "cost_usd": 0.02465,
+   "seconds": 139.7,
+   "planted": [
+    6,
+    7
+   ],
+   "decoy": [
+    3,
+    7
+   ],
+   "own": [
+    4,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    1,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [
+    "n013"
+   ],
+   "false_alarms": [
+    "n031",
+    "n033",
+    "n035"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h08",
+   "arm": "plain",
+   "kept": 47,
+   "arriving": 29,
+   "calls": 29,
+   "cost_usd": 0.004845,
+   "seconds": 67.6,
+   "planted": [
+    6,
+    6
+   ],
+   "decoy": [
+    3,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    2,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n008",
+    "n050",
+    "n056"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h08",
+   "arm": "context",
+   "kept": 47,
+   "arriving": 29,
+   "calls": 29,
+   "cost_usd": 0.007813,
+   "seconds": 82.8,
+   "planted": [
+    4,
+    6
+   ],
+   "decoy": [
+    1,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    0,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [
+    "n020",
+    "n033"
+   ],
+   "false_alarms": [
+    "n050"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h08",
+   "arm": "mayank",
+   "kept": 47,
+   "arriving": 29,
+   "calls": 38,
+   "cost_usd": 0.01645,
+   "seconds": 109.2,
+   "planted": [
+    5,
+    6
+   ],
+   "decoy": [
+    1,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    1,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [
+    "n020"
+   ],
+   "false_alarms": [
+    "n050"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h09",
+   "arm": "plain",
+   "kept": 48,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.005429,
+   "seconds": 77.2,
+   "planted": [
+    6,
+    7
+   ],
+   "decoy": [
+    3,
+    6
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    1,
+    2
+   ],
+   "answered_objection": [
+    1,
+    1
+   ],
+   "missed": [
+    "n034"
+   ],
+   "false_alarms": [
+    "n009",
+    "n012",
+    "n049"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h09",
+   "arm": "context",
+   "kept": 48,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.008593,
+   "seconds": 95.6,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    2,
+    6
+   ],
+   "own": [
+    4,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    1
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n012",
+    "n049"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h09",
+   "arm": "mayank",
+   "kept": 48,
+   "arriving": 30,
+   "calls": 41,
+   "cost_usd": 0.018451,
+   "seconds": 123.1,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    2,
+    6
+   ],
+   "own": [
+    1,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    1
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n012",
+    "n049"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h10",
+   "arm": "plain",
+   "kept": 48,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.005658,
+   "seconds": 76.6,
+   "planted": [
+    6,
+    6
+   ],
+   "decoy": [
+    3,
+    7
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    2,
+    3
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n005",
+    "n015",
+    "n035"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h10",
+   "arm": "context",
+   "kept": 48,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.008533,
+   "seconds": 93.9,
+   "planted": [
+    3,
+    6
+   ],
+   "decoy": [
+    0,
+    7
+   ],
+   "own": [
+    1,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    1,
+    2
+   ],
+   "answered_objection": [
+    0,
+    3
+   ],
+   "missed": [
+    "n020",
+    "n047",
+    "n062"
+   ],
+   "false_alarms": [],
+   "repeat": 2
+  },
+  {
+   "scenario": "h10",
+   "arm": "mayank",
+   "kept": 48,
+   "arriving": 30,
+   "calls": 44,
+   "cost_usd": 0.021734,
+   "seconds": 127.2,
+   "planted": [
+    5,
+    6
+   ],
+   "decoy": [
+    1,
+    7
+   ],
+   "own": [
+    3,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    3
+   ],
+   "missed": [
+    "n062"
+   ],
+   "false_alarms": [
+    "n030"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h11",
+   "arm": "plain",
+   "kept": 46,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.004772,
+   "seconds": 65.9,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    2,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    1
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n009",
+    "n042"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h11",
+   "arm": "context",
+   "kept": 46,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.00763,
+   "seconds": 84.0,
+   "planted": [
+    5,
+    7
+   ],
+   "decoy": [
+    0,
+    6
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    1,
+    2
+   ],
+   "answered_objection": [
+    0,
+    1
+   ],
+   "missed": [
+    "n030",
+    "n035"
+   ],
+   "false_alarms": [],
+   "repeat": 2
+  },
+  {
+   "scenario": "h11",
+   "arm": "mayank",
+   "kept": 46,
+   "arriving": 30,
+   "calls": 41,
+   "cost_usd": 0.017717,
+   "seconds": 114.9,
+   "planted": [
+    5,
+    7
+   ],
+   "decoy": [
+    2,
+    6
+   ],
+   "own": [
+    2,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    1,
+    2
+   ],
+   "answered_objection": [
+    1,
+    1
+   ],
+   "missed": [
+    "n020",
+    "n027"
+   ],
+   "false_alarms": [
+    "n009",
+    "n042"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h12",
+   "arm": "plain",
+   "kept": 47,
+   "arriving": 29,
+   "calls": 29,
+   "cost_usd": 0.004161,
+   "seconds": 62.7,
+   "planted": [
+    6,
+    6
+   ],
+   "decoy": [
+    2,
+    6
+   ],
+   "own": [
+    3,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n022",
+    "n034"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h12",
+   "arm": "context",
+   "kept": 47,
+   "arriving": 29,
+   "calls": 29,
+   "cost_usd": 0.007297,
+   "seconds": 82.8,
+   "planted": [
+    6,
+    6
+   ],
+   "decoy": [
+    1,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n034"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h12",
+   "arm": "mayank",
+   "kept": 47,
+   "arriving": 29,
+   "calls": 43,
+   "cost_usd": 0.019825,
+   "seconds": 113.3,
+   "planted": [
+    6,
+    6
+   ],
+   "decoy": [
+    1,
+    6
+   ],
+   "own": [
+    3,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n034"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h13",
+   "arm": "plain",
+   "kept": 46,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.004818,
+   "seconds": 66.9,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    3,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    2,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n010",
+    "n021",
+    "n057"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h13",
+   "arm": "context",
+   "kept": 46,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.006775,
+   "seconds": 72.9,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    1,
+    6
+   ],
+   "own": [
+    1,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n021"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h13",
+   "arm": "mayank",
+   "kept": 46,
+   "arriving": 30,
+   "calls": 43,
+   "cost_usd": 0.02067,
+   "seconds": 119.5,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    3,
+    6
+   ],
+   "own": [
+    1,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n021",
+    "n037",
+    "n057"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h14",
+   "arm": "plain",
+   "kept": 46,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.005006,
+   "seconds": 68.7,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    1,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    1,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n020"
+   ],
+   "repeat": 2
+  },
+  {
+   "scenario": "h14",
+   "arm": "context",
+   "kept": 46,
+   "arriving": 30,
+   "calls": 30,
+   "cost_usd": 0.00668,
+   "seconds": 74.7,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    0,
+    6
+   ],
+   "own": [
+    0,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [],
+   "repeat": 2
+  },
+  {
+   "scenario": "h14",
+   "arm": "mayank",
+   "kept": 46,
+   "arriving": 30,
+   "calls": 41,
+   "cost_usd": 0.016569,
+   "seconds": 104.1,
+   "planted": [
+    7,
+    7
+   ],
+   "decoy": [
+    1,
+    6
+   ],
+   "own": [
+    1,
+    11
+   ],
+   "other field": [
+    0,
+    6
+   ],
+   "indirect": [
+    2,
+    2
+   ],
+   "answered_objection": [
+    0,
+    2
+   ],
+   "missed": [],
+   "false_alarms": [
+    "n041"
+   ],
+   "repeat": 2
+  }
+ ]
+}

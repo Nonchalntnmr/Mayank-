@@ -224,6 +224,21 @@ the journeys run under them before a release) and 9 (requests after what is know
 a request's model text collapsed) in #180. On the audit's own home, "tree canopy" went from
 five of the top 25 being requests to none. 10 waits for the owner.
 
+## Research: test a hypothesis, keep watching it (2026-12-13)
+
+MAYANK now leads with one question, "what could break your hypothesis?" (docs/HYPOTHESIS_TESTING.md). Two experiments, both
+on Claude Haiku 5.5, on written research scenarios with planted threats and decoys, 14 of them sealed before any
+held-out run (experiments/invalidate/HELDOUT_SEAL.json):
+- **A one-off test** (experiments/invalidate/RESULTS.md): the pipeline's full list held 96 to 98% of the planted
+  threats, but at the same list length it was no better than one well-prompted call to the same model, so the
+  protocol's win was not met on development data and its held-out run was not made. No such claim is made.
+- **A watch** (experiments/watch/RESULTS.md, protocol committed before the run): against checking each new note with
+  the model alone, 39 points fewer alerts on objections the notes already answer (67% to 27%; fewer in 8 of 14
+  scenarios, more in none, p = 0.008), with 4 points fewer threats caught (93% to 89%): the protocol's criterion, met.
+  Re-reading every note at each arrival is quieter (14%) but misses 15% of the threats. The watch cost the most.
+
+Both experiments together spent about $3.70 of model calls.
+
 ## Dropped: Third Eye
 
 The camera-gesture prototype (Third Eye Genesis) was dropped on 2026-12-11 at the owner's call, to keep the focus on MAYANK. It was never merged; its pull requests (#176, #177) were closed, and the research branches stay on the remote as an archive. ALTER's evidence gatherer, which shares the name (`src/pcim/thirdeye.py`), is unrelated and stays.
