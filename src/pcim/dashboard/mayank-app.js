@@ -3501,21 +3501,61 @@ function kernelStory(r, run, rec) {
     h += `<div class="note">${n} of its twenty agents took part${ms != null ? `, in ${(+ms).toFixed(0)} ms` : ""}.`
       + ` <button type="button" id="kernel-agents">show the twenty agents</button></div>`;
   }
+  h += kernelQueue(r);
   if ((r.runs || []).length) h += `<div class="runs"><span class="caps">recent</span>` + r.runs.map(x =>
     `<button type="button" data-run="${esc(x.id)}" class="${x.id === KER.current ? "on" : ""}">${esc(x.status)} · ${esc(trunc(x.instruction || "", 70))}</button>`).join("") + `</div>`;
-  h += `<div class="note">Each line is from the run's own record in kernel.db. Run one: <span class="mono">mayank do "what is 15% of 80"</span></div>`;
+  h += `<div class="note">Each line is from the run's own record in kernel.db. Run one: <span class="mono">mayank do "what is 15% of 80"</span>`
+    + ` · in the background: <span class="mono">mayank do "..." --background</span></div>`;
   return h;
+}
+// The background queue (`mayank do "..." --background`), from the same read: what is waiting, running and done, each
+// job's own words, the run it became one click away, and cancel or retry where the queue allows them. A job recorded as
+// running with no live worker is said to be interrupted, as `mayank queue` says it.
+const JOB_PLAIN = { queued: "waiting", running: "running", done: "done", failed: "failed", cancelled: "cancelled", interrupted: "waiting for you" };
+function kernelQueue(r) {
+  const jobs = r.jobs || [];
+  if (!jobs.length) return "";
+  const n = st => jobs.filter(j => j.status === st && !j.interrupted).length, run = n("running"), wait = n("queued");
+  let h = `<div class="queue" aria-live="polite"><span class="caps">in the background</span> <span class="note">`
+    + `${run ? `${run} running` : "nothing running"}${wait ? ` · ${wait} waiting` : ""} · ${r.worker ? "the worker is on" : "no worker running"}</span>`;
+  for (const j of jobs) {
+    const st = j.interrupted ? "interrupted" : j.status;
+    const label = j.interrupted ? "interrupted: it resumes when the worker next starts"
+      : st === "done" ? `done: ${j.outcome || ""}` : (st === "failed" || st === "interrupted") && j.outcome ? `${JOB_PLAIN[st]}: ${j.outcome}` : JOB_PLAIN[st] || st;
+    const acts = (st === "queued" || st === "interrupted" && !j.interrupted ? `<button type="button" data-qact="cancel" data-job="${esc(j.id)}">cancel</button>` : "")
+      + (st === "interrupted" && !j.interrupted || st === "failed" ? `<button type="button" data-qact="retry" data-job="${esc(j.id)}">run again</button>` : "");
+    h += `<div class="job ${esc(st)}"><span class="dot" aria-hidden="true"></span>`
+      + (j.run ? `<button type="button" class="what" data-run="${esc(j.run)}">${esc(trunc(j.unreadable ? "(unreadable)" : j.text || "", 80))}</button>`
+               : `<span class="what">${esc(trunc(j.unreadable ? "(unreadable)" : j.text || "", 80))}</span>`)
+      + `<span class="st">${esc(label)}${j.cloud ? " · may use a model" : ""}</span>${acts}</div>`;
+  }
+  return h + `</div>`;
+}
+async function queueAct(job, action) {
+  try {
+    const r = await api(`/v1/mayank/queue/${encodeURIComponent(job)}/${action}`, { method: "POST" });
+    toast(r.ok ? (action === "cancel" ? "Cancelled: it will not run." : "Queued again: the worker runs it.") : `Not done: ${r.said}.`);
+  } catch (err) { toast(`Not done: ${err.message}`); }
+  KER.sig = ""; clearTimeout(KER.timer); pollKernel();
 }
 function kernelWire(el) {
   $("#kernel-close").onclick = closeKernel;
   el.querySelectorAll("[data-run]").forEach(b => b.onclick = () => { KER.current = b.dataset.run; KER.sig = ""; renderKernel(); });
+  el.querySelectorAll("[data-qact]").forEach(b => b.onclick = () => {
+    if (b.dataset.qact === "cancel" && !b.dataset.armed) {   // one-way, as btnOnce: a cancelled job never runs, and nothing brings it back
+      b.dataset.armed = "1"; b.textContent = "cancel? Again to confirm: a cancelled job never runs";
+      b._t = setTimeout(() => { delete b.dataset.armed; b.textContent = "cancel"; }, 4000);
+      return;
+    }
+    clearTimeout(b._t); b.disabled = true; queueAct(b.dataset.job, b.dataset.qact);
+  });
   const a = $("#kernel-agents"); if (a) a.onclick = () => { KER.agents = true; KER.sig = ""; renderKernel(); architectSignal("open the twenty agents"); };
   const s = $("#kernel-story"); if (s) s.onclick = () => { KER.agents = false; KER.sig = ""; renderKernel(); };
 }
 function renderKernel() {
   const r = KER.data, el = $("#kernel");
   const run = KER.runs.get(KER.current) || null;
-  const sig = `${KER.cursor}|${KER.current}|${(r.runs || []).length}`;
+  const sig = `${KER.cursor}|${KER.current}|${(r.runs || []).length}|${r.worker}|${(r.jobs || []).map(j => j.id + j.status + j.interrupted).join()}`;
   if (sig === KER.sig) return;                        // nothing new: leave focus and scroll where they are
   KER.sig = sig;
   const keep = el.scrollTop;
@@ -3550,6 +3590,7 @@ function renderKernel() {
       return `<span>${esc(name)}</span><span class="track"><span class="bar ${a.state === "fail" ? "fail" : a.state === "run" ? "run" : ""}" style="left:${l.toFixed(2)}%;width:${Math.max(0.4, w).toFixed(2)}%"></span></span><span>${a.ms != null ? (+a.ms).toFixed(1) + " ms" : ""}</span>`;
     }).join("") + `</div></div>`;
   }
+  h += kernelQueue(r);
   if ((r.runs || []).length) {
     h += `<div class="runs"><span class="caps">recent runs</span>` + r.runs.map(x =>
       `<button type="button" data-run="${esc(x.id)}" class="${x.id === KER.current ? "on" : ""}">${esc(x.status)} · ${esc(x.cls || "")} · ${esc(x.plan || "")} · ${(x.ms || 0).toFixed(0)} ms · ${esc((x.instruction || "").slice(0, 70))}</button>`).join("") + `</div>`;

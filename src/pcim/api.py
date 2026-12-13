@@ -821,6 +821,28 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
             return telemetry.snapshot(None, since=since) | {"note": "the kernel's runs belong to this computer's owner"}
         return telemetry.snapshot(home, since=since)
 
+    # MAYANK's background queue (kernel/queue.py): cancel a waiting job, or queue again one that was interrupted or
+    # failed. The owner's only, as their runs are; neither calls a model here (a retried job runs in the worker).
+    @app.post("/v1/mayank/queue/{job}/{action}")
+    def mayank_queue(job: str, action: str, uid: str = Depends(user)):
+        import re as _re
+        from pathlib import Path as _P
+
+        from .kernel import queue, telemetry
+        if action not in ("cancel", "retry") or not _re.fullmatch(r"job_[0-9a-f]{12}", job):
+            raise HTTPException(404, "no such action")
+        home = None if ci.store.path == ":memory:" else _P(ci.store.path).parent
+        owner = telemetry.owner(ci, home)
+        if owner is None or uid != owner:
+            raise HTTPException(403, "the kernel's runs belong to this computer's owner")
+        s = telemetry._store(home)
+        if s is None or queue.job(s, job) is None:
+            raise HTTPException(404, "no such job")
+        said = queue.cancel(s, job) if action == "cancel" else queue.retry(s, job)
+        if said == "queued":
+            queue.ensure_worker(home)
+        return {"job": job, "said": said, "ok": said in ("cancelled", "queued")}
+
     @app.post("/v1/mayank/beliefs/{bid:path}/confidence")
     def belief_confidence(bid: str, body: BeliefConfidenceIn, uid: str = Depends(user)):
         return guard(beliefs.state_confidence, ci, uid, bid, body.p, ledger=ledger)

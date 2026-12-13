@@ -45,7 +45,7 @@ def test_a_queued_job_runs_once_in_order_its_run_has_the_jobs_id_and_the_notice_
     assert ja["started"] <= jb["started"]                                   # first in, first run
     r = k.store.run(ja["run"])
     assert r["answer"].strip() == "12" and r["instruction"] == "what is 15% of 80"
-    assert [t for _, t in told] == [f"verified · {a} · mayank queue show {a}", f"verified · {b} · mayank queue show {b}"]
+    assert sorted(t for _, t in told) == sorted([f"verified · {a} · mayank queue show {a}", f"verified · {b} · mayank queue show {b}"])  # side by side: either may end first
     assert work(home)[0] == 0                                               # nothing runs twice
 
 
@@ -174,7 +174,7 @@ def test_a_worker_stops_once_kernel_db_is_erased_under_it(home):
             return out
         kk.run = run
         return kk
-    assert queue.work(home, open_kernel=open_kernel, tell=lambda *a: told.append(a)) == 1
+    assert queue.work(home, open_kernel=open_kernel, tell=lambda *a: told.append(a), parallel=1) == 1
     assert told == [] and not (home / "kernel" / "kernel.db").exists()
     assert queue.pending(home) == 0 and second                              # the second job went with the file, unrun
 
@@ -314,3 +314,125 @@ def test_a_queue_a_reboot_interrupted_carries_on_the_next_time_mayank_is_used(tm
         time.sleep(0.25)
     shown = run("queue", "show", j).stdout
     assert "done: verified · attempt 2" in shown, shown
+
+
+# ------------------------------------------------------------------ several at once
+def _slow(home, seconds, live, peak):
+    import threading
+    lock = threading.Lock()
+
+    def open_kernel():
+        kk = Kernel.open(home)
+        real = kk.run
+
+        def run(text, **kw):
+            with lock:
+                live[0] += 1
+                peak[0] = max(peak[0], live[0])
+            time.sleep(seconds)
+            try:
+                return real(text, **kw)
+            finally:
+                with lock:
+                    live[0] -= 1
+        kk.run = run
+        return kk
+    return open_kernel
+
+
+@pytest.mark.parametrize("parallel", [1, 2, 3])
+def test_jobs_run_side_by_side_never_more_than_the_slots_and_each_once(home, parallel):
+    k = Kernel.open(home)
+    ids = [queue.enqueue(k.store, f"what is {i} + {i}") for i in range(5)]
+    live, peak = [0], [0]
+    assert queue.work(home, open_kernel=_slow(home, 0.2, live, peak), tell=lambda *a: None, parallel=parallel) == 5
+    assert peak[0] == parallel
+    js = [queue.job(k.store, j) for j in ids]
+    assert all((j["status"], j["outcome"], j["attempts"]) == ("done", "verified", 1) for j in js)
+    assert len({j["run"] for j in js}) == 5
+    starts = [j["started"] for j in js]
+    assert starts == sorted(starts)                                          # still oldest first
+    assert [k.store.run(j["run"])["answer"].strip() for j in js] == [str(2 * i) for i in range(5)]   # no answer crossed over
+
+
+def test_by_default_three_run_at_once(home):
+    k = Kernel.open(home)
+    for i in range(4):
+        queue.enqueue(k.store, f"what is {i} + 1")
+    live, peak = [0], [0]
+    assert queue.work(home, open_kernel=_slow(home, 0.2, live, peak), tell=lambda *a: None) == 4
+    assert peak[0] == 3 == k.policy["background_parallel"]
+
+
+def test_a_job_cancelled_while_others_run_is_never_started(home):
+    k = Kernel.open(home)
+    first = queue.enqueue(k.store, "what is 1 + 1")
+    later = queue.enqueue(k.store, "what is 2 + 2")
+    seen = []
+
+    def open_kernel():
+        kk = Kernel.open(home)
+        real = kk.run
+
+        def run(text, **kw):
+            if not seen:
+                seen.append(queue.cancel(kk.store, later))                 # the person cancels the waiting one
+            return real(text, **kw)
+        kk.run = run
+        return kk
+    assert queue.work(home, open_kernel=open_kernel, tell=lambda *a: None, parallel=1) == 1
+    assert seen == ["cancelled"] and queue.job(k.store, later)["run"] is None and queue.job(k.store, first)["outcome"] == "verified"
+
+
+# ------------------------------------------------------------------ the view: what it reads, and what it may change
+def test_the_view_reads_the_jobs_and_an_orphan_reads_as_interrupted(home):
+    k = Kernel.open(home)
+    a = queue.enqueue(k.store, "what is 2 + 2", cloud=True)
+    queue.enqueue(k.store, "what is 3 + 3")
+    queue._claim(k.store)                                                    # running, with no worker alive
+    snap = telemetry.snapshot(home)
+    assert snap["worker"] is False and snap["queue"] == {"running": 1, "queued": 1}
+    by = {j["id"]: j for j in snap["jobs"]}
+    assert by[a]["interrupted"] is True and by[a]["shown"].startswith("interrupted") and by[a]["cloud"] is True
+    assert by[a]["text"] == "what is 2 + 2" and by[a]["run"].startswith("run_")
+    assert "body" not in by[a] and "files" not in by[a]
+
+
+def _api_home(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from pcim.api import create_app
+    from pcim.engine import PersonalCI
+    monkeypatch.setenv("PCIM_EMBEDDER", "hashing-512")
+    monkeypatch.delenv("PCIM_MASTER_KEY", raising=False)
+    h = tmp_path / "home"
+    ci = PersonalCI(h, seed=0)
+    ana = ci.onboard("ana", "", ("mock",))["api_token"]
+    ben = ci.onboard("ben", "", ("mock",))["api_token"]
+    (h / "token").write_text(ana)
+    spawned = []
+    monkeypatch.setattr(queue, "spawn", lambda home: spawned.append(home) or 4242)
+    c = TestClient(create_app(ci))
+    return h, c, {"Authorization": "Bearer " + ana}, {"Authorization": "Bearer " + ben}, spawned
+
+
+def test_the_owner_cancels_and_retries_from_the_view_and_no_one_else_can(tmp_path, monkeypatch):
+    h, c, ana, ben, spawned = _api_home(tmp_path, monkeypatch)
+    k = Kernel.open(h)
+    waiting = queue.enqueue(k.store, "what is 2 + 2")
+    acted = queue.enqueue(k.store, "what is 3 + 3", yes=True)
+    queue._claim(k.store)
+    queue._claim(k.store)
+    queue.recover(k.store)                                                   # `waiting` back in the queue; `acted` waits for ana
+    assert c.post(f"/v1/mayank/queue/{waiting}/cancel", headers=ben).status_code == 403
+    assert c.get("/v1/mayank/kernel", headers=ben).json()["runs"] == [] and "jobs" not in c.get("/v1/mayank/kernel", headers=ben).json()
+    assert c.post("/v1/mayank/queue/job_000000000000/cancel", headers=ana).status_code == 404
+    assert c.post(f"/v1/mayank/queue/{waiting}/delete", headers=ana).status_code == 404
+    assert c.post("/v1/mayank/queue/../x/cancel", headers=ana).status_code == 404
+    assert c.post(f"/v1/mayank/queue/{waiting}/cancel", headers=ana).json() == {"job": waiting, "said": "cancelled", "ok": True}
+    assert c.post(f"/v1/mayank/queue/{waiting}/retry", headers=ana).json()["ok"] is False      # a cancelled job stays cancelled
+    assert spawned == []
+    r = c.post(f"/v1/mayank/queue/{acted}/retry", headers=ana).json()
+    assert r["ok"] is True and spawned == [h]                                # queued again, and a worker started for it
+    jobs = {j["id"]: j for j in c.get("/v1/mayank/kernel", headers=ana).json()["jobs"]}
+    assert jobs[acted]["status"] == "queued" and jobs[waiting]["status"] == "cancelled"

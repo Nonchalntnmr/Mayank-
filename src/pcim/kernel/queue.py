@@ -10,11 +10,12 @@ data key, like a run's; its status is plain, so the queue can be counted without
 - interrupted: it had been authorised to act on the world (`--yes`), and the worker died during it. It is never run
   again by itself, because what it did before it stopped is unknown: `mayank queue retry JOB` runs it again.
 
-**The worker.** One per home, detached from the terminal. Liveness is an OS file lock (`kernel/queue.lock`), which the
-operating system releases when the worker dies, as for ALTER's goals: nothing is guessed from timestamps. The worker
-runs one job at a time and exits when the queue is empty. A job recorded as running while no worker holds the lock was
-interrupted (a crash, a reboot, a killed process). The next worker puts it back in the queue, once; a second
-interruption fails it.
+**The worker.** One per home, detached from the terminal, running up to three jobs side by side (the policy's
+`background_parallel`) on one kernel, so model calls stay within its pool however many jobs run. Liveness is an OS
+file lock (`kernel/queue.lock`), which the operating system releases when the worker dies, as for ALTER's goals:
+nothing is guessed from timestamps. Jobs start oldest first, each as a slot frees, and the worker exits when the queue
+is empty. A job recorded as running while no worker holds the lock was interrupted (a crash, a reboot, a killed
+process). The next worker puts it back in the queue, once; a second interruption fails it.
 
 **Starting it.** Queueing a job starts the worker if none is running, and so does every `mayank` command while jobs
 wait, so a queue a reboot interrupted carries on the next time `mayank` is used (`mayank queue resume` does only that).
@@ -144,7 +145,7 @@ def recover(store) -> list[tuple[str, str]]:
     for r in store.x(f"SELECT {COLUMNS} FROM queue WHERE status='running'"):
         j = _row(store, r)
         if j.get("yes") or j.get("unreadable"):
-            new, outcome = "interrupted", "interrupted; it may have acted: mayank queue retry runs it again"
+            new, outcome = "interrupted", "it may have acted before it stopped, so it runs again only when you say"
         elif (j["attempts"] or 0) >= MAX_ATTEMPTS:
             new, outcome = "failed", f"interrupted {j['attempts']} times"
         else:
@@ -319,11 +320,34 @@ def _same_file(path: Path, ino: int) -> bool:
         return False
 
 
-def work(home: Path, *, open_kernel=None, tell=notify, log=None) -> int:
+def _run_job(k, j: dict) -> tuple[str, str]:
+    """One job's run, on a thread of the worker's pool: its status and outcome. A raising run fails alone, its run
+    marked failed, its traceback on stderr (queue.crash)."""
+    if j.get("unreadable"):
+        return "failed", "unreadable: its record does not open with this key"
+    try:
+        r = k.run(j["text"], mode=j["mode"], allow_models=j["cloud"], authorized=j["yes"],
+                  files_root=Path(j["files"]) if j["files"] else None, workers=j["workers"], check=j["check"], run_id=j["run"])
+        return "done", r["status"]
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        _exec(k.store, "UPDATE runs SET status='failed' WHERE id=? AND status='running'", (j["run"],))
+        return "failed", type(e).__name__
+
+
+def work(home: Path, *, open_kernel=None, tell=notify, log=None, parallel: int | None = None) -> int:
     """Run queued jobs until there are none, under the lock; 0 jobs if another worker holds it. Returns how many ran.
+
+    Up to `parallel` jobs run side by side (the policy's `background_parallel`, 3 by default), oldest first, each
+    started as a slot frees. They share one kernel, so model calls stay within its pool (`model_concurrency`) however
+    many jobs run. Once kernel.db is no longer the file it opened (the person was erased), nothing more is started,
+    written or told.
 
     After letting go of the lock it looks once more: a job queued just as it finished found the lock still held and
     started no worker, so this one takes it."""
+    from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+
     from .runtime import Kernel
     home = Path(home)
     open_kernel = open_kernel or (lambda: Kernel.open(home))
@@ -333,34 +357,32 @@ def work(home: Path, *, open_kernel=None, tell=notify, log=None) -> int:
             if not held:
                 return ran
             k = open_kernel()   # one kernel, opened before any job: the key that sealed the jobs opens them
+            n = max(1, int(parallel or k.policy.get("background_parallel", 3)))
             db = Path(k.store.path)
             ino = db.stat().st_ino
             for jid, new in recover(k.store):
                 _log(log, job=jid, status=new, note="interrupted before")
-            while _same_file(db, ino):
-                j = _claim(k.store)
-                if j is None:
-                    break
-                ran += 1
-                _log(log, job=j["id"], run=j["run"], status="running", attempt=j["attempts"])
-                if j.get("unreadable"):
-                    status, outcome = "failed", "unreadable: its record does not open with this key"
-                else:
-                    try:
-                        r = k.run(j["text"], mode=j["mode"], allow_models=j["cloud"], authorized=j["yes"],
-                                   files_root=Path(j["files"]) if j["files"] else None, workers=j["workers"],
-                                   check=j["check"], run_id=j["run"])
-                        status, outcome = "done", r["status"]
-                    except Exception as e:   # one job's failure never stops the queue; its traceback goes to queue.crash
-                        import traceback
-                        traceback.print_exc()
-                        status, outcome = "failed", type(e).__name__
-                        _exec(k.store, "UPDATE runs SET status='failed' WHERE id=? AND status='running'", (j["run"],))
-                if not _same_file(db, ino):
-                    break   # erased while it ran: nothing more is written, nothing more is run, no one is told
-                _end(k.store, j["id"], status, outcome)
-                _log(log, job=j["id"], run=j["run"], status=status, outcome=outcome)
-                tell("MAYANK", f"{outcome} · {j['id']} · mayank queue show {j['id']}")
+            running: dict = {}
+            with ThreadPoolExecutor(n, thread_name_prefix="mayank-job") as pool:
+                while True:
+                    while len(running) < n and _same_file(db, ino):
+                        j = _claim(k.store)
+                        if j is None:
+                            break
+                        ran += 1
+                        _log(log, job=j["id"], run=j["run"], status="running", attempt=j["attempts"])
+                        running[pool.submit(_run_job, k, j)] = j
+                    if not running:
+                        break
+                    done, _ = wait(running, return_when=FIRST_COMPLETED)
+                    for f in done:
+                        j = running.pop(f)
+                        status, outcome = f.result()
+                        if not _same_file(db, ino):
+                            continue   # erased while it ran: nothing more is written, and no one is told
+                        _end(k.store, j["id"], status, outcome)
+                        _log(log, job=j["id"], run=j["run"], status=status, outcome=outcome)
+                        tell("MAYANK", f"{outcome} · {j['id']} · mayank queue show {j['id']}")
         if not pending(home):
             return ran
 

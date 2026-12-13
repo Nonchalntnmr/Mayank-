@@ -107,4 +107,15 @@ def snapshot(home: Path | None, since: int = 0) -> dict:
     pairs = s.forecasts()
     return {"available": True, "agents": agents, "runs": s.runs(12), "events": events, "cursor": events[-1]["id"] if events else top,
             "arms": s.arms(), "forecasts": len(pairs), "brier": decide.brier(pairs), "policy": s.policy()[0],
-            "queue": {st: n for st, n in s.x("SELECT status, COUNT(*) FROM queue GROUP BY status")}}
+            "queue": {st: n for st, n in s.x("SELECT status, COUNT(*) FROM queue GROUP BY status")}, **background(home, s)}
+
+
+def background(home: Path, s: Store) -> dict:
+    """The background queue as the view shows it: whether the worker is alive, and the latest jobs, each with what it
+    asked, how it stands (one recorded as running with no live worker reads as interrupted) and the run it became."""
+    from . import queue
+    live = queue.is_live(home)
+    keep = ("id", "t", "status", "attempts", "run", "started", "finished", "outcome", "text", "mode", "cloud", "yes", "unreadable")
+    jobs = [{k: j.get(k) for k in keep} | {"shown": queue.shown_status(j, live),
+                                          "interrupted": j["status"] == "running" and not live} for j in queue.jobs(s, 12)]
+    return {"worker": live, "jobs": jobs}
