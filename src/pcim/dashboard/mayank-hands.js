@@ -82,6 +82,9 @@ const dz = (v, z) => Math.sign(v) * Math.max(0, Math.abs(v) - z);
 const midOf = (a, b) => [(a.palm[0] + b.palm[0]) / 2, (a.palm[1] + b.palm[1]) / 2];
 const angleOf = (a, b) => Math.atan2(a.palm[1] - b.palm[1], a.palm[0] - b.palm[0]);
 const MIN_SCORE = 0.55;         // a detection the tracker is less sure of than this is not a hand
+const THROW_V = 1.4;            // a record let go faster than this (image widths a second, the palm's smoothed speed) is thrown back
+const OPEN_PULL = 1.35;         // a held record pulled toward you until the hand looks this much larger opens it
+const RIP_MIN = 0.03;           // image fractions: the least distance two pinches start a rip from (a rip measures from there)
 const LOST_GRACE = 0.5;         // seconds a held hand may vanish (out of frame, occluded) and still be holding
 const HOVER_STEADY = 3, HOVER_KEEP = 6;   // frames a new target must hold to take over; frames an old one is kept unseen
 
@@ -335,7 +338,9 @@ export class CameraHands {
         if (prev.hm) { const am = [rs.m[0] / rs.n, rs.m[1] / rs.n], dm = Math.hypot(am[0] - prev.hm[0], am[1] - prev.hm[1]);
                        hm = dm <= g ? am : [prev.hm[0] + (am[0] - prev.hm[0]) * g / dm, prev.hm[1] + (am[1] - prev.hm[1]) * g / dm]; }
       }
-      this.hand[x.label] = { ...f, hp, hs, hm, sv, svz, rest, rs, pinched, vx: (prev.vx || 0) * 0.6 + vx * 0.4, label: x.label };
+      const vpx = prev.palm ? (f.palm[0] - prev.palm[0]) / dt : 0, vpy = prev.palm ? (f.palm[1] - prev.palm[1]) / dt : 0;
+      const vp = [(prev.vp?.[0] || 0) * 0.6 + vpx * 0.4, (prev.vp?.[1] || 0) * 0.6 + vpy * 0.4];   // the palm's velocity, for a throw
+      this.hand[x.label] = { ...f, hp, hs, hm, sv, svz, rest, rs, pinched, vp, vx: (prev.vx || 0) * 0.6 + vx * 0.4, label: x.label };
       by[x.label] = this.hand[x.label];
       if (!pinched) delete this.pinchWorld[x.label];
     }
@@ -347,16 +352,35 @@ export class CameraHands {
     // closed hand does. Decided once, when the pinch begins.
     if (p.pinched && !this.grab && this.pinchWorld[p.label] === undefined) {
       const i = this.hov.i >= 0 ? this.hov.i : this.h.pick(px, py);
-      if (i >= 0 && !(other && other.pinched)) { this.grab = { i }; this.fire("pinch", () => this.h.select(i)); }
+      if (i >= 0 && !(other && other.pinched)) { this.grab = { i, size0: p.size, opened: false }; this.fire("pinch", () => this.h.select(i)); }
       else this.pinchWorld[p.label] = true;
     }
+    // Holding a record, the other hand pinches too: the record is ripped open between them. How far apart the two
+    // pinches are, against where they started, is how far it opens; letting either go closes it where it is.
+    if (this.grab && p.pinched && other && other.pinched) {
+      this.endHold(t, false);
+      const d = Math.hypot(p.hm[0] - other.hm[0], p.hm[1] - other.hm[1]);
+      if (!this.rip) { this.rip = { i: this.grab.i, d0: Math.max(RIP_MIN, d), spread: 1 }; this.fire("rip", () => {}); }
+      this.rip.spread = d / this.rip.d0;
+      this.h.rip?.(this.rip.i, this.rip.spread, [(p.hm[0] + other.hm[0]) / 2 * W[0], (p.hm[1] + other.hm[1]) / 2 * W[1]]);
+      this.diag.state = "ripping a record open"; this.h.caption("apart: open it up · together: close");
+      this.report(); return;
+    }
+    if (this.rip) { this.h.ripEnd?.(this.rip.i, this.rip.spread); this.rip = null; }
     if (this.grab && p.pinched && !(other && (other.pinched || other.fist))) {
       this.endHold(t, false);
       this.h.pullTo(this.grab.i, p.hm[0] * W[0], p.hm[1] * W[1]);       // held through the slop, still at rest
-      this.diag.state = "pulling a record"; this.h.caption("pinch held: move to pull it out, open to leave it");
+      if (!this.grab.opened && p.size / this.grab.size0 > OPEN_PULL) {   // pulled toward you: it opens
+        this.grab.opened = true; this.fire("pull open", () => this.h.expand());
+      }
+      this.diag.state = "pulling a record"; this.h.caption("pulling it out · toward you: open · flick: throw back · other hand pinch: rip open");
       this.report(); return;
     }
-    if (this.grab) this.release();
+    if (this.grab) {
+      const g = this.grab, v = p.sv;                // let go fast: a throw, back where it belongs
+      this.release();
+      if (v > THROW_V) this.fire("throw", () => (this.h.throwBack ? this.h.throwBack(g.i, p.vp) : this.h.putBack()));
+    }
 
     // Holding: a closed hand, or a pinch on empty space; two of them hold the world between them. Counted only once
     // the pose has held for a few frames, so a flicker never jerks the field. A hold belongs to its own hand (or both):

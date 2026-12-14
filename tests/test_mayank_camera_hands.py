@@ -617,8 +617,9 @@ def test_the_tour_the_help_and_the_app_agree_on_the_gestures():
     assert 'id="headbtn"' in html and "finds where your" in html and "headWanted()" in app   # head view: opt-in, said
     assert 'e.key === "u" || e.key === "U") undoHandMove()' in app                          # U undoes a hand move
     assert "precision" in app and "cinematic" in app                                          # the three profiles
-    cam = app[app.index("function camRender("):app.index("function screenToWorldAtDepth(")]
-    assert "BONES" not in cam and "one small luminous point per hand" in cam                  # a cursor, not a skeleton
+    cam = app[app.index("function camRender("):app.index("// ---------------------------------------------------------------- Stark mode")]
+    assert "BONES" not in cam and "one small luminous point per hand" in cam                  # calm: a cursor, not a skeleton
+    assert "if (STARK.on) { starkRender(hands, pinched); return; }" in cam                    # Stark (the default): the hands as light
     assert 'addEventListener("visibilitychange"' in app                                      # a hidden tab lets go
     hooks = app[app.index("holdStart: ({ n, at, again })"):app.index("gain: () => 1,")]
     assert "again && CAM.goal ? CAM.goal : c" in hooks and "if (again) return;" in hooks   # a hand-over carries on; U undoes all
