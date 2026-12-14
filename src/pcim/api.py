@@ -777,12 +777,12 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
     @app.post("/v1/mayank/invalidate")
     def mayank_invalidate(body: MayankInvalidateIn, uid: str = Depends(user)):
         """Everything in the person's records that could invalidate a hypothesis: model calls, governed like any."""
-        return guard(mayank.invalidate, ci, uid, body.hypothesis, provider=body.provider, model=body.model)
+        return guard(mayank.invalidate, ci, uid, body.hypothesis, provider=body.provider, model=body.model, ws=ws)
 
     @app.post("/v1/mayank/watches")
     def mayank_watch_start(body: MayankInvalidateIn, uid: str = Depends(user)):
         """Put a hypothesis under watch: every record added from now on is checked against it (model calls)."""
-        return guard(mayank.watch_start, ci, uid, body.hypothesis, provider=body.provider, model=body.model)
+        return guard(mayank.watch_start, ci, uid, body.hypothesis, provider=body.provider, model=body.model, ws=ws)
 
     @app.get("/v1/mayank/watches")
     def mayank_watches(uid: str = Depends(user)):
@@ -791,7 +791,12 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
     @app.post("/v1/mayank/watches/check")
     def mayank_watch_check(uid: str = Depends(user)):
         """Check the records added since each watch last looked (model calls, only for new records)."""
-        return guard(mayank.watch_check, ci, uid)
+        return guard(mayank.watch_check, ci, uid, ws=ws)
+
+    @app.post("/v1/mayank/watches/{wid}/papers")
+    def mayank_watch_papers(wid: str, body: dict, uid: str = Depends(user)):
+        """Also watch new papers (OpenAlex) for this hypothesis: the model writes the search queries once."""
+        return guard(mayank.watch_papers, ci, uid, wid, on=bool(body.get("on", True)), ws=ws)
 
     @app.post("/v1/mayank/watches/{wid}/stop")
     def mayank_watch_stop(wid: str, uid: str = Depends(user)):

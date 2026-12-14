@@ -28,6 +28,10 @@
     alter backup [DIR] [--with-key] · alter restore DIR --to NEW_FOLDER [--key KEY]
                                            a consistent copy of ALTER's data; restore never writes over data
     alter memory [forget ID | remember "…"]
+    alter research add PATH… | allow PROVIDER   your notes (.md, .txt; files or folders), and which model may read them
+    alter research test "hypothesis"       what in your notes and vault could break it (model calls)
+    alter research watch "hypothesis" · check · watches   keep watching it: each new note checked as it arrives
+    alter research papers WATCH on|off     also watch new papers for it (OpenAlex; only its search terms go there)
     alter config [list | get KEY | set KEY VALUE]
                                            your settings: vault, vault.path, vault.exclude, vault.providers,
                                            github, memory, autonomy.mode, predictions (on|off: the question
@@ -861,6 +865,141 @@ def cmd_memory(argv: list[str]) -> int:
         print(terminal_safe(f"{i.id}  {i.kind:10} {i.trust.value:14} {i.confidence:.2f}  {i.source:12} "
                             f"{str(getattr(i, 'recorded_at', '') or '')[:10]}  {i.content[:90]}"))
     return 0
+
+
+from .types import Sensitivity  # noqa: E402
+
+NOTE_SUFFIXES = (".md", ".markdown", ".txt")
+NOTES_STATE = "research_sources"
+NOTE_MAX_BYTES = 2_000_000
+
+
+def _note_files(paths: list[str]) -> list[Path]:
+    out = []
+    for raw in paths:
+        p = Path(raw).expanduser()
+        if p.is_file() and p.suffix.lower() in NOTE_SUFFIXES:
+            out.append(p)
+        elif p.is_dir():
+            for f in sorted(p.rglob("*")):
+                rel = f.relative_to(p).parts
+                if f.is_file() and f.suffix.lower() in NOTE_SUFFIXES and not any(x.startswith(".") for x in rel):
+                    out.append(f)
+    return out
+
+
+def research_add(ci, uid: str, paths: list[str]) -> dict:
+    """Notes from files and folders (.md, .markdown, .txt) into memory, a paragraph per item, as source "notes"
+    and untrusted (documents are data: ingest_text). A file already added (same bytes) is skipped."""
+    import hashlib
+    from .types import utcnow
+    if not ci.ledger.allows(uid, "notes", "store", "*", Sensitivity.PERSONAL, utcnow())[0]:
+        # running this command is the person asking ALTER to keep these notes: recorded as a store grant for them
+        ci.consent(uid, "notes", "store", "*", note="alter research add")
+    loaded = ci.store.load_policy_state(uid, NOTES_STATE)
+    seen = json.loads(loaded[1]) if loaded else {}
+    added, skipped, big, items = 0, 0, 0, 0
+    for f in _note_files(paths):
+        data = f.read_bytes()
+        if len(data) > NOTE_MAX_BYTES:
+            big += 1
+            continue
+        h = hashlib.sha256(data).hexdigest()
+        if h in seen:
+            skipped += 1
+            continue
+        rs = ci.ingest_text(uid, data.decode("utf-8", errors="replace"), "notes", f.name)
+        seen[h] = {"name": f.name, "items": len(rs)}
+        added += 1
+        items += len(rs)
+    if added:
+        def apply(cur):
+            doc = json.loads(cur) if cur else {}
+            doc.update(seen)
+            return json.dumps(doc).encode()
+        ci.store.update_policy_state(uid, NOTES_STATE, apply, note="research notes added")
+    ci.audit.append(uid, "research.add", files=added, items=items, skipped=skipped, too_big=big)
+    return {"files": added, "items": items, "skipped": skipped, "too_big": big}
+
+
+def _print_threat(it: dict) -> None:
+    what = {"direct contradiction": "contradicts it", "indirect via assumption": "breaks what it rests on",
+            "counterexample": "a counterexample", "confound": "another explanation", "failed replication": "did not replicate",
+            "measurement problem": "measures something else", "scope limit": "outside its scope"}.get(it["type"], "a problem")
+    on = f" [{it['target']}]" if it.get("target") and it["target"] != "hypothesis" else ""
+    print(terminal_safe(f"  - {it['strength']:8} {what}{on}: {it['text'][:220]}"))
+    if it.get("why"):
+        print(terminal_safe(f"             why: {it['why'][:220]}"))
+
+
+def cmd_research(argv: list[str]) -> int:
+    """alter research add PATH… | allow PROVIDER | test "…" | watch "…" | check | watches"""
+    from . import mayank
+    from .workspace import Workspace
+    ci, uid = T._open()
+    ws = Workspace(ci)
+    sub, rest = (argv[0], argv[1:]) if argv else ("", [])
+    if sub == "add" and rest:
+        r = research_add(ci, uid, rest)
+        print(f"Added {r['files']} file(s) as {r['items']} note(s); {r['skipped']} already added"
+              + (f"; {r['too_big']} over 2 MB left out" if r["too_big"] else "") + ".")
+        print("They stay on this computer. To let research tests and watches send them to a model: alter research allow claude-cli")
+        return 0
+    if sub == "allow" and len(rest) == 1:
+        from .types import Sensitivity
+        g = ci.consent(uid, "notes", "egress", provider=rest[0], max_sensitivity=Sensitivity.PERSONAL)
+        print(f"Your added notes may now go to {rest[0]} for research tests and watches (consent {g.id}; "
+              f"alter consent revoke takes it back).")
+        return 0
+    if sub == "test" and rest:
+        print("Reading your notes for everything that could break it (about a minute)…", flush=True)
+        rep = mayank.invalidate(ci, uid, " ".join(rest), ws=ws)
+        live = [x for x in rep["items"] if x["live"] and x["strength"] != "slight"]
+        print(f"{rep['model']} read {rep['considered']} of {rep['notes']} notes in {rep['calls']} calls"
+              + (f" (${rep['cost_usd']:.3f})" if rep["cost_usd"] else "") + (f"; {rep['withheld']} withheld" if rep["withheld"] else "") + ".")
+        if rep["assumptions"]:
+            print("It rests on:")
+            for a in rep["assumptions"]:
+                print(terminal_safe(f"  {a['id']}: {a['text']}"))
+        print(f"{len(live)} thing(s) could break it:" if live else "Nothing in your notes threatens it strongly.")
+        for it in live:
+            _print_threat(it)
+        weaker = [x for x in rep["items"] if x["live"] and x["strength"] == "slight"]
+        answered = [x for x in rep["items"] if x["answered"]]
+        if weaker or answered:
+            print(f"Also: {len(weaker)} weaker, {len(answered)} your notes already answer (alter mayank shows them).")
+        return 0
+    if sub == "watch" and rest:
+        w = mayank.watch_start(ci, uid, " ".join(rest), ws=ws)
+        print(f"Watching it ({w['id']}). Every note you add from now on is checked against it: alter research check")
+        return 0
+    if sub == "check" and not rest:
+        r = mayank.watch_check(ci, uid, ws=ws)
+        print(f"Checked {r['checked']} new note(s).")
+        for a in r["alerts"]:
+            print(terminal_safe(f"Could break “{a['hypothesis'][:80]}”{' (a new paper)' if a.get('paper') else ''}:"))
+            _print_threat({**a, "target": "hypothesis"})
+            if a.get("url"):
+                print(terminal_safe(f"             {a['url']}"))
+        return 0
+    if sub == "papers" and len(rest) == 2 and rest[1] in ("on", "off"):
+        pp = mayank.watch_papers(ci, uid, rest[0], on=rest[1] == "on", ws=ws)
+        if pp.get("on"):
+            print("Also watching new papers (OpenAlex). Only these searches go there:")
+            for q in pp["queries"]:
+                print(terminal_safe(f"  “{q}”"))
+        else:
+            print("No longer watching papers for it.")
+        return 0
+    if sub == "watches" and not rest:
+        for w in mayank.watches(ci, uid)["watches"]:
+            state = "stopped" if w.get("stopped") else "watching"
+            print(terminal_safe(f"{w['id']}  {state}  {len(w['alerts'])} alert(s)  {w['hypothesis'][:90]}"))
+        return 0
+    print('usage: alter research add PATH… | allow PROVIDER | test "hypothesis" | watch "hypothesis" | check | watches'
+          ' | papers WATCH on|off',
+          file=sys.stderr)
+    return 2
 
 
 def cmd_permissions(argv: list[str]) -> int:
@@ -1940,7 +2079,7 @@ def main(argv: list[str] | None = None) -> int:
     cmd, rest = argv[0], argv[1:]
     from .embed import EmbedderUnavailable
     table = {"init": cmd_init, "setup": cmd_setup, "config": cmd_config, "status": cmd_status, "context": cmd_context, "goals": cmd_goals, "goal": cmd_goals,
-             "tasks": cmd_tasks, "memory": cmd_memory, "permissions": cmd_permissions, "vault": cmd_vault,
+             "tasks": cmd_tasks, "memory": cmd_memory, "research": cmd_research, "permissions": cmd_permissions, "vault": cmd_vault,
              "weekly": cmd_weekly, "doctor": cmd_doctor, "ask": cmd_ask, "report": cmd_report, "beliefs": cmd_beliefs,
              "backup": cmd_backup, "restore": cmd_restore, "runs": cmd_runs,
              "approve": lambda a: cmd_resolve(a, True), "deny": lambda a: cmd_resolve(a, False), "pilot": cmd_pilot,

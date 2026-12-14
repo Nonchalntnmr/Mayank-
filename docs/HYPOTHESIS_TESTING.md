@@ -1,7 +1,21 @@
 # Research: test a hypothesis, then keep watching it
 
-MAYANK's research tools answer one question: **what could break my hypothesis?** They read the notes ALTER keeps for
-you (your memory records), with a model you have allowed, and nothing is saved by a test.
+MAYANK's research tools answer one question: **what could break my hypothesis?** They read your notes with a model
+you have allowed, and nothing is saved by a test.
+
+## Where your notes come from
+
+- **Your Obsidian vault**, once you have sent it to that model's vendor: `alter permissions vault on --path <vault>
+  --provider claude-cli`. Each section of each note is one note to the research tools; notes marked `private: true`
+  and the folders of `vault.exclude` are never read. An edited section is a new note to a watch.
+- **Folders and files of notes** (`.md`, `.markdown`, `.txt`): `alter research add ~/notes ~/papers/summaries`. They
+  are stored on this computer as untrusted documents (source "notes"); a file already added is skipped. They go to a
+  model only after `alter research allow claude-cli`, and `alter consent revoke` takes that back. PDFs are not read
+  yet.
+- **What ALTER already keeps for you** (your memory), under the consents you gave it.
+
+From the terminal: `alter research test "…"`, `alter research watch "…"`, `alter research check`,
+`alter research watches`, `alter research papers WATCH on|off`.
 
 ## Test a hypothesis
 
@@ -34,6 +48,15 @@ it, whether a record you already keep fully answers it. The page checks when it 
 only new records cost a call. **watching** at the bottom left lists each watch, its alerts, and the ones your notes
 already answered; **stop watching** ends one. `GET /v1/mayank/watches` lists them; `POST /v1/mayank/watches/check`
 checks now.
+
+**New papers.** A watch can also look at what is published: **also watch new papers** in the watching panel, or
+`alter research papers WATCH on` (`src/pcim/papers.py`). The model writes two to four search queries from the
+hypothesis and its assumptions, once; you see them, because they are what goes to OpenAlex (a free index of scholarly
+works in every field) and nothing else does: no note, no record, no name. At each check, the works published since
+the last one are fetched, the fifteen nearest the hypothesis and its assumptions are kept, and each is checked like a
+new note, against your notes. On a first run for the demonstration's street-tree hypothesis it flagged three 2026
+papers whose findings bear against a single canopy-cooling coefficient, for $0.02. **Paper watching has not been
+measured** the way note watching has.
 
 **Measured.** The keeps-watching experiment (`experiments/watch/PROTOCOL.md`, committed before the held-out run;
 `experiments/watch/RESULTS.md`): 14 held-out research scenarios nobody tuning the watch had read, notes arriving one
