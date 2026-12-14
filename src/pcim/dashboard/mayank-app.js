@@ -4854,7 +4854,7 @@ async function watchesCheck() {
   WATCH.checking = true; WATCH.last = Date.now();
   try {
     const r = await api("/v1/mayank/watches/check", { method: "POST" });
-    if (r.alerts.length) toast(`${r.alerts.length} new record${r.alerts.length === 1 ? "" : "s"} could break a hypothesis you are watching: “${trunc(r.alerts[0].hypothesis, 60)}”.`, 8000);
+    if (r.alerts.length) toast(`${r.alerts.length} new ${r.alerts.every(a => a.paper) ? "paper" : "record"}${r.alerts.length === 1 ? "" : "s"} could break a hypothesis you are watching: “${trunc(r.alerts[0].hypothesis, 60)}”. Open “watching” to read ${r.alerts.length === 1 ? "it" : "them"}.`, 9000);
   } catch (_) { /* a watch that cannot run now runs at the next check */ }
   WATCH.checking = false; watchesChip();
 }
@@ -4862,9 +4862,17 @@ function showWatches() {
   if (HOME.open) homeOpen(false);
   const rows = WATCH.list.map(w => `<li><h4>${esc(w.hypothesis)}</h4><p class="rec">since ${esc(when(w.created))} · ${w.checked} new record${w.checked === 1 ? "" : "s"} checked · ${esc(w.model || "")}`
     + `${w.answered.length ? ` · ${w.answered.length} raised and already answered by your notes` : ""}</p>`
-    + (w.alerts.length ? `<ol class="threats">${w.alerts.slice().reverse().map(a => `<li class="live"><div class="bt"><b>${esc(BREAK_TYPE[a.type] || a.type)}</b><span class="st ${esc(a.strength)}">${esc(a.strength)}</span></div><div class="bn">${esc(trunc(demoless(a.text), 260))}</div><div class="bw">${esc(a.why)}</div><div class="rec">${esc(when(a.at))}</div></li>`).join("")}</ol>` : `<p class="rec">Nothing new could break it yet.</p>`)
+    + (w.papers && w.papers.on ? `<p class="rec">Also new papers (OpenAlex), searched as: ${w.papers.queries.map(q => `“${esc(q)}”`).join(", ")}. Only these searches go to OpenAlex. ${w.papers.checked || 0} papers checked.</p>` : "")
+    + (w.alerts.length ? `<ol class="threats">${w.alerts.slice().reverse().map(a => `<li class="live"><div class="bt"><b>${a.paper ? "a new paper · " : ""}${esc(BREAK_TYPE[a.type] || a.type)}</b><span class="st ${esc(a.strength)}">${esc(a.strength)}</span></div><div class="bn">${esc(trunc(demoless(a.text), 260))}${a.source && a.source !== "user" ? ` <span class="src">${esc(demoless(a.source))}</span>` : ""}</div><div class="bw">${esc(a.why)}</div>${a.url && /^https:\/\//.test(a.url) ? `<a class="rec" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">read the paper</a> · ` : ""}<span class="rec">${esc(when(a.at))}</span></li>`).join("")}</ol>` : `<p class="rec">Nothing new could break it yet.</p>`)
+    + (w.papers && w.papers.on ? `<button data-papers-off="${esc(w.id)}">stop watching papers</button> ` : `<button data-papers="${esc(w.id)}">also watch new papers</button> `)
     + `<button data-stop="${esc(w.id)}">stop watching</button></li>`).join("");
   breaksPanel(`<span class="caps">watching</span><h3>Your hypotheses, under watch</h3><p class="rec">Every record you add is checked against each one as MAYANK finds it.</p><ol class="watches">${rows}</ol>`);
+  $("#breaks").querySelectorAll("button[data-papers], button[data-papers-off]").forEach(b => b.onclick = async () => {
+    const id = b.dataset.papers || b.dataset.papersOff, on = !!b.dataset.papers;
+    b.disabled = true; b.textContent = on ? "writing the searches…" : "stopping…";
+    try { await api(`/v1/mayank/watches/${encodeURIComponent(id)}/papers`, { method: "POST", body: { on } }); await watchesChip(); showWatches(); if (on) { WATCH.last = 0; watchesCheck(); } }
+    catch (err) { b.disabled = false; toast(err.message, 6000); }
+  });
   $("#breaks").querySelectorAll("button[data-stop]").forEach(b => b.onclick = async () => {
     try { await api(`/v1/mayank/watches/${encodeURIComponent(b.dataset.stop)}/stop`, { method: "POST" }); await watchesChip(); showWatches(); }
     catch (err) { toast(err.message, 6000); }

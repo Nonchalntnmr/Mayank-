@@ -1015,7 +1015,7 @@ def history(ci, uid: str, limit: int = 4000) -> dict:
 
 # --------------------------------------------------------------------------- invalidate
 def invalidate(ci, uid: str, hypothesis: str, provider: str = "claude-cli", model: str | None = "haiku",
-               project_id: str | None = None) -> dict:
+               project_id: str | None = None, ws=None) -> dict:
     """Everything in the person's records that could invalidate a hypothesis (pcim.invalidate), governed like every
     model call: only records this provider's vendor may receive go out (consent and egress, as for any request), a
     record that looks like it holds a credential never leaves the machine, and the run is audited with its counts.
@@ -1028,7 +1028,7 @@ def invalidate(ci, uid: str, hypothesis: str, provider: str = "claude-cli", mode
     if not hypothesis:
         raise ValueError("the hypothesis is empty")
     ref = new_id("inv")
-    notes, withheld, ask, model_name = _governed(ci, uid, provider, model, project_id)
+    notes, withheld, ask, model_name = _governed(ci, uid, provider, model, project_id, ws=ws)
     rep = INV.run(hypothesis, notes, ask, ci.embedder.embed) if notes else {
         "format": INV.FORMAT, "hypothesis": hypothesis, "assumptions": [], "items": [], "considered": 0, "notes": 0,
         "calls": 0, "cost_usd": 0.0}
@@ -1045,9 +1045,34 @@ def invalidate(ci, uid: str, hypothesis: str, provider: str = "claude-cli", mode
 WATCH_STATE = "mayank_watches"
 
 
-def _governed(ci, uid: str, provider: str, model: str | None, project_id: str | None = None):
-    """The records this provider's vendor may receive (consent and egress, then the credential tripwire), the
-    number withheld, and an `ask` that checks every payload before it leaves."""
+def _vault_notes(ws, uid: str, vendor: str) -> tuple[list[dict], str | None]:
+    """The person's vault as research notes, one per section, when they turned the vault on for this vendor
+    (`alter permissions vault on --provider …`); else none, and why. Private notes and excluded folders are never
+    read (vault.Vault). A section's id carries a hash of its words, so an edited section is a new note to a watch."""
+    from . import thirdeye
+    from .vault import Vault
+    s = thirdeye.settings(ws, uid)
+    if not s["vault"] or not s["vault_path"]:
+        return [], None
+    if vendor not in set(s["vault_vendors"]):
+        return [], thirdeye.vault_not_for([vendor], s["vault_vendors"])
+    try:
+        v = Vault(s["vault_path"], exclude=s["vault_exclude"])
+    except OSError as e:
+        return [], f"vault: unreadable ({type(e).__name__})"
+    out = []
+    for sec in v.sections:
+        text = " ".join(sec["text"].split())[:1500]
+        h = hashlib.sha1(f"{sec['note']}|{sec['heading']}|{text}".encode()).hexdigest()[:10]
+        head = sec["heading"] if sec["heading"] != sec["note"] else ""
+        out.append({"id": f"vault:{h}", "text": f"{head}: {text}" if head else text, "source": f"vault: {sec['note']}"})
+    return out, None
+
+
+def _governed(ci, uid: str, provider: str, model: str | None, project_id: str | None = None, ws=None):
+    """The records this provider's vendor may receive (consent and egress, then the credential tripwire), with the
+    vault's sections when the person sent the vault to this vendor (`ws` given), the number withheld, and an `ask`
+    that checks every payload before it leaves."""
     from .adapters.base import RenderedPrompt
     from .engine import in_scope
     from .registry import vendor_of
@@ -1068,7 +1093,12 @@ def _governed(ci, uid: str, provider: str, model: str | None, project_id: str | 
         return r.text, r.cost_usd
 
     notes = [{"id": i.id, "text": i.content, "source": i.source} for i in allowed]
-    return notes, len(decision.blocked) + len(cred), ask, adapter.model
+    withheld = len(decision.blocked) + len(cred)
+    if ws is not None:
+        vn, _why = _vault_notes(ws, uid, vendor)
+        vn = [n for n in vn if vendor in LOCAL_VENDORS or not find_credentials(n["text"])]
+        notes += vn
+    return notes, withheld, ask, adapter.model
 
 
 def _watches(ci, uid: str) -> dict:
@@ -1084,7 +1114,7 @@ def _save_watch(ci, uid: str, w: dict) -> None:
     ci.store.update_policy_state(uid, WATCH_STATE, apply, note="mayank watches")
 
 
-def watch_start(ci, uid: str, hypothesis: str, provider: str = "claude-cli", model: str | None = "haiku") -> dict:
+def watch_start(ci, uid: str, hypothesis: str, provider: str = "claude-cli", model: str | None = "haiku", ws=None) -> dict:
     """Put a hypothesis under watch (pcim.watch): its assumptions are worked out once from it and the records this
     provider may see, and every record added from now on is checked as it is found (watch_check). Nothing already
     kept raises an alert: a test (invalidate) is for those."""
@@ -1093,7 +1123,7 @@ def watch_start(ci, uid: str, hypothesis: str, provider: str = "claude-cli", mod
     hypothesis = " ".join(str(hypothesis or "").split())[:1000]
     if not hypothesis:
         raise ValueError("the hypothesis is empty")
-    notes, withheld, ask, model_name = _governed(ci, uid, provider, model)
+    notes, withheld, ask, model_name = _governed(ci, uid, provider, model, ws=ws)
     st = W.start(hypothesis, notes, ask, ci.embedder.embed)
     w = {"id": new_id("wat"), "hypothesis": hypothesis, "created": utcnow().isoformat(), "provider": provider,
          "model": model, "assumptions": st["assumptions"], "seen": [n["id"] for n in notes], "alerts": [],
@@ -1104,7 +1134,7 @@ def watch_start(ci, uid: str, hypothesis: str, provider: str = "claude-cli", mod
     return w
 
 
-def watch_check(ci, uid: str, watch_id: str | None = None, limit: int = 50) -> dict:
+def watch_check(ci, uid: str, watch_id: str | None = None, limit: int = 50, ws=None, paper_get=None) -> dict:
     """Check every record added since a watch last looked (all watches, or one), oldest first, at most `limit` a
     watch per call. A record that could break the hypothesis and that no kept record answers is an alert."""
     from . import watch as W
@@ -1114,7 +1144,7 @@ def watch_check(ci, uid: str, watch_id: str | None = None, limit: int = 50) -> d
     for wid, w in list(doc["watches"].items()):
         if watch_id and wid != watch_id or w.get("stopped"):
             continue
-        notes, withheld, ask, model_name = _governed(ci, uid, w["provider"], w["model"])
+        notes, withheld, ask, model_name = _governed(ci, uid, w["provider"], w["model"], ws=ws)
         seen = set(w["seen"])
         by = {n["id"]: n for n in notes}
         new = [n for n in notes if n["id"] not in seen][:limit]
@@ -1129,15 +1159,18 @@ def watch_check(ci, uid: str, watch_id: str | None = None, limit: int = 50) -> d
                 out["alerts"].append({**a, "watch": wid, "hypothesis": w["hypothesis"]})
             elif v["threatens"]:
                 w["answered"].append({**v, "text": n["text"], "at": utcnow().isoformat()})
+        st["known"] = [by[i] for i in w["seen"] if i in by]   # papers are checked against the notes, never each other
+        n_papers = _check_papers(ci, uid, w, st, ask, out, get=paper_get)
         w["checked"] += st["checked"]
         w["calls"] += st["calls"]
         w["cost_usd"] = round(w["cost_usd"] + st["cost_usd"], 6)
         w["last_checked"] = utcnow().isoformat()
         _save_watch(ci, uid, w)
-        if new:
-            ci.audit.append(uid, "mayank.watch.check", watch=wid, model=model_name, records=len(new),
+        if new or n_papers:
+            ci.audit.append(uid, "mayank.watch.check", watch=wid, model=model_name, records=len(new), papers=n_papers,
                             alerts=sum(1 for a in out["alerts"] if a["watch"] == wid), withheld=withheld)
         out["checked"] += len(new)
+        out["papers"] = out.get("papers", 0) + n_papers
         out["watches"].append({"id": wid, "new": len(new), "pending": max(0, len([n for n in notes if n["id"] not in seen]) - limit)})
     return out
 
@@ -1157,3 +1190,72 @@ def watch_stop(ci, uid: str, watch_id: str) -> dict:
     _save_watch(ci, uid, w)
     ci.audit.append(uid, "mayank.watch.stop", watch=watch_id)
     return {"id": watch_id, "stopped": True}
+
+
+def watch_papers(ci, uid: str, watch_id: str, on: bool = True, since: str | None = None, ws=None) -> dict:
+    """Turn a watch's look at new papers on or off. On: the model writes the search queries once (they are what goes
+    to OpenAlex, and nothing else does); papers published from `since` (default: today) are checked at each
+    watch_check, like new notes."""
+    from . import papers as P
+    from .types import utcnow
+    doc = _watches(ci, uid)
+    w = doc["watches"].get(watch_id)
+    if w is None:
+        raise KeyError(watch_id)
+    if not on:
+        w["papers"] = {**(w.get("papers") or {}), "on": False}
+        _save_watch(ci, uid, w)
+        ci.audit.append(uid, "mayank.watch.papers", watch=watch_id, on=False)
+        return w["papers"]
+    _notes, _withheld, ask, model_name = _governed(ci, uid, w["provider"], w["model"], ws=ws)
+    qs, cost = P.queries(ask, w["hypothesis"], w["assumptions"])
+    if not qs:
+        raise ValueError("no search queries came back from the model; try again")
+    w["papers"] = {"on": True, "queries": qs, "since": since or utcnow().date().isoformat(), "seen": [], "checked": 0}
+    w["cost_usd"] = round(w["cost_usd"] + cost, 6)
+    w["calls"] += 1
+    _save_watch(ci, uid, w)
+    ci.audit.append(uid, "mayank.watch.papers", watch=watch_id, on=True, queries=len(qs), model=model_name)
+    return w["papers"]
+
+
+def _check_papers(ci, uid: str, w: dict, st: dict, ask, out: dict, get=None) -> int:
+    """New papers for one watch, checked like new notes. Returns how many were checked."""
+    from . import papers as P
+    from . import watch as W
+    from .types import utcnow
+    pp = w.get("papers") or {}
+    if not pp.get("on"):
+        return 0
+    seen, found = set(pp.get("seen") or []), {}
+    for q in pp["queries"]:
+        try:
+            for work in (P.fetch(q, pp["since"], get=get) if get else P.fetch(q, pp["since"])):
+                if work["id"] not in seen:
+                    found.setdefault(work["id"], work)
+        except OSError:
+            continue        # OpenAlex unreachable now: the next check tries again
+    if not found:
+        return 0
+    works = list(found.values())
+    probe = [w["hypothesis"]] + [a["text"] for a in w["assumptions"]]
+    pv = W._vec(ci.embedder.embed, probe)
+    wv = W._vec(ci.embedder.embed, [P.as_note(x)["text"] for x in works])
+    near = (wv @ pv.T).max(axis=1)
+    keep = [works[int(i)] for i in np.argsort(-near)[:P.PER_CHECK]]
+    for work in keep:
+        v = W.check(st, P.as_note(work), ask, ci.embedder.embed)
+        if st["known"] and st["known"][-1]["id"] == work["id"]:
+            st["known"].pop()                          # a paper is answered by the person's notes, not by another paper
+        v["why"] = re.sub(r"\[?paper:W\d+\]?|\bW\d{6,}\b", "this paper", v["why"])
+        if v["alert"]:
+            a = {**v, "text": P.as_note(work)["text"][:600], "source": P.as_note(work)["source"], "url": work["url"],
+                 "at": utcnow().isoformat(), "paper": True}
+            w["alerts"].append(a)
+            out["alerts"].append({**a, "watch": w["id"], "hypothesis": w["hypothesis"]})
+        elif v["threatens"]:
+            w["answered"].append({**v, "text": work["title"], "url": work["url"], "at": utcnow().isoformat(), "paper": True})
+    pp["seen"] = sorted(seen | set(found))            # every work fetched counts as seen, kept or not
+    pp["checked"] = pp.get("checked", 0) + len(keep)
+    pp["last"] = utcnow().isoformat()
+    return len(keep)
