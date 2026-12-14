@@ -807,6 +807,7 @@ function buildChrome() {
     $("#tune-profile").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.p === handSpeed()));
     $("#tune-hand").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.h === T.hand));
     $("#tune-spin").setAttribute("aria-pressed", String(T.spin)); $("#tune-lens").setAttribute("aria-pressed", String(T.lens));
+    $("#tune-stark").setAttribute("aria-pressed", String(STARK.on)); $("#tune-sound").setAttribute("aria-pressed", String(STARK.sound));
     for (const [k, , lo, hi] of [...TUNE_AXES, ...TUNE_ENGINE]) {
       const el = $(`#tune-sliders input[data-k="${k}"]`); if (!el) continue;
       el.value = String(T[k]); el.nextElementSibling.textContent = k === "smooth" ? `${Math.round(100 * T[k])}%` : `${T[k].toFixed(2)}×`;
@@ -819,6 +820,8 @@ function buildChrome() {
   $("#tune-hand").querySelectorAll("button").forEach(b => { b.onclick = () => tuneSave({ hand: b.dataset.h }); });
   $("#tune-spin").onclick = () => tuneSave({ spin: !handsTune().spin });
   $("#tune-lens").onclick = () => tuneSave({ lens: !handsTune().lens });
+  $("#tune-stark").onclick = () => { STARK.on = !STARK.on; localSet("mayank.stark", STARK.on ? "on" : "off"); tuneShow(); };
+  $("#tune-sound").onclick = () => { STARK.sound = !STARK.sound; localSet("mayank.starkSound", STARK.sound ? "on" : "off"); tuneShow(); };
   $("#tune-reset").onclick = () => { localSet("mayank.handsTune", "{}"); localSet("mayank.handSpeed", "natural"); speedLabel(); applyTune(); tuneShow(); toast("Camera hands: back to the defaults", 1800); };
   const tuneOpen = open => { $("#tune").classList.toggle("show", open); $("#tunebtn").setAttribute("aria-expanded", String(open)); if (open) tuneShow(); };
   $("#tunebtn").onclick = () => tuneOpen(!$("#tune").classList.contains("show"));
@@ -2489,8 +2492,10 @@ function camRender(hands, pinched) {
     const g = c.getContext("2d"); g.clearRect(0, 0, c.width, c.height);
     (hands || []).forEach((lm, h) => { g.fillStyle = pinched?.[h] ? "#86c9cf" : "#e6c29c"; lm.forEach(([x, y]) => g.fillRect(x * c.width - 1.5, y * c.height - 1.5, 3, 3)); });
   }
-  if (!hands) { R.clearHands(); return; }
-  // In the field, not a skeleton: one small luminous point per hand where the hand acts (the fingertip when it
+  if (!hands) { R.clearHands(); STARK.hands = null; return; }
+  STARK.hands = hands; STARK.pinched = pinched;
+  if (STARK.on) { starkRender(hands, pinched); return; }
+  // Calm: in the field, not a skeleton: one small luminous point per hand where the hand acts (the fingertip when it
   // points, between finger and thumb when it pinches, the palm when it holds), brighter while it holds.
   const B = viewerBasis(), joints = [], jc = [];
   const place = ([x, y, z]) => {
@@ -2512,6 +2517,137 @@ function camRender(hands, pinched) {
   const bones = [], bc = [];
   R.setHands(new Float32Array(bones), new Float32Array(bc), new Float32Array(joints), new Float32Array(jc));
 }
+
+// ---------------------------------------------------------------- Stark mode: your hands, in the field
+// With the camera on, your hands are in the field as light: every bone and joint of both hands, fingertips bright, a
+// filament between finger and thumb that tightens and sparks as you pinch, a beam from a pointing finger to the record
+// it has locked onto and a ring around it. Pinch a record to pull it out; pull it toward you to open it; flick to throw
+// it back; hold it and pinch with the other hand, then pull your hands apart, and it bursts open into what it is about:
+// the threats of the hypothesis you tested, or else every record it is linked to. Each has its sound (synthesized, no
+// files; "sound" in the hands panel turns it off). "calm" keeps the one quiet point per hand instead.
+const STARK = { on: localGet("mayank.stark", "on") !== "off", sound: localGet("mayank.starkSound", "on") !== "off",
+                hands: null, pinched: null, rip: null, trails: [], ctx: null, lastSfx: {} };
+const HOLO = [0.42, 0.86, 0.98], HOLD = [1.0, 0.78, 0.52], SPARK = [1.0, 0.96, 0.86];
+function starkPlace([x, y, z], B) {
+  const D = 0.6 - z * 0.9, nx = x * 2 - 1, ny = 1 - y * 2, cx = nx * tanHalf() * aspectNow() * D, cy = ny * tanHalf() * D;
+  return B.eye.map((e, i) => e + B.r[i] * cx + B.u[i] * cy + B.f[i] * D);
+}
+function starkRender(hands, pinched) {
+  const B = viewerBasis(), bones = [], bc = [], joints = [], jc = [], t = performance.now() / 1000;
+  const pt = (p, c, a) => { joints.push(...p); jc.push(...c, a); };
+  for (const [h, lm] of hands.entries()) {
+    const W = lm.map(q => starkPlace(q, B)), held = !!pinched?.[h], col = held ? HOLD : HOLO;
+    const size = Math.hypot(lm[0][0] - lm[9][0], lm[0][1] - lm[9][1]) || 1e-6;
+    const pinchK = Math.hypot(lm[4][0] - lm[8][0], lm[4][1] - lm[8][1]) / size;
+    for (const [a, b] of BONES) { bones.push(...W[a], ...W[b]); bc.push(...col, 0.55, ...col, 0.85); }
+    W.forEach((p, k) => pt(p, col, [4, 8, 12, 16, 20].includes(k) ? 1 : 0.5));
+    for (const k of [4, 8, 12, 16, 20]) pt(W[k], SPARK, 0.35 + 0.15 * Math.sin(t * 6 + k));   // fingertips glow
+    const close = Math.max(0, Math.min(1, (0.75 - pinchK) / 0.5));
+    if (close > 0) {                                     // the filament between finger and thumb, sparking as it closes
+      bones.push(...W[4], ...W[8]); bc.push(...SPARK, close, ...SPARK, close);
+      for (let s = 1; s < 6; s++) {
+        const u = s / 6, j = (held ? 0.004 : 0.0015) * Math.sin(t * 40 + s * 2.3);
+        pt(W[4].map((v, k) => v + (W[8][k] - v) * u + B.u[k] * j), SPARK, close * (held ? 0.9 : 0.5));
+      }
+    }
+    if (held) {                                          // a ring of light at the palm while it holds
+      const c = [0, 5, 9, 13, 17].reduce((s, i) => s.map((v, k) => v + W[i][k] / 5), [0, 0, 0]), r = 0.022;
+      for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2 + t * 2; pt(c.map((v, i) => v + B.r[i] * Math.cos(a) * r + B.u[i] * Math.sin(a) * r), HOLD, 0.7); }
+    }
+  }
+  const lock = S.hovered >= 0 && !STARK.rip ? S.hovered : -1;
+  if (lock >= 0 && hands.length) {                       // the beam, from the pointing fingertip to what it has locked onto
+    const lm = hands[0], tip = starkPlace(lm[8], B), at = R.entityPos(lock);
+    for (let s = 1; s <= 14; s++) { const u = s / 15; pt(tip.map((v, k) => v + (at[k] - v) * u), HOLO, 0.25 + 0.5 * ((u * 4 - t * 3) % 1 + 1) % 1); }
+    const dist = Math.hypot(...at.map((v, k) => v - B.eye[k])), r = 0.035 * dist;
+    for (let k = 0; k < 20; k++) { const a = k / 20 * Math.PI * 2 - t * 1.5; pt(at.map((v, i) => v + B.r[i] * Math.cos(a) * r + B.u[i] * Math.sin(a) * r), HOLO, 0.8); }
+  }
+  if (STARK.rip) {                                       // a record ripped open: a tendril of light to each of its parts
+    const c = R.entityPos(STARK.rip.i), pulse = 0.35 + 0.25 * Math.sin(t * 5);
+    for (const k of STARK.rip.kids) { const q = R.entityPos(k); bones.push(...c, ...q); bc.push(...HOLD, pulse + 0.2, ...HOLO, pulse * 0.6); }
+    for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2 + t * 3, r = 0.012 + 0.006 * Math.sin(t * 9 + k);
+      pt(c.map((v, i) => v + B.r[i] * Math.cos(a) * r + B.u[i] * Math.sin(a) * r), SPARK, 0.8); }
+  }
+  const now = performance.now();                         // throws in flight: a comet back to where the record belongs
+  STARK.trails = STARK.trails.filter(tr => now - tr.t0 < 700);
+  for (const tr of STARK.trails) {
+    const u = (now - tr.t0) / 700;
+    for (let s = 0; s < 10; s++) { const v = Math.max(0, u - s * 0.03); pt(tr.from.map((x, k) => x + (tr.to[k] - x) * (1 - (1 - v) ** 3)), SPARK, (1 - s / 10) * (1 - u)); }
+  }
+  R.setHands(new Float32Array(bones), new Float32Array(bc), new Float32Array(joints), new Float32Array(jc));
+}
+// What a record bursts into: the threats of the hypothesis test on screen, if it is among them or the test is open;
+// else every record it is linked to, nearest kinds first. Twenty-four at most.
+function ripSet(i) {
+  const m = S.model, out = [];
+  if (BREAKS.rep && $("#breaks").classList.contains("show")) {
+    for (const it of BREAKS.rep.items) { const k = breakEntity(it); if (k != null && k !== i && !out.includes(k)) out.push(k); }
+  }
+  if (!out.length) for (const l of [...m.out[i], ...m.inn[i]]) { const k = l.ai === i ? l.bi : l.ai; if (k !== i && !out.includes(k)) out.push(k); }
+  return out.slice(0, 24);
+}
+function starkRip(i, spread) {
+  if (!STARK.rip || STARK.rip.i !== i) {
+    const kids = ripSet(i);
+    STARK.rip = { i, kids, spread: 1 };
+    sfx("rip");
+    S.spot = new Set([i, ...kids]); S.spotTo = 1; updateState();
+    if (kids.length) toast(`Opening it up: ${kids.length} record${kids.length === 1 ? "" : "s"} ${BREAKS.rep && $("#breaks").classList.contains("show") ? "that could break your hypothesis" : "it is linked to"}. Pull apart to spread them, together to close.`, 4500);
+  }
+  const R_ = STARK.rip; R_.spread = spread;
+  const B = viewerBasis(), c = R.entityPos(i), dist = Math.hypot(...c.map((v, k) => v - B.eye[k]));
+  const r = Math.max(0, Math.min(2.6, spread - 1)) * 0.11 * dist;
+  const cur = R.currentPositions("entities"), to = R.layers.entities.cpu.to.slice();
+  R_.kids.forEach((k, n) => {
+    const a = n / R_.kids.length * Math.PI * 2, wob = 1 + 0.08 * Math.sin(n * 2.1);
+    const pos = c.map((v, q) => v + (B.r[q] * Math.cos(a) * r + B.u[q] * Math.sin(a) * r * 0.7) * wob);
+    cur.set(pos, k * 3); to.set(pos, k * 3); S.pulled.set(k, pos);
+  });
+  R.updateTargets("entities", cur, to); R.mix = 1; buildLines();
+}
+function starkRipEnd(i, spread) {
+  const R_ = STARK.rip; STARK.rip = null;
+  if (!R_) return;
+  if (spread < 1.4) { sfx("close"); putBack(); return; }  // brought back together: closed
+  sfx("open"); pulledUi();
+  toast("Opened. Point at any of them; pinch one to pull it out; both palms put everything back.", 5000);
+}
+function starkThrow(i, v) {
+  const from = R.entityPos(i), to = formPositions(S.form).ent.slice(i * 3, i * 3 + 3);
+  STARK.trails.push({ from: [...from], to: [...to], t0: performance.now() });
+  sfx("throw"); putBack();
+}
+// ---- sound: tiny synthesized cues, quiet, never more than one of a kind every 80 ms
+function sfx(kind) {
+  if (!STARK.sound || !STARK.on || !CAM.hands?.on) return;
+  const now = performance.now(); if (now - (STARK.lastSfx[kind] || 0) < 80) return; STARK.lastSfx[kind] = now;
+  try {
+    const A = STARK.ctx || (STARK.ctx = new (window.AudioContext || window.webkitAudioContext)());
+    if (A.state === "suspended") A.resume();
+    const t = A.currentTime, out = A.createGain(); out.gain.value = 0.05; out.connect(A.destination);
+    const tone = (f0, f1, dur, type = "sine", g = 1, at = 0) => {
+      const o = A.createOscillator(), e = A.createGain(); o.type = type;
+      o.frequency.setValueAtTime(f0, t + at); o.frequency.exponentialRampToValueAtTime(f1, t + at + dur);
+      e.gain.setValueAtTime(0.0001, t + at); e.gain.exponentialRampToValueAtTime(g, t + at + 0.01); e.gain.exponentialRampToValueAtTime(0.0001, t + at + dur);
+      o.connect(e).connect(out); o.start(t + at); o.stop(t + at + dur + 0.02);
+    };
+    const noise = (dur, f0, f1, g = 0.6) => {
+      const b = A.createBuffer(1, Math.ceil(A.sampleRate * dur), A.sampleRate), d = b.getChannelData(0);
+      for (let k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1;
+      const src = A.createBufferSource(), bp = A.createBiquadFilter(), e = A.createGain();
+      src.buffer = b; bp.type = "bandpass"; bp.Q.value = 2; bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      e.gain.setValueAtTime(g, t); e.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(bp).connect(e).connect(out); src.start(t);
+    };
+    if (kind === "lock") { tone(1200, 1500, 0.05, "sine", 0.6); tone(1800, 1800, 0.06, "sine", 0.4, 0.05); }
+    else if (kind === "grab") { tone(160, 90, 0.14, "triangle", 1); noise(0.08, 1800, 600, 0.3); }
+    else if (kind === "open") { tone(420, 980, 0.22, "sine", 0.7); tone(630, 1470, 0.22, "sine", 0.35, 0.03); }
+    else if (kind === "close") { tone(900, 380, 0.18, "sine", 0.6); }
+    else if (kind === "throw") { noise(0.35, 3200, 300, 0.8); }
+    else if (kind === "rip") { [523, 659, 784, 1046].forEach((f, k) => tone(f, f * 1.01, 0.6, "sine", 0.3, k * 0.025)); noise(0.25, 5000, 1200, 0.25); }
+  } catch (_) { /* no audio here: silent */ }
+}
+
 function screenToWorldAtDepth(px, py, i) {
   const B = viewerBasis(), p = R.entityPos(i), dist = Math.hypot(...p.map((v, k) => v - B.eye[k]));
   const nx = px / canvas.clientWidth * 2 - 1, ny = 1 - py / canvas.clientHeight * 2;
@@ -2634,10 +2770,13 @@ CAM.hands = new CameraHands({
   size: () => [canvas.clientWidth, canvas.clientHeight],
   pick: (px, py) => R.pick(px, py, 26, i => visibility(i) > 0.1),
   hovered: () => S.hovered,
-  hover: i => { if (i !== S.hovered) { S.hovered = i; updateState(); } },
-  select: i => select(i),
+  hover: i => { if (i !== S.hovered) { S.hovered = i; updateState(); if (i >= 0) sfx("lock"); } },
+  select: i => { select(i); sfx("grab"); },
   pullTo: (i, px, py) => pullTo(i, screenToWorldAtDepth(px, py, i)),
-  expand: () => { if (S.selected < 0 && S.hovered >= 0) select(S.hovered); expand(); },
+  expand: () => { if (S.selected < 0 && S.hovered >= 0) select(S.hovered); expand(); sfx("open"); },
+  rip: (i, spread) => starkRip(i, spread),
+  ripEnd: (i, spread) => starkRipEnd(i, spread),
+  throwBack: (i, v) => starkThrow(i, v),
   putBack: () => putBack(),
   nextForm: dir => setForm(FORMS[(FORMS.indexOf(S.form) + dir + FORMS.length) % FORMS.length]),
   // A hand holding the field: where the camera was when it closed, and where the hand now says it should be. The frame
