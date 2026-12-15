@@ -809,6 +809,23 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
             raise HTTPException(422, "verdict must be one of useful, knew, noise, clear")
         return guard(mayank.alert_feedback, ci, uid, wid, note, verdict)
 
+    @app.get("/v1/mayank/retractions")
+    def mayank_retractions(uid: str = Depends(user)):
+        """Cited papers with a retraction, expression of concern or correction, as last checked (no network call)."""
+        return mayank.retractions(ci, uid)
+
+    @app.post("/v1/mayank/retractions")
+    def mayank_retractions_on(body: dict, uid: str = Depends(user)):
+        on = body.get("on", True)
+        if not isinstance(on, bool):
+            raise HTTPException(422, "on must be true or false")
+        return mayank.retractions_on(ci, uid, on)
+
+    @app.post("/v1/mayank/retractions/check")
+    def mayank_retractions_check(force: bool = False, uid: str = Depends(user)):
+        """Check every DOI the notes cite with Crossref (only the DOIs go), at most about once a day unless force."""
+        return mayank.retractions_check(ci, uid, ws=ws, force=force)
+
     @app.get("/v1/mayank/watches/report")
     def mayank_watch_report(uid: str = Depends(user)):
         """Counts only, no text: what each watch checked and raised, and how its alerts were rated."""

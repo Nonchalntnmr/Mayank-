@@ -30,6 +30,7 @@
     alter memory [forget ID | remember "…"]
     alter research add PATH… | allow PROVIDER   your notes (.md, .txt, .pdf; files or folders), and which model may read them
     alter research rate WATCH ALERT V | report   rate an alert (useful, knew, noise); counts to share (--json)
+    alter research retractions [on|off|check]   is a paper your notes cite retracted or corrected? (Crossref; only DOIs go)
     alter research test "hypothesis"       what in your notes and vault could break it (model calls)
     alter research watch "hypothesis" · check · watches   keep watching it: each new note checked as it arrives
     alter research papers WATCH on|off     also watch new papers for it (OpenAlex; only its search terms go there)
@@ -925,7 +926,7 @@ def research_add(ci, uid: str, paths: list[str]) -> dict:
     other: dict[str, int] = {}
     files, links = _note_files(paths, other)
     for f in files:
-        is_pdf = f.suffix.lower() == ".pdf"
+        is_pdf, dois = f.suffix.lower() == ".pdf", []
         if f.stat().st_size > (PDF_MAX_BYTES if is_pdf else NOTE_MAX_BYTES):
             big += 1
             continue
@@ -940,12 +941,13 @@ def research_add(ci, uid: str, paths: list[str]) -> dict:
                 no_text[rd["problem"]] = no_text.get(rd["problem"], 0) + 1
                 continue
             text = "\n\n".join(rd["passages"])
+            dois = rd.get("dois") or []
             pdfs += 1
             long_pdfs += bool(rd["cut"])
         else:
             text = data.decode("utf-8", errors="replace")
         rs = ci.ingest_text(uid, text, "notes", f.name)
-        seen[h] = {"name": f.name, "items": len(rs)}
+        seen[h] = {"name": f.name, "items": len(rs), **({"dois": dois} if is_pdf and dois else {})}
         added += 1
         items += len(rs)
     if added:
@@ -958,6 +960,33 @@ def research_add(ci, uid: str, paths: list[str]) -> dict:
                     no_text=sum(no_text.values()))
     return {"files": added, "items": items, "skipped": skipped, "too_big": big, "pdfs": pdfs, "no_text": no_text,
             "other_kinds": other, "links": links, "long_pdfs": long_pdfs}
+
+
+def _print_retractions(r: dict, verbose: bool = False) -> None:
+    """A retraction check's result: each newly found notice, the notes that cite the paper, the watches resting on them."""
+    if not r.get("on"):
+        if verbose:
+            print("The retraction check is off: alter research retractions on")
+        return
+    if r.get("problem"):
+        print(f"Retractions: {r['problem']}.")
+        return
+    if verbose and "skipped" not in r:
+        print(f"Checked {r['checked']} cited paper(s) with Crossref: {r.get('found', 0)} with a notice"
+              f"{'' if r['alerts'] else ', nothing new'}.")
+    word = {"retracted": "RETRACTED", "concern": "Expression of concern", "corrected": "Corrected"}
+    for a in r["alerts"]:
+        n = a["notices"][0]
+        print(terminal_safe(f"{word[a['status']]}: {a['title'][:100] or a['doi']}"))
+        print(terminal_safe(f"             https://doi.org/{a['doi']} · {n['label']} {n['date']} ({', '.join(n['sources'])})"))
+        notes = [x for x in a["cited_by"] if "note" in x]
+        pdfs = sorted({x["pdf"] for x in a["cited_by"] if "pdf" in x})
+        if notes:
+            print(terminal_safe(f"             cited in {len(notes)} note(s), e.g. “{notes[0]['text'][:90]}”"))
+        if pdfs:
+            print(terminal_safe(f"             in the reference list of: {', '.join(pdfs[:5])}"))
+        for w in a["watches"]:
+            print(terminal_safe(f"             your watched hypothesis rests on it: “{w['hypothesis'][:90]}”"))
 
 
 def _print_threat(it: dict) -> None:
@@ -1068,6 +1097,7 @@ def _research(argv: list[str]) -> int:
             if a.get("url"):
                 print(terminal_safe(f"             {a['url']}"))
             print(terminal_safe(f"             rate it: alter research rate {a['watch']} {a['note']} useful|knew|noise"))
+        _print_retractions(r.get("retractions") or {})
         return 0
     if sub == "papers" and len(rest) == 2 and rest[1] in ("on", "off"):
         pp = mayank.watch_papers(ci, uid, rest[0], on=rest[1] == "on", ws=ws)
@@ -1077,6 +1107,23 @@ def _research(argv: list[str]) -> int:
                 print(terminal_safe(f"  “{q}”"))
         else:
             print("No longer watching papers for it.")
+        return 0
+    if sub == "retractions" and rest in (["on"], ["off"], ["check"], []):
+        if rest in (["on"], ["off"]):
+            r = mayank.retractions_on(ci, uid, rest[0] == "on")
+            n = len(mayank.citations(ci, uid, ws))
+            print(f"Retraction check {'on' if r['on'] else 'off'}." + (
+                f" Your notes cite {n} paper(s) by DOI. Only those DOIs go to Crossref, at most about once a day, "
+                f"with alter research check; alter research retractions check runs it now." if r["on"] else ""))
+            return 0
+        if rest == ["check"]:
+            _print_retractions(mayank.retractions_check(ci, uid, ws=ws, force=True), verbose=True)
+            return 0
+        k = mayank.retractions(ci, uid)
+        print(f"Retraction check: {'on' if k['on'] else 'off (alter research retractions on)'}"
+              + (f"; last run {k['last'][:16].replace('T', ' ')} over {k['checked']} cited paper(s)." if k["last"] else "."))
+        for x in k["papers"]:
+            print(terminal_safe(f"  {x['status']:9} {x['doi']}  {x['title'][:80]}"))
         return 0
     if sub == "rate" and len(rest) == 3:
         r = mayank.alert_feedback(ci, uid, rest[0], rest[1], rest[2])
@@ -1103,7 +1150,7 @@ def _research(argv: list[str]) -> int:
             print(terminal_safe(f"{w['id']}  {state}  {len(w['alerts'])} alert(s)  {w['hypothesis'][:90]}"))
         return 0
     print('usage: alter research add PATH… | allow PROVIDER | test "hypothesis" | watch "hypothesis" | check | watches'
-          ' | papers WATCH on|off | rate WATCH ALERT useful|knew|noise | report [--json]',
+          ' | papers WATCH on|off | rate WATCH ALERT useful|knew|noise | report [--json] | retractions [on|off|check]',
           file=sys.stderr)
     return 2
 
