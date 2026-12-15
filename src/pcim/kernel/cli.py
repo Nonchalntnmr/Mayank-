@@ -25,7 +25,6 @@ import signal
 import subprocess
 import sys
 import time
-import urllib.request
 from pathlib import Path
 
 PORT = 8765
@@ -49,6 +48,7 @@ def _kernel(args):
 
 
 def _up(port: int) -> bool:
+    import urllib.request   # here, not at the top: most commands never ask
     try:
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=1.5) as r:
             return r.status < 500
@@ -198,10 +198,11 @@ def _queue(args, mode: str) -> int:
     if getattr(args, "no_alter", False):
         print("not queued: --no-alter runs only in the foreground", file=sys.stderr)
         return 2
-    k = _kernel(args)
-    jid = queue.enqueue(k.store, args.text, mode=mode, cloud=getattr(args, "cloud", False), files=getattr(args, "files", None),
+    from .core import open_store
+    store = open_store(home())   # the key and kernel.db only: queueing needs neither ALTER nor the twenty agents
+    jid = queue.enqueue(store, args.text, mode=mode, cloud=getattr(args, "cloud", False), files=getattr(args, "files", None),
                         yes=getattr(args, "yes", False), check=getattr(args, "check", False), workers=getattr(args, "workers", None))
-    n = queue.ahead(k.store, jid)
+    n = queue.ahead(store, jid)
     queue.ensure_worker(home())
     if args.json:
         print(json.dumps({"job": jid, "status": "queued", "ahead": n}))

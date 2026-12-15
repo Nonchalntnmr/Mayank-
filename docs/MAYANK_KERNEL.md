@@ -297,8 +297,20 @@ terminal, runs it; on macOS a notification says how it ended. `kernel/queue.py` 
 - **One worker, whose liveness is an OS lock.** `kernel/queue.lock` is held while the worker works and is released by
   the operating system when it dies, as for ALTER's goals, so nothing is guessed from timestamps. It exits when the
   queue is empty.
-- **Several at once.** Up to three jobs run side by side (the policy's `background_parallel`), oldest first, each as a
-  slot frees. They share one kernel, so model calls stay within its pool of three however many jobs run.
+- **Fast where it can be.** Measured with a stand-in model (three 2 s model jobs, one 0.5 s, three calculations):
+  - **Two lanes.** A job that may call a model (`--cloud`) waits for one of three model slots (the policy's
+    `background_parallel`), so model calls stay within the kernel's pool. A job that may not takes a local slot at
+    once: a calculation never waits behind a model. The calculations finished in 0.06 s instead of 2.6 s.
+  - **Shortest first, among model jobs.** The one predicted shortest goes next: the median time of past runs of its
+    kind, the kind read from its words by the Intent agent's own classifier (a prior by kind before there is any
+    history). A job that has waited two minutes goes first. The 0.5 s job finished in 0.56 s instead of 2.8 s; the
+    average fell from 2.45 s to 1.06 s, and the last job ended no later.
+  - **A warm worker.** It waits a minute for more before it exits, so jobs given one after another start at once:
+    0.2 s from Enter to done for a calculation, where a new worker made it up to 0.5 s. `MAYANK_LINGER_S` sets the
+    wait (0: exit at once).
+  - **The prompt back sooner.** `--background` opens only the key and kernel.db, not ALTER or the twenty agents:
+    89 ms from Enter to the prompt, from 180 ms.
+  - A notification is sent beside the queue, never holding up the next job (osascript takes 130 ms).
 - **In MAYANK's view.** The agents panel (A) shows the queue live, read with the runs every 1.2 s: what is waiting,
   running (a pulsing dot, still under reduced motion) and done, each job in its own words. Clicking a job opens the run
   it became. Cancel (a second click confirms it, since a cancelled job never runs) and *run again* appear where the

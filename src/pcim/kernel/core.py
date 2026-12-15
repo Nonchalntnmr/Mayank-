@@ -119,6 +119,17 @@ def own_key(home: Path) -> KeyRing | None:
     return KeyRing(base64.urlsafe_b64decode(path.read_bytes().strip()))
 
 
+def open_store(home: Path, *, use_alter: bool = True) -> "Store":
+    """kernel.db under the key `Kernel.open` uses, without ALTER itself: ALTER's key when it is set up (a token and its
+    store), the kernel's own otherwise. Queueing a job needs only this (core's import, not the engine's)."""
+    tok, db = home / "token", home / "pcim.db"
+    if use_alter and tok.exists() and db.exists():
+        ring, former = KeyRing.load_or_create(home / "master.key", store=db), (lambda: own_key(home))
+    else:
+        ring, former = KeyRing.load_or_create(home / "kernel" / "master.key"), None
+    return Store(home / "kernel" / "kernel.db", ring, former)
+
+
 class Store:
     """kernel.db. One connection shared by the scheduler's threads, guarded by a lock."""
 

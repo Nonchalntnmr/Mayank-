@@ -9,4 +9,10 @@ core.py (contract, store, bus, scheduler) · decide.py (the mathematics) · agen
 solvers.py (local computation) · runtime.py (a run) · cli.py (`mayank`) · scenarios.py and bench.py
 (the evaluation suite).
 """
-from .runtime import Kernel  # noqa: F401
+
+
+def __getattr__(name):   # `Kernel` loads on first use: `mayank do --background` and `mayank queue` start without it
+    if name == "Kernel":
+        from .runtime import Kernel
+        return Kernel
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

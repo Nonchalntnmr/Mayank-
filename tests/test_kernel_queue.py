@@ -174,7 +174,7 @@ def test_a_worker_stops_once_kernel_db_is_erased_under_it(home):
             return out
         kk.run = run
         return kk
-    assert queue.work(home, open_kernel=open_kernel, tell=lambda *a: told.append(a), parallel=1) == 1
+    assert queue.work(home, open_kernel=open_kernel, tell=lambda *a: told.append(a), parallel=1, local=1) == 1
     assert told == [] and not (home / "kernel" / "kernel.db").exists()
     assert queue.pending(home) == 0 and second                              # the second job went with the file, unrun
 
@@ -273,7 +273,7 @@ def test_a_worker_starting_while_its_liveness_is_checked_still_takes_the_lock(ho
 
 # ------------------------------------------------------------------ `mayank`, as a person types it
 def test_mayank_do_background_returns_at_once_and_a_detached_worker_runs_it(tmp_path):
-    env = {**os.environ, "PCIM_HOME": str(tmp_path / "home"), "PCIM_EMBEDDER": "hashing-512", "MAYANK_NOTIFY": "0",
+    env = {**os.environ, "PCIM_HOME": str(tmp_path / "home"), "PCIM_EMBEDDER": "hashing-512", "MAYANK_NOTIFY": "0", "MAYANK_LINGER_S": "0",
            "PYTHONPATH": str(REPO / "src")}
     run = lambda *a: subprocess.run([sys.executable, "-m", "pcim.kernel.cli", *a], capture_output=True, text=True,
                                     env=env, timeout=120, cwd=tmp_path)
@@ -299,7 +299,7 @@ def test_mayank_do_background_returns_at_once_and_a_detached_worker_runs_it(tmp_
 
 def test_a_queue_a_reboot_interrupted_carries_on_the_next_time_mayank_is_used(tmp_path):
     h = tmp_path / "home"
-    env = {**os.environ, "PCIM_HOME": str(h), "PCIM_EMBEDDER": "hashing-512", "MAYANK_NOTIFY": "0", "PYTHONPATH": str(REPO / "src")}
+    env = {**os.environ, "PCIM_HOME": str(h), "PCIM_EMBEDDER": "hashing-512", "MAYANK_NOTIFY": "0", "MAYANK_LINGER_S": "0", "PYTHONPATH": str(REPO / "src")}
     k = Kernel.open(h)
     j = queue.enqueue(k.store, "what is 2 + 2")
     queue._claim(k.store)                                                   # running when the computer went down
@@ -343,7 +343,7 @@ def _slow(home, seconds, live, peak):
 @pytest.mark.parametrize("parallel", [1, 2, 3])
 def test_jobs_run_side_by_side_never_more_than_the_slots_and_each_once(home, parallel):
     k = Kernel.open(home)
-    ids = [queue.enqueue(k.store, f"what is {i} + {i}") for i in range(5)]
+    ids = [queue.enqueue(k.store, f"what is {i} + {i}", cloud=True) for i in range(5)]   # model jobs: the slots are theirs
     live, peak = [0], [0]
     assert queue.work(home, open_kernel=_slow(home, 0.2, live, peak), tell=lambda *a: None, parallel=parallel) == 5
     assert peak[0] == parallel
@@ -358,7 +358,7 @@ def test_jobs_run_side_by_side_never_more_than_the_slots_and_each_once(home, par
 def test_by_default_three_run_at_once(home):
     k = Kernel.open(home)
     for i in range(4):
-        queue.enqueue(k.store, f"what is {i} + 1")
+        queue.enqueue(k.store, f"what is {i} + 1", cloud=True)
     live, peak = [0], [0]
     assert queue.work(home, open_kernel=_slow(home, 0.2, live, peak), tell=lambda *a: None) == 4
     assert peak[0] == 3 == k.policy["background_parallel"]
@@ -436,3 +436,141 @@ def test_the_owner_cancels_and_retries_from_the_view_and_no_one_else_can(tmp_pat
     assert r["ok"] is True and spawned == [h]                                # queued again, and a worker started for it
     jobs = {j["id"]: j for j in c.get("/v1/mayank/kernel", headers=ana).json()["jobs"]}
     assert jobs[acted]["status"] == "queued" and jobs[waiting]["status"] == "cancelled"
+
+
+# ------------------------------------------------------------------ fast: two lanes, shortest first, a warm worker
+def _timed(home, durations):
+    """A kernel whose model jobs only take time (a stand-in model, nothing sent); local jobs run for real."""
+    started = {}
+
+    def open_kernel():
+        kk = Kernel.open(home)
+        real = kk.run
+
+        def run(text, **kw):
+            started[text] = time.monotonic()
+            if kw.get("allow_models"):
+                time.sleep(durations.get(text, 0.3))
+                return {"status": "answered, unchecked"}
+            return real(text, **kw)
+        kk.run = run
+        return kk
+    return open_kernel, started
+
+
+def _seed(store, cls, ms, n=5):
+    import uuid
+    for _ in range(n):
+        rid = "run_" + uuid.uuid4().hex[:12]
+        store.x("INSERT INTO runs (id, t, status, mode, cls, ms, cost, ok, agents, body) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (rid, time.time() - 999, "answered, unchecked", "do", cls, ms, 0.001, 0, 12, store.seal({}, f"run:{rid}")))
+
+
+def test_a_local_job_never_waits_behind_model_jobs(home):
+    k = Kernel.open(home)
+    slow = [queue.enqueue(k.store, f"write an essay on topic {i}", cloud=True) for i in range(3)]
+    calc = queue.enqueue(k.store, "what is 15% of 80")                    # queued last, behind three slow model jobs
+    open_kernel, started = _timed(home, {f"write an essay on topic {i}": 0.6 for i in range(3)})
+    t0 = time.monotonic()
+    queue.work(home, open_kernel=open_kernel, tell=lambda *a: None, parallel=3)
+    assert started["what is 15% of 80"] - t0 < 0.3                          # it did not wait for a model slot
+    assert queue.job(k.store, calc)["outcome"] == "verified"
+    assert queue.job(k.store, calc)["finished"] < min(queue.job(k.store, j)["finished"] for j in slow)
+    assert queue.lane(queue.job(k.store, calc)) == "local" and queue.lane(queue.job(k.store, slow[0])) == "model"
+
+
+def test_among_model_jobs_the_one_predicted_shortest_goes_first(home):
+    k = Kernel.open(home)
+    _seed(k.store, "write", 9000)
+    _seed(k.store, "math", 400)
+    long = queue.enqueue(k.store, "write an essay about street trees", cloud=True)
+    short = queue.enqueue(k.store, "what is 15% of 80", cloud=True)        # queued second, predicted far shorter
+    assert queue.predicted_ms(k.store, queue.job(k.store, long)) == 9000
+    assert queue.predicted_ms(k.store, queue.job(k.store, short)) == 400
+    open_kernel, started = _timed(home, {"write an essay about street trees": 0.2, "what is 15% of 80": 0.2})
+    queue.work(home, open_kernel=open_kernel, tell=lambda *a: None, parallel=1)
+    assert started["what is 15% of 80"] < started["write an essay about street trees"]
+    assert queue.job(k.store, short)["started"] < queue.job(k.store, long)["started"]
+
+
+def test_a_model_job_that_has_waited_long_enough_is_not_passed_again(home):
+    k = Kernel.open(home)
+    _seed(k.store, "write", 9000)
+    _seed(k.store, "math", 400)
+    old = queue.enqueue(k.store, "write an essay about street trees", cloud=True)
+    queue._exec(k.store, "UPDATE queue SET t=? WHERE id=?", (time.time() - queue.AGE_S - 1, old))   # waited two minutes
+    queue.enqueue(k.store, "what is 15% of 80", cloud=True)
+    assert queue._claim(k.store, "model", lambda js: queue._shortest_first(k.store, js))["id"] == old
+
+
+def test_with_no_history_a_job_is_ordered_by_its_kinds_prior(home):
+    k = Kernel.open(home)
+    j = queue.job(k.store, queue.enqueue(k.store, "write a function that reverses a list", cloud=True))
+    assert queue.predicted_ms(k.store, j) == queue.PRIOR_MS["code"]
+
+
+def test_a_notification_is_never_in_the_queues_way(home):
+    k = Kernel.open(home)
+    for i in range(3):
+        queue.enqueue(k.store, f"what is {i} + 1", cloud=True)
+    told = []
+    open_kernel, started = _timed(home, {f"what is {i} + 1": 0.05 for i in range(3)})
+    t0 = time.monotonic()
+    queue.work(home, open_kernel=open_kernel, tell=lambda *a: (time.sleep(0.5), told.append(a)), parallel=1)
+    assert max(started.values()) - t0 < 0.5                                 # each job started without waiting on a notice
+    assert len(told) == 3                                                   # and every notice was still sent before it let go
+
+
+def test_a_warm_worker_takes_a_job_given_while_it_waits(home):
+    import threading
+    k = Kernel.open(home)
+    queue.enqueue(k.store, "what is 1 + 1")
+    later = []
+
+    def give():
+        time.sleep(0.4)                                                     # the queue is empty; the worker is waiting
+        later.append(queue.enqueue(Kernel.open(home).store, "what is 2 + 2"))
+        later.append(queue.ensure_worker(home))                             # it holds the lock: no new worker starts
+    threading.Thread(target=give).start()
+    t0 = time.monotonic()
+    assert queue.work(home, tell=lambda *a: None, linger=1.0) == 2
+    assert later[1] is None and queue.job(k.store, later[0])["outcome"] == "verified"
+    assert 1.3 < time.monotonic() - t0 < 3.0                                # and it let go a second after the last job
+
+
+def test_a_waiting_worker_lets_go_when_kernel_db_is_erased(home):
+    import threading
+    k = Kernel.open(home)
+    queue.enqueue(k.store, "what is 1 + 1")
+
+    def erase():
+        time.sleep(0.4)
+        for name in ("kernel.db", "kernel.db-wal", "kernel.db-shm"):
+            (home / "kernel" / name).unlink(missing_ok=True)
+    threading.Thread(target=erase).start()
+    t0 = time.monotonic()
+    queue.work(home, tell=lambda *a: None, linger=30.0)
+    assert time.monotonic() - t0 < 2.0                                      # it did not wait out its 30 seconds
+
+
+def test_queueing_opens_the_same_key_as_the_kernel(tmp_path, monkeypatch):
+    from pcim.engine import PersonalCI
+    from pcim.kernel.core import open_store
+    monkeypatch.setenv("PCIM_EMBEDDER", "hashing-512")
+    monkeypatch.delenv("PCIM_MASTER_KEY", raising=False)
+    for alter in (False, True):
+        h = tmp_path / f"home{alter}"
+        if alter:
+            ci = PersonalCI(h, seed=0)
+            (h / "token").write_text(ci.onboard("ana", "", ("mock",))["api_token"])
+        j = queue.enqueue(open_store(h), "what is 2 + 2")
+        assert queue.job(Kernel.open(h).store, j)["text"] == "what is 2 + 2"   # sealed by one, opened by the other
+
+
+def test_mayank_starts_without_alter_or_the_twenty_agents():
+    out = subprocess.run([sys.executable, "-c", "import sys, pcim.kernel.cli, pcim.kernel.queue; "
+                          "print(sorted(m for m in ('pcim.engine', 'pcim.kernel.runtime', 'pcim.kernel.agents', 'urllib.request') if m in sys.modules))"],
+                         capture_output=True, text=True, env={**os.environ, "PYTHONPATH": str(REPO / "src")}, timeout=60)
+    assert out.stdout.strip() == "[]", out.stderr
+    from pcim.kernel import Kernel as K                                     # still there, on first use
+    assert K is Kernel
