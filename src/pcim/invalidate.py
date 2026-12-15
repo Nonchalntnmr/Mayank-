@@ -111,6 +111,56 @@ def retrieve(embed, notes: list[dict], queries: list[str], k: int = TOP_K) -> li
     return [notes[i]["id"] for i in sorted(best, key=lambda i: (best[i], i))]
 
 
+# ---------------------------------------------------------------------------------------------------- 2b. coverage
+COVERAGE_NEAR = 8          # notes shown per assumption: the nearest by the embedder
+COVERAGE_SYSTEM = """You help a researcher see what their notes leave unchecked, the way a strict reviewer would. For \
+each assumption their hypothesis rests on, you are shown the notes nearest to it. A note is evidence on an assumption \
+only if it reports a measurement, check, test or result that would have come out differently were that assumption \
+false. Not evidence: background or literature that motivates the study, a note about a different assumption (a \
+confound note is not evidence on causal direction), a mechanism that only makes the assumption plausible, a plan to \
+check later, or a result too coarse to bear on it (two groups do not test a linear relation across a range). Grade \
+each assumption: "checked" (a note tests it directly), "partly" (a note bears on it but leaves a real gap) or "no" \
+(no note tests it). Reply with JSON only: {"coverage": [{"assumption": "a1", "grade": "checked|partly|no", \
+"evidence": ["<note id>", ...], "gap": "what is left unchecked, in a few words"}, ...]} with every assumption listed."""
+
+
+def coverage(ask: Ask, embed, hypothesis: str, assumptions: list[dict], notes: list[dict],
+             near: int = COVERAGE_NEAR) -> tuple[list[dict] | None, float]:
+    """Per assumption, the notes that give evidence on it; an assumption with none is what nobody has checked.
+    None when the reply cannot be read: coverage is then unknown, never reported as a blind spot."""
+    if not assumptions or not notes:
+        return None, 0.0
+    nv = _unit(np.asarray(embed([n["text"] for n in notes]), dtype=np.float32))
+    av = _unit(np.asarray(embed([a["text"] for a in assumptions]), dtype=np.float32))
+    blocks = []
+    for a, row in zip(assumptions, av @ nv.T):
+        shown = [notes[int(i)] for i in np.argsort(-row)[:near]]
+        blocks.append(f"Assumption {a['id']}: {a['text']}\n{_fenced(shown)}")
+    text, cost = ask(COVERAGE_SYSTEM, f"Hypothesis: {hypothesis}\n\n{FENCE}\n" + "\n\n".join(blocks))
+    obj = _json(text)
+    rows = obj.get("coverage") if isinstance(obj, dict) else None
+    if not isinstance(rows, list):
+        return None, cost or 0.0
+    ids, got = {n["id"] for n in notes}, {}
+    for r in rows:
+        if isinstance(r, dict) and r.get("assumption") in {a["id"] for a in assumptions}:
+            ev = [str(e) for e in (r.get("evidence") if isinstance(r.get("evidence"), list) else []) if str(e) in ids][:6]
+            grade = r.get("grade") if r.get("grade") in ("checked", "partly", "no") else ("checked" if ev else "no")
+            if grade != "no" and not ev:
+                grade = "no"                   # a grade with no note behind it is not a check
+            got[r["assumption"]] = {"evidence": ev if grade != "no" else [], "grade": grade,
+                                    "gap": str(r.get("gap") or "")[:160]}
+    if not got:
+        return None, cost or 0.0
+    out = []
+    for a in assumptions:
+        g = got.get(a["id"])
+        out.append({"assumption": a["id"], "text": a["text"], "evidence": g["evidence"] if g else None,
+                    "grade": g["grade"] if g else None, "gap": g["gap"] if g else "",
+                    "checked": (g["grade"] != "no") if g else None})
+    return out, cost or 0.0
+
+
 # ---------------------------------------------------------------------------------------------------- 3. judge
 JUDGE_SYSTEM = """You help a researcher find everything in their notes that could invalidate their hypothesis. You \
 are given the hypothesis, the assumptions it depends on, and a batch of notes. For EVERY note, decide:
@@ -245,6 +295,7 @@ def run(hypothesis: str, notes: list[dict], ask: Ask, embed, *, workers: int = 4
     verdicts: list[dict] = []
     with cf.ThreadPoolExecutor(max(1, workers)) as pool:
         whole = pool.submit(together, ask, hypothesis, assumptions, shown)
+        cov_f = pool.submit(coverage, ask, embed, hypothesis, assumptions, notes)
         for vs, c in pool.map(lambda b: _judge_batch(ask, hypothesis, assumptions, b), batches):
             verdicts += vs
             cost += c
@@ -252,6 +303,9 @@ def run(hypothesis: str, notes: list[dict], ask: Ask, embed, *, workers: int = 4
         joint, c = whole.result()
         cost += c
         calls += 1
+        cov, c = cov_f.result()
+        cost += c
+        calls += 1 if assumptions and notes else 0
     cand: dict[str, dict] = {}
     for v in verdicts:
         if v.get("verdict") == "invalidates":
@@ -283,6 +337,8 @@ def run(hypothesis: str, notes: list[dict], ask: Ask, embed, *, workers: int = 4
     items.sort(key=lambda x: (not x["live"], -STRENGTHS[x["strength"]], x["note"]))
     for r, it in enumerate(items, 1):
         it["rank"] = r
+    uncovered = [c["assumption"] for c in cov or [] if c["checked"] is False]
     return {"format": FORMAT, "hypothesis": hypothesis, "assumptions": assumptions, "items": items,
+            "coverage": cov, "uncovered": uncovered,
             "set_aside": set_aside, "considered": len(considered), "notes": len(notes), "calls": calls,
             "cost_usd": round(cost, 6)}

@@ -4901,6 +4901,18 @@ function breakRow(it, k) {
     + (it.answered ? `<div class="ba">answered by your note: ${esc(trunc(demoless(it.answered.text || noteText(it.answered.by) || it.answered.why || ""), 160))}</div>` : "")
     + (i != null ? `<button data-show="${k}">show in the field</button>` : "") + `</li>`;
 }
+// What nobody has checked: the assumptions no note gives evidence on (invalidate.coverage). A threat that is not in
+// any note cannot be found by reading notes; this is where it would hide.
+function uncoveredBlock(rep) {
+  const cov = rep.coverage || [], un = cov.filter(c => c.checked === false), part = cov.filter(c => c.grade === "partly");
+  if (!un.length && !part.length) return "";
+  const row = c => `<li title="${esc(c.text)}"><span class="on">${esc(c.assumption)}</span> ${esc(trunc(c.text, 110))}${c.gap ? `<div class="bw">left unchecked: ${esc(c.gap)}</div>` : ""}</li>`;
+  const rec = rep.coverage_recorded ? ` <small class="rec">(added ${esc(rep.coverage_recorded.date)}, ${esc(rep.coverage_recorded.model)})</small>` : "";
+  return `<div class="uncovered"><h4>${un.length ? `${un.length} assumption${un.length === 1 ? "" : "s"} nothing in your notes checks` : "What your notes only partly check"}${rec}</h4>`
+    + (un.length ? `<ol>${un.map(row).join("")}</ol><small class="rec">No note reports a result that would have come out differently were ${un.length === 1 ? "it" : "these"} false. A reviewer could ask; a threat here would not show up in any note.</small>` : "")
+    + (un.length && part.length ? `<details><summary>${part.length} only partly checked</summary><ol>${part.map(row).join("")}</ol></details>` : part.length ? `<ol>${part.map(row).join("")}</ol>` : "")
+    + `</div>`;
+}
 function renderBreaks(rep, opts = {}) {
   if (HOME.open) homeOpen(false);
   BREAKS.rep = rep; clearInterval(BREAKS.timer);
@@ -4912,6 +4924,7 @@ function renderBreaks(rep, opts = {}) {
     : `<p class="rec">${esc(rep.model)} read ${rep.considered} of your ${rep.notes} records in ${rep.calls} calls${rep.cost_usd ? ` ($${(+rep.cost_usd).toFixed(3)})` : ""}${rep.withheld ? `; ${rep.withheld} withheld, because they may not go to this model` : ""}. Nothing was saved.</p>`;
   const html = `<span class="caps">testing your hypothesis</span><h3>${esc(rep.hypothesis)}</h3>${head}`
     + (rep.assumptions.length ? `<details class="rests"><summary>it rests on ${rep.assumptions.length} assumptions</summary><ol>${rep.assumptions.map(a => `<li><span class="on">${esc(a.id)}</span> ${esc(a.text)}</li>`).join("")}</ol></details>` : "")
+    + uncoveredBlock(rep)
     + `<h4>${live.length ? `${live.length} thing${live.length === 1 ? "" : "s"} could break it` : "Nothing in your notes threatens it strongly"}</h4>`
     + `<ol class="threats">${live.map(it => breakRow(it, order.indexOf(it))).join("")}</ol>`
     + (minor.length ? `<details><summary>${minor.length} weaker, worth a look</summary><ol class="threats">${minor.map(it => breakRow(it, order.indexOf(it))).join("")}</ol></details>` : "")
@@ -5024,6 +5037,13 @@ async function retractBlock() {
   if ($("#retract-check")) $("#retract-check").onclick = e => go(e.target, () => api("/v1/mayank/retractions/check?force=true", { method: "POST" }));
   if ($("#retract-off")) $("#retract-off").onclick = e => go(e.target, () => api("/v1/mayank/retractions", { method: "POST", body: { on: false } }));
 }
+// The digest's headline: what the watches did since the last `alter research digest` (a look here does not reset it).
+async function digestLine() {
+  const el = $("#digest");
+  if (!el) return;
+  try { const d = await api("/v1/mayank/digest"); el.textContent = `${d.headline}${d.since ? ` since ${when(d.since)}` : ""}.`; }
+  catch (_) { el.remove(); }
+}
 function showWatches() {
   if (HOME.open) homeOpen(false);
   const rows = WATCH.list.map(w => `<li><h4>${esc(w.hypothesis)}</h4><p class="rec">since ${esc(when(w.created))} · ${w.checked} new record${w.checked === 1 ? "" : "s"} checked · ${esc(w.model || "")}`
@@ -5032,8 +5052,8 @@ function showWatches() {
     + (w.alerts.length ? `<ol class="threats">${w.alerts.slice().reverse().map(a => `<li class="live"><div class="bt"><b>${a.paper ? "a new paper · " : ""}${esc(BREAK_TYPE[a.type] || a.type)}</b><span class="st ${esc(a.strength)}">${esc(a.strength)}</span></div><div class="bn">${esc(trunc(demoless(a.text), 260))}${a.source && a.source !== "user" ? ` <span class="src">${esc(demoless(a.source))}</span>` : ""}</div><div class="bw">${esc(a.why)}</div>${a.url && /^https:\/\//.test(a.url) ? `<a class="rec" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">read the paper</a> · ` : ""}<span class="rec">${esc(when(a.at))}</span>${STATIC ? "" : fbButtons(w.id, a)}</li>`).join("")}</ol>` : `<p class="rec">Nothing new could break it yet.</p>`)
     + (w.papers && w.papers.on ? `<button data-papers-off="${esc(w.id)}">stop watching papers</button> ` : `<button data-papers="${esc(w.id)}">also watch new papers</button> `)
     + `<button data-stop="${esc(w.id)}">stop watching</button></li>`).join("");
-  breaksPanel(`<span class="caps">watching</span><h3>Your hypotheses, under watch</h3><p class="rec">Every record you add is checked against each one as MAYANK finds it.</p>${STATIC ? "" : `<div id="retract"></div>`}<ol class="watches">${rows}</ol>`);
-  if (!STATIC) retractBlock();
+  breaksPanel(`<span class="caps">watching</span><h3>Your hypotheses, under watch</h3><p class="rec">Every record you add is checked against each one as MAYANK finds it.</p>${STATIC ? "" : `<p class="rec" id="digest"></p><div id="retract"></div>`}<ol class="watches">${rows}</ol>`);
+  if (!STATIC) { retractBlock(); digestLine(); }
   $("#breaks").querySelectorAll("button[data-papers], button[data-papers-off]").forEach(b => b.onclick = async () => {
     const id = b.dataset.papers || b.dataset.papersOff, on = !!b.dataset.papers;
     b.disabled = true; b.textContent = on ? "writing the searches…" : "stopping…";

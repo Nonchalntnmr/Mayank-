@@ -1181,6 +1181,8 @@ def retractions_check(ci, uid: str, ws=None, get=None, force: bool = False) -> d
                     if _leans_on(ci, uid, w["hypothesis"], ids, notes)]
         alerts.append({"doi": doi, **v, "cited_by": where, "watches": affected, "at": now.isoformat()})
         doc["alerted"][doi] = v["status"]
+        doc["events"] = (doc.get("events") or [])[-499:] + [{"doi": doi, "status": v["status"], "title": v["title"],
+                                                             "notice": v["notices"][0], "at": now.isoformat()}]
     doc["last"] = now.isoformat()
     doc["checked"] = len(cites)
     _save_retract(ci, uid, doc)
@@ -1262,6 +1264,87 @@ def watch_start(ci, uid: str, hypothesis: str, provider: str = "claude-cli", mod
     return w
 
 
+# ------------------------------------------------------------------------------------------------- the digest
+DIGEST_STATE = "research_digest"
+
+
+def _ts(x):
+    """An ISO time (or date) as an aware datetime; naive means UTC. None for anything unreadable."""
+    import datetime as dt
+    try:
+        t = dt.datetime.fromisoformat(str(x))
+    except (TypeError, ValueError):
+        return None
+    return t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)
+
+
+def digest(ci, uid: str, ws=None, since: str | None = None, mark: bool = True) -> dict:
+    """What the watches and the retraction check did since the last digest (or `since`): notes and papers checked,
+    new alerts, objections muted because a kept note answers them, new retraction notices, alerts not yet rated,
+    and a one-line headline. Reads stored state only: no model call, no network. `mark` (and no `since`) moves the
+    last-digest time to now."""
+    from .types import utcnow
+    now = utcnow()
+    loaded = ci.store.load_policy_state(uid, DIGEST_STATE)
+    state = json.loads(loaded[1]) if loaded else {"format": "digest/1", "last": None}
+    start = _ts(since) if since else _ts(state.get("last"))
+    if since and start is None:
+        raise ValueError("since is not a date or time (YYYY-MM-DD or ISO 8601)")
+    after = (lambda t: True) if start is None else (lambda t: (_ts(t) or start) > start)
+    texts = {i.id: i.content for i in ci.memory.current(uid, now)}
+    notes = papers = unrated = 0
+    alerts, muted = [], []
+    all_watches = list(_watches(ci, uid)["watches"].values())
+    for w in all_watches:
+        for e in w.get("log") or []:
+            if after(e["at"]):
+                papers += e.get("papers", 0)
+                notes += e["checked"] - e.get("papers", 0)
+        for a in w["alerts"]:
+            unrated += not (a.get("feedback") or {}).get("verdict")
+            if after(a.get("at")):
+                alerts.append({"watch": w["id"], "hypothesis": w["hypothesis"], "note": a.get("note"),
+                               "type": a.get("type"), "strength": a.get("strength"), "text": a.get("text", "")[:400],
+                               "why": a.get("why", ""), "paper": bool(a.get("paper")), "url": a.get("url"),
+                               "at": a.get("at")})
+        for a in w.get("answered") or []:
+            if after(a.get("at")):
+                muted.append({"watch": w["id"], "hypothesis": w["hypothesis"], "text": a.get("text", "")[:240],
+                              "answered_by": a.get("answered_by"),
+                              "answer": (texts.get(a.get("answered_by")) or "")[:240], "why": a.get("answered_why", ""),
+                              "at": a.get("at")})
+    rdoc = _retract_doc(ci, uid)
+    notices = [e for e in rdoc.get("events") or [] if after(e["at"])]
+    bits = []
+    if notes:
+        bits.append(f"{notes} new note{'s' * (notes != 1)} checked")
+    if papers:
+        bits.append(f"{papers} new paper{'s' * (papers != 1)} checked")
+    n_hyp = len({a["watch"] for a in alerts})
+    if alerts:
+        bits.append(f"{len(alerts)} could break {'your hypothesis' if n_hyp == 1 else f'{n_hyp} hypotheses'}")
+    if muted:
+        bits.append(f"{len(muted)} objection{'s' * (len(muted) != 1)} muted (your notes answer them)")
+    if notices:
+        worst = "retracted" if any(e["status"] == "retracted" for e in notices) else "with a notice"
+        bits.append(f"{len(notices)} cited paper{'s' * (len(notices) != 1)} {worst}")
+    headline = " · ".join(bits) if bits else ("Nothing new" + ("" if all_watches else ": no watches yet"))
+    out = {"format": "digest/1", "since": start.isoformat() if start else None, "until": now.isoformat(),
+           "watches": len([w for w in all_watches if not w.get("stopped")]), "checked_notes": notes,
+           "checked_papers": papers, "alerts": alerts,
+           "muted": {"count": len(muted), "examples": [m for m in muted if m["answer"]][:2] or muted[:2]},
+           "retractions": notices, "unrated": unrated, "headline": headline,
+           "new": bool(alerts or notices)}
+    if mark and not since:
+        state["last"] = now.isoformat()
+        blob = json.dumps(state).encode()
+        if loaded:
+            ci.store.overwrite_policy_state(uid, DIGEST_STATE, loaded[0], blob)
+        else:
+            ci.store.save_policy_state(uid, DIGEST_STATE, blob, note="research digest")
+    return out
+
+
 def watch_check(ci, uid: str, watch_id: str | None = None, limit: int = 50, ws=None, paper_get=None,
                 retract_get=None) -> dict:
     """Check every record added since a watch last looked (all watches, or one), oldest first, at most `limit` a
@@ -1297,6 +1380,9 @@ def watch_check(ci, uid: str, watch_id: str | None = None, limit: int = 50, ws=N
             w["calls"] += st["calls"]
             w["cost_usd"] = round(w["cost_usd"] + st["cost_usd"], 6)
             w["last_checked"] = utcnow().isoformat()
+            if st["checked"]:      # what each check looked at, for the digest (the last 500 checks)
+                w["log"] = (w.get("log") or [])[-499:] + [{"at": w["last_checked"], "checked": st["checked"],
+                                                           "papers": n_papers}]
             _save_watch(ci, uid, w)
         if new or n_papers:
             ci.audit.append(uid, "mayank.watch.check", watch=wid, model=model_name, records=len(new), papers=n_papers,
@@ -1312,7 +1398,8 @@ def watch_check(ci, uid: str, watch_id: str | None = None, limit: int = 50, ws=N
 def watches(ci, uid: str) -> dict:
     """Every watch, newest first, with its alerts; no model call."""
     ws_ = sorted(_watches(ci, uid)["watches"].values(), key=lambda w: w["created"], reverse=True)
-    return {"watches": [{k: v for k, v in w.items() if k != "seen"} | {"records_seen": len(w["seen"])} for w in ws_]}
+    return {"watches": [{k: v for k, v in w.items() if k not in ("seen", "log")} | {"records_seen": len(w["seen"])}
+                        for w in ws_]}
 
 
 def watch_stop(ci, uid: str, watch_id: str) -> dict:
