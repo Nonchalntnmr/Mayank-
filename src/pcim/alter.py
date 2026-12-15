@@ -31,6 +31,7 @@
     alter research add PATH… | allow PROVIDER   your notes (.md, .txt, .pdf; files or folders), and which model may read them
     alter research rate WATCH ALERT V | report   rate an alert (useful, knew, noise); counts to share (--json)
     alter research retractions [on|off|check]   is a paper your notes cite retracted or corrected? (Crossref; only DOIs go)
+    alter research digest [--json] [--since D]  what the watches did since the last digest; check --quiet exits 3 on news
     alter research test "hypothesis"       what in your notes and vault could break it (model calls)
     alter research watch "hypothesis" · check · watches   keep watching it: each new note checked as it arrives
     alter research papers WATCH on|off     also watch new papers for it (OpenAlex; only its search terms go there)
@@ -1086,8 +1087,15 @@ def _research(argv: list[str]) -> int:
         if not _notes_may_go(ci, uid, w.get("provider") or "claude-cli"):
             print(ALLOW_HINT.replace("claude-cli", w.get("provider") or "claude-cli"))
         return 0
-    if sub == "check" and not rest:
+    if sub == "check" and set(rest) <= {"--quiet", "--json"} and len(set(rest)) == len(rest):
         r = mayank.watch_check(ci, uid, ws=ws)
+        notices = (r.get("retractions") or {}).get("alerts") or []
+        news = bool(r["alerts"] or notices)
+        if rest:       # for cron and scripts: silent unless something is new; exit 3 when it is
+            if news and "--json" in rest:
+                print(json.dumps({"checked": r["checked"], "papers": r.get("papers", 0), "alerts": r["alerts"],
+                                  "retractions": notices, "paper_problems": r.get("paper_problems", [])}, indent=1))
+            return 3 if news else 0
         print(f"Checked {r['checked']} new note(s)" + (f" and {r['papers']} new paper(s)" if r.get("papers") else "") + ".")
         for pr in {x["problem"] for x in r.get("paper_problems", [])}:
             print(f"Papers: {pr}.")
@@ -1098,6 +1106,34 @@ def _research(argv: list[str]) -> int:
                 print(terminal_safe(f"             {a['url']}"))
             print(terminal_safe(f"             rate it: alter research rate {a['watch']} {a['note']} useful|knew|noise"))
         _print_retractions(r.get("retractions") or {})
+        return 0
+    if sub == "digest":
+        args, since, as_json = list(rest), None, False
+        if "--json" in args:
+            as_json = True
+            args.remove("--json")
+        if args[:1] == ["--since"] and len(args) == 2:
+            since, args = args[1], []
+        if args:
+            print("usage: alter research digest [--json] [--since YYYY-MM-DD]", file=sys.stderr)
+            return 2
+        d = mayank.digest(ci, uid, ws=ws, since=since)
+        if as_json:
+            print(json.dumps(d, indent=1))
+            return 0
+        when = f"since {d['since'][:16].replace('T', ' ')}" if d["since"] else "so far"
+        print(terminal_safe(f"{d['headline']} ({when})."))
+        for a in d["alerts"]:
+            print(terminal_safe(f"Could break “{a['hypothesis'][:80]}”{' (a new paper)' if a['paper'] else ''}:"))
+            _print_threat({**a, "target": "hypothesis"})
+        for m in d["muted"]["examples"]:
+            print(terminal_safe(f"Muted: “{m['text'][:110]}”"))
+            if m["answer"]:
+                print(terminal_safe(f"             your note answers it: “{m['answer'][:110]}”"))
+        for e in d["retractions"]:
+            print(terminal_safe(f"{e['status'].upper()}: {e['title'][:100] or e['doi']} (https://doi.org/{e['doi']})"))
+        if d["unrated"]:
+            print(f"{d['unrated']} alert(s) not rated yet: the watching panel, or alter research rate WATCH ALERT useful|knew|noise")
         return 0
     if sub == "papers" and len(rest) == 2 and rest[1] in ("on", "off"):
         pp = mayank.watch_papers(ci, uid, rest[0], on=rest[1] == "on", ws=ws)
@@ -1150,7 +1186,8 @@ def _research(argv: list[str]) -> int:
             print(terminal_safe(f"{w['id']}  {state}  {len(w['alerts'])} alert(s)  {w['hypothesis'][:90]}"))
         return 0
     print('usage: alter research add PATH… | allow PROVIDER | test "hypothesis" | watch "hypothesis" | check | watches'
-          ' | papers WATCH on|off | rate WATCH ALERT useful|knew|noise | report [--json] | retractions [on|off|check]',
+          ' | papers WATCH on|off | rate WATCH ALERT useful|knew|noise | report [--json] | retractions [on|off|check]'
+          ' | digest [--json] [--since DATE] | check [--quiet] [--json]',
           file=sys.stderr)
     return 2
 

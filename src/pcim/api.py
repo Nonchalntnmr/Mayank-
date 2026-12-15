@@ -826,6 +826,11 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
         """Check every DOI the notes cite with Crossref (only the DOIs go), at most about once a day unless force."""
         return mayank.retractions_check(ci, uid, ws=ws, force=force)
 
+    @app.get("/v1/mayank/digest")
+    def mayank_digest(since: str | None = None, mark: bool = False, uid: str = Depends(user)):
+        """What the watches did since the last digest (or since). A look does not move the last-digest time unless mark."""
+        return guard(mayank.digest, ci, uid, ws=ws, since=since, mark=mark)
+
     @app.get("/v1/mayank/watches/report")
     def mayank_watch_report(uid: str = Depends(user)):
         """Counts only, no text: what each watch checked and raised, and how its alerts were rated."""
