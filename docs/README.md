@@ -7,6 +7,8 @@ superseded them. Dates are the last commit date.
 
 ## Start here
 
+- `docs/PROJECT_CONTEXT.md`: the living context every session starts from: what MAYANK is meant to be, its verified state, the merge and identity rules, and a dated session log (2026-12-15).
+- `docs/TRACEABILITY.md`: every requirement of the two founding documents with its status, code, tests, evidence and next action; the smallest runnable MVP; historical claims checked (2026-12-15).
 - `docs/ALTER.md`: the product as built, one loop, what is and is not claimed (2026-11-28).
 - `docs/MAYANK.md`: the spatial view of ALTER's state served at `/mayank`, and its public demonstration (2026-12-02).
 - `docs/ENGINEERING_LEDGER.md`: what MAYANK/ALTER demonstrably does (with its evidence), open risks ranked, active experiments, and the 20 highest-leverage improvements; updated with the pull requests that change it (2026-12-07).
