@@ -35,6 +35,7 @@
     alter research digest [--json] [--since D]  what the watches did since the last digest; check --quiet exits 3 on news
     alter research test "hypothesis"       what in your notes and vault could break it (model calls)
                                            --provider claude-cli|anthropic|openai|local|google --model M (test, watch)
+                                           --receipt FILE (test): what was read, sent, quoted and judged (.md or .json)
     alter research watch "hypothesis" · check · watches   keep watching it: each new note checked as it arrives
     alter research papers WATCH on|off     also watch new papers for it (OpenAlex; only its search terms go there)
     alter config [list | get KEY | set KEY VALUE]
@@ -1265,11 +1266,26 @@ def _research(argv: list[str]) -> int:
               f"alter consent revoke takes it back).")
         return 0
     if sub == "test" and rest:
-        words, provider, model = _research_model(rest)
+        receipt_to, kept = None, []
+        it = iter(rest)
+        for w in it:                       # --receipt PATH: write a readable record of this run (.json for JSON)
+            flag, eq, val = w.partition("=")
+            if flag == "--receipt":
+                receipt_to = val if eq else next(it, None)
+                if not receipt_to or receipt_to.startswith("--"):
+                    raise ValueError("--receipt needs a file: --receipt run.md (or run.json)")
+            else:
+                kept.append(w)
+        words, provider, model = _research_model(kept)
         if not words:
             raise ValueError('say what to test: alter research test "your hypothesis"')
         print("Reading your notes for everything that could break it (about a minute)…", flush=True)
+        from .types import utcnow
+        started = utcnow().isoformat()
         rep = mayank.invalidate(ci, uid, " ".join(words), provider=provider, model=model, ws=ws)
+        if receipt_to:
+            from . import receipt as RC
+            print(f"Receipt: {RC.write(RC.build(ci, uid, rep, started=started), receipt_to)}")
         if not rep["considered"]:
             if rep["withheld"]:
                 print(f"Nothing was read: {rep['withheld']} note(s) withheld, because no model may read them yet. "
