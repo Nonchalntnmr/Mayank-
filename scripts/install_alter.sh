@@ -235,7 +235,8 @@ install_wheel() {
     if [[ "$cached" != "$wheels/$name" ]]; then
         say "saved this rebuild at $cached"
     fi
-    [[ $semantic == 1 ]] && extras="semantic"
+    extras="pdf"  # PDF papers for `alter research add`: one small pure-Python reader
+    [[ $semantic == 1 ]] && extras="${extras:+$extras,}semantic"
     [[ $web == 1 ]] && extras="${extras:+$extras,}api"
     extras="${extras:+[$extras]}"
     "$venv/bin/python" -m pip install --quiet -c "$constraints" "$cached$extras"
