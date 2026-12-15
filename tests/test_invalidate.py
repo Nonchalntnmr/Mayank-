@@ -121,3 +121,24 @@ def test_coverage_names_what_no_note_checks_and_an_unreadable_reply_is_unknown()
     partial = lambda system, user: (json.dumps({"coverage": [{"assumption": "a1", "evidence": ["n000"]}]}), 0.0)  # noqa: E731
     cov, _ = INV.coverage(partial, lambda xs: [[1.0] for _ in xs], "h", a, notes)
     assert [c["checked"] for c in cov] == [True, None]        # a2 not answered: unknown, not a blind spot
+
+
+def test_new_threat_types_are_offered_and_an_addressed_threat_stays_live_after_open_ones():
+    for t in ("reverse causation", "selection", "identification", "rival interpretation"):
+        assert t in INV.TYPES and t in INV.JUDGE_SYSTEM and t in INV.TOGETHER_SYSTEM
+    assert "survivorship" in INV.JUDGE_SYSTEM and "addressed_by" in INV.VERIFY_SYSTEM
+    judge = {"n003": {"verdict": "invalidates", "type": "rival interpretation", "strength": "strong"},
+             "n004": {"verdict": "invalidates", "type": "reverse causation", "strength": "strong"},
+             "n005": {"verdict": "invalidates", "type": "selection", "strength": "moderate"},
+             "n006": {"verdict": "invalidates", "type": "identification", "strength": "moderate"}}
+    verify = {"n003": {"addressed_by": "n010", "why": "the notes argue for the cooling reading"},
+              "n005": {"answered_by": "n011", "addressed_by": "n012"},      # answered wins: not also addressed
+              "n006": {"addressed_by": "n006"}}                             # a note cannot address itself
+    rep = INV.run("Street trees cool streets", notes(20), Model(judge=judge, verify=verify), EMB, workers=1)
+    got = {it["note"]: it for it in rep["items"]}
+    assert got["n003"]["live"] and got["n003"]["addressed"]["by"] == "n010" and got["n003"]["type"] == "rival interpretation"
+    assert "number 10" in got["n003"]["addressed"]["text"]
+    assert got["n005"]["answered"]["by"] == "n011" and got["n005"]["addressed"] is None and not got["n005"]["live"]
+    assert got["n006"]["addressed"] is None and got["n004"]["type"] == "reverse causation"
+    # strong open, strong addressed, moderate, then answered
+    assert [it["note"] for it in rep["items"]] == ["n004", "n003", "n006", "n005"]

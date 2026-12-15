@@ -10,7 +10,8 @@ new note is checked, as it arrives, in two steps:
 2. **remember**: only for a note flagged as a threat, MAYANK's memory of the notes already kept: does one of them
    fully answer it? That is the one thing the note alone cannot know: checked against the hypothesis alone, 8 of 11
    objections the notes already answered were raised as threats; with every note in view, 1. This step never
-   re-judges the threat, only whether it is answered.
+   re-judges the threat, only whether it is answered. A note that responds without removing it (interpretive work)
+   marks the threat *addressed*: it is still raised, with the response beside it, never muted.
 
 When a hypothesis is put under watch, its assumptions are worked out once, from it and the notes already kept, to
 show the person what it rests on; detection does not use them.
@@ -27,7 +28,7 @@ import json
 
 import numpy as np
 
-from .invalidate import FENCE, STRENGTHS, TYPES, _fenced, _json, _unit
+from .invalidate import FENCE, STRENGTHS, TYPE_GUIDE, TYPES, _fenced, _json, _unit
 
 FORMAT = "watch/1"
 CONTEXT_NOTES = 80     # notes shown when working out the study's assumptions (the most relevant, if there are more)
@@ -47,14 +48,16 @@ without mentioning the hypothesis's subject: for example, a methods detail showi
 study's conditions). A note that merely sounds skeptical, shares the hypothesis's words while being about something \
 else, supports it, or raises a limitation that does not bear on it, is not a threat. Reply with JSON only: \
 {"threatens": true|false, "type": one of %s, "strength": "slight"|"moderate"|"strong", "why": "one short \
-sentence"}.""" % json.dumps(list(TYPES))
+sentence"}. Types: %s.""" % (json.dumps(list(TYPES)), TYPE_GUIDE)
 
 ANSWERED_SYSTEM = """A new note in a researcher's files has been flagged as a possible threat to their hypothesis. \
 Your only task: does one of their older notes, taken as true, fully remove that threat (for example a recalibration \
 that fixes the instrument problem, a follow-up showing the counterexample was a data error, an analysis that already \
 corrects for the bias)? A note that only softens, disputes or is merely related to it does not. Do not judge whether \
-the threat is real. Reply with JSON only: {"answered_by": "<id of an older note>" or null, "why": "one short \
-sentence"}."""
+the threat is real. If none fully removes it but one responds to it without removing it (an argument against it, a \
+reading of the evidence that favours the hypothesis, a partial correction), give that one as "addressed_by": the \
+threat still stands. Reply with JSON only: {"answered_by": "<id of an older note>" or null, "addressed_by": "<id of an \
+older note>" or null, "why": "one short sentence"}."""
 
 
 def _vec(embed, texts):
@@ -89,7 +92,7 @@ def check(state: dict, note: dict, ask, embed) -> dict:
     obj = _json(text) or {}
     obj = obj if isinstance(obj, dict) else {}
     threat = bool(obj.get("threatens"))
-    calls, answered, answer_why = 1, None, ""
+    calls, answered, answer_why, addressed, addressed_text = 1, None, "", None, ""
     if threat and known:
         pool = known
         if len(known) >= RECALL_ALL_BELOW:
@@ -102,11 +105,17 @@ def check(state: dict, note: dict, ask, embed) -> dict:
         calls += 1
         o2 = _json(t2) or {}
         o2 = o2 if isinstance(o2, dict) else {}
-        if o2.get("answered_by") in {k["id"] for k in pool}:
+        pool_ids = {k["id"] for k in pool}
+        o2 = {k: (v if isinstance(v, str) else None) for k, v in o2.items()}   # an id is a string, nothing else
+        if o2.get("answered_by") in pool_ids:
             answered, answer_why = o2["answered_by"], str(o2.get("why") or "")[:240]
+        elif o2.get("addressed_by") in pool_ids:     # answered in part: still an alert, with the response beside it
+            addressed, answer_why = o2["addressed_by"], str(o2.get("why") or "")[:240]
+            addressed_text = next(str(k["text"]) for k in pool if k["id"] == addressed)[:240]
     verdict = {"note": note["id"], "threatens": threat, "type": obj.get("type") if obj.get("type") in TYPES else "other",
                "strength": obj.get("strength") if obj.get("strength") in STRENGTHS else "moderate",
-               "answered_by": answered, "answered_why": answer_why, "why": str(obj.get("why") or "")[:240]}
+               "answered_by": answered, "addressed_by": addressed, "addressed_text": addressed_text,
+               "answered_why": answer_why, "why": str(obj.get("why") or "")[:240]}
     verdict["alert"] = threat and answered is None
     known.append({"id": note["id"], "text": note["text"], "source": note.get("source")})
     if verdict["alert"]:

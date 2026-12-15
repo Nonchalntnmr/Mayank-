@@ -4872,7 +4872,11 @@ async function homeBuild(text, sel, forced = null) {
 const BREAKS = { seq: 0, rep: null, t0: 0, timer: 0 };
 const BREAK_TYPE = { "direct contradiction": "contradicts it", "indirect via assumption": "breaks what it rests on",
   counterexample: "a counterexample", confound: "another explanation", "failed replication": "did not replicate",
-  "measurement problem": "measures something else", "scope limit": "outside its scope", other: "a problem" };
+  "measurement problem": "measures something else", "scope limit": "outside its scope",
+  "reverse causation": "the arrow may run backwards", selection: "the sample may make it",
+  identification: "the design can't isolate it", "rival interpretation": "another reading fits", other: "a problem" };
+// A note that responds to a threat without removing it (an argument, a favourable reading): the threat stays, marked.
+const addressedLine = t => `<div class="ba addressed">addressed, still standing${t ? `: your note says ${esc(trunc(demoless(t), 160))}` : ""}</div>`;
 const demoless = t => String(t || "").replace(/^\[demo\]\s*/, "");
 function breakEntity(it) {        // the field's point for a note: by id, or (a recorded test) by the note's own words
   const m = S.model; if (!m) return null;
@@ -4898,6 +4902,7 @@ function breakRow(it, k) {
     + `<span class="st ${esc(it.strength)}">${esc(it.strength)}</span></div>`
     + `<div class="bn">${esc(trunc(demoless(it.text), 260))}${it.source && it.source !== "user" ? ` <span class="src">${esc(demoless(it.source))}</span>` : ""}</div>`
     + `<div class="bw">${esc(it.why)}</div>`
+    + (it.addressed ? addressedLine(it.addressed.text || noteText(it.addressed.by)) : "")
     + (it.answered ? `<div class="ba">answered by your note: ${esc(trunc(demoless(it.answered.text || noteText(it.answered.by) || it.answered.why || ""), 160))}</div>` : "")
     + (i != null ? `<button data-show="${k}">show in the field</button>` : "") + `</li>`;
 }
@@ -5049,7 +5054,7 @@ function showWatches() {
   const rows = WATCH.list.map(w => `<li><h4>${esc(w.hypothesis)}</h4><p class="rec">since ${esc(when(w.created))} · ${w.checked} new record${w.checked === 1 ? "" : "s"} checked · ${esc(w.model || "")}`
     + `${w.answered.length ? ` · ${w.answered.length} raised and already answered by your notes` : ""}</p>`
     + (w.papers && w.papers.on ? `<p class="rec">Also new papers (OpenAlex), searched as: ${w.papers.queries.map(q => `“${esc(q)}”`).join(", ")}. Only these searches go to OpenAlex. ${w.papers.checked || 0} papers checked.${w.papers.problem ? ` ${esc(w.papers.problem)}.` : ""}</p>` : "")
-    + (w.alerts.length ? `<ol class="threats">${w.alerts.slice().reverse().map(a => `<li class="live"><div class="bt"><b>${a.paper ? "a new paper · " : ""}${esc(BREAK_TYPE[a.type] || a.type)}</b><span class="st ${esc(a.strength)}">${esc(a.strength)}</span></div><div class="bn">${esc(trunc(demoless(a.text), 260))}${a.source && a.source !== "user" ? ` <span class="src">${esc(demoless(a.source))}</span>` : ""}</div><div class="bw">${esc(a.why)}</div>${a.url && /^https:\/\//.test(a.url) ? `<a class="rec" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">read the paper</a> · ` : ""}<span class="rec">${esc(when(a.at))}</span>${STATIC ? "" : fbButtons(w.id, a)}</li>`).join("")}</ol>` : `<p class="rec">Nothing new could break it yet.</p>`)
+    + (w.alerts.length ? `<ol class="threats">${w.alerts.slice().reverse().map(a => `<li class="live"><div class="bt"><b>${a.paper ? "a new paper · " : ""}${esc(BREAK_TYPE[a.type] || a.type)}</b><span class="st ${esc(a.strength)}">${esc(a.strength)}</span></div><div class="bn">${esc(trunc(demoless(a.text), 260))}${a.source && a.source !== "user" ? ` <span class="src">${esc(demoless(a.source))}</span>` : ""}</div><div class="bw">${esc(a.why)}</div>${a.addressed_by ? addressedLine(a.addressed_text) : ""}${a.url && /^https:\/\//.test(a.url) ? `<a class="rec" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">read the paper</a> · ` : ""}<span class="rec">${esc(when(a.at))}</span>${STATIC ? "" : fbButtons(w.id, a)}</li>`).join("")}</ol>` : `<p class="rec">Nothing new could break it yet.</p>`)
     + (w.papers && w.papers.on ? `<button data-papers-off="${esc(w.id)}">stop watching papers</button> ` : `<button data-papers="${esc(w.id)}">also watch new papers</button> `)
     + `<button data-stop="${esc(w.id)}">stop watching</button></li>`).join("");
   breaksPanel(`<span class="caps">watching</span><h3>Your hypotheses, under watch</h3><p class="rec">Every record you add is checked against each one as MAYANK finds it.</p>${STATIC ? "" : `<p class="rec" id="digest"></p><div id="retract"></div>`}<ol class="watches">${rows}</ol>`);
