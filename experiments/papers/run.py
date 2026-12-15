@@ -69,14 +69,28 @@ class OpenAlex:
         q["filter"] = f"{q['filter']},to_publication_date:{self.until}"
         url = urllib.parse.urlunsplit(parts._replace(query=urllib.parse.urlencode(q)))
         if url not in self.cache:
-            self.cache[url] = P._get(url)
+            self.cache[url] = polite_get(url)
         return self.cache[url]
+
+
+def polite_get(url: str) -> dict:
+    """P._get, spaced out, waiting and retrying when OpenAlex says too many requests (429 ended the first run)."""
+    import time
+    import urllib.error
+    for wait in (0, 5, 15, 30, 60, 120):
+        time.sleep(wait or 0.5)
+        try:
+            return P._get(url)
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or wait == 120:
+                raise
+    raise RuntimeError("unreachable")
 
 
 def target_work(case: dict, cache: dict) -> dict:
     url = f"{P.API}/{case['target']['openalex']}?select=id,title,publication_date,doi,primary_location,abstract_inverted_index"
     if url not in cache:
-        cache[url] = P._get(url)
+        cache[url] = polite_get(url)
     w = cache[url]
     src = ((w.get("primary_location") or {}).get("source") or {})
     return {"id": "paper:" + case["target"]["openalex"], "title": " ".join(w["title"].split()),
@@ -91,7 +105,9 @@ def plain(ask, hypothesis: str, works: list[dict]) -> tuple[list[str], float]:
     obj = INV._json(text) or {}
     named = obj.get("papers", []) if isinstance(obj, dict) else []
     ids = {n["id"] for n in notes}
-    return [i for i in dict.fromkeys(str(x) for x in named) if i in ids], cost or 0.0
+    # the model often names a work by its OpenAlex id without the "paper:" prefix (fixed after the aborted first run)
+    named = [x if x.startswith("paper:") else f"paper:{x}" for x in (str(y).strip("[] ") for y in named)]
+    return [i for i in dict.fromkeys(named) if i in ids], cost or 0.0
 
 
 def mock_ask(target_ids: set[str]):
@@ -184,6 +200,7 @@ def main() -> int:
             rows.append(row)
             CACHE.parent.mkdir(parents=True, exist_ok=True)
             CACHE.write_text(json.dumps(cache, sort_keys=True))
+            Path(a.out).with_suffix(".partial.json").write_text(json.dumps(rows, indent=1))
             print(f"r{r} {c['id']:22} found {row['found']:3} kept {row['kept']:2} retrieved {int(row['retrieved'])} "
                   f"in_kept {int(row['in_kept'])} | mayank {int(row['mayank']['target_alert'])} "
                   f"+{len(row['mayank']['other_alerts'])} | plain {int(row['plain']['target_alert'])} "
