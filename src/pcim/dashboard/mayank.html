@@ -619,7 +619,8 @@ body.static #ampgrp { display: none; }   /* a demonstration asks no model */
 #kernel .queue { margin-top: 12px; display: grid; gap: 4px; }
 #kernel .timings { margin-top: 12px; overflow-x: auto; }
 #kernel .timings table { border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 6px; }
-#kernel .timings th, #kernel .timings td { padding: 3px 12px 3px 0; text-align: right; color: var(--ink2); }
+#kernel .timings th, #kernel .timings td { padding: 3px 12px 3px 0; text-align: right; color: var(--ink2); white-space: nowrap; }
+#kernel .timings th:last-child { white-space: normal; min-width: 7em; }
 #kernel .timings th { font-weight: 500; color: var(--ink3); }
 #kernel .timings th:first-child, #kernel .timings td:first-child { text-align: left; }
 #kernel .timings tr.few td { color: var(--ink3); }
