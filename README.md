@@ -1,4 +1,62 @@
-Alter
+# MAYANK: what could break your hypothesis?
+
+MAYANK reads your own research notes and papers, on your computer, and lists what in them could break a
+hypothesis you state. Then it keeps watching: each note you add, and new papers from OpenAlex if you
+turn that on, is checked against the hypothesis, and it alerts only on a threat no note you keep already
+answers. Nothing goes to a model without your grant. It is an alpha; the human pilot has not run.
+
+- **For:** researchers with notes in folders or an Obsidian vault (`.md`, `.txt`, `.pdf`) and a hypothesis
+  they are working on.
+- **Not yet for:** shared lab use (one person, one computer), scanned PDFs (no OCR), people without a terminal.
+- **Try the demonstration first** (made-up data, read-only): https://mayank-site-orcin.vercel.app
+
+## Quickstart for researchers (macOS or Linux, about 15 minutes)
+
+You need Python 3.12 or newer, `git`, and the Claude Code CLI logged in (the model calls run through your
+own Claude account). `docs/release/INSTALL.md` explains each prerequisite.
+
+```sh
+git clone https://github.com/Nonchalntnmr/Mayank-.git ~/projects/mayank
+cd ~/projects/mayank && scripts/install_alter.sh   # add --no-semantic to skip the 1 GB embedding model
+alter setup                                        # one-time: identity, checks the claude login
+alter research add ~/notes ~/papers                # folders or files: .md .markdown .txt .pdf
+alter research allow claude-cli                    # lets the research tools send these notes to Claude
+alter research test "street trees cool city blocks by 2 C at noon"
+alter research watch "street trees cool city blocks by 2 C at noon"
+alter research check                               # run after adding notes; checks every watch
+```
+
+An Obsidian vault instead of folders: `alter permissions vault on --path <vault> --provider claude-cli`
+(notes with `private: true` are never read). New papers for a watch: `alter research papers <watch id> on`.
+The full guide: `docs/HYPOTHESIS_TESTING.md`.
+
+## What has been measured (and what has not)
+
+Pre-registered, on 14 held-out written research scenarios, Claude Haiku 5.5, three runs each
+(`experiments/watch/PROTOCOL.md`, `experiments/watch/RESULTS.md`):
+
+| new notes checked by | threats caught | already-answered objections raised | false alarms on decoys | cost |
+|---|---|---|---|---|
+| pasting each note into a chat | 93% | 67% | 28% | $0.29 |
+| re-reading every note each time | 85% | 14% | 9% | $0.70 |
+| **MAYANK's watch** | **89%** | **27%** | **19%** | $0.88 |
+
+- Against pasting each note into a chat, the watch raised 39 points fewer objections the notes already
+  answer (95% interval about 23 to 55) and caught 4 points fewer threats (interval about -1 to 9: not
+  shown to be within the 5 points the protocol allowed). The pre-registered criterion was met.
+- Re-reading every note is quieter still but misses more threats. Whether the watch beats it once a
+  researcher's notes no longer fit in one prompt has not been tested.
+- Not better: on a one-off question, MAYANK's test is not better than one well-prompted answer from the
+  same model (`experiments/invalidate/RESULTS.md`).
+- Not measured yet: watching new papers (an experiment is in progress), and anything with real users.
+
+**Names.** MAYANK is the research tools and their interface. ALTER is the package and the `alter` command.
+`pcim` and "contextual intelligence" are the older names of the same code.
+
+---
+
+## The platform underneath (the original overview)
+
 A research prototype of a user-owned context layer that sits in front of any foundation
 model. It decides what each model should know about you for each request, learns from
 outcomes which context actually helps, and can prove what it sent and what it deleted.
@@ -52,10 +110,10 @@ outcomes which context actually helps, and can prove what it sent and what it de
 ## Run it
 
 ```bash
-cd ~/projects/contextual-intelligence
-.venv/bin/python -m pytest -q                       # 115 tests, ~8 s
+cd ~/projects/mayank                                # your clone
+.venv/bin/python -m pytest -q                       # the test suite (see CONTRIBUTING.md)
 export PCIM_HOME=~/.pcim                             # where your encrypted store lives
-.venv/bin/pcim init --user nishanth --providers mock
+.venv/bin/pcim init --user you --providers mock
 .venv/bin/pcim remember "I prefer concise answers" --kind preference
 .venv/bin/pcim ask "plan my week" --receipt
 .venv/bin/pcim serve                                 # dashboard at http://127.0.0.1:8765

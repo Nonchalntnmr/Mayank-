@@ -74,7 +74,40 @@ def main(path: str) -> int:
           f"than 5 points lower. Measured: {d_ans:.0f} points fewer already-answered alerts; MAYANK's recall "
           f"{abs(d_rec):.0f} points {'lower' if d_rec > 0 else 'higher' if d_rec < 0 else 'the same'}. "
           f"**{'Met' if win else 'Not met'}.**")
+    pairs = [(per[k]["plain"], per[k]["mayank"]) for k in sorted(per) if per[k].get("plain") and per[k].get("mayank")]
+    a_lo, a_hi, a_below = bootstrap(pairs, 2, lambda g: g < 25)
+    r_lo, r_hi, r_above = bootstrap(pairs, 0, lambda g: g > 5)
+    print("\n## Addendum (added 2026-12-15, after the run; not pre-registered): intervals\n")
+    print(f"Scenario-cluster bootstrap ({len(pairs)} scenarios resampled with replacement, {BOOT} draws, seed 7; the runs "
+          f"of a scenario stay together):")
+    print(f"- already-answered objections, plain minus MAYANK: {d_ans:.1f} points, 95% interval {a_lo:.1f} to {a_hi:.1f}; "
+          f"{a_below:.1f}% of draws fall below the 25-point criterion;")
+    print(f"- threats caught, plain minus MAYANK: {d_rec:.1f} points, 95% interval {r_lo:.1f} to {r_hi:.1f}; {r_above:.1f}% "
+          f"of draws exceed the 5 points the criterion allowed. The recall side of the criterion is met as a point "
+          f"estimate, not shown statistically.")
+    c = s.get("context")
+    if c:
+        print(f"\nAs pre-registered, MAYANK was compared with plain only. Against context (every note re-read), it raises "
+              f"{pct(m['answered_objection'])} of already-answered objections against {pct(c['answered_objection'])}, "
+              f"and {pct(m['decoy'])} of decoys against {pct(c['decoy'])}, with recall {pct(m['planted'])} against "
+              f"{pct(c['planted'])}.")
     return 0
+
+
+BOOT = 20000
+
+
+def bootstrap(pairs, col: int, tail) -> tuple[float, float, float]:
+    """95% interval of (plain rate - mayank rate) in points for column col (0: caught, 2: already-answered), resampling
+    scenarios; and the share of draws where tail(gap) holds, in percent."""
+    import random
+    rng, gaps = random.Random(7), []
+    for _ in range(BOOT):
+        draw = [pairs[rng.randrange(len(pairs))] for _ in pairs]
+        n = sum(p[col + 1] for p, _ in draw)
+        gaps.append(100 * (sum(p[col] for p, _ in draw) - sum(m[col] for _, m in draw)) / max(1, n))
+    gaps.sort()
+    return gaps[int(0.025 * BOOT)], gaps[int(0.975 * BOOT)], 100 * sum(map(tail, gaps)) / BOOT
 
 
 if __name__ == "__main__":

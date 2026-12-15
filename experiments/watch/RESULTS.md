@@ -32,3 +32,11 @@ Sign test over scenarios. Fewer already-answered alerts: MAYANK better in 8, wor
 ## Verdict against the protocol
 
 The criterion: against plain, at least 25 points fewer already-answered objections alerted, with recall no more than 5 points lower. Measured: 39 points fewer already-answered alerts; MAYANK's recall 4 points lower. **Met.**
+
+## Addendum (added 2026-12-15, after the run; not pre-registered): intervals
+
+Scenario-cluster bootstrap (14 scenarios resampled with replacement, 20000 draws, seed 7; the runs of a scenario stay together):
+- already-answered objections, plain minus MAYANK: 39.4 points, 95% interval 22.7 to 55.1; 4.5% of draws fall below the 25-point criterion;
+- threats caught, plain minus MAYANK: 4.1 points, 95% interval -0.7 to 8.7; 34.7% of draws exceed the 5 points the criterion allowed. The recall side of the criterion is met as a point estimate, not shown statistically.
+
+As pre-registered, MAYANK was compared with plain only. Against context (every note re-read), it raises 27% (18/66) of already-answered objections against 14% (9/66), and 19% (51/267) of decoys against 9% (23/267), with recall 89% (262/294) against 85% (251/294).
