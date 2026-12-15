@@ -12,8 +12,8 @@ answers. Nothing goes to a model without your grant. It is an alpha; the human p
 
 ## Quickstart for researchers (macOS or Linux, about 15 minutes)
 
-You need Python 3.12 or newer, `git`, and the Claude Code CLI logged in (the model calls run through your
-own Claude account). `docs/release/INSTALL.md` explains each prerequisite.
+You need Python 3.12 or newer, `git`, and a model: the Claude Code CLI logged in (the model calls run through
+your own Claude account), or a local or OpenAI-compatible one (below). `docs/release/INSTALL.md` explains each prerequisite.
 
 ```sh
 git clone https://github.com/Nonchalntnmr/Mayank-.git ~/projects/mayank
@@ -28,6 +28,8 @@ alter research check                               # run after adding notes; che
 
 An Obsidian vault instead of folders: `alter permissions vault on --path <vault> --provider claude-cli`
 (notes with `private: true` are never read). New papers for a watch: `alter research papers <watch id> on`.
+No Claude Code? Add `--provider local --model llama3.1` (Ollama, notes stay on this computer) or
+`--provider openai --model …` to `research test` and `research watch`, after `alter research allow` for that provider.
 The full guide: `docs/HYPOTHESIS_TESTING.md`.
 
 ## What has been measured (and what has not)

@@ -19,6 +19,24 @@ you have allowed, and nothing is saved by a test.
 From the terminal: `alter research test "…"`, `alter research watch "…"`, `alter research check`,
 `alter research watches`, `alter research papers WATCH on|off`.
 
+## Which model reads them
+
+By default the Claude Code login on this computer (`claude-cli`, Claude Haiku), so a researcher with Claude Code
+needs nothing else. Without it, name another with `--provider` and `--model` on `research test` and `research watch`
+(a watch keeps the model it was started with):
+
+```
+alter research allow local
+alter research test "…" --provider local --model llama3.1      # Ollama on 127.0.0.1:11434; notes never leave
+alter research allow openai
+OPENAI_API_KEY=… alter research watch "…" --provider openai --model gpt-5-mini
+```
+
+`ALTER_RESEARCH_PROVIDER` and `ALTER_RESEARCH_MODEL` set the defaults. `local` reads `PCIM_LOCAL_BASE_URL` (any
+OpenAI-compatible server: Ollama, LM Studio, llama.cpp), `anthropic` reads `ANTHROPIC_API_KEY`, `google` reads
+`GEMINI_API_KEY`. The measured results below are for Claude Haiku; a smaller local model will miss more, and nothing here has
+measured by how much.
+
 ## Test a hypothesis
 
 On MAYANK's home, write the hypothesis and choose **Test a hypothesis** (or `POST /v1/mayank/invalidate` with
