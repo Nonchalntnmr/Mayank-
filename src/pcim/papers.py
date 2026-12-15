@@ -24,6 +24,10 @@ USER_AGENT = "ALTER research watch (+https://github.com/Nonchalntnmr/Mayank-)"
 PER_QUERY = 10
 PER_CHECK = 15
 ABSTRACT_CHARS = 1500
+# Without an API key OpenAlex allows 1000 credits a day per address and a search costs 10 (measured 2026-12-14 from
+# its X-RateLimit headers): about 100 searches a day, so about 25 checks of a watch with 4 searches.
+LIMIT_REACHED = "OpenAlex's free daily limit is used up (about 100 searches a day); the next check tries again"
+UNREACHABLE = "OpenAlex could not be reached; the next check tries again"
 
 QUERIES_SYSTEM = """You help a researcher watch the literature for new papers that could break their hypothesis. \
 Write 2 to 4 short search queries (3 to 6 keywords each, no quotes or operators) for a scholarly search engine, aimed \

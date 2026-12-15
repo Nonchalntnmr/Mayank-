@@ -997,7 +997,9 @@ def cmd_research(argv: list[str]) -> int:
         return 0
     if sub == "check" and not rest:
         r = mayank.watch_check(ci, uid, ws=ws)
-        print(f"Checked {r['checked']} new note(s).")
+        print(f"Checked {r['checked']} new note(s)" + (f" and {r['papers']} new paper(s)" if r.get("papers") else "") + ".")
+        for pr in {x["problem"] for x in r.get("paper_problems", [])}:
+            print(f"Papers: {pr}.")
         for a in r["alerts"]:
             print(terminal_safe(f"Could break “{a['hypothesis'][:80]}”{' (a new paper)' if a.get('paper') else ''}:"))
             _print_threat({**a, "target": "hypothesis"})

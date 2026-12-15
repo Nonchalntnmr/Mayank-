@@ -73,6 +73,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ### Fixed
 
+- A paper check that OpenAlex refuses (its free limit is about 100 searches a day) or cannot reach now says so, in `alter research check` and the watching panel, instead of finding nothing in silence; what it missed still comes at the next check ([#193](https://github.com/Nonchalntnmr/Mayank-/pull/193)).
 - MAYANK: a sentence typed with no box focused goes to the search box instead of firing a dozen single-key shortcuts (the camera, the microphone, the tour among them); a key on its own is still its shortcut, and the dock's words now act ([#168](https://github.com/Nonchalntnmr/Mayank-/pull/168)).
 - MAYANK's search results are a listbox a screen reader can use: every result is an option, the chosen one selected, and the search box is a combobox that says whether the list is open and which result is chosen as the arrows move. An axe sweep had found the list's rows were not options (aria-required-children, critical). ([#155](https://github.com/Nonchalntnmr/Mayank-/pull/155))
 - MAYANK's home is honest about what it does: Build never says a run started when it cannot (it asks which project first), the question to think about before an argument has a place to answer that goes nowhere, "What is held most surely here?" answers the lookup with the what-if one labelled click away, and each intent says what it does ([#170](https://github.com/Nonchalntnmr/Mayank-/pull/170)).
