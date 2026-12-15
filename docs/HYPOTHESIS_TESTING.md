@@ -8,10 +8,12 @@ you have allowed, and nothing is saved by a test.
 - **Your Obsidian vault**, once you have sent it to that model's vendor: `alter permissions vault on --path <vault>
   --provider claude-cli`. Each section of each note is one note to the research tools; notes marked `private: true`
   and the folders of `vault.exclude` are never read. An edited section is a new note to a watch.
-- **Folders and files of notes** (`.md`, `.markdown`, `.txt`): `alter research add ~/notes ~/papers/summaries`. They
-  are stored on this computer as untrusted documents (source "notes"); a file already added is skipped. They go to a
-  model only after `alter research allow claude-cli`, and `alter consent revoke` takes that back. PDFs are not read
-  yet.
+- **Folders and files of notes and papers** (`.md`, `.markdown`, `.txt`, `.pdf`): `alter research add ~/notes
+  ~/papers`. They are stored on this computer as untrusted documents (source "notes"); a file already added is
+  skipped. They go to a model only after `alter research allow claude-cli`, and `alter consent revoke` takes that
+  back. A PDF becomes passages of a few sentences each, with its reference list cut; the reader is the `pdf` extra
+  (`pip install "contextual-intelligence[pdf]"`; the installer includes it). A scanned PDF has no text to read and is
+  left out with that reason: there is no OCR. A paper of 15 pages is about 30 notes.
 - **What ALTER already keeps for you** (your memory), under the consents you gave it.
 
 From the terminal: `alter research test "…"`, `alter research watch "…"`, `alter research check`,

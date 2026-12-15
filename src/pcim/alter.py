@@ -28,7 +28,7 @@
     alter backup [DIR] [--with-key] · alter restore DIR --to NEW_FOLDER [--key KEY]
                                            a consistent copy of ALTER's data; restore never writes over data
     alter memory [forget ID | remember "…"]
-    alter research add PATH… | allow PROVIDER   your notes (.md, .txt; files or folders), and which model may read them
+    alter research add PATH… | allow PROVIDER   your notes (.md, .txt, .pdf; files or folders), and which model may read them
     alter research test "hypothesis"       what in your notes and vault could break it (model calls)
     alter research watch "hypothesis" · check · watches   keep watching it: each new note checked as it arrives
     alter research papers WATCH on|off     also watch new papers for it (OpenAlex; only its search terms go there)
@@ -869,9 +869,10 @@ def cmd_memory(argv: list[str]) -> int:
 
 from .types import Sensitivity  # noqa: E402
 
-NOTE_SUFFIXES = (".md", ".markdown", ".txt")
+NOTE_SUFFIXES = (".md", ".markdown", ".txt", ".pdf")
 NOTES_STATE = "research_sources"
 NOTE_MAX_BYTES = 2_000_000
+PDF_MAX_BYTES = 50_000_000
 
 
 def _note_files(paths: list[str]) -> list[Path]:
@@ -889,8 +890,11 @@ def _note_files(paths: list[str]) -> list[Path]:
 
 
 def research_add(ci, uid: str, paths: list[str]) -> dict:
-    """Notes from files and folders (.md, .markdown, .txt) into memory, a paragraph per item, as source "notes"
-    and untrusted (documents are data: ingest_text). A file already added (same bytes) is skipped."""
+    """Notes from files and folders (.md, .markdown, .txt, .pdf) into memory, a paragraph per item (a PDF:
+    a passage of a few sentences per item, reference list cut; pdftext), as source "notes" and untrusted
+    (documents are data: ingest_text). A file already added (same bytes) is skipped. A PDF that gives no
+    text (no reader installed, encrypted, a scan, malformed) is counted under its reason, never guessed at."""
+    from . import pdftext
     import hashlib
     from .types import utcnow
     if not ci.ledger.allows(uid, "notes", "store", "*", Sensitivity.PERSONAL, utcnow())[0]:
@@ -898,17 +902,28 @@ def research_add(ci, uid: str, paths: list[str]) -> dict:
         ci.consent(uid, "notes", "store", "*", note="alter research add")
     loaded = ci.store.load_policy_state(uid, NOTES_STATE)
     seen = json.loads(loaded[1]) if loaded else {}
-    added, skipped, big, items = 0, 0, 0, 0
+    added, skipped, big, items, pdfs = 0, 0, 0, 0, 0
+    no_text: dict[str, int] = {}
     for f in _note_files(paths):
-        data = f.read_bytes()
-        if len(data) > NOTE_MAX_BYTES:
+        is_pdf = f.suffix.lower() == ".pdf"
+        if f.stat().st_size > (PDF_MAX_BYTES if is_pdf else NOTE_MAX_BYTES):
             big += 1
             continue
+        data = f.read_bytes()
         h = hashlib.sha256(data).hexdigest()
         if h in seen:
             skipped += 1
             continue
-        rs = ci.ingest_text(uid, data.decode("utf-8", errors="replace"), "notes", f.name)
+        if is_pdf:
+            parts, problem = pdftext.passages(f)
+            if problem:
+                no_text[problem] = no_text.get(problem, 0) + 1
+                continue
+            text = "\n\n".join(parts)
+            pdfs += 1
+        else:
+            text = data.decode("utf-8", errors="replace")
+        rs = ci.ingest_text(uid, text, "notes", f.name)
         seen[h] = {"name": f.name, "items": len(rs)}
         added += 1
         items += len(rs)
@@ -918,8 +933,9 @@ def research_add(ci, uid: str, paths: list[str]) -> dict:
             doc.update(seen)
             return json.dumps(doc).encode()
         ci.store.update_policy_state(uid, NOTES_STATE, apply, note="research notes added")
-    ci.audit.append(uid, "research.add", files=added, items=items, skipped=skipped, too_big=big)
-    return {"files": added, "items": items, "skipped": skipped, "too_big": big}
+    ci.audit.append(uid, "research.add", files=added, items=items, skipped=skipped, too_big=big, pdfs=pdfs,
+                    no_text=sum(no_text.values()))
+    return {"files": added, "items": items, "skipped": skipped, "too_big": big, "pdfs": pdfs, "no_text": no_text}
 
 
 def _print_threat(it: dict) -> None:
@@ -942,7 +958,13 @@ def cmd_research(argv: list[str]) -> int:
     if sub == "add" and rest:
         r = research_add(ci, uid, rest)
         print(f"Added {r['files']} file(s) as {r['items']} note(s); {r['skipped']} already added"
-              + (f"; {r['too_big']} over 2 MB left out" if r["too_big"] else "") + ".")
+              + (f" ({r['pdfs']} PDF)" if r["pdfs"] else "")
+              + (f"; {r['too_big']} too big left out (notes over 2 MB, PDFs over 50 MB)" if r["too_big"] else "") + ".")
+        why = {"no reader": 'the PDF reader is not installed: pip install "contextual-intelligence[pdf]"',
+               "encrypted": "password-protected", "no text": "no text layer (a scan? no OCR here)",
+               "unreadable": "could not be read"}
+        for problem, n in r["no_text"].items():
+            print(f"{n} PDF(s) left out: {why.get(problem, problem)}.")
         print("They stay on this computer. To let research tests and watches send them to a model: alter research allow claude-cli")
         return 0
     if sub == "allow" and len(rest) == 1:
