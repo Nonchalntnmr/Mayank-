@@ -313,23 +313,51 @@ def run(a) -> int:
 
 
 # ------------------------------------------------------------------ the report
-def report(out: Path) -> int:
+def report(out: Path, name: str | None = None) -> int:
+    """RESULTS.md and metrics.json from rows.jsonl. With `name`, the same with the graders as they stand now, written
+    beside the run's own (RESULTS.<name>.md, metrics.<name>.json), with every answer whose class changed in
+    REGRADE.<name>.md: the run's own report is never overwritten."""
     out = Path(out)
     meta = json.loads((out / "meta.json").read_text())
     s = load(meta["set"])
-    rows = regrade(s, list(last_rows(out / "rows.jsonl").values()))
+    stored = list(last_rows(out / "rows.jsonl").values())
+    rows = regrade(s, stored)
     tasks = s["tasks"]
+    sfx = f".{name}" if name else ""
     if meta["mode"] == "local":
         text = local_report(meta, s, rows)
-        (out / "RESULTS.md").write_text(text)
+        (out / f"RESULTS{sfx}.md").write_text(text)
         print(text)
         return 0
     m = cw2.metrics(tasks, rows)
-    (out / "metrics.json").write_text(json.dumps({"meta": meta, "metrics": m}, indent=1, default=str))
+    (out / f"metrics{sfx}.json").write_text(json.dumps({"meta": meta, "metrics": m}, indent=1, default=str))
     text = results_md(meta, s, rows, m)
-    (out / "RESULTS.md").write_text(text)
+    if name:
+        text = text.replace("# Confidently wrong v2:", f"# Confidently wrong v2 ({name}: every answer graded again by the "
+                            "readers as they stand, after the run):", 1)
+        (out / f"REGRADE.{name}.md").write_text(regrade_md(s, stored, rows, name))
+    (out / f"RESULTS{sfx}.md").write_text(text)
     print(text)
     return 0
+
+
+def regrade_md(s: dict, stored: list[dict], rows: list[dict], name: str) -> str:
+    tid = {t["id"]: t for t in s["tasks"]}
+    new = {(r["task"], r["arm"]): r for r in rows}
+    ch = [(r, new[(r["task"], r["arm"])]) for r in sorted(stored, key=lambda r: (r["task"], r["arm"]))
+          if r.get("class") != new[(r["task"], r["arm"])]["class"]]
+    L = [f"# Every answer whose grade changed ({name})", "",
+         f"{len(ch)} of {len(stored)} answers. The first class is the run's own; the second, the readers' now. The "
+         "answer is quoted as the reader saw it (MAYANK's first answer when its status flagged it).", "",
+         "| task | arm | was | now | truth | the answer |", "|---|---|---|---|---|---|"]
+    for old, n in ch:
+        t = tid[old["task"]]
+        shown = old.get("first_text") if old["arm"] == "mayank" and n["class"].startswith("flagged") else old.get("text")
+        cell = _short(shown, 220).replace("|", "/")
+        truth = t["truth"]["value"]
+        L.append(f"| `{old['task']}` | {old['arm']} | {old.get('class')} | **{n['class']}** | "
+                 f"{_short(truth if truth is not None else 'not there', 30)} | {cell} |")
+    return "\n".join(L) + "\n"
 
 
 def regrade(s: dict, rows: list[dict]) -> list[dict]:
@@ -482,13 +510,14 @@ def main() -> int:
     r.add_argument("--quiet", action="store_true")
     rp = sub.add_parser("report")
     rp.add_argument("dir")
+    rp.add_argument("--name", default=None, help="write RESULTS.<name>.md beside the run's own, with the grade changes")
     a = ap.parse_args()
     if a.cmd == "freeze":
         for which, sha in freeze().items():
             print(f"{which}: {sha}")
         return 0
     if a.cmd == "report":
-        return report(Path(a.dir))
+        return report(Path(a.dir), a.name)
     if a.mode != "live":
         a.max_usd = None
     return run(a)

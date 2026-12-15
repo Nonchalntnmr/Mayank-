@@ -255,3 +255,13 @@ Everything else is reported, not decided: the status table, the comparator ablat
   - a worked solution and a bare number;
   - an answer that adds the standard UTC offset beside the daylight one.
   Both are the kernel under test, which the pilot may not change. Their cost shows in the full run's numbers.
+- **After the full run: the graders' readers were corrected, and every answer graded again (after the data was
+  seen).** Auditing the 59 answers the run's graders called confidently wrong found that 27 were right, read wrongly
+  (details in `ANALYSIS.md`). The readers were corrected by general rules, with a hand-labelled test for each. Every
+  answer was graded again from its stored text, with no new call. All 41 changed grades are listed in
+  `results/test-live/REGRADE.regraded.md`, and each was checked by eye.
+  - The run's own report is kept unchanged as `RESULTS.md`; the corrected one is `RESULTS.regraded.md`.
+  - The correction changes two verdicts: H2 from supported to not judged, and H4 from supported to not supported.
+    H1 stays not supported, now on its cost condition alone.
+  - Under this protocol's own rule, a change to the graders is a new version. The next run (the replication set)
+    uses the corrected readers, and so it is version 3.
