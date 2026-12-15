@@ -1047,9 +1047,9 @@ WATCH_STATE = "mayank_watches"
 
 
 def _vault_notes(ws, uid: str, vendor: str) -> tuple[list[dict], str | None]:
-    """The person's vault as research notes, one per section, when they turned the vault on for this vendor
-    (`alter permissions vault on --provider …`); else none, and why. Private notes and excluded folders are never
-    read (vault.Vault). A section's id carries a hash of its words, so an edited section is a new note to a watch."""
+    """The person's vault as research notes, one per section (and per passage of a PDF a note links to), when they
+    turned the vault on for this vendor (`alter permissions vault on --provider …`); else none, and why. Private
+    notes, `#private` sections and excluded folders are never read (vault.Vault)."""
     from . import thirdeye
     s = thirdeye.settings(ws, uid)
     if not s["vault"] or not s["vault_path"]:
@@ -1059,19 +1059,89 @@ def _vault_notes(ws, uid: str, vendor: str) -> tuple[list[dict], str | None]:
     return _vault_sections(s)
 
 
-def _vault_sections(s: dict) -> tuple[list[dict], str | None]:
+VAULT_PDF_MAX_BYTES = 50_000_000      # as `alter research add`
+VAULT_PDFS_MAX = 200                  # PDFs read from one vault
+_PDF_CACHE: dict = {}                 # (real path, size, mtime) -> pdftext.read(), so a check does not parse twice
+_PDF_CACHE_MAX = 256
+
+
+def _sid(*parts) -> str:
+    return hashlib.sha1("|".join(str(p) for p in parts).encode()).hexdigest()[:10]
+
+
+def _vault_sections(s: dict, with_dois: bool = False) -> tuple[list[dict], str | None]:
+    """Every section the vault lets ALTER read, as a note. A section's id is where it is (the note's path, its
+    heading, and which section of that name it is in the note), so an edited section keeps its id and its `hash`
+    (of its words) tells the edit; `legacy` is the id it had before (a hash of its words), for watches saved then.
+    `with_dois` adds, per linked PDF, a record with no text and the DOIs the whole PDF cites (never a note to send)."""
     from .vault import Vault
     try:
         v = Vault(s["vault_path"], exclude=s["vault_exclude"])
     except OSError as e:
         return [], f"vault: unreadable ({type(e).__name__})"
-    out = []
+    out, nth = [], {}
     for sec in v.sections:
         text = " ".join(sec["text"].split())[:1500]
-        h = hashlib.sha1(f"{sec['note']}|{sec['heading']}|{text}".encode()).hexdigest()[:10]
+        path = v.notes[sec["note"]]["path"]
+        k = nth[(path, sec["heading"])] = nth.get((path, sec["heading"]), -1) + 1
         head = sec["heading"] if sec["heading"] != sec["note"] else ""
-        out.append({"id": f"vault:{h}", "text": f"{head}: {text}" if head else text, "source": f"vault: {sec['note']}"})
+        out.append({"id": f"vault:{_sid(path, sec['heading'], k)}", "hash": _sid(text),
+                    "legacy": f"vault:{_sid(sec['note'], sec['heading'], text)}",
+                    "text": f"{head}: {text}" if head else text, "source": f"vault: {sec['note']}"})
+    out += [p for p in _vault_pdfs(v, s) if with_dois or p["text"]]
     return out, None
+
+
+def _vault_pdfs(v, s: dict) -> list[dict]:
+    """The PDFs in the vault that a note ALTER may read links to (`![[paper.pdf]]` or `[[paper.pdf]]`), as passages.
+    A PDF nothing readable links to is left alone: it may belong to a private note. Excluded folders, links out of
+    the vault and PDFs over 50 MB are never read; without the PDF reader (`pip install 'alter[pdf]'`) none are."""
+    import os
+    from . import pdftext
+    from .vault import walk
+    if not pdftext.available():
+        return []
+    linked = set()
+    for d in v.notes.values():
+        for link in d["links"]:
+            if link.lower().endswith(".pdf"):
+                linked.add(link.strip().lower())
+                linked.add(link.strip().split("/")[-1].lower())
+    if not linked:
+        return []
+    try:
+        found, _links = walk(s["vault_path"], v.exclude, ext=".pdf")
+    except (OSError, ValueError):
+        return []
+    out = []
+    for p, rel in found:
+        if rel.lower() not in linked and os.path.basename(rel).lower() not in linked:
+            continue
+        if len({o["pdf"] for o in out}) >= VAULT_PDFS_MAX:
+            break
+        try:
+            st = os.stat(p)
+        except OSError:
+            continue
+        if st.st_size > VAULT_PDF_MAX_BYTES:
+            continue
+        key = (os.path.realpath(p), st.st_size, st.st_mtime_ns)
+        got = _PDF_CACHE.get(key)
+        if got is None:
+            from pathlib import Path
+            got = pdftext.read(Path(p))
+            if len(_PDF_CACHE) >= _PDF_CACHE_MAX:
+                _PDF_CACHE.pop(next(iter(_PDF_CACHE)))
+            _PDF_CACHE[key] = got
+        name = os.path.basename(rel)
+        for i, para in enumerate(got.get("passages") or []):
+            text = " ".join(para.split())[:1500]
+            out.append({"id": f"vault:pdf:{_sid(rel, i)}", "hash": _sid(text), "text": text,
+                        "source": f"vault: {name}", "pdf": rel})
+        if got.get("dois"):     # the paper's own DOI and its reference list, for the retraction check
+            out.append({"id": f"vault:pdf:{_sid(rel, 'dois')}", "hash": _sid(*got["dois"]), "pdf": rel,
+                        "text": "", "dois": got["dois"], "source": f"vault: {name}"})
+    return out
 
 
 # ------------------------------------------------------------------------------------- is it still standing?
@@ -1085,9 +1155,13 @@ def _retract_doc(ci, uid: str) -> dict:
                                                  "alerted": {}}
 
 
-def _save_retract(ci, uid: str, doc: dict) -> None:
-    ci.store.update_policy_state(uid, RETRACT_STATE, lambda _cur: json.dumps(doc, separators=(",", ":")).encode(),
-                                 note="retraction watch")
+def _save_retract(ci, uid: str, doc: dict, keep_switch: bool = False) -> None:
+    """`keep_switch`: a check saving keeps the on/off switch as it is stored now (turned off while it ran stays off)."""
+    def apply(cur):
+        if keep_switch and cur:
+            doc["on"] = bool(json.loads(cur).get("on"))
+        return json.dumps(doc, separators=(",", ":")).encode()
+    ci.store.update_policy_state(uid, RETRACT_STATE, apply, note="retraction watch")
 
 
 def citations(ci, uid: str, ws=None) -> dict[str, list[dict]]:
@@ -1109,7 +1183,11 @@ def citations(ci, uid: str, ws=None) -> dict[str, list[dict]]:
         from . import thirdeye
         st = thirdeye.settings(ws, uid)
         if st["vault"] and st["vault_path"]:
-            for sec in _vault_sections(st)[0]:
+            for sec in _vault_sections(st, with_dois=True)[0]:
+                if "dois" in sec:            # a PDF the vault links to, reference list included
+                    for d in sec["dois"]:
+                        add(d, {"pdf": sec["pdf"], "source": sec["source"]})
+                    continue
                 for d in R.extract_dois(sec["text"]):
                     add(d, {"note": sec["id"], "source": sec["source"], "text": sec["text"][:200]})
     loaded = ci.store.load_policy_state(uid, "research_sources")
@@ -1121,11 +1199,13 @@ def citations(ci, uid: str, ws=None) -> dict[str, list[dict]]:
 
 def retractions_on(ci, uid: str, on: bool = True) -> dict:
     """Turn the retraction check on or off. On: the DOIs your notes cite (and nothing else) go to Crossref."""
-    doc = _retract_doc(ci, uid)
-    doc["on"] = bool(on)
-    _save_retract(ci, uid, doc)
+    def apply(cur):
+        doc = json.loads(cur) if cur else _retract_doc(ci, uid)
+        doc["on"] = bool(on)
+        return json.dumps(doc, separators=(",", ":")).encode()
+    ci.store.update_policy_state(uid, RETRACT_STATE, apply, note="retraction watch")
     ci.audit.append(uid, "mayank.retractions", on=bool(on))
-    return {"on": doc["on"]}
+    return {"on": bool(on)}
 
 
 def _leans_on(ci, uid: str, hyp: str, note_ids: set[str], notes: list[dict]) -> bool:
@@ -1143,7 +1223,16 @@ def _leans_on(ci, uid: str, hyp: str, note_ids: set[str], notes: list[dict]) -> 
 def retractions_check(ci, uid: str, ws=None, get=None, force: bool = False) -> dict:
     """Check every DOI the notes cite (at most about once a day unless `force`). A retraction, an expression of
     concern or a correction is alerted once (again only if it gets worse), with the notes and PDFs that cite the
-    paper and the watched hypotheses that rest on those notes."""
+    paper and the watched hypotheses that rest on those notes. One check at a time (CLI and server alike): a second
+    one reports "already running" and does nothing."""
+    with _check_lock(ci, uid, "retractions") as held:
+        if not held:
+            return {"on": _retract_doc(ci, uid)["on"], "alerts": [], "checked": 0,
+                    "skipped": "a retraction check is already running"}
+        return _retractions_check(ci, uid, ws, get, force)
+
+
+def _retractions_check(ci, uid: str, ws, get, force: bool) -> dict:
     from . import retractions as R
     from .types import utcnow
     doc = _retract_doc(ci, uid)
@@ -1185,7 +1274,7 @@ def retractions_check(ci, uid: str, ws=None, get=None, force: bool = False) -> d
                                                              "notice": v["notices"][0], "at": now.isoformat()}]
     doc["last"] = now.isoformat()
     doc["checked"] = len(cites)
-    _save_retract(ci, uid, doc)
+    _save_retract(ci, uid, doc, keep_switch=True)
     ci.audit.append(uid, "mayank.retractions.check", dois=len(cites), found=len(found), alerts=len(alerts))
     return {"on": True, "checked": len(cites), "found": len(found), "alerts": alerts}
 
@@ -1244,6 +1333,106 @@ def _save_watch(ci, uid: str, w: dict) -> None:
     ci.store.update_policy_state(uid, WATCH_STATE, apply, note="mayank watches")
 
 
+def _update_watch(ci, uid: str, watch_id: str, fn) -> dict:
+    """Change one watch as it is stored now, in one database transaction: a check saving at the same moment (from
+    the CLI or the server) cannot undo a stop or a rating, nor the other way round. KeyError for an unknown watch."""
+    box = {}
+
+    def apply(cur):
+        doc = json.loads(cur) if cur else {"format": "watches/1", "watches": {}}
+        w = doc["watches"].get(watch_id)
+        if w is None:
+            raise KeyError(watch_id)
+        fn(w)
+        box["w"] = w
+        return json.dumps(doc, separators=(",", ":")).encode()
+    ci.store.update_policy_state(uid, WATCH_STATE, apply, note="mayank watches")
+    return box["w"]
+
+
+def _save_checked(ci, uid: str, w: dict) -> None:
+    """Save what a check did to one watch, keeping what changed in the store while it ran: a stop, a rating, the
+    paper search turned off or set up again."""
+    def apply(cur):
+        doc = json.loads(cur) if cur else {"format": "watches/1", "watches": {}}
+        now = doc["watches"].get(w["id"])
+        if now is not None:
+            if now.get("stopped"):
+                w["stopped"] = True
+            rated = {(a.get("note"), a.get("at")): a.get("feedback") for a in now.get("alerts") or [] if "feedback" in a}
+            for a in w["alerts"]:
+                if (a.get("note"), a.get("at")) in rated:
+                    a["feedback"] = rated[(a.get("note"), a.get("at"))]
+            np_, wp = now.get("papers") or {}, w.get("papers") or {}
+            if np_.get("queries") != wp.get("queries"):
+                w["papers"] = np_ or None                 # set up again (or first) while the check ran: theirs wins
+            elif wp:
+                wp["on"] = bool(np_.get("on"))
+            if w.get("papers") is None:
+                w.pop("papers", None)
+        doc["watches"][w["id"]] = w
+        return json.dumps(doc, separators=(",", ":")).encode()
+    ci.store.update_policy_state(uid, WATCH_STATE, apply, note="mayank watches")
+
+
+LOCK_WAIT = 2.0          # seconds a second check waits for the first before it reports "already running"
+_THREAD_LOCKS: dict = {}
+_THREAD_LOCKS_GUARD = threading.Lock()
+
+
+class _Held:
+    """A check lock: true when this caller holds it."""
+    def __init__(self, ok: bool):
+        self.ok = ok
+
+    def __bool__(self):
+        return self.ok
+
+
+def _check_lock(ci, uid: str, name: str, wait: float | None = None):
+    """One check at a time per watch (or for the retraction check), across processes: the CLI and the server share
+    the store's folder, and the lock is an flock on a file there that the kernel drops if the holder dies. Waits up
+    to `wait` seconds (LOCK_WAIT), then yields a false _Held and the caller reports "already running"."""
+    import contextlib
+    import fcntl
+    import os
+    from pathlib import Path
+    wait = LOCK_WAIT if wait is None else wait
+
+    @contextlib.contextmanager
+    def held():
+        path = getattr(ci.store, "path", ":memory:")
+        if path == ":memory:":           # a store in memory is one process: a thread lock is enough
+            with _THREAD_LOCKS_GUARD:
+                lk = _THREAD_LOCKS.setdefault((id(ci.store), uid, name), threading.Lock())
+            ok = lk.acquire(timeout=wait) if wait > 0 else lk.acquire(blocking=False)
+            try:
+                yield _Held(ok)
+            finally:
+                if ok:
+                    lk.release()
+            return
+        digest = hashlib.sha256(f"{uid}:{name}".encode()).hexdigest()[:24]
+        fd = os.open(Path(path).parent / f".mayank-check-{digest}.lock",
+                     os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0), 0o600)
+        try:
+            deadline = time.monotonic() + wait
+            while True:
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    ok = True
+                    break
+                except BlockingIOError:
+                    if time.monotonic() >= deadline:
+                        ok = False
+                        break
+                    time.sleep(0.05)
+            yield _Held(ok)
+        finally:
+            os.close(fd)                  # closing the file drops the lock
+    return held()
+
+
 def watch_start(ci, uid: str, hypothesis: str, provider: str = "claude-cli", model: str | None = "haiku", ws=None) -> dict:
     """Put a hypothesis under watch (pcim.watch): its assumptions are worked out once from it and the records this
     provider may see, and every record added from now on is checked as it is found (watch_check). Nothing already
@@ -1256,7 +1445,8 @@ def watch_start(ci, uid: str, hypothesis: str, provider: str = "claude-cli", mod
     notes, withheld, ask, model_name = _governed(ci, uid, provider, model, ws=ws)
     st = W.start(hypothesis, notes, ask, ci.embedder.embed)
     w = {"id": new_id("wat"), "hypothesis": hypothesis, "created": utcnow().isoformat(), "provider": provider,
-         "model": model, "assumptions": st["assumptions"], "seen": [n["id"] for n in notes], "alerts": [],
+         "model": model, "assumptions": st["assumptions"], "seen": [n["id"] for n in notes],
+         "hashes": {n["id"]: n["hash"] for n in notes if n.get("hash")}, "alerts": [],
          "answered": [], "checked": 0, "calls": st["calls"], "cost_usd": st["cost_usd"], "withheld": withheld}
     _save_watch(ci, uid, w)
     ci.audit.append(uid, "mayank.watch", watch=w["id"], provider=provider, model=model_name, records=len(notes),
@@ -1345,70 +1535,136 @@ def digest(ci, uid: str, ws=None, since: str | None = None, mark: bool = True) -
     return out
 
 
+def _carry_over(w: dict, notes: list[dict]) -> int:
+    """Vault sections had ids made from their words; now an id is where the section is (file and heading) and a
+    `hash` field tells an edit. A watch saved before keeps its place: a section whose old id it has seen counts as
+    seen under its new id (with its words as they are now), and its alerts move to the new id, so nothing is
+    checked or alerted twice. Returns how many ids moved."""
+    seen = set(w["seen"])
+    hashes = w.setdefault("hashes", {})
+    moved = {}
+    for n in notes:
+        old = n.get("legacy")
+        if old and old in seen and n["id"] not in seen:
+            moved[old] = n["id"]
+            w["seen"].append(n["id"])
+            seen.add(n["id"])
+            hashes[n["id"]] = n["hash"]
+    for a in w["alerts"] + (w.get("answered") or []):
+        if a.get("note") in moved:
+            a["note"] = moved[a["note"]]
+        if a.get("answered_by") in moved:
+            a["answered_by"] = moved[a["answered_by"]]
+    return len(moved)
+
+
 def watch_check(ci, uid: str, watch_id: str | None = None, limit: int = 50, ws=None, paper_get=None,
                 retract_get=None) -> dict:
     """Check every record added since a watch last looked (all watches, or one), oldest first, at most `limit` a
-    watch per call. A record that could break the hypothesis and that no kept record answers is an alert."""
+    watch per call. A record that could break the hypothesis and that no kept record answers is an alert. A vault
+    section edited since it was checked is checked again (its alert, if any, is updated, not doubled). One check
+    per watch at a time, across processes: a watch another check is on is reported `busy` and left alone."""
     from . import watch as W
     from .types import utcnow
     doc = _watches(ci, uid)
     out = {"checked": 0, "alerts": [], "watches": []}
-    for wid, w in list(doc["watches"].items()):
-        if watch_id and wid != watch_id or w.get("stopped"):
+    for wid in list(doc["watches"]):
+        if watch_id and wid != watch_id or doc["watches"][wid].get("stopped"):
             continue
-        notes, withheld, ask, model_name = _governed(ci, uid, w["provider"], w["model"], ws=ws)
-        seen = set(w["seen"])
-        by = {n["id"]: n for n in notes}
-        new = [n for n in notes if n["id"] not in seen][:limit]
-        st = {"hypothesis": w["hypothesis"], "assumptions": w["assumptions"],
-              "known": [by[i] for i in w["seen"] if i in by], "alerts": [], "checked": 0, "calls": 0, "cost_usd": 0.0}
-        n_papers = 0
-        try:
-            for n in new:
-                v = W.check(st, n, ask, ci.embedder.embed)
-                w["seen"].append(n["id"])
-                if v["alert"]:
-                    a = {**v, "text": n["text"], "source": n["source"], "at": utcnow().isoformat()}
-                    w["alerts"].append(a)
-                    out["alerts"].append({**a, "watch": wid, "hypothesis": w["hypothesis"]})
-                elif v["threatens"]:
-                    w["answered"].append({**v, "text": n["text"], "at": utcnow().isoformat()})
-            st["known"] = [by[i] for i in w["seen"] if i in by]   # papers are checked against the notes, never each other
-            n_papers = _check_papers(ci, uid, w, st, ask, out, get=paper_get)
-        finally:   # a failure part-way (a model call that raises) keeps what was checked and paid for
-            w["checked"] += st["checked"]
-            w["calls"] += st["calls"]
-            w["cost_usd"] = round(w["cost_usd"] + st["cost_usd"], 6)
-            w["last_checked"] = utcnow().isoformat()
-            if st["checked"]:      # what each check looked at, for the digest (the last 500 checks)
-                w["log"] = (w.get("log") or [])[-499:] + [{"at": w["last_checked"], "checked": st["checked"],
-                                                           "papers": n_papers}]
-            _save_watch(ci, uid, w)
-        if new or n_papers:
-            ci.audit.append(uid, "mayank.watch.check", watch=wid, model=model_name, records=len(new), papers=n_papers,
-                            alerts=sum(1 for a in out["alerts"] if a["watch"] == wid), withheld=withheld)
-        out["checked"] += len(new)
-        out["papers"] = out.get("papers", 0) + n_papers
-        out["watches"].append({"id": wid, "new": len(new), "pending": max(0, len([n for n in notes if n["id"] not in seen]) - limit)})
+        with _check_lock(ci, uid, f"watch:{wid}") as held:
+            if not held:
+                out["watches"].append({"id": wid, "new": 0, "pending": None, "busy": True})
+                continue
+            w = _watches(ci, uid)["watches"].get(wid)       # as stored now: the check before this one may have run
+            if w is None or w.get("stopped"):
+                continue
+            _check_one(ci, uid, w, limit, ws, paper_get, out, W, utcnow)
     if not watch_id:            # the papers the notes cite, at most about once a day (off until the person turns it on)
         out["retractions"] = retractions_check(ci, uid, ws=ws, get=retract_get)
     return out
 
 
+def _check_one(ci, uid, w, limit, ws, paper_get, out, W, utcnow) -> None:
+    wid = w["id"]
+    notes, withheld, ask, model_name = _governed(ci, uid, w["provider"], w["model"], ws=ws)
+    _carry_over(w, notes)
+    seen = set(w["seen"])
+    hashes = w.setdefault("hashes", {})
+    by = {n["id"]: n for n in notes}
+    for n in notes:            # seen before hashes were kept: what it says now is the baseline for later edits
+        if n.get("hash") and n["id"] in seen and n["id"] not in hashes:
+            hashes[n["id"]] = n["hash"]
+    edited = [n for n in notes if n["id"] in seen and n.get("hash") and hashes.get(n["id"]) not in (None, n["hash"])]
+    fresh = [n for n in notes if n["id"] not in seen]
+    todo = (fresh + edited)[:limit]
+    st = {"hypothesis": w["hypothesis"], "assumptions": w["assumptions"],
+          "known": [by[i] for i in w["seen"] if i in by], "alerts": [], "checked": 0, "calls": 0, "cost_usd": 0.0}
+    n_papers = 0
+    try:
+        for n in todo:
+            again = n["id"] in seen
+            if again:          # the edited section is checked as it is now, never answered by its old self
+                st["known"] = [k for k in st["known"] if k["id"] != n["id"]]
+            v = W.check(st, n, ask, ci.embedder.embed)
+            if not again:
+                w["seen"].append(n["id"])
+                seen.add(n["id"])
+            if n.get("hash"):
+                hashes[n["id"]] = n["hash"]
+            if again:
+                w["answered"] = [x for x in w.get("answered") or [] if x.get("note") != n["id"]]
+            if v["alert"]:
+                a = {**v, "text": n["text"], "source": n["source"], "at": utcnow().isoformat()}
+                if again:
+                    a["edited"] = True
+                    old = [x for x in w["alerts"] if x.get("note") == n["id"]]
+                    if old:        # the same section: one alert, now with its new words (a rating of the old words goes)
+                        old[0].clear()
+                        old[0].update(a)
+                        w["alerts"] = [x for x in w["alerts"] if x is old[0] or x.get("note") != n["id"]]
+                    else:
+                        w["alerts"].append(a)
+                else:
+                    w["alerts"].append(a)
+                out["alerts"].append({**a, "watch": wid, "hypothesis": w["hypothesis"]})
+            else:
+                if again:      # an alert on the old words that the new words no longer raise: kept, and marked
+                    for x in w["alerts"]:
+                        if x.get("note") == n["id"]:
+                            x["cleared_by_edit"] = utcnow().isoformat()
+                if v["threatens"]:
+                    w["answered"].append({**v, "text": n["text"], "at": utcnow().isoformat()})
+        st["known"] = [by[i] for i in w["seen"] if i in by]   # papers are checked against the notes, never each other
+        n_papers = _check_papers(ci, uid, w, st, ask, out, get=paper_get)
+    finally:   # a failure part-way (a model call that raises) keeps what was checked and paid for
+        w["checked"] += st["checked"]
+        w["calls"] += st["calls"]
+        w["cost_usd"] = round(w["cost_usd"] + st["cost_usd"], 6)
+        w["last_checked"] = utcnow().isoformat()
+        if st["checked"]:      # what each check looked at, for the digest (the last 500 checks)
+            w["log"] = (w.get("log") or [])[-499:] + [{"at": w["last_checked"], "checked": st["checked"],
+                                                       "papers": n_papers}]
+        _save_checked(ci, uid, w)
+    if todo or n_papers:
+        ci.audit.append(uid, "mayank.watch.check", watch=wid, model=model_name, records=len(todo), papers=n_papers,
+                        alerts=sum(1 for a in out["alerts"] if a["watch"] == wid), withheld=withheld)
+    out["checked"] += len(todo)
+    out["papers"] = out.get("papers", 0) + n_papers
+    entry = {"id": wid, "new": len(todo), "pending": max(0, len(fresh) + len(edited) - limit)}
+    if edited:
+        entry["edited"] = len(edited)
+    out["watches"].append(entry)
+
+
 def watches(ci, uid: str) -> dict:
     """Every watch, newest first, with its alerts; no model call."""
     ws_ = sorted(_watches(ci, uid)["watches"].values(), key=lambda w: w["created"], reverse=True)
-    return {"watches": [{k: v for k, v in w.items() if k not in ("seen", "log")} | {"records_seen": len(w["seen"])}
+    return {"watches": [{k: v for k, v in w.items() if k not in ("seen", "log", "hashes")} | {"records_seen": len(w["seen"])}
                         for w in ws_]}
 
 
 def watch_stop(ci, uid: str, watch_id: str) -> dict:
-    doc = _watches(ci, uid)
-    w = doc["watches"].get(watch_id)
-    if w is None:
-        raise KeyError(watch_id)
-    w["stopped"] = True
-    _save_watch(ci, uid, w)
+    _update_watch(ci, uid, watch_id, lambda w: w.__setitem__("stopped", True))
     ci.audit.append(uid, "mayank.watch.stop", watch=watch_id)
     return {"id": watch_id, "stopped": True}
 
@@ -1423,15 +1679,13 @@ def alert_feedback(ci, uid: str, watch_id: str, note_id: str, verdict: str) -> d
     from .types import utcnow
     if verdict not in FEEDBACK + ("clear",):
         raise ValueError(f"the verdict is one of {', '.join(FEEDBACK)} or clear")
-    w = _watches(ci, uid)["watches"].get(watch_id)
-    if w is None:
-        raise KeyError(watch_id)
-    hit = [a for a in w["alerts"] if a.get("note") == note_id]
-    if not hit:
-        raise KeyError(note_id)
-    for a in hit:
-        a["feedback"] = None if verdict == "clear" else {"verdict": verdict, "at": utcnow().isoformat()}
-    _save_watch(ci, uid, w)
+    def rate(w):
+        hit = [a for a in w["alerts"] if a.get("note") == note_id]
+        if not hit:
+            raise KeyError(note_id)
+        for a in hit:
+            a["feedback"] = None if verdict == "clear" else {"verdict": verdict, "at": utcnow().isoformat()}
+    w = _update_watch(ci, uid, watch_id, rate)
     ci.audit.append(uid, "mayank.watch.feedback", watch=watch_id, verdict=verdict)
     return {"watch": watch_id, "note": note_id, "verdict": None if verdict == "clear" else verdict, **_rated(w)}
 
@@ -1475,18 +1729,20 @@ def watch_papers(ci, uid: str, watch_id: str, on: bool = True, since: str | None
     if w is None:
         raise KeyError(watch_id)
     if not on:
-        w["papers"] = {**(w.get("papers") or {}), "on": False}
-        _save_watch(ci, uid, w)
+        w = _update_watch(ci, uid, watch_id, lambda w: w.__setitem__("papers", {**(w.get("papers") or {}), "on": False}))
         ci.audit.append(uid, "mayank.watch.papers", watch=watch_id, on=False)
         return w["papers"]
     _notes, _withheld, ask, model_name = _governed(ci, uid, w["provider"], w["model"], ws=ws)
     qs, cost = P.queries(ask, w["hypothesis"], w["assumptions"])
     if not qs:
         raise ValueError("no search queries came back from the model; try again")
-    w["papers"] = {"on": True, "queries": qs, "since": since or utcnow().date().isoformat(), "seen": [], "checked": 0}
-    w["cost_usd"] = round(w["cost_usd"] + cost, 6)
-    w["calls"] += 1
-    _save_watch(ci, uid, w)
+    papers = {"on": True, "queries": qs, "since": since or utcnow().date().isoformat(), "seen": [], "checked": 0}
+
+    def setup(w):
+        w["papers"] = papers
+        w["cost_usd"] = round(w["cost_usd"] + cost, 6)
+        w["calls"] += 1
+    w = _update_watch(ci, uid, watch_id, setup)
     ci.audit.append(uid, "mayank.watch.papers", watch=watch_id, on=True, queries=len(qs), model=model_name)
     return w["papers"]
 

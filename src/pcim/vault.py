@@ -17,6 +17,10 @@ What ALTER never reads (safety audit E5), for every reader of the vault (search,
   see the flag, and the note is then left out;
 - the folders of `alter config set vault.exclude "Journal,Private"`, relative to the vault, with
   everything under them (compared ignoring case);
+- a note tagged `private` in its frontmatter (`tags: [private]`, or the block list `tags:` / `  - private`; a
+  leading # and case do not matter), read and left out the same way;
+- a section whose heading carries the tag `#private` (`## Reviews #private`), with every section under it, up to
+  the next heading of the same or a higher level: the rest of the note is read, that part never;
 - a `.md` symlink that leads out of the vault, or into a folder it skips, and a broken one.
 Folders the vault itself keeps out (`SKIP`) stay out too. The ranking of every other note is unchanged.
 """
@@ -113,7 +117,7 @@ def _left_out(rel_dir: str, folded: tuple[str, ...]) -> bool:
     return any(f == x or f.startswith(x + "/") for x in folded)
 
 
-def walk(root, exclude=()) -> tuple[list[tuple[str, str]], list[str]]:
+def walk(root, exclude=(), ext: str = ".md") -> tuple[list[tuple[str, str]], list[str]]:
     """The notes ALTER may open, as (path, path relative to the vault), in the order nos.py reads them,
     and the vault-relative paths of the `.md` symlinks it will not follow: those that lead out of the
     vault, into a folder it leaves out, or nowhere. Excluded folders are never entered."""
@@ -124,7 +128,7 @@ def walk(root, exclude=()) -> tuple[list[tuple[str, str]], list[str]]:
         rel_dir = os.path.relpath(dp, root)
         if _left_out(rel_dir, folded): dns[:] = []; continue
         for fn in fns:
-            if not fn.endswith(".md"): continue
+            if not (fn.endswith(ext) if ext == ".md" else fn.lower().endswith(ext)): continue
             p = os.path.join(dp, fn); rel = os.path.relpath(p, root)
             if os.path.islink(p):
                 t = os.path.realpath(p)
@@ -136,11 +140,35 @@ def walk(root, exclude=()) -> tuple[list[tuple[str, str]], list[str]]:
 
 
 def is_private(fm: dict) -> bool:
-    """`private: true` (or yes, on, 1) in a note's frontmatter."""
+    """`private: true` (or yes, on, 1) in a note's frontmatter, or the tag `private` in its `tags` (or `tag`)."""
     for k, v in fm.items():
-        if k.strip().lower() == "private" and isinstance(v, str):
+        key = k.strip().lower()
+        if key == "private" and isinstance(v, str):
             if re.split(r"\s#", v, maxsplit=1)[0].strip().strip("'\"").lower() in YES: return True
+        if key in ("tags", "tag"):
+            vals = v if isinstance(v, list) else re.split(r"[,\s]+", v) if isinstance(v, str) else []
+            if any(str(x).strip().strip("'\"").lstrip("#").lower() == "private" for x in vals): return True
     return False
+
+
+PRIVATE_HEADING = re.compile(r"^(#{1,6})\s(?:.*\s)?#private(?:\s|$)", re.IGNORECASE)
+HEADING = re.compile(r"^(#{1,6}) ")
+
+
+def drop_private_sections(body: str) -> tuple[str, int]:
+    """The body without its `#private` sections (a heading tagged #private, with what is under it up to the next
+    heading of the same or a higher level), and how many were dropped."""
+    out, cut, level, fence = [], 0, 0, False
+    for line in body.splitlines(keepends=True):
+        if line.lstrip().startswith(("```", "~~~")): fence = not fence
+        m = None if fence else HEADING.match(line)
+        if level:
+            if m and len(m.group(1)) <= level: level = 0
+            else: continue
+        if m and PRIVATE_HEADING.match(line):
+            level = len(m.group(1)); cut += 1; continue
+        out.append(line)
+    return "".join(out), cut
 
 
 def read_note(path) -> str | None:
@@ -168,12 +196,17 @@ def parse_fm(text):
     if not text.startswith("---\n"): return {}, text
     end = text.find("\n---", 4)
     if end < 0: return {}, text
-    fm = {}
+    fm = {}; last = None
     for line in text[4:end].splitlines():
+        item = re.match(r"^\s*-\s+(.*)$", line)
+        if item and last is not None and (fm[last] == "" or isinstance(fm[last], list)):
+            # a YAML block list (`tags:` then `  - a`), as Obsidian writes it
+            if fm[last] == "": fm[last] = []
+            fm[last].append(item.group(1).strip().strip("'\"")); continue
         if ":" in line:
             k, v = line.split(":", 1); v = v.strip()
             if v.startswith("[") and v.endswith("]"): v = [x.strip().strip("'\"") for x in v[1:-1].split(",") if x.strip()]
-            fm[k.strip()] = v
+            fm[k.strip()] = v; last = k.strip()
     return fm, text[end + 4:].lstrip("\n")
 
 
@@ -184,7 +217,8 @@ class Vault:
         self.root = root; self.notes = {}; self.sections = []
         self.not_downloaded = []  # iCloud placeholders still not on disk after asking for them
         self.exclude = exclusions(exclude)
-        self.private = []  # vault-relative paths of notes left out for `private: true`
+        self.private = []  # vault-relative paths of notes left out for `private: true` (or the tag)
+        self.private_sections = 0  # `#private` sections left out of the notes that were read
         found, self.links_out = walk(root, self.exclude)
         if fetch_timeout:
             todo = [p for p, _ in found if dataless(p)]
@@ -195,6 +229,7 @@ class Vault:
             text = read_note(p)
             if text is None: self.private.append(rel); continue
             fm, body = parse_fm(text)
+            body, cut = drop_private_sections(body); self.private_sections += cut
             name = fn[:-3]
             if name in self.notes: name = rel[:-3]  # duplicate name (e.g. README) -> use its path
             aliases = fm.get("aliases", []) if isinstance(fm.get("aliases"), list) else []

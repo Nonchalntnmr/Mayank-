@@ -45,8 +45,11 @@ exits 2.
 
 **What ALTER never reads in the vault.** None of these is read, matched, shown or sent to a model, by
 search (`alter vault`), a goal's brief, `alter ask` or MAYANK:
-- a note whose frontmatter says `private: true` (or `yes`, `on`, `1`). Only the frontmatter is read,
-  to see the flag;
+- a note whose frontmatter says `private: true` (or `yes`, `on`, `1`), or tags it `private`
+  (`tags: [private]`, or the block list `tags:` then `  - private`; case and a leading `#` do not
+  matter). Only the frontmatter is read, to see the flag;
+- a section whose heading carries the tag `#private` (`## Reviews #private`), with every section under
+  it up to the next heading of the same or a higher level; the rest of the note is read;
 - the folders of `vault.exclude`, and everything under them;
 - a `.md` symlink that leads out of the vault, or into a folder it leaves out;
 - the vault's own fixed list: `.obsidian`, `.trash`, `99 Templates`, `99 Archive`, `13 Automation/Tools`.

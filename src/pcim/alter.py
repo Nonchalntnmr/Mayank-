@@ -1162,6 +1162,12 @@ def _research(argv: list[str]) -> int:
                                   "retractions": notices, "paper_problems": r.get("paper_problems", [])}, indent=1))
             return 3 if news else 0
         print(f"Checked {r['checked']} new note(s)" + (f" and {r['papers']} new paper(s)" if r.get("papers") else "") + ".")
+        busy = [x["id"] for x in r["watches"] if x.get("busy")]
+        if busy:
+            print(f"Already being checked elsewhere (the app, or another terminal), left alone: {', '.join(busy)}.")
+        edited = sum(x.get("edited", 0) for x in r["watches"])
+        if edited:
+            print(f"{edited} edited vault section(s) checked again.")
         for pr in {x["problem"] for x in r.get("paper_problems", [])}:
             print(f"Papers: {pr}.")
         for a in r["alerts"]:
