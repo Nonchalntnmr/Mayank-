@@ -10,7 +10,9 @@ const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const STATIC = window.MAYANK_STATIC || null;   // a shared snapshot: demonstration data, no ALTER behind it
 const SMALL = matchMedia("(max-width: 800px)").matches;
-const N_SUB = Math.max(4000, Math.min(160000, +params.get("points") || (SMALL ? 26000 : 42000)));
+// a slow or metered connection gets the smaller body (752 KB instead of 1.2 MB), as a phone does
+const SLOW = (() => { const c = navigator.connection; return !!(c && (c.saveData || /(^|-)(2g|3g)$/.test(c.effectiveType || ""))); })();
+const N_SUB = Math.max(4000, Math.min(160000, +params.get("points") || (SMALL || SLOW ? 26000 : 42000)));
 const PRIVATE = !!(STATIC && STATIC.private);  // the app's private demonstration: made-up records, ALTER never asked
 const READONLY = PRIVATE ? "This is a private demonstration on made-up records: nothing here reaches your ALTER. End it on the banner to come back to your own."
   : "This is a read-only snapshot of demonstration data. With ALTER running (pcim serve), this is where you would act.";
@@ -4131,8 +4133,9 @@ async function start() {
   fpsT = performance.now(); frames = 0;   // the first second is setup, not drawing
   window.__mayank.ready = true;
   homeWire();
-  if (!["#demo", "#try", "#test"].includes(location.hash)) homeOpen(true);   // a link straight into the story, the turn or a test skips it
-  if (location.hash === "#test" && STATIC && STATIC.invalidate) testHypothesis("street trees cool city blocks canopy temperature");   // the recorded test
+  if (!["#demo", "#try", "#test"].includes(location.hash)) homeOpen(true);
+  if (HOME.pending) { const p = HOME.pending; HOME.pending = null; if (HOME.open) homeRun(p.intent, p.text); }   // pressed before the field was ready   // a link straight into the story, the turn or a test skips it
+  if (location.hash === "#test" && STATIC && STATIC.invalidate) testHypothesis(RECORDED_EXAMPLE, { typed: false });   // the recorded test
   natCheck();
   if (!field.entities.length) toast("This store has no records yet. Seed demonstration data with scripts/mayank_demo.py, or start working with ALTER.", 9000);
 }
@@ -4685,8 +4688,9 @@ function startTry() {
 // of three things to do with it: explore it (the closest records, and the nearest flown to), challenge it (the nearest
 // belief: here, what would fall if a strong fact went against it; with ALTER, MAYANK argues against it), or build it
 // (an ambition run, on ALTER, which asks before anything is done). What it says it did is what it did.
-const HOME = { open: false, intent: "test", timer: 0, seq: 0 };
-const HOME_PLACEHOLDER = { test: "A hypothesis you hold, e.g. street trees cool a block by 2 C at 3 pm…", explore: "Start with anything…", challenge: "A belief of yours to test…", build: "Something you want to build…" };
+const HOME = { open: false, intent: "test", timer: 0, seq: 0, pending: null };
+const RECORDED_EXAMPLE = "street trees cool city blocks canopy temperature";   // the demonstration's recorded test
+const HOME_PLACEHOLDER = { test: "A hypothesis you hold…", explore: "Start with anything…", challenge: "A belief of yours to test…", build: "Something you want to build…" };
 function homeFocusables() {
   return [...$("#home").querySelectorAll("input, button, select, textarea, [tabindex]")].filter(x => !x.disabled && !x.hidden && x.tabIndex >= 0 && x.offsetParent !== null);
 }
@@ -4729,7 +4733,10 @@ const HOME_DOES = {       // what each intent does with a thought, said under th
 };
 function homeIntent(intent) {
   HOME.intent = intent;
-  const does = $("#home-does"); if (does) does.textContent = STATIC && intent === "build" ? "Build: shows what an ambition run would do. This demonstration cannot start one." : HOME_DOES[intent];
+  const does = $("#home-does");
+  if (does) does.textContent = STATIC && intent === "build" ? "Build: shows what an ambition run would do. This demonstration cannot start one."
+    : STATIC && intent === "test" && STATIC.invalidate ? "This demonstration cannot run a new test. Run opens a test recorded once with a real model on its made-up notebook: the one closest to what you write, or the street-trees test if you write nothing."
+    : HOME_DOES[intent];
   $("#home").querySelectorAll(".intents button").forEach(b => b.classList.toggle("on", b.dataset.intent === intent));
   $("#home-in").placeholder = HOME_PLACEHOLDER[intent];
 }
@@ -4869,7 +4876,7 @@ async function homeBuild(text, sel, forced = null) {
 // them, then which of those another note already answers). The model calls are ALTER's, governed like any; the page
 // says which model and how many records went. A static demonstration cannot call a model: it shows a test recorded
 // once on its own made-up notebook, and says so.
-const BREAKS = { seq: 0, rep: null, t0: 0, timer: 0 };
+const BREAKS = { seq: 0, rep: null, t0: 0, timer: 0, ret: null };
 const BREAK_TYPE = { "direct contradiction": "contradicts it", "indirect via assumption": "breaks what it rests on",
   counterexample: "a counterexample", confound: "another explanation", "failed replication": "did not replicate",
   "measurement problem": "measures something else", "scope limit": "outside its scope",
@@ -4891,10 +4898,20 @@ function noteText(id) {          // a record's words, from the field
 }
 function breaksPanel(html) {
   const el = $("#breaks");
-  if (!html) { el.classList.remove("show"); el.innerHTML = ""; clearInterval(BREAKS.timer); return; }
+  if (!html) {
+    const inside = el.contains(document.activeElement), back = BREAKS.ret; BREAKS.ret = null;
+    el.classList.remove("show"); el.innerHTML = ""; clearInterval(BREAKS.timer); document.body.classList.remove("testing");
+    if (inside) (back && document.contains(back) && back.offsetParent !== null ? back : $("#homebtn")).focus({ preventScroll: true });
+    return;
+  }
+  const was = el.classList.contains("show");
+  if (!was) BREAKS.ret = document.activeElement && document.activeElement !== document.body && !el.contains(document.activeElement) ? document.activeElement : null;
   el.innerHTML = `<button class="x" id="breaks-x" aria-label="Close the hypothesis test">×</button>${html}`;
-  el.classList.add("show");
+  el.classList.add("show"); document.body.classList.add("testing");
   $("#breaks-x").onclick = () => { BREAKS.seq++; breaksPanel(null); clearSearch(); if (GATHER.on) putBack(); };
+  // a keyboard or screen-reader visitor lands on the result, not 22 Tab stops before it
+  const h = el.querySelector("h3");
+  if (h) { h.id = "breaks-h"; h.tabIndex = -1; el.setAttribute("aria-labelledby", "breaks-h"); h.focus({ preventScroll: true }); el.scrollTop = 0; }
 }
 function breakRow(it, k) {
   const i = breakEntity(it), target = it.target === "hypothesis" ? "" : ` · <span class="on">${esc(it.target)}</span>`;
@@ -4924,10 +4941,12 @@ function renderBreaks(rep, opts = {}) {
   const live = rep.items.filter(x => x.live && x.strength !== "slight"), minor = rep.items.filter(x => x.live && x.strength === "slight"),
     answered = rep.items.filter(x => x.answered);
   const order = [...live, ...minor, ...answered];
+  const closest = opts.recorded && opts.typed && opts.matched !== "same"
+    ? `<p class="closest" role="note"><b>${opts.matched === false ? "Nothing recorded matches what you typed." : "Not a test of what you typed."}</b> This page cannot run a new test, so it opens the recorded test closest to “${esc(trunc(opts.typed, 90))}”. On your own computer MAYANK tests your own hypothesis against your own notes.</p>` : "";
   const head = opts.recorded
-    ? `<p class="rec">Recorded once with ${esc(opts.recorded.model)} on this demonstration's made-up notebook. This page cannot run a new test: on your own computer MAYANK reads your notes.${opts.matched === false ? " Nothing recorded matches what you typed, so this is the closest recorded test." : ""}</p>`
+    ? `<p class="rec">Recorded once with ${esc(opts.recorded.model)} on this demonstration's made-up notebook. This page cannot run a new test: on your own computer MAYANK reads your notes.</p>`
     : `<p class="rec">${esc(rep.model)} read ${rep.considered} of your ${rep.notes} records in ${rep.calls} calls${rep.cost_usd ? ` ($${(+rep.cost_usd).toFixed(3)})` : ""}${rep.withheld ? `; ${rep.withheld} withheld, because they may not go to this model` : ""}. Nothing was saved.</p>`;
-  const html = `<span class="caps">testing your hypothesis</span><h3>${esc(rep.hypothesis)}</h3>${head}`
+  const html = `${closest}<span class="caps">${opts.recorded ? "a recorded test" : "testing your hypothesis"}</span><h3>${esc(rep.hypothesis)}</h3>${head}`
     + (rep.assumptions.length ? `<details class="rests"><summary>it rests on ${rep.assumptions.length} assumptions</summary><ol>${rep.assumptions.map(a => `<li><span class="on">${esc(a.id)}</span> ${esc(a.text)}</li>`).join("")}</ol></details>` : "")
     + uncoveredBlock(rep)
     + `<h4>${live.length ? `${live.length} thing${live.length === 1 ? "" : "s"} could break it` : "Nothing in your notes threatens it strongly"}</h4>`
@@ -4946,7 +4965,7 @@ function renderBreaks(rep, opts = {}) {
     catch (err) { wb.disabled = false; wb.textContent = "keep watching this hypothesis"; toast(`The watch could not start: ${err.message}`, 7000); }
   };
   $("#breaks").querySelectorAll("button[data-show]").forEach(b => b.onclick = () => {
-    const i = breakEntity(order[+b.dataset.show]); if (i != null) select(i, { fly: true });
+    const i = breakEntity(order[+b.dataset.show]); if (i != null) { document.body.classList.remove("testing"); select(i, { fly: true }); }   // the field comes back to show it
   });
   const found = [];       // the field gathers what could break it, the strongest nearest the centre
   S.search = new Map();
@@ -4969,7 +4988,7 @@ async function playWatch(w, btn) {          // a recorded watch, one arriving no
   }
   btn.disabled = false; btn.textContent = "play it again";
 }
-async function testHypothesis(text) {
+async function testHypothesis(text, opts = {}) {
   const seq = ++BREAKS.seq;
   intentStrip(null);
   if (STATIC) {
@@ -4978,7 +4997,8 @@ async function testHypothesis(text) {
     if (!pack || !(pack.reports || []).length) { breaksPanel(`<span class="caps">testing your hypothesis</span><h3>${esc(text)}</h3><p class="rec">This demonstration has no recorded test.</p>`); return; }
     const want = contentWords(text);
     const scored = pack.reports.map(r => ({ r, n: [...contentWords(r.hypothesis)].filter(w => want.has(w)).length })).sort((a, b) => b.n - a.n);
-    renderBreaks(scored[0].r, { recorded: pack, matched: scored[0].n > 0 });
+    const best = scored[0], same = contentWords(best.r.hypothesis).size === want.size && best.n === want.size;
+    renderBreaks(best.r, { recorded: pack, typed: opts.typed === false ? "" : text, matched: same ? "same" : best.n > 0 });
     return;
   }
   BREAKS.t0 = Date.now();
@@ -5077,6 +5097,35 @@ function showWatches() {
   });
 }
 
+// Run: what the chosen mode does with the box. Empty, on the demonstration, it opens the recorded test.
+function homeRun(intent = HOME.intent, text = $("#home-in").value) {
+  text = (text || "").trim();
+  if (!text && STATIC && intent === "test" && STATIC.invalidate) { homeOpen(false); if (GATHER.on) putBack(); return testHypothesis(RECORDED_EXAMPLE, { typed: false }); }
+  if (!text) { homeIntent(intent); $("#home-does").textContent = "Write it in the box first, then press Run."; $("#home-in").focus(); return; }
+  return homeGo(intent, text);
+}
+// The public demonstration's front door is drawn at once: the card does not wait for the field and the body's points
+// to arrive (about 1.5 MB). A Run pressed before they have is kept, and done as soon as the field is ready (start).
+function homeEarly() {
+  if (!STATIC || PRIVATE || HOME.open || ["#demo", "#try", "#test"].includes(location.hash)) return;
+  HOME.open = true;
+  $("#home").classList.add("show"); document.body.classList.add("home");
+  const ready = $("#home-ready"); ready.classList.add("demo");
+  ready.querySelector("span").textContent = "Demonstration · made-up records, nothing here is yours";
+  $("#home-mem").textContent = "This demonstration runs in your browser and keeps nothing.";
+  homeIntent(HOME.intent);
+  const inp = $("#home-in");
+  const keep = () => {
+    if (S.model) return false;
+    HOME.pending = { intent: HOME.intent, text: inp.value };
+    $("#home-does").textContent = "Opening it as soon as the field has loaded…";
+    return true;
+  };
+  $("#home-run").onclick = keep;
+  inp.addEventListener("keydown", e => { if (e.key === "Enter" && keep()) { e.preventDefault(); e.stopImmediatePropagation(); } });
+  $("#home").querySelectorAll(".intents button").forEach(b => { b.onclick = () => homeIntent(b.dataset.intent); });
+  inp.focus();
+}
 async function homeGo(intent, text) {
   text = (text || "").trim();
   if (!text) { homeIntent(intent); $("#home-in").focus(); return; }
@@ -5161,12 +5210,13 @@ function homeWire() {
   const inp = $("#home-in");
   inp.addEventListener("input", homeLive);
   inp.addEventListener("keydown", e => {
-    if (e.key === "Enter") { e.preventDefault(); homeGo(HOME.intent, inp.value); }
+    if (e.key === "Enter") { e.preventDefault(); homeRun(HOME.intent, inp.value); }
     else if (e.key === "Escape") { e.preventDefault(); homeOpen(false); }
     e.stopPropagation();                                // typing a thought is not a keyboard shortcut
   });
   $("#home").addEventListener("keydown", homeTrap, true);   // capture: the thought box stops its keys from rising
   $("#home").querySelectorAll(".intents button").forEach(b => { b.onclick = () => homeGo(b.dataset.intent, inp.value); });
+  $("#home-run").onclick = () => homeRun();
   $("#home-story").onclick = () => { homeOpen(false); startStory(); };
   const again = () => { if (!HOME.open) homeOpen(true, { asked: true }); };
   $("#homebtn").onclick = again;
@@ -5270,4 +5320,5 @@ for (const id of ["intent", "inspector", "answer"]) {
 new MutationObserver(stripRoom).observe(document.body, { attributes: true, attributeFilter: ["class"] });   // a what-if's smaller sheet, the home
 addEventListener("resize", stripRoom);
 requestAnimationFrame(frame);
+homeEarly();
 start();

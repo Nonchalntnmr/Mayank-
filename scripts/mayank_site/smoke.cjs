@@ -9,9 +9,11 @@
 // - it says it is a demonstration, and shows the credit when one is given;
 // - a thought explored from the home gathers the field (three records at least) and the strip says so; put back
 //   returns it;
+// - Run, pressed on an empty box, opens the recorded test as the main view and moves the focus to it; a hypothesis
+//   nothing recorded matches opens the closest recorded test under a banner that says so;
 // - the demo button closes the home's card, and the demo's fourth step gathers around its question, put back when
 //   the next step comes;
-// - on a phone, the page reaches ready and a thought gathers;
+// - on a phone, the page reaches ready, Run is a 44 px target, and a thought gathers;
 // - every page is sent with the security headers (CSP with frame-ancestors, nosniff, referrer and permissions
 //   policies) and none of them trips the CSP, the why and evidence pages included.
 const { chromium } = require("playwright");
@@ -71,6 +73,22 @@ async function explore(page, text) {
     if (back) await back.click();
     await p.waitForTimeout(800);
     ok("put back returns the field", back && !(await p.evaluate(() => window.__mayank.gather.on)));
+    // the front door: Run opens the recorded test, as the main view, with the focus on it
+    await p.evaluate(() => window.__mayank.homeOpen(true)); await p.waitForTimeout(300);
+    await p.fill("#home-in", "");
+    await p.click("#home-run");
+    await p.waitForSelector("#breaks.show h3", { timeout: 10000 }).catch(() => {});
+    const t = await p.evaluate(() => ({ open: document.querySelector("#breaks").classList.contains("show"), focus: document.activeElement && document.activeElement.id,
+      main: document.body.classList.contains("testing"), banner: !!document.querySelector("#breaks .closest"), items: document.querySelectorAll("#breaks .threats > li").length }));
+    ok("Run opens the recorded test as the main view, focused", t.open && t.focus === "breaks-h" && t.main && !t.banner && t.items > 0, t);
+    await p.click("#breaks-x"); await p.waitForTimeout(300);
+    await p.evaluate(() => window.__mayank.homeOpen(true)); await p.waitForTimeout(300);
+    await p.fill("#home-in", "sleep deprivation impairs memory consolidation");
+    await p.click("#home-run");
+    await p.waitForSelector("#breaks.show .closest", { timeout: 10000 }).catch(() => {});
+    ok("a hypothesis nothing recorded matches is said to be the closest recorded test", await p.evaluate(() => /Nothing recorded matches what you typed/.test(document.querySelector("#breaks .closest")?.textContent || "")));
+    await p.click("#breaks-x"); await p.waitForTimeout(300);
+    ok("closing the test gives the field back", await p.evaluate(() => !document.body.classList.contains("testing")));
     // the guided demo, from its button
     await p.evaluate(() => window.__mayank.homeOpen(true)); await p.waitForTimeout(400);
     await p.click("#storybtn"); await p.waitForTimeout(800);
@@ -100,6 +118,8 @@ async function explore(page, text) {
     // ---- phone
     const m = await open(browser, { width: 390, height: 844 });
     timings.phoneReadyMs = m.readyMs;
+    const rb = await m.page.evaluate(() => { const r = document.querySelector("#home-run").getBoundingClientRect(); return { w: r.width, h: r.height }; });
+    ok("Run is a 44 px target on a phone", rb.h >= 44 && rb.w >= 44, rb);
     await explore(m.page, "tree canopy cooling the streets");
     const gm = await m.page.evaluate(() => window.__mayank.gather);
     ok("a thought gathers on a phone", gm.on && gm.n >= 3, { n: gm.n });
