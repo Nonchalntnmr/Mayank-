@@ -38,7 +38,7 @@ def test_the_field_answers_the_thought_as_it_is_typed_and_letters_are_never_shor
 
 
 def test_a_hypothesis_test_in_the_demonstration_shows_a_recorded_one_and_calls_nothing():
-    test = APP[APP.index("async function testHypothesis(text) {"):APP.index("async function homeGo(intent, text) {")]
+    test = APP[APP.index("async function testHypothesis(text, opts = {}) {"):APP.index("async function homeGo(intent, text) {")]
     static = test[test.index("if (STATIC) {"):test.index("BREAKS.t0 = Date.now();")]
     assert "fetch(STATIC.invalidate)" in static and "api(" not in static and "return;" in static
     assert 'api("/v1/mayank/invalidate", { method: "POST"' in test                 # with ALTER: the governed route
@@ -106,3 +106,45 @@ def test_each_intent_says_what_it_does_once_chosen():
     for intent in ("explore", "challenge", "build"):
         assert f"  {intent}: " in HOME[HOME.index("const HOME_DOES"):HOME.index("function homeIntent")]
     assert "$(\"#home-does\")" in HOME and "does.textContent" in HOME
+
+
+# ---- the front door, after the 39 walks (reviewers 12, 13, 14, 24, 37)
+def test_run_is_a_visible_button_and_empty_on_the_demonstration_opens_the_recorded_test():
+    home = HTML[HTML.index('<div class="panel" id="home"'):HTML.index('<div class="panel" id="intent"')]
+    assert '<button id="home-run" class="primary run">Run</button>' in home and 'aria-label="Mode: what Run does with it"' in home
+    run = APP[APP.index("function homeRun("):APP.index("function homeEarly(")]
+    assert "if (!text && STATIC && intent === \"test\" && STATIC.invalidate)" in run and "testHypothesis(RECORDED_EXAMPLE, { typed: false })" in run
+    assert "Write it in the box first, then press Run." in run                  # never a press that silently does nothing
+    assert '$("#home-run").onclick = () => homeRun();' in HOME and "homeRun(HOME.intent, inp.value)" in HOME   # Enter does what Run does
+
+
+def test_the_demonstration_says_run_opens_a_recorded_test_not_a_new_one():
+    assert "This demonstration cannot run a new test. Run opens a test recorded once with a real model" in APP
+    render = APP[APP.index("function renderBreaks("):APP.index("async function playWatch(")]
+    assert 'class="closest" role="note"' in render and "Nothing recorded matches what you typed." in render
+    assert "Not a test of what you typed." in render and render.index("${closest}") < render.index("<h3>")   # first, above the title
+    assert 'matched: same ? "same" : best.n > 0' in APP                           # only the same words count as the same test
+
+
+def test_the_front_door_is_drawn_before_the_field_and_a_run_pressed_meanwhile_is_kept():
+    early = APP[APP.index("function homeEarly() {"):APP.index("async function homeGo(")]
+    assert "if (!STATIC || PRIVATE || HOME.open" in early and 'HOME.pending = { intent: HOME.intent, text: inp.value };' in early
+    assert APP.index("homeEarly();\nstart();") > 0
+    start = APP[APP.index("window.__mayank.ready = true;"):APP.index("natCheck();")]
+    assert "if (HOME.pending) {" in start and "homeRun(p.intent, p.text)" in start
+
+
+def test_the_open_test_is_the_main_view_and_takes_the_focus():
+    panel = APP[APP.index("function breaksPanel(html) {"):APP.index("function breakRow(")]
+    assert 'document.body.classList.add("testing")' in panel and 'document.body.classList.remove("testing")' in panel
+    assert "h.focus({ preventScroll: true })" in panel and 'el.setAttribute("aria-labelledby", "breaks-h")' in panel
+    assert "BREAKS.ret" in panel                                                   # focus goes back where it was on close
+    assert "body.testing #gl { opacity: .35; }" in HTML and "body.testing #forms" in HTML and "body.testing #legendwrap" in HTML
+
+
+def test_touch_targets_are_at_least_44px():
+    css = HTML[HTML.index("@media (max-width: 800px), (pointer: coarse) {"):]
+    css = css[:css.index("\n}\n")]
+    for sel in ("#tray button", "#mic", "#breaks button", "#home .intents button", "#home .starters button", "#brandlinks a::after"):
+        assert sel in css, sel
+    assert css.count("44px") >= 6 and "#home .run" in HTML and "min-height: 48px" in HTML

@@ -54,3 +54,32 @@ def test_vercel_json_is_written_from_the_built_pages_and_served_locally_as_writt
             assert r.headers["Content-Security-Policy"] == csp and r.headers["X-Content-Type-Options"] == "nosniff"
     finally:
         srv.shutdown()
+
+
+def test_static_and_data_files_may_be_reused_for_a_while_and_the_pages_are_always_checked(tmp_path):
+    """Reviewer 24: every file was sent with max-age=0. The scripts and data are not content-hashed, so nothing is
+    immutable: they are reused for a while and checked in the background after that; the pages keep the host default."""
+    (tmp_path / "index.html").write_text(PAGE)
+    (tmp_path / "static").mkdir()
+    (tmp_path / "static" / "a.js").write_text("1")
+    S.write_headers(tmp_path)
+    rules = {r["source"]: {h["key"]: h["value"] for h in r["headers"]} for r in json.loads((tmp_path / "vercel.json").read_text())["headers"]}
+    assert "Cache-Control" not in rules["/(.*)"]
+    for src in ("/static/(.*)", "/data/(.*)"):
+        cc = rules[src]["Cache-Control"]
+        assert "max-age=" in cc and "immutable" not in cc and "stale-while-revalidate" in cc
+    import functools
+    import http.server
+    serve_static.Handler.extra = serve_static.headers_for(tmp_path)
+    serve_static.Handler.folders = serve_static.folder_headers_for(tmp_path)
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(serve_static.Handler, directory=str(tmp_path)))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        base = f"http://127.0.0.1:{srv.server_address[1]}"
+        with urllib.request.urlopen(base + "/static/a.js?v=1", timeout=10) as r:
+            assert r.headers["Cache-Control"] == rules["/static/(.*)"]["Cache-Control"] and r.headers["X-Content-Type-Options"] == "nosniff"
+        with urllib.request.urlopen(base + "/index.html", timeout=10) as r:
+            assert r.headers["Cache-Control"] is None
+    finally:
+        srv.shutdown()
+        serve_static.Handler.folders = []

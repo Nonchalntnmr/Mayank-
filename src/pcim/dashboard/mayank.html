@@ -427,6 +427,9 @@ pre.trace.err { color: var(--rose); }
 #home input { width: 100%; box-sizing: border-box; padding: 14px 16px; font-size: 17px; color: var(--ink); background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--line); border-radius: var(--r); outline: none; }
 #home input:focus { border-color: var(--copper); box-shadow: 0 0 0 3px rgba(214, 147, 95, .18); }
+#home .askrow { display: flex; gap: 8px; align-items: stretch; }
+#home .askrow input { flex: 1; min-width: 0; }
+#home .run { flex: none; min-width: 88px; min-height: 48px; padding: 0 20px; font-size: 16px; border-radius: var(--r); }
 #home .intents { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
 #home .intents button { padding: 7px 14px; font-size: var(--t-small); }
 #home .intents button.on { color: #1a120c; background: var(--copper); border-color: var(--copper); }
@@ -451,6 +454,22 @@ body.home #labels .zone, body.home #inspector, body.home #answer, body.home #int
 #breaks { position: fixed; left: 16px; top: 72px; bottom: 16px; width: min(460px, calc(100vw - 32px)); padding: 14px 18px;
   display: none; z-index: 5; overflow-y: auto; }
 #breaks.show { display: block; animation: rise .35s var(--ease); }
+#breaks { line-height: 1.5; }
+#breaks h3:focus { outline: none; } #breaks h3:focus-visible { outline: 2px solid var(--copper); outline-offset: 3px; }
+/* a test that is not the one typed: said first, before anything else in the panel */
+#breaks .closest { margin: 6px 24px 8px 0; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(214, 147, 95, .6);
+  background: rgba(214, 147, 95, .14); color: var(--ink); font-size: var(--t-small); }
+#breaks .closest b { color: var(--copper); }
+/* the test panel is the main view while it is open: the field dims behind it, and what is not about the test steps back */
+#gl { transition: opacity .5s ease; }
+body.testing #gl { opacity: .35; }
+body.testing #forms, body.testing #formnote, body.testing #legendwrap, body.testing #putback, body.testing #ticker,
+body.testing #labels .zone, body.testing #brand .sub, body.testing #perf { opacity: 0 !important; pointer-events: none !important; }
+#labels { transition: opacity .5s ease; } body.testing #labels { opacity: .45; }
+@media (min-width: 801px) { body.testing #breaks { width: min(580px, calc(100vw - 32px)); } }
+/* the search keeps to the room beside the panel, or steps back where there is none */
+@media (min-width: 1280px) { body.testing #cmd { left: calc(612px + (100vw - 612px) / 2); } }
+@media (min-width: 801px) and (max-width: 1279px) { body.testing #cmd { opacity: 0 !important; pointer-events: none !important; } }
 #breaks .x { position: absolute; right: 10px; top: 8px; }
 #breaks h3 { margin: 4px 24px 6px 0; font-weight: 400; font-size: 17px; }
 #breaks h4 { margin: 14px 0 6px; font-weight: 500; font-size: var(--t-body); }
@@ -727,6 +746,18 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
   #calib .grid2 { grid-template-columns: 1fr; } #calib { top: calc(50% - 40px); max-height: calc(100vh - 220px); } #help .cols { grid-template-columns: 1fr; }
   .zone { display: none; } .zone.keep { display: block; }   /* a diagram's own names (the six facets, you) stay */
 }
+/* touch: every control a finger can hit is at least 44 px tall (WCAG 2.5.5). The links in the header keep their look and
+   get a 44 px hit area from an invisible ::after, so the layout around them does not move. */
+@media (max-width: 800px), (pointer: coarse) {
+  #brandlinks a, #brandlinks button { position: relative; }
+  #brandlinks a::after, #brandlinks button::after { content: ""; position: absolute; left: -6px; right: -6px; top: 50%; height: 44px; transform: translateY(-50%); }
+  #tray button, #mic, #legendtoggle, #breaks button, #home .intents button, #intent button, #watchbtn { min-height: 44px; }
+  #helpbtn, #mic, #breaks .x, #intent .x { min-width: 44px; }
+  #home .starters button { display: inline-flex; align-items: center; min-height: 44px; }
+  #home .story { min-height: 44px; }
+  .fb .fbb { min-height: 44px; }
+  body.testing #cmd { opacity: 0 !important; pointer-events: none !important; }   /* the panel has the screen */
+}
   .fb { display: inline-flex; gap: 6px; margin-left: 8px; }
   .fb .fbb { font-size: 12px; padding: 2px 8px; min-height: 26px; border-radius: 12px; opacity: .75; }
   .fb .fbb.on { opacity: 1; border-color: #d6935f; color: #f1c79c; }
@@ -847,8 +878,8 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
   <div class="ready" id="home-ready"><i aria-hidden="true"></i><span>Ready</span></div>
   <h2 id="home-q">What could break your hypothesis?</h2>
   <p class="lede">Write it down. MAYANK reads your notes for everything that could prove it wrong.</p>
-  <input id="home-in" autocomplete="off" spellcheck="false" placeholder="A hypothesis you hold…" aria-label="Your hypothesis, or any thought" aria-describedby="home-mem">
-  <div class="intents" role="group" aria-label="What to do with it">
+  <div class="askrow"><input id="home-in" autocomplete="off" spellcheck="false" placeholder="A hypothesis you hold…" aria-label="Your hypothesis, or any thought" aria-describedby="home-does home-mem"><button id="home-run" class="primary run">Run</button></div>
+  <div class="intents" role="group" aria-label="Mode: what Run does with it">
     <button data-intent="test">Test a hypothesis</button><button data-intent="explore">Explore an idea</button><button data-intent="challenge">Challenge my thinking</button><button data-intent="build">Build something</button>
   </div>
   <p class="does" id="home-does" aria-live="polite"></p>

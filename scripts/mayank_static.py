@@ -19,7 +19,8 @@ it, and writes:
                        (scripts/mayank_site/invalidate_demo.py), shown as recorded
     vercel.json        the response headers the host sends with every file: a content security policy that
                        allows only this site's own scripts (inline ones by hash), no framing, nosniff, a referrer
-                       policy and a permissions policy (security_headers below)
+                       policy and a permissions policy (security_headers below); and how long a browser may
+                       reuse /static and /data files (CACHE below)
 
 Nothing is read from ~/.pcim. It refuses to write any file that contains an absolute path, the
 throwaway home's path or this machine's user name.
@@ -322,9 +323,24 @@ def security_headers(pages: list[str]) -> list[dict]:
     ]
 
 
+# How long a browser may reuse a file before asking again. The names are not content-hashed (a release replaces
+# /static/mayank-app.js in place), so nothing is immutable: a return visit reuses what it has for a while and checks
+# in the background after that. The pages themselves keep the host's default (always checked), so a release is seen
+# at once and the scripts it names catch up within the hour.
+CACHE = {
+    "/static/(.*)": "public, max-age=3600, stale-while-revalidate=86400",
+    "/data/(.*)": "public, max-age=300, stale-while-revalidate=3600",
+}
+
+
+def cache_headers() -> list[dict]:
+    return [{"source": src, "headers": [{"key": "Cache-Control", "value": value}]} for src, value in CACHE.items()]
+
+
 def write_headers(out: Path) -> None:
     pages = [p.read_text() for p in sorted(out.glob("*.html"))]
-    (out / "vercel.json").write_text(json.dumps({"headers": [{"source": "/(.*)", "headers": security_headers(pages)}]}, indent=2) + "\n")
+    rules = [{"source": "/(.*)", "headers": security_headers(pages)}] + cache_headers()
+    (out / "vercel.json").write_text(json.dumps({"headers": rules}, indent=2) + "\n")
 
 
 def private_demo(field: dict, replay: dict, dash: Path = DASH) -> None:
