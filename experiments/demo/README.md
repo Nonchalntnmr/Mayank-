@@ -58,6 +58,8 @@ the first 120 passages of a PDF, and the opinion has 176.
 
 ### 2026-12-15, Claude Haiku via claude-cli, commit 4e0401f (live): complete
 
+The run used commit 4e0401f, which was then rebased onto main as ba7ae62. The demo code, `pcim.receipt` and the CLI did not change in the rebase.
+
 Files:
 - `receipt-2026-12-15-haiku-4e0401f24fa1.md` (and `.json`): the receipt.
 - `spend-2026-12-15-haiku-4e0401f24fa1.jsonl`: every model call's cost, written to disk as the call returned.
