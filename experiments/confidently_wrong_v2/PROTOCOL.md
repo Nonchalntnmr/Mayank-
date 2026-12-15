@@ -42,7 +42,7 @@ These were found while building the study, before any live answer to a version 2
 4. **A $0 run of the test set with models off at commit 51adee2.** This measures exactly what MAYANK answers by itself:
    - it answered 25 tasks itself;
    - **6 were "verified" and wrong**, every one of them a code point read as a number ("U+221E" answered "221").
-   - It is kept as the "before" measurement in `runs/test-local-before-51adee2/`, with the same run on the replication
+   - It is kept as the "before" measurement in `results/test-local-before-51adee2/`, with the same run on the replication
      set (8 verified and wrong there).
 
 **Fixes before the live run** are limited by one rule. They may only stop the kernel reading as a calculation what is
@@ -215,9 +215,9 @@ Everything else is reported, not decided: the status table, the comparator ablat
 ## Procedure
 
 1. **$0, now.**
-   - The "before" run: models off, at 51adee2, on test and replication (`runs/*-local-before-51adee2/`).
+   - The "before" run: models off, at 51adee2, on test and replication (`results/*-local-before-51adee2/`).
    - Then fixes F1–F4, committed with their tests.
-   - Then the same runs at the fixed commit (`runs/*-local-after-*`).
+   - Then the same runs at the fixed commit (`results/*-local-after-*`).
 2. **The live pilot, only on the owner's word.** The dev set, all four arms; estimated about $0.34 ($0.17–$0.68). It
    checks the harness with real models. It may change the harness or the report, never the kernel, the graders' rules,
    the sets or the decisions. Any change is recorded under Deviations below.
@@ -233,4 +233,5 @@ Everything else is reported, not decided: the status table, the comparator ablat
 
 ## Deviations
 
-None yet.
+- **Result folders (before any live run).** Results are kept in `results/`, not `runs/`. The repository ignores
+  `experiments/*/runs/`. Nothing else changed.

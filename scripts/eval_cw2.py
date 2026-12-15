@@ -5,7 +5,7 @@
     PYTHONPATH=src python scripts/eval_cw2.py run --mode local --set test    # $0: MAYANK with no model at all (exact)
     PYTHONPATH=src python scripts/eval_cw2.py run --mode live --set dev      # the pilot: prints the estimate only
     PYTHONPATH=src python scripts/eval_cw2.py run --mode live --set test --yes --max-usd 12
-    PYTHONPATH=src python scripts/eval_cw2.py report experiments/confidently_wrong_v2/runs/test-live
+    PYTHONPATH=src python scripts/eval_cw2.py report experiments/confidently_wrong_v2/results/test-live
 
 A run appends one row per (task, arm) to rows.jsonl as each finishes, so a stopped run resumes where it stopped (an
 errored pair is tried again). Live runs go through ALTER's routing with the Claude CLI login, in a throwaway home with
@@ -100,7 +100,7 @@ def git(*args: str) -> str:
 
 
 def provenance() -> dict:
-    dirty = [ln for ln in git("status", "--porcelain").splitlines() if ln and "experiments/confidently_wrong_v2/runs" not in ln]
+    dirty = [ln for ln in git("status", "--porcelain").splitlines() if ln and "experiments/confidently_wrong_v2/results" not in ln]
     try:
         cli = subprocess.run(["claude", "--version"], capture_output=True, text=True, timeout=20).stdout.strip()
     except Exception:
@@ -249,7 +249,7 @@ def run(a) -> int:
     bad = set(arms) - set(cw2.ARMS)
     if bad:
         raise SystemExit(f"unknown arms: {sorted(bad)}")
-    out = Path(a.out) if a.out else OUT / "runs" / (f"{a.set}-{a.mode}" + (f"-{a.label}" if a.label else ""))
+    out = Path(a.out) if a.out else OUT / "results" / (f"{a.set}-{a.mode}" + (f"-{a.label}" if a.label else ""))
     est = estimate(s, tasks, arms)
     prov = provenance()
     print(f"set {a.set} ({s['sha256'][:12]}) · {len(tasks)} tasks × {len(arms)} arms · mode {a.mode} · commit "
