@@ -64,6 +64,22 @@ def _get(url: str, timeout: float = 20.0) -> dict:
         return json.loads(r.read().decode("utf-8"))
 
 
+LOOKBACK_DAYS = 45   # OpenAlex indexes a work days to weeks after its publication date
+
+
+def window_start(since: str, last_check: str | None) -> str:
+    """Where a check's search starts: the watch's start date, or LOOKBACK_DAYS before the last check if that is
+    later. A search ranked by relevance over an ever-growing window would let older works crowd out new ones."""
+    import datetime as dt
+    if not last_check:
+        return since
+    try:
+        back = (dt.datetime.fromisoformat(str(last_check)).date() - dt.timedelta(days=LOOKBACK_DAYS)).isoformat()
+    except ValueError:
+        return since
+    return max(since, back)
+
+
 def fetch(query: str, since: str, n: int = PER_QUERY, get=_get) -> list[dict]:
     """The works OpenAlex's search ranks first for `query`, published on or after `since` (YYYY-MM-DD)."""
     params = {"search": query, "filter": f"from_publication_date:{since}", "per-page": str(n),

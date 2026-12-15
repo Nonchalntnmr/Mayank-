@@ -55,7 +55,8 @@ def test_notes_are_added_from_folders_once_untrusted_and_need_their_own_consent(
     (d / "big.md").write_bytes(b"x" * (alter.NOTE_MAX_BYTES + 1))
     (d / "img.png").write_bytes(b"\x89PNG")
     r = alter.research_add(ci, "ana", [str(d)])
-    assert r == {"files": 2, "items": 3, "skipped": 0, "too_big": 1, "pdfs": 0, "no_text": {}}
+    assert r == {"files": 2, "items": 3, "skipped": 0, "too_big": 1, "pdfs": 0, "no_text": {}, "other_kinds": {".png": 1},
+                 "links": 0, "long_pdfs": 0}
     assert alter.research_add(ci, "ana", [str(d / "a.md")])["skipped"] == 1          # the same bytes: not again
     items = [i for i in ci.memory.current("ana") if i.source == "notes"]
     assert len(items) == 3 and all(i.trust is Trust.UNTRUSTED for i in items)

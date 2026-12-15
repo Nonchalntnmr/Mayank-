@@ -677,7 +677,8 @@ def _stem(w: str) -> str:
 
 def content_words(text: str) -> set[str]:
     """The words of a text that can say what it is about: three letters or more, not a stopword, lightly stemmed."""
-    return {_stem(w) for w in re.findall(r"[a-z0-9]+", str(text or "").lower()) if len(w) >= 3 and w not in STOPWORDS}
+    # [^\W_]: letters and digits in any script ("ação" stays one word); stemming and stopwords are English-only
+    return {_stem(w) for w in re.findall(r"[^\W_]+", str(text or "").lower()) if len(w) >= 3 and w not in STOPWORDS}
 
 
 def search(ci, uid: str, q: str, k: int = 24, **kw) -> dict:
@@ -1150,22 +1151,25 @@ def watch_check(ci, uid: str, watch_id: str | None = None, limit: int = 50, ws=N
         new = [n for n in notes if n["id"] not in seen][:limit]
         st = {"hypothesis": w["hypothesis"], "assumptions": w["assumptions"],
               "known": [by[i] for i in w["seen"] if i in by], "alerts": [], "checked": 0, "calls": 0, "cost_usd": 0.0}
-        for n in new:
-            v = W.check(st, n, ask, ci.embedder.embed)
-            w["seen"].append(n["id"])
-            if v["alert"]:
-                a = {**v, "text": n["text"], "source": n["source"], "at": utcnow().isoformat()}
-                w["alerts"].append(a)
-                out["alerts"].append({**a, "watch": wid, "hypothesis": w["hypothesis"]})
-            elif v["threatens"]:
-                w["answered"].append({**v, "text": n["text"], "at": utcnow().isoformat()})
-        st["known"] = [by[i] for i in w["seen"] if i in by]   # papers are checked against the notes, never each other
-        n_papers = _check_papers(ci, uid, w, st, ask, out, get=paper_get)
-        w["checked"] += st["checked"]
-        w["calls"] += st["calls"]
-        w["cost_usd"] = round(w["cost_usd"] + st["cost_usd"], 6)
-        w["last_checked"] = utcnow().isoformat()
-        _save_watch(ci, uid, w)
+        n_papers = 0
+        try:
+            for n in new:
+                v = W.check(st, n, ask, ci.embedder.embed)
+                w["seen"].append(n["id"])
+                if v["alert"]:
+                    a = {**v, "text": n["text"], "source": n["source"], "at": utcnow().isoformat()}
+                    w["alerts"].append(a)
+                    out["alerts"].append({**a, "watch": wid, "hypothesis": w["hypothesis"]})
+                elif v["threatens"]:
+                    w["answered"].append({**v, "text": n["text"], "at": utcnow().isoformat()})
+            st["known"] = [by[i] for i in w["seen"] if i in by]   # papers are checked against the notes, never each other
+            n_papers = _check_papers(ci, uid, w, st, ask, out, get=paper_get)
+        finally:   # a failure part-way (a model call that raises) keeps what was checked and paid for
+            w["checked"] += st["checked"]
+            w["calls"] += st["calls"]
+            w["cost_usd"] = round(w["cost_usd"] + st["cost_usd"], 6)
+            w["last_checked"] = utcnow().isoformat()
+            _save_watch(ci, uid, w)
         if new or n_papers:
             ci.audit.append(uid, "mayank.watch.check", watch=wid, model=model_name, records=len(new), papers=n_papers,
                             alerts=sum(1 for a in out["alerts"] if a["watch"] == wid), withheld=withheld)
@@ -1229,14 +1233,15 @@ def _check_papers(ci, uid: str, w: dict, st: dict, ask, out: dict, get=None) -> 
         return 0
     import urllib.error
     seen, found, problem = set(pp.get("seen") or []), {}, ""
+    since = P.window_start(pp["since"], pp.get("last"))
     for q in pp["queries"]:
         try:
-            for work in (P.fetch(q, pp["since"], get=get) if get else P.fetch(q, pp["since"])):
+            for work in (P.fetch(q, since, get=get) if get else P.fetch(q, since)):
                 if work["id"] not in seen:
                     found.setdefault(work["id"], work)
         except urllib.error.HTTPError as e:   # nothing is lost: what a missed search finds comes at the next check
             problem = P.LIMIT_REACHED if e.code == 429 else P.UNREACHABLE
-        except OSError:
+        except (OSError, ValueError):      # ValueError: a reply that is not the JSON asked for
             problem = problem or P.UNREACHABLE
     pp["problem"] = problem
     if problem:
@@ -1261,7 +1266,9 @@ def _check_papers(ci, uid: str, w: dict, st: dict, ask, out: dict, get=None) -> 
             out["alerts"].append({**a, "watch": w["id"], "hypothesis": w["hypothesis"]})
         elif v["threatens"]:
             w["answered"].append({**v, "text": work["title"], "url": work["url"], "at": utcnow().isoformat(), "paper": True})
-    pp["seen"] = sorted(seen | set(found))            # every work fetched counts as seen, kept or not
+    # only the works checked count as seen: the rest come back at the next check (the nearest first again)
+    pp["seen"] = sorted(seen | {work["id"] for work in keep})
+    pp["deferred"] = max(0, len(works) - len(keep))
     pp["checked"] = pp.get("checked", 0) + len(keep)
     pp["last"] = utcnow().isoformat()
     return len(keep)

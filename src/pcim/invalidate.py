@@ -59,8 +59,17 @@ def _json(text: str):
     return None
 
 
+_FENCE_TAG = re.compile(r"<\s*/?\s*notes\s*>", re.IGNORECASE)
+
+
+def _defang(text: str) -> str:
+    """A note (or a paper's abstract) cannot close the fence around it: its own <notes>/</notes> tags are shown
+    with look-alike brackets, so the model still reads them, as data."""
+    return _FENCE_TAG.sub(lambda m: m.group(0).replace("<", "\u2039").replace(">", "\u203a"), text)
+
+
 def _fenced(notes: list[dict]) -> str:
-    lines = [f"[{n['id']}] ({n.get('source') or 'no source'}) {' '.join(str(n['text']).split())}" for n in notes]
+    lines = [_defang(f"[{n['id']}] ({n.get('source') or 'no source'}) {' '.join(str(n['text']).split())}") for n in notes]
     return "<notes>\n" + "\n".join(lines) + "\n</notes>"
 
 
