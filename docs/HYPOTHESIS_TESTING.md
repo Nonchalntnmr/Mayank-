@@ -58,7 +58,9 @@ works in every field) and nothing else does: no note, no record, no name. At eac
 the last one are fetched, the fifteen nearest the hypothesis and its assumptions are kept, and each is checked like a
 new note, against your notes. On a first run for the demonstration's street-tree hypothesis it flagged three 2026
 papers whose findings bear against a single canopy-cooling coefficient, for $0.02. **Paper watching has not been
-measured** the way note watching has.
+measured** the way note watching has. Without an API key OpenAlex allows about 100 searches a day from one address
+(1000 credits; a search costs 10), so about 25 checks of a watch with four searches; past that, a check says the
+daily limit is used up, and the papers it missed come at the next check.
 
 **Measured.** The keeps-watching experiment (`experiments/watch/PROTOCOL.md`, committed before the held-out run;
 `experiments/watch/RESULTS.md`): 14 held-out research scenarios nobody tuning the watch had read, notes arriving one

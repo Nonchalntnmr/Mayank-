@@ -1227,14 +1227,20 @@ def _check_papers(ci, uid: str, w: dict, st: dict, ask, out: dict, get=None) -> 
     pp = w.get("papers") or {}
     if not pp.get("on"):
         return 0
-    seen, found = set(pp.get("seen") or []), {}
+    import urllib.error
+    seen, found, problem = set(pp.get("seen") or []), {}, ""
     for q in pp["queries"]:
         try:
             for work in (P.fetch(q, pp["since"], get=get) if get else P.fetch(q, pp["since"])):
                 if work["id"] not in seen:
                     found.setdefault(work["id"], work)
+        except urllib.error.HTTPError as e:   # nothing is lost: what a missed search finds comes at the next check
+            problem = P.LIMIT_REACHED if e.code == 429 else P.UNREACHABLE
         except OSError:
-            continue        # OpenAlex unreachable now: the next check tries again
+            problem = problem or P.UNREACHABLE
+    pp["problem"] = problem
+    if problem:
+        out.setdefault("paper_problems", []).append({"watch": w["id"], "problem": problem})
     if not found:
         return 0
     works = list(found.values())

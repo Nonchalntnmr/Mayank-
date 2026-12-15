@@ -128,3 +128,40 @@ def test_a_watch_checks_new_papers_with_queries_the_person_sees_and_nothing_else
     assert "from_publication_date%3A2026-12-01" in urls[0]
     assert mayank.watch_check(ci, "ana", ws=ws, paper_get=get)["papers"] == 0            # a paper is checked once
     assert P.abstract({"b": [1], "a": [0]}) == "a b"
+
+
+def test_when_openalex_says_too_many_requests_the_check_says_so_and_the_paper_comes_next_time(tmp_path):
+    import io
+    import urllib.error
+
+    from pcim import papers as P
+
+    class Lit(Model):
+        def generate(self, prompt, max_tokens=None):
+            from pcim.adapters.base import ModelResponse, Usage
+            if prompt.system == P.QUERIES_SYSTEM:
+                return ModelResponse(text=json.dumps({"queries": ["street trees air temperature"]}), usage=Usage(1, 1),
+                                     cost_usd=0.0, latency_ms=1.0, stop_reason="end", model=self.model, provider="mock")
+            return super().generate(prompt, max_tokens)
+
+    ci, ws = world(tmp_path)
+    ci.consent("ana", "user", "egress", provider="anthropic")
+    ci.set_adapter("anthropic", "m-1", Lit())
+    w = mayank.watch_start(ci, "ana", "Street trees cool city blocks", provider="anthropic", model="m-1", ws=ws)
+    mayank.watch_papers(ci, "ana", w["id"], since="2026-12-01", ws=ws)
+    limited = [True]
+
+    def get(url):
+        if limited[0]:
+            raise urllib.error.HTTPError(url, 429, "Too Many Requests", {}, io.BytesIO(b""))
+        return {"results": [{"id": "https://openalex.org/W1", "title": "Canopy does not cool streets at 3 pm",
+                             "publication_date": "2026-12-05", "doi": "", "abstract_inverted_index": None,
+                             "primary_location": None}]}
+
+    r = mayank.watch_check(ci, "ana", ws=ws, paper_get=get)
+    assert r["papers"] == 0 and r["paper_problems"] == [{"watch": w["id"], "problem": P.LIMIT_REACHED}]
+    assert mayank.watches(ci, "ana")["watches"][0]["papers"]["problem"] == P.LIMIT_REACHED
+    limited[0] = False
+    r = mayank.watch_check(ci, "ana", ws=ws, paper_get=get)
+    assert r["papers"] == 1 and "paper_problems" not in r
+    assert mayank.watches(ci, "ana")["watches"][0]["papers"]["problem"] == ""
