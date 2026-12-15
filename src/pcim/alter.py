@@ -33,6 +33,7 @@
     alter research retractions [on|off|check]   is a paper your notes cite retracted or corrected? (Crossref; only DOIs go)
     alter research digest [--json] [--since D]  what the watches did since the last digest; check --quiet exits 3 on news
     alter research test "hypothesis"       what in your notes and vault could break it (model calls)
+                                           --provider claude-cli|anthropic|openai|local|google --model M (test, watch)
     alter research watch "hypothesis" · check · watches   keep watching it: each new note checked as it arrives
     alter research papers WATCH on|off     also watch new papers for it (OpenAlex; only its search terms go there)
     alter config [list | get KEY | set KEY VALUE]
@@ -81,6 +82,7 @@ import argparse
 import contextlib
 import io
 import json
+import os
 import re
 import shlex
 import shutil
@@ -1010,6 +1012,12 @@ def cmd_research(argv: list[str]) -> int:
     except ValueError as e:        # an empty hypothesis, an unknown provider, …
         print(f"{e}.".replace("..", "."), file=sys.stderr)
         return 2
+    except Exception as e:         # the chosen model could not be reached: no key, no server, …
+        from .adapters.base import ProviderError
+        if not isinstance(e, ProviderError):
+            raise
+        print(f"The model could not be reached: {e}. (--provider and --model choose another.)", file=sys.stderr)
+        return 2
 
 
 def _notes_may_go(ci, uid: str, provider: str = "claude-cli") -> bool:
@@ -1018,6 +1026,38 @@ def _notes_may_go(ci, uid: str, provider: str = "claude-cli") -> bool:
 
 
 ALLOW_HINT = "To let research tests and watches send your added notes to a model: alter research allow claude-cli"
+
+# Which model reads the notes. claude-cli (the local Claude Code login) needs nothing else; the others name a model.
+RESEARCH_MODELS = {"claude-cli": "haiku", "anthropic": "claude-haiku-5-5"}
+PROVIDERS = ("claude-cli", "anthropic", "openai", "local", "google")
+
+
+def _allow_hint(provider: str) -> str:
+    return ALLOW_HINT.replace("claude-cli", provider)
+
+
+def _research_model(rest: list[str]) -> tuple[list[str], str, str | None]:
+    """Take `--provider P` and `--model M` out of a research command's words. The defaults come from
+    ALTER_RESEARCH_PROVIDER and ALTER_RESEARCH_MODEL, then claude-cli with Haiku."""
+    words, opts = [], {"--provider": None, "--model": None}
+    it = iter(rest)
+    for w in it:
+        flag, eq, val = w.partition("=")
+        if flag in opts:
+            val = val if eq else next(it, None)
+            if not val or val.startswith("--"):
+                raise ValueError(f"{flag} needs a value (providers: {', '.join(PROVIDERS)})")
+            opts[flag] = val
+        else:
+            words.append(w)
+    provider = opts["--provider"] or os.environ.get("ALTER_RESEARCH_PROVIDER") or "claude-cli"
+    if provider not in PROVIDERS:
+        raise ValueError(f"unknown provider {provider!r}; use one of {', '.join(PROVIDERS)}")
+    model = opts["--model"] or os.environ.get("ALTER_RESEARCH_MODEL") or RESEARCH_MODELS.get(provider)
+    if not model:
+        raise ValueError(f"{provider} needs a model: --model NAME (or set ALTER_RESEARCH_MODEL)"
+                         + ("; for Ollama, e.g. --model llama3.1" if provider == "local" else ""))
+    return words, provider, model
 
 
 def _research(argv: list[str]) -> int:
@@ -1048,21 +1088,27 @@ def _research(argv: list[str]) -> int:
             print(f"{r['long_pdfs']} long PDF(s): only their first {pdftext.MAX_PASSAGES} passages were kept.")
         if r["links"]:
             print(f"{r['links']} symbolic link(s) not followed.")
-        print("They stay on this computer." + ("" if _notes_may_go(ci, uid) else " " + ALLOW_HINT))
+        dflt = os.environ.get("ALTER_RESEARCH_PROVIDER") or "claude-cli"
+        print("They stay on this computer." + ("" if _notes_may_go(ci, uid, dflt) else " " + _allow_hint(dflt)))
         return 0 if r["files"] or r["skipped"] else 1
     if sub == "allow" and len(rest) == 1:
         from .types import Sensitivity
+        if rest[0] not in PROVIDERS:
+            raise ValueError(f"unknown provider {rest[0]!r}; use one of {', '.join(PROVIDERS)}")
         g = ci.consent(uid, "notes", "egress", provider=rest[0], max_sensitivity=Sensitivity.PERSONAL)
         print(f"Your added notes may now go to {rest[0]} for research tests and watches (consent {g.id}; "
               f"alter consent revoke takes it back).")
         return 0
     if sub == "test" and rest:
+        words, provider, model = _research_model(rest)
+        if not words:
+            raise ValueError('say what to test: alter research test "your hypothesis"')
         print("Reading your notes for everything that could break it (about a minute)…", flush=True)
-        rep = mayank.invalidate(ci, uid, " ".join(rest), ws=ws)
+        rep = mayank.invalidate(ci, uid, " ".join(words), provider=provider, model=model, ws=ws)
         if not rep["considered"]:
             if rep["withheld"]:
                 print(f"Nothing was read: {rep['withheld']} note(s) withheld, because no model may read them yet. "
-                      f"{ALLOW_HINT}", file=sys.stderr)
+                      f"{_allow_hint(provider)}", file=sys.stderr)
             else:
                 print("Nothing was read: there are no notes yet. Add some: alter research add ~/notes", file=sys.stderr)
             return 3
@@ -1090,10 +1136,14 @@ def _research(argv: list[str]) -> int:
             print(f"Also: {len(weaker)} weaker, {len(answered)} your notes already answer (alter mayank shows them).")
         return 0
     if sub == "watch" and rest:
-        w = mayank.watch_start(ci, uid, " ".join(rest), ws=ws)
-        print(f"Watching it ({w['id']}). Every note you add from now on is checked against it: alter research check")
-        if not _notes_may_go(ci, uid, w.get("provider") or "claude-cli"):
-            print(ALLOW_HINT.replace("claude-cli", w.get("provider") or "claude-cli"))
+        words, provider, model = _research_model(rest)
+        if not words:
+            raise ValueError('say what to watch: alter research watch "your hypothesis"')
+        w = mayank.watch_start(ci, uid, " ".join(words), provider=provider, model=model, ws=ws)
+        print(f"Watching it ({w['id']}) with {provider}. Every note you add from now on is checked against it: "
+              "alter research check")
+        if not _notes_may_go(ci, uid, w.get("provider") or provider):
+            print(_allow_hint(w.get("provider") or provider))
         return 0
     if sub == "check" and set(rest) <= {"--quiet", "--json"} and len(set(rest)) == len(rest):
         r = mayank.watch_check(ci, uid, ws=ws)
