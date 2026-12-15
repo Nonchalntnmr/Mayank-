@@ -15,6 +15,7 @@
     mayank resume [ID] · cancel ID  a goal (goal_…) or a background job (job_…); `resume` alone reopens your last session
     mayank start · stop · restart · logs     ALTER's local server (the dashboard) and the background worker's log
     mayank update [--check]         install the latest main from the checkout this was installed from
+    mayank voice setup|status|doctor|test|start|stop|logs · call me · tasks · devices    the phone line (docs/MAYANK_PHONE.md)
     mayank --version · --help
 
 **Routing** (no model is asked to route; the reason is always printed):
@@ -54,12 +55,12 @@ STDIN_STALL_S = float(os.environ.get("MAYANK_STDIN_STALL_S", "30"))   # once beg
 
 KERNEL = {"start", "stop", "status", "agents", "think", "do", "simulate", "runs", "show", "queue", "timings", "dashboard",
           "benchmark"}
-ALTER = {"init", "setup", "goals", "goal", "say", "pause", "approve", "deny", "tasks", "undo", "beliefs", "permissions",
-         "vault", "voice", "backup", "restore", "context", "report", "pilot", "memory", "research"}
+ALTER = {"init", "setup", "goals", "goal", "say", "pause", "approve", "deny", "undo", "beliefs", "permissions",
+         "vault", "backup", "restore", "context", "report", "pilot", "memory", "research"}
 CI = {"models", "weekly", "skills", "scorecard", "challenge", "route", "twin", "mesh", "audit", "halt", "outcome",
       "practice", "mode", "prefer"}
 FRONT = {"ask", "run", "plan", "execute", "analyze", "amplify", "learn", "doctor", "history", "resume", "cancel", "config",
-         "update", "restart", "logs", "help", "version"}
+         "update", "restart", "logs", "help", "version", "voice", "call", "tasks", "devices"}
 COMMANDS = KERNEL | ALTER | CI | FRONT
 RESEARCH = {"add", "allow", "rate", "report", "retractions", "digest", "test", "watch", "check", "watches", "papers"}
 KERNEL_GOOD = {"verified", "corroborated", "tested", "checked", "grounded", "thought", "answered, unchecked"}
@@ -992,6 +993,15 @@ def _main(argv: list[str]) -> int:
         if rest and not rest[0].startswith("-"):
             return _ci(["-l", *rest])
         return queue_cli(argv)   # `mayank learn` alone: refit the kernel's policy, as it always did
+    if head in ("voice", "call", "tasks", "devices"):   # the phone line (phone/cli.py)
+        from .phone import cli as P
+        if head == "call":
+            if rest[:1] != ["me"]:
+                print("usage: mayank call me [--when-complete TASK] [--yes]  (only your own number is ever called)",
+                      file=sys.stderr)
+                return USAGE
+            return P.call_me(rest[1:])
+        return {"voice": P.voice, "tasks": P.tasks, "devices": P.devices}[head](rest)
     table = {"analyze": cmd_analyze, "history": cmd_history, "cancel": cmd_cancel, "resume": cmd_resume,
              "config": cmd_config, "logs": cmd_logs, "restart": cmd_restart, "doctor": cmd_doctor, "update": cmd_update}
     if head in table:

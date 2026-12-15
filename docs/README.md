@@ -10,6 +10,7 @@ superseded them. Dates are the last commit date.
 - `docs/ALTER.md`: the product as built, one loop, what is and is not claimed (2026-11-28).
 - `docs/MAYANK.md`: the spatial view of ALTER's state served at `/mayank`, and its public demonstration (2026-12-02).
 - `docs/ENGINEERING_LEDGER.md`: what MAYANK/ALTER demonstrably does (with its evidence), open risks ranked, active experiments, and the 20 highest-leverage improvements; updated with the pull requests that change it (2026-12-07).
+- `docs/MAYANK_PHONE.md`: MAYANK by phone: a Twilio number, the PIN before any model, OpenAI's Realtime SIP connector, the tools a call may use and what it can never do; built and tested with stand-ins, not yet run with a real call, and the steps that are the owner's (2026-12-15).
 - `docs/MAYANK_CLI.md`: `mayank` from any terminal: the front door over the kernel, ALTER's goals and questions; routing with no model, the JSON schema and exit codes for scripts, the session, the installer, what was measured, and the decisions behind it (2026-12-15).
 - `docs/MAYANK_KERNEL.md`: MAYANK's kernel and the `mayank` command: twenty agents, one store, one scheduler; how a run goes, the mathematics it uses, what is done and its limits (2026-12-06).
 - `docs/BELIEFS.md`: how beliefs and their calibration work (2026-11-28).
