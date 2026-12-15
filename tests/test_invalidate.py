@@ -48,6 +48,11 @@ class Model:
             cands = user.rsplit("Candidates: ", 1)[1].split(", ")
             items = [dict({"keep": True, "answered_by": None}, **self.check.get(c, {}), note=c) for c in cands]
             return json.dumps({"items": items}), 0.003
+        if system == INV.COVERAGE_SYSTEM:
+            # the first assumption is checked by the first note shown for it; the others by none
+            blocks = user.split("Assumption ")[1:]
+            rows = [{"assumption": b.split(":")[0], "evidence": ids_in(b)[:1] if k == 0 else []} for k, b in enumerate(blocks)]
+            return json.dumps({"coverage": rows}), 0.0005
         raise AssertionError(system)
 
 
@@ -69,7 +74,7 @@ def test_a_small_pile_is_judged_whole_and_together_then_verified_and_ranked():
     asked = [s for s, _ in m.prompts]
     assert asked.count(INV.JUDGE_SYSTEM) == 3 and asked.count(INV.TOGETHER_SYSTEM) == 1 and INV.SCREEN_SYSTEM not in asked
     assert all(INV.FENCE in u for s, u in m.prompts if s != INV.DECOMPOSE_SYSTEM)
-    assert rep["considered"] == 30 and rep["calls"] == 1 + 3 + 1 + 1
+    assert rep["considered"] == 30 and rep["calls"] == 1 + 3 + 1 + 1 + 1     # + the coverage pass
     # strong, moderate, then slight (n010, and n025 the reviewer doubted: kept, never dropped), then answered
     assert [it["note"] for it in rep["items"]] == ["n003", "n014", "n010", "n025", "n020"]
     assert [it["live"] for it in rep["items"]] == [True, True, True, True, False] and len(rep["set_aside"]) == 1
@@ -77,7 +82,7 @@ def test_a_small_pile_is_judged_whole_and_together_then_verified_and_ranked():
     assert rep["items"][0]["assumption"] == "The thermometers read true above 35 C"
     assert rep["items"][4]["answered"]["by"] == "n021" and rep["items"][1]["type"] == "confound"
     assert "n999-invented" not in json.dumps(rep["items"])
-    assert abs(rep["cost_usd"] - (0.001 + 3 * 0.002 + 0.004 + 0.003)) < 1e-9
+    assert abs(rep["cost_usd"] - (0.001 + 3 * 0.002 + 0.004 + 0.003 + 0.0005)) < 1e-9   # + coverage
 
 
 def test_a_large_pile_is_screened_and_what_is_kept_is_judged():
@@ -94,3 +99,25 @@ def test_nothing_flagged_means_no_verify_call():
     m = Model()
     rep = INV.run("Street trees cool streets", notes(5), m, EMB, workers=1)
     assert rep["items"] == [] and not any(s == INV.VERIFY_SYSTEM for s, _ in m.prompts)
+
+
+def test_coverage_names_what_no_note_checks_and_an_unreadable_reply_is_unknown():
+    notes = [{"id": f"n{k:03d}", "text": t, "source": "notes"} for k, t in enumerate(
+        ["Loggers were shielded and calibrated against a reference thermometer at 40 C",
+         "Wind speed was logged at every site", "We plan to check soil moisture later"])]
+    m = Model()
+    a = [{"id": "a1", "text": "The thermometers read true above 35 C"}, {"id": "a2", "text": "Soil moisture does not drive it"}]
+    cov, cost = INV.coverage(m, lambda xs: [[float(len(x) % 7), 1.0, float(k)] for k, x in enumerate(xs)], "h", a, notes)
+    assert [c["checked"] for c in cov] == [True, False] and cov[0]["evidence"] and cov[1]["evidence"] == []
+    assert [c["grade"] for c in cov] == ["checked", "no"]
+    claims = lambda system, user: (json.dumps({"coverage": [{"assumption": "a1", "grade": "checked", "evidence": []},   # noqa: E731
+                                                            {"assumption": "a2", "grade": "partly", "evidence": ["n002"], "gap": "g"}]}), 0.0)
+    cov, _ = INV.coverage(claims, lambda xs: [[1.0] for _ in xs], "h", a, notes)
+    assert [c["grade"] for c in cov] == ["no", "partly"] and cov[1]["gap"] == "g"    # a grade with no note is not a check
+    rep = INV.run("Street trees cool streets", notes, m, lambda xs: [[1.0, float(len(x))] for x in xs])
+    assert rep["uncovered"] == [c["assumption"] for c in rep["coverage"] if c["checked"] is False] and rep["uncovered"]
+    garbage = lambda system, user: ("I cannot help with that", 0.0)          # noqa: E731
+    assert INV.coverage(garbage, lambda xs: [[1.0] for _ in xs], "h", a, notes) == (None, 0.0)
+    partial = lambda system, user: (json.dumps({"coverage": [{"assumption": "a1", "evidence": ["n000"]}]}), 0.0)  # noqa: E731
+    cov, _ = INV.coverage(partial, lambda xs: [[1.0] for _ in xs], "h", a, notes)
+    assert [c["checked"] for c in cov] == [True, None]        # a2 not answered: unknown, not a blind spot

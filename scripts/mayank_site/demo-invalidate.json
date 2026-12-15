@@ -432,7 +432,109 @@
    "notes": 62,
    "calls": 9,
    "cost_usd": 0.019358,
-   "model": "haiku"
+   "model": "haiku",
+   "coverage": [
+    {
+     "assumption": "a1",
+     "text": "The causal direction runs from canopy cover to street temperature: more canopy lowers 3 pm street temperature, rather than hotter, sunnier or less-built blocks being the ones that end up with less canopy (reverse causation or a common cause such as land use or planting history).",
+     "evidence": [],
+     "grade": "no",
+     "gap": "no test of direction; land use and planting history not adjusted for",
+     "checked": false
+    },
+    {
+     "assumption": "a2",
+     "text": "Canopy cover is measured accurately at the block scale, e.g. from aerial or LiDAR imagery at a resolution and date that match the block boundaries and the summer period, and does not misclassify shrubs, shadows, building shade or dead trees as canopy.",
+     "evidence": [],
+     "grade": "no",
+     "gap": "no accuracy check; noon May survey not matched to 3 pm or summer; shrub, shadow and dead-tree misclassification untested",
+     "checked": false
+    },
+    {
+     "assumption": "a3",
+     "text": "The 3 pm street temperature measurement reflects the air or surface conditions pedestrians experience: sensors (fixed stations, mobile transects or satellite land surface temperature) are calibrated, shielded from direct sun and reflected radiation, and sampled on days when the measurement method is",
+     "evidence": [
+      "[demo] Thermal walk in August with a handheld sensor: shaded pavement felt much cooler, but air temperature differed by only 0.6 C",
+      "[demo] Surface temperature from the satellite pass at 10:30 am tracks canopy closely, but surface and air temperature differ by several degrees"
+     ],
+     "grade": "partly",
+     "gap": "lamp-post logger calibration, sun and reflection shielding, and height not checked on the 40-logger data",
+     "checked": true
+    },
+    {
+     "assumption": "a4",
+     "text": "The effect is stable across the conditions in which the data were collected: the relationship holds on clear, calm, hot days (where shading matters most) and does not depend on season, humidity, wind, or the time of year when canopy and temperature were sampled.",
+     "evidence": [],
+     "grade": "no",
+     "gap": "only one summer; no split by wind, humidity, clear versus cloudy days, or season",
+     "checked": false
+    },
+    {
+     "assumption": "a5",
+     "text": "The population and place are the same as the ones the estimate will be applied to: the 0.5 C per 10 points coefficient, estimated in the studied city or climate zone, transfers to other cities with different building density, materials, street geometry, tree species and irrigation.",
+     "evidence": [
+      "[demo] Literature: a meta-analysis of 47 cities found canopy cooling of 0.2 to 0.9 C per 10 points of cover at mid-afternoon",
+      "[demo] The meta-analysis mostly used stationary air-temperature sensors in parks, not on streets"
+     ],
+     "grade": "partly",
+     "gap": "no test of transfer across building density, materials, species or irrigation; meta-analysis used park sensors",
+     "checked": true
+    },
+    {
+     "assumption": "a6",
+     "text": "Confounders such as building height and density, street orientation, pavement albedo, traffic, distance to water, elevation, and socioeconomic factors that correlate with tree planting are either absent, adjusted for, or unrelated to the canopy-temperature gradient, so that the slope is not produced",
+     "evidence": [
+      "[demo] Regression across 40 loggers: -0.054 C per point of canopy at 3 pm, r2 0.41",
+      "[demo] Harbour Street has 38% canopy but its logger is the warmest in the network in most afternoons"
+     ],
+     "grade": "partly",
+     "gap": "12 candidate predictors but no reported adjusted estimate; building height, albedo, traffic and water distance not shown as controlled",
+     "checked": true
+    },
+    {
+     "assumption": "a7",
+     "text": "The linear relationship holds across the full range of canopy cover: the per-10-point effect is roughly constant from near-zero to high cover, rather than saturating (diminishing returns once shade is complete) or being nonlinear at low cover.",
+     "evidence": [],
+     "grade": "no",
+     "gap": "no residual or binned check; low-cover and saturation behaviour untested",
+     "checked": false
+    },
+    {
+     "assumption": "a8",
+     "text": "The supporting result replicates: the 0.5 C estimate is not an artifact of one study, one summer, or a small or unrepresentative sample of blocks, and the estimate is not inflated by selective reporting or publication bias.",
+     "evidence": [
+      "[demo] The nine loggers lost in 2023 were mostly on the leafiest blocks, where brackets are older",
+      "[demo] First pass, summer 2022: blocks above 40% canopy averaged 1.9 C cooler at 3 pm than blocks under 15%"
+     ],
+     "grade": "partly",
+     "gap": "single summer, no held-out year, 2023 attrition uncorrected, no publication-bias check",
+     "checked": true
+    },
+    {
+     "assumption": "a9",
+     "text": "The mechanism works as assumed at street level: tree shade and evapotranspiration reduce the 3 pm street-level temperature in the measured zone, and the cooling is not offset by canopy trapping heat, reducing ventilation, or raising humidity in dense canyons.",
+     "evidence": [
+      "[demo] Humidity readings rise slightly under canopy, which matters for heat stress more than temperature alone",
+      "[demo] Night readings: the logger under the densest canopy stayed about 0.8 C warmer than the open street from midnight to 5 am"
+     ],
+     "grade": "partly",
+     "gap": "no 3 pm measurement of ventilation, trapping or evapotranspiration; night result does not transfer to afternoon",
+     "checked": true
+    },
+    {
+     "assumption": "a10",
+     "text": "The block-level unit is the right unit: cooling from a tree's canopy stays within the block where it is measured, so neighboring blocks' canopy and spatial autocorrelation do not bias the estimate, and the block boundary is defined consistently across the data.",
+     "evidence": [],
+     "grade": "no",
+     "gap": "no spatial autocorrelation or neighbour-canopy test; boundary consistency unchecked",
+     "checked": false
+    }
+   ],
+   "coverage_recorded": {
+    "model": "haiku",
+    "date": "2026-12-15",
+    "cost_usd": 0.004065
+   }
   }
  ],
  "watch": {
