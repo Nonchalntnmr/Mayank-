@@ -796,7 +796,10 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
     @app.post("/v1/mayank/watches/{wid}/papers")
     def mayank_watch_papers(wid: str, body: dict, uid: str = Depends(user)):
         """Also watch new papers (OpenAlex) for this hypothesis: the model writes the search queries once."""
-        return guard(mayank.watch_papers, ci, uid, wid, on=bool(body.get("on", True)), ws=ws)
+        on = body.get("on", True)
+        if not isinstance(on, bool):     # bool("false") is True: only a JSON boolean turns egress on
+            raise HTTPException(422, "on must be true or false")
+        return guard(mayank.watch_papers, ci, uid, wid, on=on, ws=ws)
 
     @app.post("/v1/mayank/watches/{wid}/stop")
     def mayank_watch_stop(wid: str, uid: str = Depends(user)):

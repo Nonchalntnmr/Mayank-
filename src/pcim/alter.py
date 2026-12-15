@@ -875,18 +875,35 @@ NOTE_MAX_BYTES = 2_000_000
 PDF_MAX_BYTES = 50_000_000
 
 
-def _note_files(paths: list[str]) -> list[Path]:
-    out = []
+def _note_files(paths: list[str], other: dict | None = None) -> tuple[list[Path], int]:
+    """The note files under `paths`, and how many symbolic links were met (never followed: a link in a shared
+    folder could pull in a file from anywhere). `other` counts the files left out, by suffix."""
+    out, links = [], 0
+
+    def take(f: Path) -> None:
+        if f.suffix.lower() in NOTE_SUFFIXES:
+            out.append(f)
+        elif other is not None:
+            k = f.suffix.lower() or "(no suffix)"
+            other[k] = other.get(k, 0) + 1
+
     for raw in paths:
         p = Path(raw).expanduser()
-        if p.is_file() and p.suffix.lower() in NOTE_SUFFIXES:
-            out.append(p)
+        if p.is_symlink():
+            links += 1
+        elif p.is_file():
+            take(p)
         elif p.is_dir():
             for f in sorted(p.rglob("*")):
                 rel = f.relative_to(p).parts
-                if f.is_file() and f.suffix.lower() in NOTE_SUFFIXES and not any(x.startswith(".") for x in rel):
-                    out.append(f)
-    return out
+                if any(x.startswith(".") for x in rel):
+                    continue
+                if f.is_symlink() or any((p / Path(*rel[:i])).is_symlink() for i in range(1, len(rel))):
+                    links += f.is_symlink()
+                    continue
+                if f.is_file():
+                    take(f)
+    return out, links
 
 
 def research_add(ci, uid: str, paths: list[str]) -> dict:
@@ -902,9 +919,11 @@ def research_add(ci, uid: str, paths: list[str]) -> dict:
         ci.consent(uid, "notes", "store", "*", note="alter research add")
     loaded = ci.store.load_policy_state(uid, NOTES_STATE)
     seen = json.loads(loaded[1]) if loaded else {}
-    added, skipped, big, items, pdfs = 0, 0, 0, 0, 0
+    added, skipped, big, items, pdfs, long_pdfs = 0, 0, 0, 0, 0, 0
     no_text: dict[str, int] = {}
-    for f in _note_files(paths):
+    other: dict[str, int] = {}
+    files, links = _note_files(paths, other)
+    for f in files:
         is_pdf = f.suffix.lower() == ".pdf"
         if f.stat().st_size > (PDF_MAX_BYTES if is_pdf else NOTE_MAX_BYTES):
             big += 1
@@ -915,12 +934,13 @@ def research_add(ci, uid: str, paths: list[str]) -> dict:
             skipped += 1
             continue
         if is_pdf:
-            parts, problem = pdftext.passages(f)
-            if problem:
-                no_text[problem] = no_text.get(problem, 0) + 1
+            rd = pdftext.read(f)
+            if rd["problem"]:
+                no_text[rd["problem"]] = no_text.get(rd["problem"], 0) + 1
                 continue
-            text = "\n\n".join(parts)
+            text = "\n\n".join(rd["passages"])
             pdfs += 1
+            long_pdfs += bool(rd["cut"])
         else:
             text = data.decode("utf-8", errors="replace")
         rs = ci.ingest_text(uid, text, "notes", f.name)
@@ -935,7 +955,8 @@ def research_add(ci, uid: str, paths: list[str]) -> dict:
         ci.store.update_policy_state(uid, NOTES_STATE, apply, note="research notes added")
     ci.audit.append(uid, "research.add", files=added, items=items, skipped=skipped, too_big=big, pdfs=pdfs,
                     no_text=sum(no_text.values()))
-    return {"files": added, "items": items, "skipped": skipped, "too_big": big, "pdfs": pdfs, "no_text": no_text}
+    return {"files": added, "items": items, "skipped": skipped, "too_big": big, "pdfs": pdfs, "no_text": no_text,
+            "other_kinds": other, "links": links, "long_pdfs": long_pdfs}
 
 
 def _print_threat(it: dict) -> None:
@@ -950,12 +971,36 @@ def _print_threat(it: dict) -> None:
 
 def cmd_research(argv: list[str]) -> int:
     """alter research add PATH… | allow PROVIDER | test "…" | watch "…" | check | watches"""
+    try:
+        return _research(argv)
+    except KeyError as e:          # an unknown watch id
+        print(f"No watch {e.args[0] if e.args else ''}. alter research watches lists them.", file=sys.stderr)
+        return 2
+    except ValueError as e:        # an empty hypothesis, an unknown provider, …
+        print(f"{e}.".replace("..", "."), file=sys.stderr)
+        return 2
+
+
+def _notes_may_go(ci, uid: str, provider: str = "claude-cli") -> bool:
+    from .types import Sensitivity, utcnow
+    return bool(ci.ledger.allows(uid, "notes", "egress", provider, Sensitivity.PERSONAL, utcnow())[0])
+
+
+ALLOW_HINT = "To let research tests and watches send your added notes to a model: alter research allow claude-cli"
+
+
+def _research(argv: list[str]) -> int:
     from . import mayank
     from .workspace import Workspace
     ci, uid = T._open()
     ws = Workspace(ci)
     sub, rest = (argv[0], argv[1:]) if argv else ("", [])
     if sub == "add" and rest:
+        from . import pdftext
+        missing = [x for x in rest if not Path(x).expanduser().exists()]
+        if missing:
+            print("No such file or folder: " + ", ".join(missing), file=sys.stderr)
+            return 2
         r = research_add(ci, uid, rest)
         print(f"Added {r['files']} file(s) as {r['items']} note(s); {r['skipped']} already added"
               + (f" ({r['pdfs']} PDF)" if r["pdfs"] else "")
@@ -965,8 +1010,15 @@ def cmd_research(argv: list[str]) -> int:
                "unreadable": "could not be read"}
         for problem, n in r["no_text"].items():
             print(f"{n} PDF(s) left out: {why.get(problem, problem)}.")
-        print("They stay on this computer. To let research tests and watches send them to a model: alter research allow claude-cli")
-        return 0
+        if r["other_kinds"]:
+            kinds = ", ".join(f"{k} ×{n}" for k, n in sorted(r["other_kinds"].items(), key=lambda kv: -kv[1])[:8])
+            print(f"Not read (only .md, .markdown, .txt and .pdf are): {kinds}.")
+        if r["long_pdfs"]:
+            print(f"{r['long_pdfs']} long PDF(s): only their first {pdftext.MAX_PASSAGES} passages were kept.")
+        if r["links"]:
+            print(f"{r['links']} symbolic link(s) not followed.")
+        print("They stay on this computer." + ("" if _notes_may_go(ci, uid) else " " + ALLOW_HINT))
+        return 0 if r["files"] or r["skipped"] else 1
     if sub == "allow" and len(rest) == 1:
         from .types import Sensitivity
         g = ci.consent(uid, "notes", "egress", provider=rest[0], max_sensitivity=Sensitivity.PERSONAL)
@@ -976,6 +1028,13 @@ def cmd_research(argv: list[str]) -> int:
     if sub == "test" and rest:
         print("Reading your notes for everything that could break it (about a minute)…", flush=True)
         rep = mayank.invalidate(ci, uid, " ".join(rest), ws=ws)
+        if not rep["considered"]:
+            if rep["withheld"]:
+                print(f"Nothing was read: {rep['withheld']} note(s) withheld, because no model may read them yet. "
+                      f"{ALLOW_HINT}", file=sys.stderr)
+            else:
+                print("Nothing was read: there are no notes yet. Add some: alter research add ~/notes", file=sys.stderr)
+            return 3
         live = [x for x in rep["items"] if x["live"] and x["strength"] != "slight"]
         print(f"{rep['model']} read {rep['considered']} of {rep['notes']} notes in {rep['calls']} calls"
               + (f" (${rep['cost_usd']:.3f})" if rep["cost_usd"] else "") + (f"; {rep['withheld']} withheld" if rep["withheld"] else "") + ".")
@@ -994,6 +1053,8 @@ def cmd_research(argv: list[str]) -> int:
     if sub == "watch" and rest:
         w = mayank.watch_start(ci, uid, " ".join(rest), ws=ws)
         print(f"Watching it ({w['id']}). Every note you add from now on is checked against it: alter research check")
+        if not _notes_may_go(ci, uid, w.get("provider") or "claude-cli"):
+            print(ALLOW_HINT.replace("claude-cli", w.get("provider") or "claude-cli"))
         return 0
     if sub == "check" and not rest:
         r = mayank.watch_check(ci, uid, ws=ws)
@@ -1016,6 +1077,8 @@ def cmd_research(argv: list[str]) -> int:
             print("No longer watching papers for it.")
         return 0
     if sub == "watches" and not rest:
+        if not mayank.watches(ci, uid)["watches"]:
+            print('No watches yet. Start one: alter research watch "your hypothesis"')
         for w in mayank.watches(ci, uid)["watches"]:
             state = "stopped" if w.get("stopped") else "watching"
             print(terminal_safe(f"{w['id']}  {state}  {len(w['alerts'])} alert(s)  {w['hypothesis'][:90]}"))

@@ -11,7 +11,7 @@ import pytest
 from pcim import alter, pdftext
 from pcim.engine import PersonalCI
 
-pytest.importorskip("pypdf")
+needs_reader = pytest.mark.skipif(not pdftext.available(), reason="pypdf (the pdf extra) is not installed")
 
 
 def make_pdf(pages: list[list[str]]) -> bytes:
@@ -56,6 +56,7 @@ def paper(tmp_path, name="paper.pdf"):
     return p
 
 
+@needs_reader
 def test_passages_rejoin_words_cut_the_references_and_stay_short(tmp_path):
     parts, problem = pdftext.passages(paper(tmp_path))
     assert problem == ""
@@ -66,6 +67,7 @@ def test_passages_rejoin_words_cut_the_references_and_stay_short(tmp_path):
     assert len(parts) > 2 and all(len(p) <= pdftext.PASSAGE_CHARS * 3 for p in parts)
 
 
+@needs_reader
 def test_research_add_stores_a_pdf_once_as_untrusted_notes(tmp_path):
     ci = PersonalCI(tmp_path / "home", seed=0)
     ci.onboard("ana", "", ("mock",))
@@ -98,6 +100,6 @@ def test_without_the_reader_a_pdf_is_left_out_and_the_command_says_how_to_get_it
     ci = PersonalCI(tmp_path / "home", seed=0)
     ci.onboard("ana", "", ("mock",))
     monkeypatch.setattr(alter.T, "_open", lambda: (ci, "ana"))
-    assert alter.cmd_research(["add", str(tmp_path / "paper.pdf")]) == 0
+    assert alter.cmd_research(["add", str(tmp_path / "paper.pdf")]) == 1      # nothing could be read
     out = capsys.readouterr().out
     assert "Added 0 file(s)" in out and 'pip install "contextual-intelligence[pdf]"' in out
