@@ -29,6 +29,7 @@
                                            a consistent copy of ALTER's data; restore never writes over data
     alter memory [forget ID | remember "…"]
     alter research add PATH… | allow PROVIDER   your notes (.md, .txt, .pdf; files or folders), and which model may read them
+    alter research rate WATCH ALERT V | report   rate an alert (useful, knew, noise); counts to share (--json)
     alter research test "hypothesis"       what in your notes and vault could break it (model calls)
     alter research watch "hypothesis" · check · watches   keep watching it: each new note checked as it arrives
     alter research papers WATCH on|off     also watch new papers for it (OpenAlex; only its search terms go there)
@@ -1066,6 +1067,7 @@ def _research(argv: list[str]) -> int:
             _print_threat({**a, "target": "hypothesis"})
             if a.get("url"):
                 print(terminal_safe(f"             {a['url']}"))
+            print(terminal_safe(f"             rate it: alter research rate {a['watch']} {a['note']} useful|knew|noise"))
         return 0
     if sub == "papers" and len(rest) == 2 and rest[1] in ("on", "off"):
         pp = mayank.watch_papers(ci, uid, rest[0], on=rest[1] == "on", ws=ws)
@@ -1076,6 +1078,23 @@ def _research(argv: list[str]) -> int:
         else:
             print("No longer watching papers for it.")
         return 0
+    if sub == "rate" and len(rest) == 3:
+        r = mayank.alert_feedback(ci, uid, rest[0], rest[1], rest[2])
+        print(f"Noted. This watch: {r['useful']} useful, {r['knew']} already known, {r['noise']} noise, "
+              f"{r['unrated']} not rated, of {r['alerts']} alert(s).")
+        return 0
+    if sub == "report" and rest in ([], ["--json"]):
+        rep = mayank.watch_report(ci, uid)
+        if rest:
+            print(json.dumps(rep, indent=1))
+            return 0
+        t = rep["total"]
+        print(f"{len(rep['watches'])} watch(es): {t['checked']} note(s) and {t['papers_checked']} paper(s) checked, "
+              f"{t['alerts']} alert(s), {t['answered']} raised but already answered by your notes.")
+        print(f"Rated: {t['useful']} useful, {t['knew']} already known, {t['noise']} noise; {t['unrated']} not rated."
+              + (f" Useful: {t['useful_share']:.0%} of those rated." if t["useful_share"] is not None else ""))
+        print("alter research report --json prints the same counts, with no hypothesis, note or paper text, to share.")
+        return 0
     if sub == "watches" and not rest:
         if not mayank.watches(ci, uid)["watches"]:
             print('No watches yet. Start one: alter research watch "your hypothesis"')
@@ -1084,7 +1103,7 @@ def _research(argv: list[str]) -> int:
             print(terminal_safe(f"{w['id']}  {state}  {len(w['alerts'])} alert(s)  {w['hypothesis'][:90]}"))
         return 0
     print('usage: alter research add PATH… | allow PROVIDER | test "hypothesis" | watch "hypothesis" | check | watches'
-          ' | papers WATCH on|off',
+          ' | papers WATCH on|off | rate WATCH ALERT useful|knew|noise | report [--json]',
           file=sys.stderr)
     return 2
 

@@ -801,6 +801,19 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
             raise HTTPException(422, "on must be true or false")
         return guard(mayank.watch_papers, ci, uid, wid, on=on, ws=ws)
 
+    @app.post("/v1/mayank/watches/{wid}/alerts/{note}/feedback")
+    def mayank_alert_feedback(wid: str, note: str, body: dict, uid: str = Depends(user)):
+        """Rate one alert: useful, knew, noise (or clear). Stays on this computer."""
+        verdict = body.get("verdict")
+        if not isinstance(verdict, str):
+            raise HTTPException(422, "verdict must be one of useful, knew, noise, clear")
+        return guard(mayank.alert_feedback, ci, uid, wid, note, verdict)
+
+    @app.get("/v1/mayank/watches/report")
+    def mayank_watch_report(uid: str = Depends(user)):
+        """Counts only, no text: what each watch checked and raised, and how its alerts were rated."""
+        return mayank.watch_report(ci, uid)
+
     @app.post("/v1/mayank/watches/{wid}/stop")
     def mayank_watch_stop(wid: str, uid: str = Depends(user)):
         return guard(mayank.watch_stop, ci, uid, wid)
