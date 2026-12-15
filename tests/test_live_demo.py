@@ -63,10 +63,15 @@ def test_the_budget_refuses_calls_once_spent():
 
         def generate(self, prompt):
             return ModelResponse("{}", Usage(), 0.2, 1.0, "end", "m", "x")
-    ledger = {"spent": 0.0, "calls": 0}
-    b = demo.Budget(Paid(), 0.25, ledger)
+    ledger = {"spent": 0.0, "calls": 0, "step": "4 live test"}
+    log = Path(pytest.importorskip("tempfile").mkdtemp()) / "spend.jsonl"
+    b = demo.Budget(Paid(), 0.25, ledger, log)
     b.generate("p")
     b.generate("p")                       # 0.2 < 0.25: allowed, and brings the total to 0.4
     with pytest.raises(ProviderError, match="budget"):
         b.generate("p")
-    assert ledger == {"spent": 0.4, "calls": 2} and b.model == "m"
+    assert ledger["spent"] == 0.4 and ledger["calls"] == 2 and b.model == "m"
+    import json
+    rows = [json.loads(x) for x in log.read_text().splitlines()]       # written as the calls happened
+    assert [r.get("total_usd") for r in rows] == [0.2, 0.4, 0.4] and rows[-1]["refused"]
+    assert all(r["step"] == "4 live test" for r in rows)

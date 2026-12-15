@@ -41,10 +41,12 @@ HYPOTHESIS = ("Albertsons was entitled to end the merger and collect the termina
 
 
 class Budget:
-    """Wraps a model adapter and refuses further calls once `cap` dollars are spent (shared across restarts)."""
+    """Wraps a model adapter and refuses further calls once `cap` dollars are spent (shared across restarts). With
+    `spend_log`, every call is appended to that file as it happens (step, cost, running total, tokens, time), so a
+    crash never loses what was spent."""
 
-    def __init__(self, inner, cap: float, ledger: dict):
-        self.inner, self.cap, self.ledger = inner, cap, ledger
+    def __init__(self, inner, cap: float, ledger: dict, spend_log: Path | None = None):
+        self.inner, self.cap, self.ledger, self.spend_log = inner, cap, ledger, spend_log
 
     @property
     def model(self):
@@ -53,11 +55,26 @@ class Budget:
     def generate(self, prompt, max_tokens=None):
         from pcim.adapters.base import ProviderError
         if self.ledger["spent"] >= self.cap:
+            self._log({"refused": f"budget of ${self.cap:.2f} reached"})
             raise ProviderError(f"demo budget of ${self.cap:.2f} reached", kind="budget")
+        t = time.monotonic()
         r = self.inner.generate(prompt, max_tokens) if max_tokens else self.inner.generate(prompt)
         self.ledger["spent"] += float(r.cost_usd or 0)
         self.ledger["calls"] += 1
+        u = getattr(r, "usage", None)
+        self._log({"cost_usd": r.cost_usd, "seconds": round(time.monotonic() - t, 2),
+                   "input_tokens": getattr(u, "input_tokens", None), "output_tokens": getattr(u, "output_tokens", None)})
         return r
+
+    def _log(self, row: dict) -> None:
+        if self.spend_log is None:
+            return
+        row = {"at": dt.datetime.now(dt.timezone.utc).isoformat(), "step": self.ledger.get("step"),
+               "call": self.ledger["calls"], **row, "total_usd": round(self.ledger["spent"], 6)}
+        with open(self.spend_log, "a", encoding="utf-8") as f:
+            f.write(json.dumps(row) + "\n")
+            f.flush()
+            os.fsync(f.fileno())
 
     def __getattr__(self, name):
         return getattr(self.inner, name)
@@ -88,6 +105,7 @@ def main(argv=None) -> int:
         class T:
             def __enter__(self):
                 self.t = time.monotonic()
+                ledger["step"] = name
                 print(f"→ {name}", flush=True)
 
             def __exit__(self, *exc):
@@ -107,7 +125,11 @@ def main(argv=None) -> int:
             for f in (work / "pack").glob(name.rsplit(".", 1)[0] + ".*"):
                 f.unlink()
                 log.append(f"left out {f.name}")
-    adapter = Budget(get_adapter(a.provider, a.model), a.budget, ledger)
+    sha = subprocess.run(["git", "rev-parse", "--short=12", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    day = dt.date.today().isoformat()
+    a.out.mkdir(parents=True, exist_ok=True)
+    spend_log = a.out / f"spend-{day}-{a.model}-{sha}.jsonl"
+    adapter = Budget(get_adapter(a.provider, a.model), a.budget, ledger, spend_log)
 
     def open_ci():
         ci = PersonalCI(home)
@@ -122,9 +144,6 @@ def main(argv=None) -> int:
         added = alter.research_add(ci, "demo", [str(work / "pack")])
         log.append(f"added {added['files']} files as {added['items']} notes")
     from pcim.adapters.base import ProviderError
-    sha = subprocess.run(["git", "rev-parse", "--short=12", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    day = dt.date.today().isoformat()
-    a.out.mkdir(parents=True, exist_ok=True)
     stopped = []
     with step("4 live test"):
         started = utcnow().isoformat()
@@ -185,6 +204,7 @@ def main(argv=None) -> int:
              "test_spent_usd": f"{test_spent['spent']:.4f} in {test_spent['calls']} calls",
              "spent_usd_all_steps": f"{ledger['spent']:.4f} in {ledger['calls']} calls (test, watch start, watch check)",
              "stopped": json.dumps(stopped),
+             "spend_log": spend_log.name,
              "pack": json.dumps([{"file": d["stored_as"], "sha256": d["sha256"], "side": d["side"]}
                                  for d in pack["documents"]]),
              "not_in_pack": json.dumps([h for h, _ in pack["refused"]])}
