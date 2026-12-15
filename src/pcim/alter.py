@@ -31,6 +31,7 @@
     alter research add PATH… | allow PROVIDER   your notes (.md, .txt, .pdf; files or folders), and which model may read them
     alter research rate WATCH ALERT V | report   rate an alert (useful, knew, noise); counts to share (--json)
     alter research retractions [on|off|check]   is a paper your notes cite retracted or corrected? (Crossref; only DOIs go)
+    alter research scan PATH… [--json]     a folder of PDFs and notes: which cited papers are retracted, now (no setup)
     alter research digest [--json] [--since D]  what the watches did since the last digest; check --quiet exits 3 on news
     alter research test "hypothesis"       what in your notes and vault could break it (model calls)
                                            --provider claude-cli|anthropic|openai|local|google --model M (test, watch)
@@ -965,6 +966,161 @@ def research_add(ci, uid: str, paths: list[str]) -> dict:
             "other_kinds": other, "links": links, "long_pdfs": long_pdfs}
 
 
+def research_scan(paths: list[str], get=None, progress=None) -> dict:
+    """Which papers a folder of notes and PDFs cites are retracted, under an expression of concern or corrected:
+    every DOI in the files (a PDF's reference list included) checked with Crossref (pcim.retractions). Nothing is
+    stored and no model is called; only the DOIs leave the computer. The same size limits as research add, and
+    symbolic links are not followed. `progress(stage, done, total)` is told how far it is.
+
+    The result: counts (files, pdfs, notes, dois, checked, too_big, links, unreadable by reason) and `papers`, each
+    {doi, status, title, notices, files}, worst first. If Crossref fails part way, `problem` says so and what was
+    checked by then is kept (`complete` is False)."""
+    import time
+    from . import pdftext
+    from . import retractions as R
+    get = get or R._get
+    files, links = _note_files(paths)
+    roots = [Path(x).expanduser() for x in paths]
+
+    def label(f: Path) -> str:
+        for r in roots:
+            if r.is_dir() and f.is_relative_to(r):
+                return str(f.relative_to(r))
+        return f.name
+
+    cited: dict[str, set[str]] = {}
+    out = {"files": 0, "pdfs": 0, "notes": 0, "dois": 0, "checked": 0, "too_big": 0, "links": links,
+           "unreadable": {}, "papers": [], "complete": True, "problem": ""}
+
+    def bad(why: str) -> None:
+        out["unreadable"][why] = out["unreadable"].get(why, 0) + 1
+
+    for k, f in enumerate(files):
+        if progress:
+            progress("read", k, len(files))
+        is_pdf = f.suffix.lower() == ".pdf"
+        try:
+            if f.stat().st_size > (PDF_MAX_BYTES if is_pdf else NOTE_MAX_BYTES):
+                out["too_big"] += 1
+                continue
+            if is_pdf:
+                rd = pdftext.read(f)
+                dois = rd.get("dois") or []
+                if not dois and rd["problem"]:
+                    bad(rd["problem"])
+                    continue
+            else:
+                dois = R.extract_dois(f.read_bytes().decode("utf-8", errors="replace"))
+        except OSError:
+            bad("could not be opened")
+            continue
+        out["files"] += 1
+        out["pdfs" if is_pdf else "notes"] += 1
+        for d in dois:
+            cited.setdefault(R.normalize(d), set()).add(label(f))
+    cited.pop("", None)
+    if progress:
+        progress("read", len(files), len(files))
+    todo = sorted(cited)
+    out["dois"] = len(todo)
+    found: dict[str, dict] = {}
+    try:
+        for i in range(0, len(todo), R.BATCH):
+            if progress:
+                progress("check", i, len(todo))
+            if i and get is R._get:
+                time.sleep(R.PAUSE)
+            found.update(R.check(todo[i:i + R.BATCH], get=get))
+            out["checked"] = min(len(todo), i + R.BATCH)
+    except (OSError, ValueError) as e:
+        out["complete"], out["problem"] = False, f"Crossref could not be reached ({type(e).__name__})"
+    except KeyboardInterrupt:
+        out["complete"], out["problem"] = False, "stopped"
+    if progress and out["complete"]:
+        progress("check", len(todo), len(todo))
+    out["papers"] = [{"doi": d, **v, "files": sorted(cited.get(d, ()))}
+                     for d, v in sorted(found.items(), key=lambda kv: (-R.RANK[kv[1]["status"]], kv[0]))]
+    return out
+
+
+def _scan_cli(argv: list[str]) -> int:
+    """alter research scan PATH… [--json] [--keep]: exit 0 when nothing cited is retracted or under concern, 3 when
+    something is, 2 on a usage error, 1 when Crossref could not be reached and nothing was checked."""
+    flags = {a for a in argv if a.startswith("--")}
+    paths = [a for a in argv if not a.startswith("--")]
+    if flags - {"--json", "--keep"} or not paths:
+        print("usage: alter research scan PATH… [--json] [--keep]   (a folder of PDFs and notes, e.g. your Zotero "
+              "storage folder)", file=sys.stderr)
+        return 2
+    missing = [x for x in paths if not Path(x).expanduser().exists() and not Path(x).expanduser().is_symlink()]
+    if missing:
+        print("No such file or folder: " + ", ".join(missing), file=sys.stderr)
+        return 2
+    as_json = "--json" in flags
+    tty = sys.stderr.isatty() and not as_json
+    last = [0.0]
+
+    def progress(stage: str, done: int, total: int) -> None:
+        if not tty or total < 20:
+            return
+        now = time.monotonic()
+        if done < total and now - last[0] < 0.25:
+            return
+        last[0] = now
+        what = "Reading files" if stage == "read" else "Asking Crossref about DOIs"
+        print(f"\r{what}: {done}/{total}" + ("\n" if done >= total else ""), end="", file=sys.stderr, flush=True)
+
+    if not as_json:
+        print("Looking for every DOI in these files, then asking Crossref (with its Retraction Watch data) which "
+              "are retracted, corrected or under concern. Only the DOIs leave this computer.", flush=True)
+    r = research_scan(paths, progress=progress)
+    bad = [p for p in r["papers"] if p["status"] in ("retracted", "concern")]
+    code = 3 if bad else (1 if r["problem"] and not r["checked"] else 0)
+    if as_json:
+        print(json.dumps(r, indent=1))
+    else:
+        _print_scan(r)
+    if "--keep" in flags:
+        ci, uid = T._open()
+        k = research_add(ci, uid, paths)
+        print(f"Kept {k['files']} file(s) as {k['items']} note(s) ({k['skipped']} already kept): alter research "
+              "retractions on watches them from now on.", file=sys.stderr if as_json else sys.stdout)
+    return code
+
+
+def _print_scan(r: dict) -> None:
+    n = len(r["papers"])
+    by = {s: sum(p["status"] == s for p in r["papers"]) for s in ("retracted", "concern", "corrected")}
+    print(f"Read {r['files']} file(s) ({r['pdfs']} PDF, {r['notes']} notes): {r['dois']} DOI(s), "
+          f"{r['checked']} checked with Crossref.")
+    why = {"no reader": 'PDF(s): the PDF reader is not installed (pip install "contextual-intelligence[pdf]")',
+           "encrypted": "PDF(s) password-protected", "no text": "PDF(s) with no text layer (scans; no OCR here)",
+           "unreadable": "PDF(s) that could not be read", "could not be opened": "file(s) that could not be opened"}
+    skipped = [f"{v} {why.get(k, k)}" for k, v in sorted(r["unreadable"].items())]
+    if r["too_big"]:
+        skipped.append(f"{r['too_big']} too big (notes over 2 MB, PDFs over 50 MB)")
+    if r["links"]:
+        skipped.append(f"{r['links']} symbolic link(s) not followed")
+    if skipped:
+        print("Left out: " + "; ".join(skipped) + ".")
+    if r["problem"]:
+        print(f"Not finished: {r['problem']}; {r['dois'] - r['checked']} DOI(s) not checked. Run it again later.")
+    if not n:
+        if r["checked"]:
+            print(f"None of the {r['checked']} checked is retracted, corrected or under an expression of concern.")
+        return
+    print(f"{by['retracted']} retracted, {by['concern']} under an expression of concern, {by['corrected']} corrected:")
+    word = {"retracted": "RETRACTED", "concern": "Expression of concern", "corrected": "Corrected"}
+    for p in r["papers"]:
+        nt = p["notices"][0]
+        print(terminal_safe(f"{word[p['status']]}: {p['title'][:100] or p['doi']}"))
+        print(terminal_safe(f"             https://doi.org/{p['doi']} · {nt['label']} {nt['date']}"
+                            + (f" ({', '.join(nt['sources'])})" if nt.get("sources") else "")
+                            + (f" · notice https://doi.org/{nt['notice']}" if nt.get("notice") else "")))
+        more = f" and {len(p['files']) - 5} more" if len(p["files"]) > 5 else ""
+        print(terminal_safe(f"             in: {', '.join(p['files'][:5])}{more}"))
+
+
 def _print_retractions(r: dict, verbose: bool = False) -> None:
     """A retraction check's result: each newly found notice, the notes that cite the paper, the watches resting on them."""
     if not r.get("on"):
@@ -1010,7 +1166,9 @@ def _print_threat(it: dict) -> None:
 
 
 def cmd_research(argv: list[str]) -> int:
-    """alter research add PATH… | allow PROVIDER | test "…" | watch "…" | check | watches"""
+    """alter research add PATH… | allow PROVIDER | test "…" | watch "…" | check | watches | scan PATH…"""
+    if argv[:1] == ["scan"]:           # needs no setup, no consent and no model: only DOIs go to Crossref
+        return _scan_cli(argv[1:])
     try:
         return _research(argv)
     except KeyError as e:          # an unknown watch id

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is anything you cite retracted? · MAYANK</title>
+<meta name="description" content="Paste a reference list. Every DOI in it is checked with Crossref, which carries the Retraction Watch database, for retractions, expressions of concern and corrections. In your browser; nothing is sent to this site.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="@@SITE@@/check.html">
+<meta property="og:title" content="Is anything you cite retracted?">
+<meta property="og:description" content="Paste a reference list: every DOI checked with Crossref and Retraction Watch, in your browser, in seconds.">
+<meta property="og:image" content="@@SITE@@/static/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A field of glowing points shaped like a person: an AI's memory, drawn by MAYANK">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Is anything you cite retracted?">
+<meta name="twitter:description" content="Paste a reference list: every DOI checked with Crossref and Retraction Watch, in your browser, in seconds.">
+<meta name="twitter:image" content="@@SITE@@/static/og.jpg">
+<link rel="canonical" href="@@SITE@@/check.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%225%22 fill=%22%23cf8a5a%22/%3E%3C/svg%3E">
+<style>
+@@STYLE@@
+textarea { display: block; width: 100%; min-height: 220px; margin: 18px 0 10px; padding: 14px 16px; resize: vertical;
+  background: rgba(239, 232, 219, 0.04); color: var(--ink); border: 1px solid var(--line2); border-radius: 12px;
+  font: 13px/1.55 var(--mono); }
+textarea:focus-visible, button:focus-visible, #out:focus-visible { outline: 2px solid var(--copper); outline-offset: 3px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.row button { min-height: 44px; padding: 10px 22px; border-radius: 999px; border: 1px solid var(--copper);
+  background: var(--copper); color: #1a120c; font: 500 15px var(--sans); cursor: pointer; }
+.row button:disabled { opacity: .55; cursor: progress; }
+.row .hint { color: var(--ink3); font-size: 13px; }
+.row a { font-size: 14px; }
+#status { margin: 22px 0 10px; color: var(--ink2); min-height: 1.6em; }
+#status b { color: var(--ink); font-weight: 500; }
+#status .warn { color: #e0a36f; }
+#out { list-style: none; margin: 0; padding: 0; }
+#out li { padding: 12px 0; border-top: 1px solid var(--line); }
+#out li .tag { display: inline-block; min-width: 9.5em; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink3); }
+#out li.retracted .tag { color: #ff8a7a; }
+#out li.concern .tag { color: #e9b86a; }
+#out li .t { color: var(--ink); }
+#out li .m { display: block; margin-top: 2px; font-size: 13px; color: var(--ink3); }
+#out li.clean { color: var(--ink2); }
+#example-refs { display: none; }
+</style>
+<script src="/static/check.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="/">MAYANK</a>
+  <nav aria-label="MAYANK"><a class="demo" href="/#demo">▶ demo</a><a href="/why.html">why</a><a href="@@SOURCE@@">source</a></nav>
+</header>
+<main>
+  <h1>Is anything you cite retracted?</h1>
+  <p class="lede">Paste a reference list, a bibliography or a column of DOIs. Every DOI in it is checked with Crossref for a retraction, an expression of concern or a correction.</p>
+  <label for="refs" class="hint">References (DOIs are found anywhere in the text, also when a line break splits one)</label>
+  <textarea id="refs" spellcheck="false" placeholder="Smith J, et al. (2019) A title. Journal 12:34–56. https://doi.org/10.xxxx/…&#10;10.xxxx/…"></textarea>
+  <div class="row">
+    <button id="run" type="button">Check them</button>
+    <span id="found" class="hint" aria-live="polite"></span>
+    <a href="#" id="example">try an example list</a>
+  </div>
+  <p id="status" role="status" aria-live="polite"></p>
+  <ul id="out" tabindex="-1" aria-label="Papers with a notice"></ul>
+
+  <h2>What it checks, and what it does not</h2>
+  <p><b>What happens.</b> Your browser finds the DOIs in the text and asks Crossref’s public API about them, 40 at a time, one request a second. Crossref registers DOIs and carries the <a href="https://retractionwatch.com/" rel="noopener noreferrer">Retraction Watch</a> database: each paper lists the notices that update it. Nothing is sent to this site, nothing is stored, and no account, key or e-mail is involved. Only the DOIs reach Crossref.</p>
+  <p><b>How well it finds them, measured.</b> In a test written down before it ran, the same check flagged 99 of 100 randomly drawn retracted papers and 0 of 100 random control papers. The one miss, a DOI split by a line break inside its prefix, has since been fixed (<a href="@@SOURCE@@/blob/main/experiments/retractions/RESULTS.md">the protocol, the sample and every result</a>).</p>
+  <p><b>What it cannot see.</b> A paper cited without a DOI. A retraction that neither Crossref nor Retraction Watch has recorded. Whether a correction matters for how you use the paper: that is for you to read in the notice.</p>
+  <p><b>On your own computer, every day.</b> ALTER does this for your notes, your Obsidian vault and your PDFs: <code>alter research scan ~/Zotero/storage</code> reads every PDF’s reference list and checks it the same way, with no setup and no model. <code>alter research retractions on</code> then keeps checking and names the claims that rest on a paper the day it is retracted. <a href="@@SOURCE@@/blob/main/docs/release/INSTALL.md">Install</a>.</p>
+</main>
+<pre id="example-refs">
+Wakefield AJ, et al. Ileal-lymphoid-nodular hyperplasia, non-specific colitis, and pervasive developmental disorder in children. Lancet. 1998;351:637-641. doi:10.1016/S0140-6736(97)11096-0
+Obokata H, et al. Stimulus-triggered fate conversion of somatic cells into pluripotency. Nature. 2014;505:641-647. https://doi.org/10.1038/nature12968
+LaCour MJ, Green DP. When contact changes minds. Science. 2014;346:1366-1369. doi:10.1126/science.1256151
+LeCun Y, Bengio Y, Hinton G. Deep learning. Nature. 2015;521:436-444. https://doi.org/10.1038/nature14539
+</pre>
+<footer>
+  <span>ALTER and MAYANK · Apache-2.0 · @@VERSION@@</span>@@CREDIT@@
+  <a href="@@SOURCE@@">source</a><a href="/why.html">why</a><a href="@@SOURCE@@/blob/main/experiments/retractions/RESULTS.md">the measurement</a>
+</footer>
+</body>
+</html>

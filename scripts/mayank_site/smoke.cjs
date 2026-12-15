@@ -15,7 +15,8 @@
 //   the next step comes;
 // - on a phone, the page reaches ready, Run is a 44 px target, and a thought gathers;
 // - every page is sent with the security headers (CSP with frame-ancestors, nosniff, referrer and permissions
-//   policies) and none of them trips the CSP, the why and evidence pages included.
+//   policies) and none of them trips the CSP, the why, evidence and check pages included;
+// - check.html finds the DOIs in a pasted reference list (in the browser; the smoke test sends nothing to Crossref).
 const { chromium } = require("playwright");
 
 const url = process.argv[2], credit = process.env.MAYANK_CREDIT || "";
@@ -106,13 +107,17 @@ async function explore(page, text) {
     const v = await p.evaluate(() => window.__csp);
     ok("the CSP blocks nothing the page uses (desktop)", v.length === 0, v.slice(0, 3));
     await p.close();
-    for (const name of ["why.html", "evidence.html"]) {
+    for (const name of ["why.html", "evidence.html", "check.html"]) {
       const q = await browser.newPage({ viewport: { width: 1280, height: 800 } });
       await q.addInitScript(() => { window.__csp = []; document.addEventListener("securitypolicyviolation", e => window.__csp.push(`${e.violatedDirective} ${e.blockedURI}`.slice(0, 160))); });
       const r = await q.goto(new URL(name, url).href, { waitUntil: "load", timeout: 60000 });
       await q.waitForTimeout(600);
       const pv = await q.evaluate(() => window.__csp);
       ok(`${name}: headers, and the CSP blocks nothing`, r && r.ok() && headersOk(r.headers()) && pv.length === 0, pv.slice(0, 3));
+      if (name === "check.html")   // the reference-list check finds DOIs in the browser (no request is made here)
+        ok("check.html finds the DOIs in a reference list", await q.evaluate(() => window.__check && window.__check.ready &&
+          JSON.stringify(window.__check.extract("Lancet. doi:10.1016/S0140-6736(97)11096-0. Nature 10.1038/nat-\nure12968")) ===
+          JSON.stringify(["10.1016/s0140-6736(97)11096-0", "10.1038/nature12968"])));
       await q.close();
     }
     // ---- phone
