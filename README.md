@@ -27,7 +27,7 @@ alter research check                               # run after adding notes; che
 ```
 
 An Obsidian vault instead of folders: `alter permissions vault on --path <vault> --provider claude-cli`
-(notes with `private: true` are never read). New papers for a watch: `alter research papers <watch id> on`.
+(notes with `private: true` or tagged `private`, and `#private` sections, are never read). New papers for a watch: `alter research papers <watch id> on`.
 No Claude Code? Add `--provider local --model llama3.1` (Ollama, notes stay on this computer) or
 `--provider openai --model …` to `research test` and `research watch`, after `alter research allow` for that provider.
 The full guide: `docs/HYPOTHESIS_TESTING.md`.

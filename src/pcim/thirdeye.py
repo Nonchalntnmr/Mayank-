@@ -16,7 +16,7 @@ workspace. GitHub and the vault are off until `alter permissions github on` or
 `alter permissions vault on`, because what the brief holds is sent to the model provider with the
 goal. A source that is off, missing or unreadable is listed under `withheld`, with the reason.
 Nothing is silently dropped. Inside the vault, what the person keeps out is never read at all: notes
-marked `private: true`, the folders of `vault.exclude`, and links out of the vault (vault.py).
+marked `private: true` (or tagged private), `#private` sections, the folders of `vault.exclude`, and links out of the vault (vault.py).
 
 The vault opt-in names the vendors its sections may go to (`vault_vendors`, safety audit E2):
 `alter permissions vault on --provider P`, or `alter config set vault.providers P`. Turned on with

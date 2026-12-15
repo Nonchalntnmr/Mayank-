@@ -2,7 +2,7 @@
 - `alter research add` takes .md/.txt from files and folders, skips hidden folders, files over 2 MB and files already
   added, and stores paragraphs as untrusted notes (source "notes") that go to a model only with consent for them;
 - a hypothesis test reads the vault only when it was sent to this vendor, never a private note, and a watch sees a
-  vault section that is new or edited as a new note."""
+  vault section that is new, and checks an edited one again."""
 import json
 
 from pcim import alter, mayank, thirdeye
@@ -70,7 +70,7 @@ def test_notes_are_added_from_folders_once_untrusted_and_need_their_own_consent(
     assert any("Loggers read high" in it["text"] for it in rep["items"])
 
 
-def test_the_vault_is_read_only_when_sent_to_this_vendor_never_a_private_note_and_edits_are_new(tmp_path):
+def test_the_vault_is_read_only_when_sent_to_this_vendor_never_a_private_note_and_edits_are_checked(tmp_path):
     ci, ws = world(tmp_path)
     vault = tmp_path / "vault"
     vault.mkdir()

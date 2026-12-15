@@ -6,8 +6,13 @@ you have allowed, and nothing is saved by a test.
 ## Where your notes come from
 
 - **Your Obsidian vault**, once you have sent it to that model's vendor: `alter permissions vault on --path <vault>
-  --provider claude-cli`. Each section of each note is one note to the research tools; notes marked `private: true`
-  and the folders of `vault.exclude` are never read. An edited section is a new note to a watch.
+  --provider claude-cli`. Each section of each note is one note to the research tools. Never read: a note marked
+  `private: true` or tagged `private` (`tags: [private]`, or a block list with `- private`), a section whose heading
+  carries `#private` (`## Reviews #private`, with every section under it), and the folders of `vault.exclude`. A PDF
+  in the vault is read (as passages, like `alter research add`) only when a note ALTER may read links to it
+  (`![[paper.pdf]]`), never from an excluded folder, never over 50 MB; its DOIs reach the retraction check. A section
+  keeps its identity when you edit it (its file and heading): a watch checks the edited words again and updates that
+  section's alert instead of raising a second one; watches made before this change keep their place.
 - **Folders and files of notes and papers** (`.md`, `.markdown`, `.txt`, `.pdf`): `alter research add ~/notes
   ~/papers`. They are stored on this computer as untrusted documents (source "notes"); a file already added is
   skipped. They go to a model only after `alter research allow claude-cli`, and `alter consent revoke` takes that
@@ -78,7 +83,10 @@ is checked as MAYANK finds it (`src/pcim/watch.py`): the new record against the 
 it, whether a record you already keep fully answers it. The page checks when it opens and when records arrive, and
 only new records cost a call. **watching** at the bottom left lists each watch, its alerts, and the ones your notes
 already answered; **stop watching** ends one. `GET /v1/mayank/watches` lists them; `POST /v1/mayank/watches/check`
-checks now.
+checks now. One check per watch runs at a time, whether it comes from the app or a terminal (a lock file next to the
+store, dropped by the system if the process dies): a second check waits two seconds, then leaves that watch alone and
+says so (`busy` in the reply; "Already being checked elsewhere" in the terminal). A stop or a rating made while a
+check runs is kept.
 
 **A digest, every morning.** `alter research digest` says, in one line and then in detail, what the watches did since the
 last digest: "312 new papers checked · 1 could break your hypothesis · 3 objections muted (your notes answer them) · 1
