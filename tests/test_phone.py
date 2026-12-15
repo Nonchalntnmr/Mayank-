@@ -261,3 +261,14 @@ def test_mayank_voice_say_is_still_the_local_voice(monkeypatch):
     seen = []
     monkeypatch.setattr(A, "main", lambda argv: seen.append(argv) or 0)
     assert cli.voice(["say", "hello"]) == 0 and seen == [["voice", "say", "hello"]]
+
+
+def test_the_gateway_needs_no_python_multipart(monkeypatch):
+    """An ALTER install has no python-multipart (FastAPI's form parser): the gateway reads Twilio's forms itself."""
+    from pcim.phone import cli, server
+    for name in ("python_multipart", "multipart"):
+        monkeypatch.setitem(sys.modules, name, None)                        # as if not installed
+    assert server.form_params(b"CallSid=CA1&From=%2B15555550123&Digits=&X=1&X=2") == {
+        "CallSid": "CA1", "From": "+15555550123", "Digits": "", "X": ["1", "2"]}
+    said = []
+    assert cli.simulate([], out=said.append) == 0 and all("[OK" in x for x in said[2:])

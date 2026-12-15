@@ -32,8 +32,7 @@ def create_app(*, store=None, load=config.load, secret=config.secret, http=None,
 
     async def twilio(request: Request, step: str, make) -> Response:
         cfg = load()
-        form = await request.form()
-        params = {k: form.get(k) for k in form.keys()}
+        params = form_params(await request.body())
         try:
             S.verify_twilio(cfg["public_url"].rstrip("/") + f"/phone/twilio/{step}", params,
                             request.headers.get("x-twilio-signature"), secret("twilio-auth-token") or "")
@@ -89,6 +88,17 @@ def create_app(*, store=None, load=config.load, secret=config.secret, http=None,
         return {"ok": True}
 
     return app
+
+
+def form_params(body: bytes) -> dict:
+    """Twilio's webhook body (application/x-www-form-urlencoded), by the standard library: FastAPI's own form parsing
+    needs the python-multipart package, which an ALTER install does not have. A name given more than once keeps every
+    value, in order (Twilio's signature covers them all)."""
+    from urllib.parse import parse_qsl
+    got: dict[str, list[str]] = {}
+    for k, v in parse_qsl(body.decode("utf-8", errors="replace"), keep_blank_values=True):
+        got.setdefault(k, []).append(v)
+    return {k: v[0] if len(v) == 1 else v for k, v in got.items()}
 
 
 def _where():
