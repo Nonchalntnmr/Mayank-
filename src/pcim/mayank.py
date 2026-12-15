@@ -1196,6 +1196,57 @@ def watch_stop(ci, uid: str, watch_id: str) -> dict:
     return {"id": watch_id, "stopped": True}
 
 
+FEEDBACK = ("useful", "knew", "noise")      # changed what I did or think / I already knew it / not a real threat
+
+
+def alert_feedback(ci, uid: str, watch_id: str, note_id: str, verdict: str) -> dict:
+    """The person's verdict on one alert: useful, knew (already knew it), noise; "clear" takes it back. Kept with the
+    alert, on this computer; the audit log records the verdict, never the alert's text. This is what a pilot
+    measures: whether the alerts are worth reading."""
+    from .types import utcnow
+    if verdict not in FEEDBACK + ("clear",):
+        raise ValueError(f"the verdict is one of {', '.join(FEEDBACK)} or clear")
+    w = _watches(ci, uid)["watches"].get(watch_id)
+    if w is None:
+        raise KeyError(watch_id)
+    hit = [a for a in w["alerts"] if a.get("note") == note_id]
+    if not hit:
+        raise KeyError(note_id)
+    for a in hit:
+        a["feedback"] = None if verdict == "clear" else {"verdict": verdict, "at": utcnow().isoformat()}
+    _save_watch(ci, uid, w)
+    ci.audit.append(uid, "mayank.watch.feedback", watch=watch_id, verdict=verdict)
+    return {"watch": watch_id, "note": note_id, "verdict": None if verdict == "clear" else verdict, **_rated(w)}
+
+
+def _rated(w: dict) -> dict:
+    n = {k: 0 for k in FEEDBACK}
+    for a in w["alerts"]:
+        v = (a.get("feedback") or {}).get("verdict")
+        if v in n:
+            n[v] += 1
+    return {**n, "alerts": len(w["alerts"]), "unrated": len(w["alerts"]) - sum(n.values())}
+
+
+def watch_report(ci, uid: str) -> dict:
+    """Per watch, counts only (no hypothesis, note or paper text, so it can be shared as it is): how long it has run,
+    what it checked, what it raised, how the person rated it, what it cost. A pilot's numbers."""
+    from .types import utcnow
+    out = []
+    for w in sorted(_watches(ci, uid)["watches"].values(), key=lambda x: x["created"]):
+        try:
+            days = (utcnow() - __import__("datetime").datetime.fromisoformat(w["created"])).days
+        except (TypeError, ValueError):
+            days = None
+        out.append({"watch": w["id"], "days": days, "stopped": bool(w.get("stopped")), "checked": w["checked"],
+                    "papers_checked": (w.get("papers") or {}).get("checked", 0), **_rated(w),
+                    "answered": len(w.get("answered") or []), "cost_usd": round(w.get("cost_usd") or 0.0, 4)})
+    tot = {k: sum(r[k] for r in out) for k in (*FEEDBACK, "alerts", "unrated", "checked", "papers_checked", "answered")}
+    rated = tot["alerts"] - tot["unrated"]
+    tot["useful_share"] = round(tot["useful"] / rated, 3) if rated else None
+    return {"format": "watch-report/1", "watches": out, "total": tot}
+
+
 def watch_papers(ci, uid: str, watch_id: str, on: bool = True, since: str | None = None, ws=None) -> dict:
     """Turn a watch's look at new papers on or off. On: the model writes the search queries once (they are what goes
     to OpenAlex, and nothing else does); papers published from `since` (default: today) are checked at each

@@ -51,6 +51,8 @@ only new records cost a call. **watching** at the bottom left lists each watch, 
 already answered; **stop watching** ends one. `GET /v1/mayank/watches` lists them; `POST /v1/mayank/watches/check`
 checks now.
 
+**Rate every alert.** Each alert has three buttons in the watching panel, **useful**, **already knew** and **noise** (or `alter research rate WATCH ALERT useful|knew|noise`; `alter research check` prints the command for each alert). Pressing the chosen one again takes it back. The ratings stay on this computer; the audit log records the verdict, never the alert's text. `alter research report` counts, per watch, what was checked, what was raised and how it was rated, and the share of rated alerts that were useful; `alter research report --json` prints the same counts with no hypothesis, note or paper text, so they can be shared as they are. Whether the watch's alerts are worth reading is the next thing to measure, and only people rating real alerts can measure it.
+
 **New papers.** A watch can also look at what is published: **also watch new papers** in the watching panel, or
 `alter research papers WATCH on` (`src/pcim/papers.py`). The model writes two to four search queries from the
 hypothesis and its assumptions, once; you see them, because they are what goes to OpenAlex (a free index of scholarly
