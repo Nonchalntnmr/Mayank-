@@ -286,8 +286,73 @@ def verify(ask: Ask, hypothesis: str, assumptions: list[dict], candidates: list[
 
 
 # ---------------------------------------------------------------------------------------------------- run
+# ------------------------------------------------------------------------------------------- 6. condense the list
+SHOW_MODERATE = 5          # moderate groups shown by default, after every strong one
+SAME_ARGUMENT = 0.9        # where in the embedder's relevance band two reasons count as one argument
+
+
+def condense(items: list[dict], embed, band: tuple[float, float] = (0.2, 0.8),
+             show_moderate: int | None = SHOW_MODERATE) -> dict:
+    """Group the live threats that make the same argument, and choose the few a researcher sees first. Nothing is
+    dropped: every item keeps its place in `items` and gets the number of its group (`group`); the groups say which
+    notes and how many distinct source files back each argument.
+
+    Two live threats are one argument when they attack the same assumption in the same way (type) and their reasons
+    and passages are close by the local embedder (no model call): above SAME_ARGUMENT of the way through its
+    relevance band. Groups rank by strength, then an open threat before an addressed one, then by how many distinct
+    files back them (repeated passages of one document are one source, not several), then by how many notes.
+    The default view is every strong group and the first `show_moderate` moderate ones (None: every moderate one);
+    the rest are counted. Measured offline on recorded development runs (experiments/condense, in-sample): with the
+    semantic embedder the view has 106 entries instead of 169, shows 56 of the 69 planted threats the old view showed
+    as entries (66 counting a group's other notes) and 10 decoys instead of 18. The lexical hashing embedder rarely
+    groups, so with it mayank shows every moderate one."""
+    live = [it for it in items if it.get("live")]
+    if not live:
+        return {"groups": [], "shown": 0, "rest": {"groups": 0, "notes": 0}}
+    lo, hi = band
+    cut = lo + SAME_ARGUMENT * (hi - lo)
+    vecs = embed([f"{it.get('why') or ''} {str(it.get('text') or '')[:300]}" for it in live])
+    vecs = _unit(np.asarray(vecs, dtype=float))
+    order = sorted(range(len(live)), key=lambda i: (-STRENGTHS[live[i]["strength"]], live[i].get("rank", i)))
+    groups: list[dict] = []
+    for i in order:
+        it = live[i]
+        key = (it.get("target"), it.get("type"))
+        home = next((g for g in groups if g["key"] == key and float(vecs[g["lead_i"]] @ vecs[i]) >= cut), None)
+        if home is None:
+            home = {"key": key, "lead_i": i, "members": []}
+            groups.append(home)
+        home["members"].append(i)
+    out = []
+    for g in groups:
+        lead = live[g["lead_i"]]
+        mem = [live[i] for i in g["members"]]
+        sources = sorted({str(m.get("origin") or m.get("source") or m["note"]) for m in mem})
+        out.append({"lead": lead["note"], "notes": [m["note"] for m in mem], "sources": sources,
+                    "strength": max((m["strength"] for m in mem), key=STRENGTHS.get),
+                    "target": lead.get("target"), "assumption": lead.get("assumption"), "type": lead.get("type"),
+                    "why": lead.get("why"), "text": lead.get("text"),
+                    "addressed": all(m.get("addressed") for m in mem)})
+    out.sort(key=lambda g: (-STRENGTHS[g["strength"]], g["addressed"], -len(g["sources"]), -len(g["notes"])))
+    moderate = 0
+    for r, g in enumerate(out, 1):
+        g["rank"] = r
+        if g["strength"] == "moderate":
+            moderate += 1
+        g["shown"] = g["strength"] == "strong" or (g["strength"] == "moderate"
+                                                    and (show_moderate is None or moderate <= show_moderate))
+    group_of = {n: g["rank"] for g in out for n in g["notes"]}
+    for it in items:
+        it["group"] = group_of.get(it["note"])
+    shown = [g for g in out if g["shown"]]
+    hidden = [g for g in out if not g["shown"]]
+    return {"groups": out, "shown": len(shown),
+            "rest": {"groups": len(hidden), "notes": sum(len(g["notes"]) for g in hidden)}}
+
+
 def run(hypothesis: str, notes: list[dict], ask: Ask, embed, *, workers: int = 4,
-        read_whole_below: int = READ_WHOLE_BELOW, k: int = TOP_K, batch: int = BATCH) -> dict:
+        read_whole_below: int = READ_WHOLE_BELOW, k: int = TOP_K, batch: int = BATCH,
+        band: tuple[float, float] = (0.2, 0.8), show_moderate: int | None = SHOW_MODERATE) -> dict:
     """The full report: assumptions, then every note that could invalidate the hypothesis, live threats first."""
     hypothesis = " ".join(str(hypothesis).split())
     calls, cost = 1, 0.0
@@ -343,7 +408,8 @@ def run(hypothesis: str, notes: list[dict], ask: Ask, embed, *, workers: int = 4
         answered = {"by": ver["answered_by"], "why": ver["why"]} if ver and ver["answered_by"] else None
         addressed = ({"by": ver["addressed_by"], "why": ver["why"], "text": str(by[ver["addressed_by"]]["text"])[:240]}
                      if ver and ver.get("addressed_by") in by else None)
-        items.append({"note": nid, "source": by[nid].get("source"), "text": by[nid]["text"],
+        items.append({"note": nid, "source": by[nid].get("source"), "origin": by[nid].get("origin"),
+                      "text": by[nid]["text"],
                       "target": target, "assumption": names.get(target), "type": kind,
                       "strength": strength if strength in STRENGTHS else "moderate",
                       "why": str(v.get("why") or "")[:240], "answered": answered, "addressed": addressed,
@@ -355,6 +421,6 @@ def run(hypothesis: str, notes: list[dict], ask: Ask, embed, *, workers: int = 4
         it["rank"] = r
     uncovered = [c["assumption"] for c in cov or [] if c["checked"] is False]
     return {"format": FORMAT, "hypothesis": hypothesis, "assumptions": assumptions, "items": items,
-            "coverage": cov, "uncovered": uncovered,
+            **condense(items, embed, band, show_moderate), "coverage": cov, "uncovered": uncovered,
             "set_aside": set_aside, "considered": len(considered), "notes": len(notes), "calls": calls,
             "cost_usd": round(cost, 6)}

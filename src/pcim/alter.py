@@ -33,7 +33,7 @@
     alter research retractions [on|off|check]   is a paper your notes cite retracted or corrected? (Crossref; only DOIs go)
     alter research scan PATH… [--json]     a folder of PDFs and notes: which cited papers are retracted, now (no setup)
     alter research digest [--json] [--since D]  what the watches did since the last digest; check --quiet exits 3 on news
-    alter research test "hypothesis"       what in your notes and vault could break it (model calls)
+    alter research test "hypothesis"       what in your notes and vault could break it (model calls; --all: every threat)
                                            --provider claude-cli|anthropic|openai|local|google --model M (test, watch)
                                            --receipt FILE (test): what was read, sent, quoted and judged (.md or .json)
     alter research watch "hypothesis" · check · watches   keep watching it: each new note checked as it arrives
@@ -1166,6 +1166,28 @@ def _print_threat(it: dict) -> None:
         print(terminal_safe("             addressed, still standing" + (f": your note says “{said[:160]}”" if said else "")))
 
 
+def _print_groups(rep: dict) -> None:
+    """The default view of a test: every strong argument and the first few moderate ones, each once, with the notes
+    and distinct files behind it; the rest counted (`--all` lists every threat)."""
+    by = {it["note"]: it for it in rep["items"]}
+    shown = [g for g in rep["groups"] if g["shown"]]
+    if not shown:
+        print("Nothing in your notes threatens it strongly.")
+    else:
+        print(f"{len(shown)} argument(s) could break it, strongest first:")
+    for g in shown:
+        lead = by[g["lead"]]
+        _print_threat({**lead, "strength": g["strength"]})
+        others = len(g["notes"]) - 1
+        if others or len(g["sources"]) > 1:
+            print(terminal_safe(f"             also in {others} other note(s); {len(g['sources'])} distinct source(s): "
+                                + ", ".join(g["sources"][:4]) + (" …" if len(g["sources"]) > 4 else "")))
+    rest = rep.get("rest") or {}
+    if rest.get("groups"):
+        print(f"{rest['groups']} more argument(s) from {rest['notes']} note(s), weaker or less backed: "
+              "alter research test … --all lists every one.")
+
+
 def cmd_research(argv: list[str]) -> int:
     """alter research add PATH… | allow PROVIDER | test "…" | watch "…" | check | watches | scan PATH…"""
     if argv[:1] == ["scan"]:           # needs no setup, no consent and no model: only DOIs go to Crossref
@@ -1267,7 +1289,8 @@ def _research(argv: list[str]) -> int:
         return 0
     if sub == "test" and rest:
         receipt_to, kept = None, []
-        it = iter(rest)
+        show_all = "--all" in rest
+        it = iter([w for w in rest if w != "--all"])
         for w in it:                       # --receipt PATH: write a readable record of this run (.json for JSON)
             flag, eq, val = w.partition("=")
             if flag == "--receipt":
@@ -1308,10 +1331,14 @@ def _research(argv: list[str]) -> int:
                 print(terminal_safe(f"  {c['assumption']}: {c['text']}" + (f"\n        left unchecked: {c['gap']}" if c.get("gap") else "")))
         if part:
             print(f"Only partly checked: {', '.join(c['assumption'] for c in part)}.")
-        print(f"{len(live)} thing(s) could break it:" if live else "Nothing in your notes threatens it strongly.")
-        for it in live:
-            _print_threat(it)
-        weaker = [x for x in rep["items"] if x["live"] and x["strength"] == "slight"]
+        groups = rep.get("groups")
+        if groups and not show_all:
+            _print_groups(rep)
+        else:
+            print(f"{len(live)} thing(s) could break it:" if live else "Nothing in your notes threatens it strongly.")
+            for it in live:
+                _print_threat(it)
+        weaker = [] if groups and not show_all else [x for x in rep["items"] if x["live"] and x["strength"] == "slight"]
         answered = [x for x in rep["items"] if x["answered"]]
         if weaker or answered:
             print(f"Also: {len(weaker)} weaker, {len(answered)} your notes already answer (alter mayank shows them).")

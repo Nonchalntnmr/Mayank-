@@ -1030,7 +1030,11 @@ def invalidate(ci, uid: str, hypothesis: str, provider: str = "claude-cli", mode
         raise ValueError("the hypothesis is empty")
     ref = new_id("inv")
     notes, withheld, ask, model_name = _governed(ci, uid, provider, model, project_id, ws=ws)
-    rep = INV.run(hypothesis, notes, ask, ci.embedder.embed) if notes else {
+    # the default view's cut needs grouping that works: the lexical hashing embedder rarely groups (experiments/condense)
+    lexical = str(getattr(ci.embedder, "name", "")).startswith("hashing")
+    rep = INV.run(hypothesis, notes, ask, ci.embedder.embed,
+                  band=tuple(getattr(ci.embedder, "relevance_band", (0.2, 0.8))),
+                  show_moderate=None if lexical else INV.SHOW_MODERATE) if notes else {
         "format": INV.FORMAT, "hypothesis": hypothesis, "assumptions": [], "items": [], "considered": 0, "notes": 0,
         "calls": 0, "cost_usd": 0.0}
     ci.audit.append(uid, "mayank.invalidate", ref=ref, provider=provider, model=model_name, records=len(notes),
@@ -1311,7 +1315,9 @@ def _governed(ci, uid: str, provider: str, model: str | None, project_id: str | 
         r = adapter.generate(prompt)
         return r.text, r.cost_usd
 
-    notes = [{"id": i.id, "text": i.content, "source": i.source} for i in allowed]
+    # origin: the file a note came from (its title), so one document's many passages count as one source
+    notes = [{"id": i.id, "text": i.content, "source": i.source, "origin": (i.provenance or {}).get("title") or None}
+             for i in allowed]
     withheld = len(decision.blocked) + len(cred)
     if ws is not None:
         vn, _why = _vault_notes(ws, uid, vendor)

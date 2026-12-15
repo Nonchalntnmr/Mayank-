@@ -4940,7 +4940,16 @@ function renderBreaks(rep, opts = {}) {
   BREAKS.rep = rep; clearInterval(BREAKS.timer);
   const live = rep.items.filter(x => x.live && x.strength !== "slight"), minor = rep.items.filter(x => x.live && x.strength === "slight"),
     answered = rep.items.filter(x => x.answered);
-  const order = [...live, ...minor, ...answered];
+  // Grouped (invalidate.condense): each argument once, strong ones and the first few moderate ones; the rest folded.
+  // Nothing is dropped: every threat is still in "more".
+  const groups = rep.groups && rep.groups.length ? rep.groups : null, byNote = new Map(rep.items.map(it => [it.note, it]));
+  const shownG = groups ? groups.filter(g => g.shown && byNote.has(g.lead)) : [];
+  const main = groups ? shownG.map(g => byNote.get(g.lead)) : live, mainSet = new Set(main);
+  const more = groups ? [...live, ...minor].filter(it => !mainSet.has(it)) : minor;
+  const order = [...main, ...more, ...answered];
+  const backing = it => { const g = groups && shownG.find(x => x.lead === it.note); if (!g || (g.notes.length < 2 && g.sources.length < 2)) return "";
+    return `<div class="rec">also in ${g.notes.length - 1} other note${g.notes.length === 2 ? "" : "s"} · ${g.sources.length} distinct source${g.sources.length === 1 ? "" : "s"}</div>`; };
+  const row = it => breakRow(groups ? { ...it, strength: (shownG.find(x => x.lead === it.note) || it).strength } : it, order.indexOf(it)).replace(/<\/li>$/, backing(it) + "</li>");
   const closest = opts.recorded && opts.typed && opts.matched !== "same"
     ? `<p class="closest" role="note"><b>${opts.matched === false ? "Nothing recorded matches what you typed." : "Not a test of what you typed."}</b> This page cannot run a new test, so it opens the recorded test closest to “${esc(trunc(opts.typed, 90))}”. On your own computer MAYANK tests your own hypothesis against your own notes.</p>` : "";
   const head = opts.recorded
@@ -4949,9 +4958,9 @@ function renderBreaks(rep, opts = {}) {
   const html = `${closest}<span class="caps">${opts.recorded ? "a recorded test" : "testing your hypothesis"}</span><h3>${esc(rep.hypothesis)}</h3>${head}`
     + (rep.assumptions.length ? `<details class="rests"><summary>it rests on ${rep.assumptions.length} assumptions</summary><ol>${rep.assumptions.map(a => `<li><span class="on">${esc(a.id)}</span> ${esc(a.text)}</li>`).join("")}</ol></details>` : "")
     + uncoveredBlock(rep)
-    + `<h4>${live.length ? `${live.length} thing${live.length === 1 ? "" : "s"} could break it` : "Nothing in your notes threatens it strongly"}</h4>`
-    + `<ol class="threats">${live.map(it => breakRow(it, order.indexOf(it))).join("")}</ol>`
-    + (minor.length ? `<details><summary>${minor.length} weaker, worth a look</summary><ol class="threats">${minor.map(it => breakRow(it, order.indexOf(it))).join("")}</ol></details>` : "")
+    + `<h4>${main.length ? (groups ? `${main.length} argument${main.length === 1 ? "" : "s"} could break it` : `${main.length} thing${main.length === 1 ? "" : "s"} could break it`) : "Nothing in your notes threatens it strongly"}</h4>`
+    + `<ol class="threats">${main.map(row).join("")}</ol>`
+    + (more.length ? `<details><summary>${groups ? `show all: ${more.length} more, weaker or repeating an argument above` : `${more.length} weaker, worth a look`}</summary><ol class="threats">${more.map(row).join("")}</ol></details>` : "")
     + (answered.length ? `<details><summary>${answered.length} your notes already answer</summary><ol class="threats">${answered.map(it => breakRow(it, order.indexOf(it))).join("")}</ol></details>` : "")
     + (rep.notes === 0 && !opts.recorded ? `<p class="rec">No record could go to ${esc(rep.provider || "the model")}: ${rep.withheld ? "none has consent for it yet (alter permissions provider claude-cli on)" : "there are none yet"}.</p>` : "");
   const replay = opts.recorded && opts.recorded.watch ? `<div class="acts"><button id="breaks-replay">see it keep watching</button><small class="rec">On your computer, MAYANK keeps a hypothesis under watch and checks each new note as it arrives. This replays a watch recorded on these made-up notes.</small><ol class="threats" id="watch-play"></ol></div>` : "";
