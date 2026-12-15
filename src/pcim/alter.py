@@ -1073,6 +1073,14 @@ def _research(argv: list[str]) -> int:
             print("It rests on:")
             for a in rep["assumptions"]:
                 print(terminal_safe(f"  {a['id']}: {a['text']}"))
+        cov = rep.get("coverage") or []
+        un, part = [c for c in cov if c["checked"] is False], [c for c in cov if c.get("grade") == "partly"]
+        if un:
+            print(f"Nothing in your notes checks {len(un)} of them (no result would have come out differently were it false):")
+            for c in un:
+                print(terminal_safe(f"  {c['assumption']}: {c['text']}" + (f"\n        left unchecked: {c['gap']}" if c.get("gap") else "")))
+        if part:
+            print(f"Only partly checked: {', '.join(c['assumption'] for c in part)}.")
         print(f"{len(live)} thing(s) could break it:" if live else "Nothing in your notes threatens it strongly.")
         for it in live:
             _print_threat(it)

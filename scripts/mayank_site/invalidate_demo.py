@@ -40,11 +40,15 @@ OUT = Path(__file__).with_name("demo-invalidate.json")
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="haiku")
+    ap.add_argument("--coverage-only", action="store_true",
+                    help="add the coverage pass to the recorded tests (same notebook, same assumptions), nothing else")
     a = ap.parse_args(argv)
     with tempfile.TemporaryDirectory(prefix="mayank-inv-demo-") as tmp:
         home, ci = open_home(Path(tmp) / "home", fresh=True)
         uid = seed(home, ci)["uid"]
         ci.consent(uid, "user", "egress", provider="anthropic", note="the demonstration's recorded hypothesis test: made-up records only")
+        if a.coverage_only:
+            return add_coverage(ci, uid, a.model)
         reports = []
         for h in HYPOTHESES:
             rep = mayank.invalidate(ci, uid, h, provider="claude-cli", model=a.model)
@@ -77,6 +81,30 @@ def main(argv=None) -> int:
                                "watch": watch}, indent=1) + "\n")
     print(f"wrote {OUT.relative_to(REPO)}: " + "; ".join(f"{len(r['items'])} items, ${r['cost_usd']:.3f}" for r in reports)
           + "; watch: " + ", ".join(x["verdict"] for x in watch["arrivals"]) + f" (${watch['cost_usd']:.3f})")
+    return 0
+
+
+def add_coverage(ci, uid: str, model: str) -> int:
+    """The coverage pass (pcim.invalidate.coverage) for each recorded test, with a real model, on the same made-up
+    notebook and the assumptions already recorded; evidence kept as note text (ids change with every seed)."""
+    from pcim import invalidate as INV
+    doc = json.loads(OUT.read_text())
+    notes, _withheld, ask, model_name = mayank._governed(ci, uid, "claude-cli", model)
+    assert all(n["text"].startswith("[demo]") for n in notes), "a record that is not demonstration data"
+    text = {n["id"]: n["text"] for n in notes}
+    cost = 0.0
+    for rep in doc["reports"]:
+        cov, c = INV.coverage(ask, ci.embedder.embed, rep["hypothesis"], rep["assumptions"], notes)
+        cost += c
+        if cov is None:
+            raise SystemExit("the coverage reply could not be read; nothing written")
+        rep["coverage"] = [{**x, "evidence": [text[i] for i in x["evidence"]] if x["evidence"] is not None else None}
+                           for x in cov]
+        rep["coverage_recorded"] = {"model": model_name, "date": dt.date.today().isoformat(), "cost_usd": round(c, 6)}
+    OUT.write_text(json.dumps(doc, indent=1) + "\n")
+    for rep in doc["reports"]:
+        un = [x["assumption"] for x in rep["coverage"] if x["checked"] is False]
+        print(f"coverage: {len(rep['coverage'])} assumptions, unchecked {un} (${cost:.4f}, {model_name})")
     return 0
 
 

@@ -4901,6 +4901,18 @@ function breakRow(it, k) {
     + (it.answered ? `<div class="ba">answered by your note: ${esc(trunc(demoless(it.answered.text || noteText(it.answered.by) || it.answered.why || ""), 160))}</div>` : "")
     + (i != null ? `<button data-show="${k}">show in the field</button>` : "") + `</li>`;
 }
+// What nobody has checked: the assumptions no note gives evidence on (invalidate.coverage). A threat that is not in
+// any note cannot be found by reading notes; this is where it would hide.
+function uncoveredBlock(rep) {
+  const cov = rep.coverage || [], un = cov.filter(c => c.checked === false), part = cov.filter(c => c.grade === "partly");
+  if (!un.length && !part.length) return "";
+  const row = c => `<li title="${esc(c.text)}"><span class="on">${esc(c.assumption)}</span> ${esc(trunc(c.text, 110))}${c.gap ? `<div class="bw">left unchecked: ${esc(c.gap)}</div>` : ""}</li>`;
+  const rec = rep.coverage_recorded ? ` <small class="rec">(added ${esc(rep.coverage_recorded.date)}, ${esc(rep.coverage_recorded.model)})</small>` : "";
+  return `<div class="uncovered"><h4>${un.length ? `${un.length} assumption${un.length === 1 ? "" : "s"} nothing in your notes checks` : "What your notes only partly check"}${rec}</h4>`
+    + (un.length ? `<ol>${un.map(row).join("")}</ol><small class="rec">No note reports a result that would have come out differently were ${un.length === 1 ? "it" : "these"} false. A reviewer could ask; a threat here would not show up in any note.</small>` : "")
+    + (un.length && part.length ? `<details><summary>${part.length} only partly checked</summary><ol>${part.map(row).join("")}</ol></details>` : part.length ? `<ol>${part.map(row).join("")}</ol>` : "")
+    + `</div>`;
+}
 function renderBreaks(rep, opts = {}) {
   if (HOME.open) homeOpen(false);
   BREAKS.rep = rep; clearInterval(BREAKS.timer);
@@ -4912,6 +4924,7 @@ function renderBreaks(rep, opts = {}) {
     : `<p class="rec">${esc(rep.model)} read ${rep.considered} of your ${rep.notes} records in ${rep.calls} calls${rep.cost_usd ? ` ($${(+rep.cost_usd).toFixed(3)})` : ""}${rep.withheld ? `; ${rep.withheld} withheld, because they may not go to this model` : ""}. Nothing was saved.</p>`;
   const html = `<span class="caps">testing your hypothesis</span><h3>${esc(rep.hypothesis)}</h3>${head}`
     + (rep.assumptions.length ? `<details class="rests"><summary>it rests on ${rep.assumptions.length} assumptions</summary><ol>${rep.assumptions.map(a => `<li><span class="on">${esc(a.id)}</span> ${esc(a.text)}</li>`).join("")}</ol></details>` : "")
+    + uncoveredBlock(rep)
     + `<h4>${live.length ? `${live.length} thing${live.length === 1 ? "" : "s"} could break it` : "Nothing in your notes threatens it strongly"}</h4>`
     + `<ol class="threats">${live.map(it => breakRow(it, order.indexOf(it))).join("")}</ol>`
     + (minor.length ? `<details><summary>${minor.length} weaker, worth a look</summary><ol class="threats">${minor.map(it => breakRow(it, order.indexOf(it))).join("")}</ol></details>` : "")
