@@ -46,6 +46,17 @@ def normalize(text: str) -> str:
     return t
 
 
+# what holds digits but is not a quantity: a code point, a hex literal, a date, a clock time
+_IDENT = re.compile(r"\b[Uu]\+[0-9A-Fa-f]{4,6}\b|\b0[xX][0-9A-Fa-f]+\b|\b\d{4}-\d{1,2}-\d{1,2}\b|\b\d{1,2}/\d{1,2}/\d{4}\b"
+                    r"|\b\d{4}/\d{1,2}/\d{1,2}\b|\b\d{1,2}\.\d{1,2}\.\d{4}\b|\b\d{1,2}:\d{2}(?::\d{2})?\b")
+
+
+def mask_identifiers(text: str) -> str:
+    """The text with what only looks like numbers blanked: "U+221E" is a character, not plus 221; "2031-11-17" is a day,
+    not 2031 minus 11 minus 17; "10:30" is a time and "0x1F" a hex literal. No calculation reads them."""
+    return _IDENT.sub(" ", text)
+
+
 def num(s: str) -> float:
     return float(s.replace(",", ""))
 
@@ -128,6 +139,8 @@ def arithmetic(text: str) -> Solution | None:
     e = find_expression(text)
     if e is None:
         return None
+    if re.search(r"\b(?:mod|modulo|remainder)\b", text, re.I) and "%" not in e:
+        return None   # "7^222 mod 1009": the expression found leaves the modulus out, so it is not the question asked
     v = safe_eval(e)
     return Solution("arithmetic", v, fmt(v), "evaluated the expression", data={"expression": e})
 
@@ -252,6 +265,8 @@ def stats(text: str) -> Solution | None:
     xs = nums(m.group(1))
     if len(xs) < 2:
         return None
+    if len(nums(t)) > len(xs) + max(2, len(xs) // 2):
+        return None   # most of the numbers given are not in the list: it is not the data (a ledger's first few numbers)
     v = _STATS[which](xs)
     note = " (sample, n - 1)" if which in ("standard deviation", "std", "variance") else ""
     return Solution("stats", v, fmt(v, 6), f"{which}{note} of {len(xs)} numbers", data={"which": which, "xs": xs})
@@ -396,7 +411,7 @@ def calendar(text: str) -> Solution | None:
     if not ds:
         return None
     t = text.lower()
-    if len(ds) >= 2 and re.search(r"\bdays?\b", t) and re.search(r"\b(how many|number of|count)\b", t) \
+    if len(ds) == 2 and re.search(r"\bdays?\b", t) and re.search(r"\b(how many|number of|count)\b", t) \
             and re.search(r"\b(from|between|since)\b", t) and not re.search(r"\b(weeks?|months?|years?|hours?|business|working|week ?days)\b", t):
         a, b = ds[0], ds[1]
         n = abs((b - a).days) + (1 if (inclusive := counts_both(t)) else 0)
@@ -439,11 +454,14 @@ SOLVERS = (calendar, schedule, finance, percent, physics, units, stats, equation
 
 
 def solve(text: str) -> Solution | None:
-    given = nums(text)
-    text = normalize(text)
+    plain = mask_identifiers(text)
+    given = nums(plain)
+    full, text = normalize(text), normalize(plain)
     for f in SOLVERS:
+        if len(given) > 60 and f is not stats:
+            continue   # sixty numbers are a document, not a calculation: only a list's own statistics are read from one
         try:
-            s = f(text)
+            s = f(full if f is calendar else text)
         except Exception:
             s = None
         if s is not None:

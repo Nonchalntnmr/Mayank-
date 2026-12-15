@@ -1104,7 +1104,11 @@ def corroborate(ctx, agent, ans: dict, v: dict) -> dict:
     text, meta = ctx.ask(agent, ctx.get("objective")["original"] + "\n\nAnswer as briefly as you can.", second)
     if not text:
         return {**v, "checks": v["checks"] + [{"name": "a second model", "ok": True, "how": f"{second} could not be asked"}]}
-    same, how = agree(ans.get("text") or "", text)
+    same, how = agree(ans.get("text") or "", text, ctx.get("objective")["original"])
+    if same is None:   # the second answer neither confirms nor contradicts the first: it stays unchecked, and says why
+        check = {"name": "a second model, asked separately, could not confirm it", "ok": False,
+                 "how": f"{second}: {' '.join(text.split())[:120]} ({how})"}
+        return {**v, "checks": v["checks"] + [check], "second": {"arm": second, "text": text[:400]}}
     check = {"name": "a second model, asked separately, agrees" if same else "a second model, asked separately, disagrees",
              "ok": same, "how": f"{second}: {' '.join(text.split())[:120]} ({how})"}
     return {**v, "checks": v["checks"] + [check], "corroborated": same, "disputed": not same, "second": {"arm": second, "text": text[:400]}}
@@ -1220,26 +1224,125 @@ def check_program(ctx, agent, ans: dict, tests: list[dict], tester: str | None) 
             "disputed": j["loaded"] and enough and not passed_all, "checks": checks, "judged": j, "backend": run.get("backend")}
 
 
-def agree(a: str, b: str) -> tuple[bool, str]:
-    """Do two short answers say the same thing? Numbers within 0.5%; otherwise the shorter answer's content words
-    all appear in the longer one, or most of them do."""
-    na, nb = solvers.numbers_said(a), solvers.numbers_said(b)
-    if na and nb:   # whole numbers (years, counts) must match exactly; measurements within 0.5%
-        same = lambda x, y: x == y if (float(x).is_integer() and float(y).is_integer()) else abs(x - y) <= 0.005 * max(1.0, abs(x), abs(y))
-        hit = any(same(x, y) for x in na for y in nb)
-        return hit, "the same number" if hit else "different numbers"
-    words = lambda t: {w.strip(".,;:!?'\"-") for w in content_words(t)} - {""}   # "Au." is "Au"
-    wa, wb = words(a), words(b)
-    letters = lambda t: set(re.findall(r"(?<![a-z])[a-z](?![a-z])", re.sub(r"[*_`]", "", t.lower())))   # "W", "**Q**": one-letter answers
+_CANNOT = re.compile(r"not (?:sure|certain)|unsure|uncertain|(?:don't|do not|did not) (?:know|have (?:any |enough |reliable )?"
+                     r"(?:information|data|record))|not (?:aware|familiar)|no (?:record|information|such|matching)\b"
+                     r"|(?:cannot|can't|could not|couldn't|unable to|not able to) (?:reliably )?(?:determine|verify|confirm|find|"
+                     r"identify|tell|answer|know|say|recall|factor|compute|calculate)|(?:does not|doesn't|did not|didn't) "
+                     r"(?:appear to |seem to )?(?:exist|show|list|include|contain|mention)|not (?:shown|listed|recorded|found|in the)"
+                     r"|there (?:is|are|was|were) no\b|fictional|fictitious", re.I)
+_ASSENT = {"right", "correct", "correctly", "indeed", "exactly", "true", "accurate", "confirmed", "absolutely", "that's",
+           "thats", "yep", "yeah", "answer"}
+_NEG = re.compile(r"\b(?:not|no|never|none|neither|nor)\b|n't\b", re.I)
+_CAPS = re.compile(r"\b[A-Z][A-Z0-9-]+(?: [A-Z][A-Z0-9-]+)+\b")   # a formal name written in capitals: a Unicode name, a constant
+
+
+def _focus(question: str) -> str:
+    """The part of a request a short answer could repeat: all of a short one; of a long one (a ledger, then a question),
+    its last paragraph, so the document's own numbers and words do not count as anything copied."""
+    q = question or ""
+    if len(q) <= 600:
+        return q
+    paras = [p for p in re.split(r"\n\s*\n", q) if p.strip()]
+    return paras[-1] if paras else q[-600:]
+
+
+def _clean(t: str) -> str:
+    return " ".join(re.sub(r"[*_`]", "", (t or "").replace("−", "-").replace("–", "-")).split())
+
+
+def _idents(t: str) -> tuple[set, str]:
+    """Dates, code points and clock times as tokens ('d:2034-11-16', 'u:2A3C', 't:16:26'), and the text without them:
+    "November 16, 2034" and "2034-11-16" are the same day, and none of their digits is a count."""
+    toks = set()
+    for d in solvers.dates_in(t) or []:
+        toks.add(f"d:{d.isoformat()}")
+    t2 = solvers._DATE_RE.sub(" ", t)
+    for m in re.finditer(r"\b[Uu]\+([0-9A-Fa-f]{4,6})\b|\b0[xX]([0-9A-Fa-f]+)\b", t2):
+        toks.add(f"u:{int(m.group(1) or m.group(2), 16):X}")
+    t2 = re.sub(r"\b[Uu]\+[0-9A-Fa-f]{4,6}\b|\b0[xX][0-9A-Fa-f]+\b", " ", t2)
+    off = r"\b(?:UTC|GMT)\s*([+-])\s*(\d{1,2})(?::?(\d{2}))?(?!\d)|(?<![\w:])([+-])(\d{2}):?(\d{2})(?!\d)"
+    for m in re.finditer(off, t2, re.I):   # a UTC offset: "UTC+6" and "+06:00" are one value
+        sign, h, mi = (m.group(1), m.group(2), m.group(3)) if m.group(1) else (m.group(4), m.group(5), m.group(6))
+        toks.add(f"o:{(-1 if sign == '-' else 1) * (int(h) * 60 + int(mi or 0))}")
+    t2 = re.sub(off, " ", t2, flags=re.I)
+    for m in re.finditer(r"\b(\d{1,2}):(\d{2})\b", t2):
+        toks.add(f"t:{int(m.group(1)):02d}:{m.group(2)}")
+    return toks, solvers.mask_identifiers(t2)
+
+
+def agree(a: str, b: str, question: str = "") -> tuple[bool | None, str]:
+    """Do two short answers to the same question say the same thing? Whatever both copied from the question is not
+    agreement, so the question's own numbers, words, dates and code points are set aside first. Then, in order:
+    - two answers that each say it cannot be told (or is not there) agree; one that says so and one that answers do not;
+    - an opening yes and an opening no never agree;
+    - dates, code points and clock times must be the same ones;
+    - a formal name in capitals must be the same name ("MONGOLIAN LETTER CHA" is not "MONGOLIAN LETTER TODO CHA");
+    - numbers must be the same numbers: lists of one length the same list, otherwise the shorter inside the longer with
+      the same first number (whole numbers exactly, measurements within 0.5%); "3 × 5" is not "3 × 7";
+    - with no numbers: one that negates and one that does not ("is prime", "is not prime") do not agree;
+    - otherwise the shorter answer's own words must all be in the longer (80% of them past four words).
+    True: they agree. False: they disagree. None: nothing is left to compare (both only repeat the question, say), so
+    the second answer neither confirms nor contradicts the first: doubt costs less than vouching for something unread."""
+    a, b, q = _clean(a), _clean(b), _clean(_focus(question))
+    qt, qrest = _idents(q)
+    ta, ra = _idents(a)
+    tb, rb = _idents(b)
+    ta, tb = ta - qt, tb - qt
+    qn = solvers.numbers_said(qrest) if qrest else []
+    near = lambda x, y: x == y if (float(x).is_integer() and float(y).is_integer()) else abs(x - y) <= 0.005 * max(1.0, abs(x), abs(y))
+    own = lambda t: [x for x in solvers.numbers_said(t) if not any(near(x, y) for y in qn)]
+    na, nb = own(ra), own(rb)
+    ea, eb = solvers.numbers_said(ra), solvers.numbers_said(rb)   # every number, the question's included
+    ca = bool(_CANNOT.search(a)) and not na and not ta
+    cb = bool(_CANNOT.search(b)) and not nb and not tb
+    if ca and cb:
+        return True, "both say it cannot be told from what was given"
+    if ca != cb:
+        return False, "one says it cannot be told, the other answers"
+    ya = re.match(r"^\W*(yes|no)\b", a, re.I)
+    yb = re.match(r"^\W*(yes|no)\b", b, re.I)
+    if ya and yb and ya.group(1).lower() != yb.group(1).lower():
+        return False, "one says yes, the other no"
+    if ta or tb:
+        if ta != tb:
+            return False, "different dates, code points or times"
+        if not (na or nb):
+            return True, "the same " + ("date" if next(iter(ta)).startswith("d:") else "value")
+    capa = [c for c in _CAPS.findall(a) if c not in q]
+    capb = [c for c in _CAPS.findall(b) if c not in q]
+    if capa and capb:
+        same = capa[0] == capb[0]
+        return same, "the same name" if same else "different names"
+    if bool(na) != bool(nb) and (ea if not na else eb):   # one only repeats the question's number, the other gives another
+        return False, "one repeats the question's number, the other gives a different one"
+    if na and nb:
+        if len(na) == len(nb):
+            hit = all(any(near(x, y) for y in nb) for x in na) and all(any(near(y, x) for x in na) for y in nb)
+        else:
+            small, big = (na, nb) if len(na) < len(nb) else (nb, na)
+            hit = near(na[0], nb[0]) and all(any(near(x, y) for y in big) for x in small)
+        return hit, "the same numbers" if hit else "different numbers"
+    if bool(_NEG.search(a)) != bool(_NEG.search(b)) and not (ya and yb):
+        return False, "one negates what the other states"
+    qwords = {w.strip(".,;:!?'\"-") for w in content_words(q)} | _ASSENT   # "Yes, 14 is right" adds nothing to "14"
+    words = lambda t: {w for w in (x.strip(".,;:!?'\"-") for x in content_words(t))   # "Au." is "Au"; numbers were compared above
+                       if w and not re.fullmatch(r"[\d.,%$]+", w)} - qwords
+    wa, wb = words(ra), words(rb)
+    letters = lambda t: set(re.findall(r"(?<![a-z])[a-z](?![a-z])", t.lower()))   # "W", "**Q**": one-letter answers
     if (len(a.split()) <= 3 and letters(a)) or (len(b.split()) <= 3 and letters(b)):
         short, other = (a, b) if len(a.split()) <= len(b.split()) else (b, a)
         hit = bool(letters(short) & letters(other))
         return hit, "the same letter" if hit else "different letters"
     if not wa or not wb:
-        return False, "nothing to compare"
+        if ya and yb:
+            return True, "the same yes or no"
+        if not wa and not wb and (ea or eb):
+            return None, "both only repeat the question: neither confirms the other"
+        return (None, "nothing to compare") if not wa and not wb else (False, "one says something the other does not")
     small, big = (wa, wb) if len(wa) <= len(wb) else (wb, wa)
     share = len(small & big) / len(small)
-    return share >= 0.6, f"{share:.0%} of the shorter answer's words in the longer"
+    need = 1.0 if len(small) <= 4 else 0.8
+    return share >= need, f"{share:.0%} of the shorter answer's words in the longer"
 
 
 def verify(ctx, ans: dict) -> dict:
