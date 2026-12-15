@@ -10,6 +10,8 @@ it, and writes:
                        links (the guided demo, why, install, source) and the guided demo itself
     why.html           why ALTER exists, what MAYANK shows, what is real here and what is not
     evidence.html      MAYANK against the model alone, every figure computed from experiments/mayank_kernel
+    check.html         paste a reference list: its DOIs checked for retractions with Crossref, in the browser
+                       (static/check.js; nothing goes through this site)
     static/*.js        the renderer, unchanged
     static/og.jpg      the link-preview image; static/demo.mp4, the clip on the why page
                        (both made from a build by scripts/mayank_site/capture.mjs, and kept in the repo)
@@ -271,6 +273,13 @@ def build(out: Path, field: dict, replay: dict, site: str = SITE_URL, credit: st
         evidence = evidence.replace(f"@@{key}@@", str(value))
     assert "@@" not in evidence, "mayank_static: evidence.html has a placeholder left"
     (out / "evidence.html").write_text(evidence)
+    check_page = (SITE_DIR / "check.html").read_text()     # the reference-list retraction check, in the browser
+    for key, value in {"STYLE": style, "SITE": site, "SOURCE": SOURCE_URL, "VERSION": version,
+                       "CREDIT": f"<span>created by {html.escape(credit)}</span>" if credit else ""}.items():
+        check_page = check_page.replace(f"@@{key}@@", str(value))
+    assert "@@" not in check_page, "mayank_static: check.html has a placeholder left"
+    (out / "check.html").write_text(check_page)
+    shutil.copyfile(SITE_DIR / "check.js", out / "static" / "check.js")
     media = [SITE_DIR / "og.jpg"] + ([video] if video else [])
     for m in media:
         if m.is_file():
@@ -288,6 +297,8 @@ def build(out: Path, field: dict, replay: dict, site: str = SITE_URL, credit: st
 # The camera hands (mayank-hands.js) load MediaPipe's tracker from its CDN, and only when the visitor turns the camera on.
 CAMERA_SCRIPTS = "https://cdn.jsdelivr.net"
 CAMERA_MODELS = "https://storage.googleapis.com"
+# check.html asks Crossref about the DOIs a visitor pastes, from the browser (nothing goes through this site).
+CROSSREF = "https://api.crossref.org"
 INLINE_SCRIPT = re.compile(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script(?:\s+[^>]*)?>", re.S | re.I)
 
 
@@ -304,7 +315,7 @@ def security_headers(pages: list[str]) -> list[dict]:
         "style-src 'self' 'unsafe-inline'",      # the renderer sets inline styles everywhere; scripts are what matter
         "img-src 'self' data: blob:",
         "media-src 'self' blob: mediastream:",
-        f"connect-src 'self' {CAMERA_SCRIPTS} {CAMERA_MODELS}",
+        f"connect-src 'self' {CAMERA_SCRIPTS} {CAMERA_MODELS} {CROSSREF}",
         "worker-src 'self' blob:",
         "font-src 'self'",
         "object-src 'none'",
