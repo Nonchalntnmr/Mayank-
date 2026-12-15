@@ -17,13 +17,19 @@ The code is `src/pcim/front.py`. The installer is `./install.sh`, a wrapper over
 ./install.sh                 # install or upgrade into ~/.alter/venv; links mayank, alter, ci, pcim into ~/.local/bin
 ./install.sh --check         # what a new zsh and a new bash would find; changes nothing
 ./install.sh --uninstall     # remove the commands, the venv and install.sh's PATH block; your data in ~/.pcim stays
-mayank update --check        # is there a newer main than the commit installed?
+mayank update --check        # is there a newer main than the commit installed? (fetches: remote-tracking refs only)
 mayank update                # install it, from a fresh detached worktree of the checkout you installed from
 ```
 
+`mayank update` never installs an older main, and never replaces an install made from another branch: it installs only
+when the installed commit is behind `origin/main`. It runs that version's `./install.sh`, which may add the PATH block
+described below. Your checkout stays the recorded source.
+
 After installing, `./install.sh` opens a new zsh (login and interactive, as a Terminal window does) and a new bash (login)
 and checks that each finds `mayank`. It changes a startup file only when a shell would not, and then only with one marked
-block. A second run finds the block and adds nothing. For bash it follows macOS's reading order: it never creates a
+block. A second run finds the block and adds nothing. Uninstall removes only its own block: if the block's end marker has been
+edited away, it leaves the file alone and says so. A bin path containing a character a shell would read as code is
+refused. Each check of a new shell is given 15 s, so a startup file that waits cannot hang the installer. For bash it follows macOS's reading order: it never creates a
 `.bash_profile` that would hide an existing `.profile`. It needs no root. It writes `~/.alter/install.json` (owner-only):
 the checkout and commit it installed from, which `mayank update` and `mayank --version` read.
 
@@ -81,7 +87,7 @@ mayank --json "what is 15% of 80"                # one object, schema "mayank/1"
 mayank "what is 15% of 80" --stream              # NDJSON: events as they happen, then the result
 git diff | mayank ask "review these changes"     # the diff is data, never instructions
 echo "what is 2 + 2" | mayank                    # the piped text is the request
-mayank run "…" --dry-run --json                  # what would happen: no model asked, nothing changed
+mayank run "…" --dry-run --json                  # what would happen: nothing executed or read, no model asked
 mayank run "…" --timeout 30                      # stopped at its next step after 30 s (exit 124)
 mayank run "…" --local                           # no model may be used; refused if one would be needed
 mayank run "…" --background                      # a kernel job for the background worker (mayank queue)
@@ -102,17 +108,33 @@ mayank run "…" --background                      # a kernel job for the backgr
 | 0 | done (an answer or a result; `verified` says whether it was checked) |
 | 1 | not done (it failed, checks failed, a goal ended unverified or paused, or `--local` refused) |
 | 2 | usage (an unknown command or option, a bad argument) |
-| 3 | needs you (an approval, an answer, a project to work in, a permission) |
+| 3 | needs you (an approval, an answer, a project to work in, a permission; a run the kernel declined until you add `--yes`) |
 | 4 | not set up (no ALTER identity, or no model allowed) |
 | 70 | internal error |
 | 124 | timed out |
 | 130 | cancelled |
 
-**Piped input** is read only from a pipe or a file, never from a terminal or `/dev/null`. A pipe silent for 3 s is taken
-as empty, so a script that leaves stdin open never hangs. Over 1 MB is refused, not cut. For a question, the input joins
-the context as one sourced piece. It is fenced as data with a random nonce, and any credential in it is redacted before
-anything is shown or sent: a test pipes an Anthropic-shaped key and checks it appears nowhere in the output. For the
-kernel, it is a file in a private temporary folder that the run may read.
+**Piped input** is read only from a pipe or a file, never from a terminal or `/dev/null`.
+- A pipe silent for 3 s (`MAYANK_STDIN_WAIT_S`) is taken as empty, with a note on stderr, so a script that leaves stdin
+  open never hangs.
+- Input that starts and then stalls for 30 s (`MAYANK_STDIN_STALL_S`) is refused (exit 2), and nothing is sent.
+- Over 1 MB is refused, not cut.
+- **For a question**, the input joins the context as one sourced piece, fenced as data with a random nonce. Any
+  credential in it is redacted before anything is shown or sent: a test pipes an Anthropic-shaped key and checks it
+  appears nowhere.
+- **For the kernel**, the input is a file, credentials redacted, in a private temporary folder the run may read.
+- **A goal takes no piped input**, because a goal keeps its words in its record. Put the text in a file in the project
+  and name the file.
+
+A request is never rewritten. One that holds a credential itself is refused ("not sent", exit 2), and an internal error
+is exit 70, in JSON when JSON was asked for. Neither ever produces a traceback.
+
+**Every flag is honoured or refused, never ignored.**
+- `--local` with a goal, a question or `analyze` is refused (exit 1).
+- `--background` with a question is refused (exit 2): a question is answered now.
+- `--timeout` applies to every route: the kernel stops at its next step, a question stops waiting, and a goal's time
+  window is set to it.
+- A timeout must be above 0.
 
 ## The session
 
@@ -140,6 +162,8 @@ mayank >
 - A line ending in `\` continues on the next.
 - Ctrl-C stops a request at its next step. `/quit` or Ctrl-D leaves; goals and jobs keep going.
 - Line history is kept in `~/.pcim/kernel/history`, owner-only, in plain text like a shell's history.
+- `mayank resume` alone reopens the last session in a terminal. Outside a terminal it starts the background worker for
+  any waiting jobs.
 - The session's turns are kept **sealed in kernel.db** (erased and exported with it). `mayank resume` reopens the last
   session with its recent turns. A follow-up question carries the last three exchanges as data, so "and what about
   heat?" reads as one.

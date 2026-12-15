@@ -98,6 +98,7 @@ class RunContext:
         # set to stop the run: no agent that has not begun begins, and no model call that has not begun is made; an agent
         # or a model call already under way finishes (a thread cannot be stopped), and the run ends "cancelled"
         self.stop = stop or threading.Event()
+        self.halted = False   # set when the stop actually kept an agent or a model call from beginning
         self.state: dict = {"instruction": instruction}
         self.lock = threading.Lock()
         self.store, self.bus, self.ci, self.uid = kernel.store, kernel.bus, kernel.ci, kernel.uid
@@ -134,6 +135,7 @@ class RunContext:
     # models: permission, the run's allowance, the agent's budget, then ALTER
     def ask(self, agent, prompt: str, arm: str | None) -> tuple[str | None, dict]:
         if self.stop.is_set():
+            self.halted = True
             return None, {"error": "cancelled: no model call is made once the run is stopped"}
         name = agent.spec.name
         if "call_model" not in agent.spec.permissions or not self.allow_models:
@@ -426,6 +428,7 @@ class Kernel:
 
         def fn():
             if ctx.stop.is_set():
+                ctx.halted = True
                 return Result(False, note="stopped: the run was cancelled before it began")
             if missing:
                 return Result(False, note=f"has no {', '.join(missing)}")
@@ -468,7 +471,7 @@ class Kernel:
                     "said": ((ans or {}).get("code") or {}).get("said") or rec.get("said", ""), "backend": (ver or {}).get("backend")}
             body["code"] = code
         # cancelled only if stopping it left something undone: a stop that came after every agent had finished changes nothing
-        stopped = ctx.stop.is_set() and (bool(skipped) or any(str(r.note or "").startswith("stopped:") for r in results.values()))
+        stopped = ctx.stop.is_set() and ctx.halted   # an agent skipped for another reason (a failed input) is not a cancel
         if stopped:
             verified = body["verified"] = False
             if ans is None or src == "failed":

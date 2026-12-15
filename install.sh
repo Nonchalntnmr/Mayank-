@@ -19,11 +19,21 @@ END="# <<< mayank <<<"
 say() { printf 'install: %s\n' "$*"; }
 
 finds() {  # $1: zsh or bash. A new terminal's shell: login, and interactive for zsh (it reads ~/.zshrc only then)
-    local sh="$1" flags="-lc"
+    local sh="$1" flags="-lc" out pid waited=0
     command -v "$sh" >/dev/null 2>&1 || return 2
     [[ $sh == zsh ]] && flags="-lic"
+    out="$(mktemp "${TMPDIR:-/tmp}/mayank-finds.XXXXXX")"
     env -i HOME="$HOME" PATH="/usr/bin:/bin:/usr/sbin:/sbin" TERM=dumb USER="${USER:-}" \
-        "$sh" $flags 'command -v mayank' </dev/null 2>/dev/null | tail -n 1 | grep -q "/mayank$"
+        "$sh" $flags 'command -v mayank' </dev/null >"$out" 2>/dev/null &
+    pid=$!
+    while kill -0 "$pid" 2>/dev/null; do   # a startup file that waits (a prompt, a network call) is given 15 s
+        if (( waited >= 150 )); then kill "$pid" 2>/dev/null; say "a new $sh did not start within 15 s"; break; fi
+        sleep 0.1; waited=$((waited + 1))
+    done
+    wait "$pid" 2>/dev/null || true
+    tail -n 1 "$out" | grep -q "/mayank$"; local rc=$?
+    rm -f "$out"
+    return $rc
 }
 
 rc_for() {  # the file a new shell of that kind reads
@@ -51,6 +61,10 @@ add_block() {  # $1: the rc file. Once: a second run finds the block and leaves 
 remove_block() {
     local rc="$1" tmp
     [[ -f "$rc" ]] && grep -qF "$BEGIN" "$rc" || return 0
+    if ! grep -qxF "$END" "$rc"; then   # the block's end was edited away: removing "to the end" would take your lines
+        say "$rc has the start of install.sh's block but not its end; it is left as it is: remove the block by hand"
+        return 0
+    fi
     tmp="$(mktemp "${rc}.XXXXXX")"
     awk -v b="$BEGIN" -v e="$END" '$0==b{skip=1; next} skip && $0==e{skip=0; next} !skip' "$rc" > "$tmp"
     cat "$tmp" > "$rc" && rm -f "$tmp"   # in place: the file keeps its owner, mode and any link to it
@@ -67,17 +81,23 @@ report() {
     return $ok
 }
 
-case "${1:-}" in
-    --check)
-        report && exit 0 || exit 1 ;;
-    --uninstall)
-        bash "$repo/scripts/install_alter.sh" --uninstall
-        for f in "$HOME/.zshrc" "$HOME/.bash_profile" "$HOME/.bash_login" "$HOME/.profile"; do remove_block "$f"; done
-        exit 0 ;;
-    -h|--help)
-        sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
-        exit 0 ;;
+case "$ALTER_BIN" in   # it is written into a shell startup file: nothing there may be read as code or a pattern
+    *[\"\`\$\\\*\?\[\]]*|*"
+"*) say "ALTER_BIN ($ALTER_BIN) holds a character a shell would read as code; choose a plain path"; exit 2 ;;
 esac
+
+for a in "$@"; do   # wherever they are given: `./install.sh --python X --uninstall` uninstalls
+    case "$a" in
+        --check) report && exit 0 || exit 1 ;;
+        --uninstall)
+            bash "$repo/scripts/install_alter.sh" --uninstall
+            for f in "$HOME/.zshrc" "$HOME/.bash_profile" "$HOME/.bash_login" "$HOME/.profile"; do remove_block "$f"; done
+            exit 0 ;;
+        -h|--help)
+            sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+            exit 0 ;;
+    esac
+done
 
 bash "$repo/scripts/install_alter.sh" "$@"
 for sh in zsh bash; do

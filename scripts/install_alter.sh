@@ -289,7 +289,8 @@ record_install() {  # what `mayank update` and `mayank --version` read: where th
     if (( from_repo )) && git -C "$repo" rev-parse --verify -q HEAD >/dev/null 2>&1; then
         commit="$(git -C "$repo" rev-parse HEAD)"
     fi
-    "$venv/bin/python" - "$ALTER_HOME/install.json" "$repo" "$commit" "$from_repo" <<'PY'
+    # `mayank update` installs from a fresh worktree of your checkout, and names your checkout as the source to keep
+    "$venv/bin/python" - "$ALTER_HOME/install.json" "${MAYANK_INSTALL_SOURCE:-$repo}" "$commit" "$from_repo" <<'PY'
 import json, os, sys, time
 from importlib.metadata import version
 path, repo, commit, from_repo = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] == "1"

@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -156,7 +157,8 @@ def test_a_silent_pipe_never_hangs_a_script(tmp_path):
     p = subprocess.Popen([sys.executable, "-m", "pcim.front", "what is 2 + 2"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                          stderr=subprocess.PIPE, text=True, env=env_for(tmp_path / "home"), cwd=str(tmp_path))
     try:
-        out, _ = p.communicate(timeout=30)                                   # stdin left open, never written
+        p.wait(timeout=30)                                                   # stdin left open and never written
+        out = p.stdout.read()
     finally:
         p.kill()
     assert p.returncode == 0 and out.strip() == "4"
@@ -388,3 +390,148 @@ def test_research_in_free_words_tests_it_against_your_notes(monkeypatch):
     monkeypatch.setattr(A, "main", lambda argv: seen.append(argv) or 0)
     assert front.main(["research", "canopy causes the heat"]) == 0 and seen == [["research", "test", "canopy causes the heat"]]
     assert front.main(["research", "digest", "--json"]) == 0 and seen[-1] == ["research", "digest", "--json"]
+
+
+# ------------------------------------------------------------------ what the independent review found, kept fixed
+def test_a_request_that_holds_a_credential_is_refused_in_json_not_a_traceback(alter_home):
+    h, ci = alter_home
+    key = "sk-ant-api03-" + "B" * 40
+    r = mayank(h, "ask", f"my key is {key}, is it valid?", "--json")
+    d = as_json(r)
+    assert r.returncode == 2 and d["exit"] == 2 and "not sent" in d["error"]["message"] and "Traceback" not in r.stderr
+    assert key not in r.stdout + r.stderr
+
+
+def test_an_internal_error_is_exit_70_in_the_form_asked_for(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("PCIM_HOME", str(tmp_path / "home"))
+    monkeypatch.setattr(front, "request", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
+    assert front.main(["what is 2 + 2", "--json"]) == 70
+    d = json.loads(capsys.readouterr().out)
+    assert d["exit"] == 70 and d["error"]["message"] == "RuntimeError: boom"
+
+
+def test_piped_input_never_goes_into_a_goal(alter_home, tmp_path):
+    root, here = _project(tmp_path, alter_home[1])
+    d = front.goal_request("tidy it", {"why": "w"}, front.Out(as_json=True), ci=alter_home[1], uid="me", here=here,
+                           attach="some piped text")
+    assert d["exit"] == 2 and "mayank ask" in d["error"]["message"]
+
+
+def test_piped_input_the_kernel_reads_has_its_credentials_taken_out(tmp_path, monkeypatch):
+    from pcim.kernel import runtime
+    monkeypatch.setenv("PCIM_HOME", str(tmp_path / "home"))
+    seen = {}
+    real = runtime.Kernel.run
+
+    def run(self, text, **kw):
+        seen["input"] = (kw["files_root"] / "input.txt").read_text()
+        return real(self, text, **kw)
+    monkeypatch.setattr(runtime.Kernel, "run", run)
+    key = "sk-ant-api03-" + "C" * 40
+    front.request("what is 15% of 80", out=front.Out(as_json=True), attach=f"token {key}\n")
+    assert key not in seen["input"] and "[REDACTED" in seen["input"]
+
+
+def test_a_silent_pipe_is_said_and_a_stalled_one_is_refused(tmp_path):
+    p = subprocess.Popen([sys.executable, "-m", "pcim.front", "what is 2 + 2"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                         stderr=subprocess.PIPE, text=True, env=env_for(tmp_path / "home", MAYANK_STDIN_WAIT_S="0.5"),
+                         cwd=str(tmp_path))
+    try:
+        p.wait(timeout=30)                                                   # stdin open, silent
+        err = p.stderr.read()
+    finally:
+        p.kill()
+    assert p.returncode == 0 and "no piped input arrived within 0.5 s" in err
+    p = subprocess.Popen([sys.executable, "-m", "pcim.front", "ask", "summarise this"], stdin=subprocess.PIPE,
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                         env=env_for(tmp_path / "home", MAYANK_STDIN_STALL_S="1"), cwd=str(tmp_path))
+    p.stdin.write("the first part, then nothing\n")
+    p.stdin.flush()
+    try:
+        p.wait(timeout=20)                                                   # stdin stays open: the producer stalled
+        err = p.stderr.read()
+    finally:
+        p.kill()
+    assert p.returncode == 2 and "piped input stopped for 1 s" in err
+
+
+def test_every_flag_is_honoured_or_refused(alter_home, monkeypatch, capsys, tmp_path):
+    from pcim import alter as A
+    assert front.cmd_analyze(["--local"]) == 1 and front.cmd_analyze(["--yes"]) == 2
+    d = front.request("what did I decide about canopy?", out=front.Out(as_json=True), background=True)
+    assert d["exit"] == 2 and "--background is for" in d["error"]["message"]
+    monkeypatch.setattr(A, "ask_result", lambda *a, **k: time.sleep(3))
+    t0 = time.monotonic()
+    d = front.request("what did I decide about canopy?", out=front.Out(as_json=True), timeout=0.3)
+    assert d["exit"] == 124 and time.monotonic() - t0 < 2
+    capsys.readouterr()
+    assert front.cmd_request(["what is 2 + 2", "--timeout", "0", "--json"]) == 2
+
+
+def test_a_quoted_typo_is_still_a_typo_and_options_answer_in_json(tmp_path):
+    r = mayank(tmp_path / "home", "stopp ")
+    assert r.returncode == 2 and "is not a command" in r.stderr
+    r = mayank(tmp_path / "home", "--jsno", "what is 2 + 2", "--json")
+    assert r.returncode == 2 and as_json(r)["error"]["message"].startswith("unknown option --jsno")
+
+
+def test_a_stop_that_prevented_nothing_is_not_a_cancel(tmp_path):
+    from pcim.kernel.runtime import Kernel
+    k = Kernel.open(tmp_path / "home")
+    stop = threading.Event()
+    k.bus.subscribe(lambda e: stop.set() if e.get("kind") == "coalition" else None)   # set after perception...
+    r = k.run("what is 15% of 80", stop=stop)                              # ...so the rest is halted: a real cancel
+    assert r["status"] == "cancelled"
+    stop2 = threading.Event()
+    k.bus.subscribe(lambda e: stop2.set() if e.get("kind") == "run.done" else None)
+    assert k.run("what is 2 + 2", stop=stop2)["status"] == "verified"        # set after everything: nothing changes
+
+
+def test_uninstall_never_removes_lines_when_the_block_has_no_end(tmp_path):
+    rc = tmp_path / ".zshrc"
+    begin = "# >>> mayank: ~/.local/bin on PATH (added by install.sh; ./install.sh --uninstall removes it) >>>"
+    rc.write_text(f"export A=1\n{begin}\nexport PATH=x\nexport KEEP=me\n")
+    funcs = tmp_path / "f.sh"
+    lines, keep = [], False
+    for line in (REPO / "install.sh").read_text().splitlines():
+        if line.startswith(("BEGIN=", "END=", "say()")):
+            lines.append(line)
+        if line.startswith("remove_block() {"):
+            keep = True
+        if keep:
+            lines.append(line)
+            if line == "}":
+                keep = False
+    funcs.write_text("\n".join(lines) + "\n")
+    r = subprocess.run(["bash", "-c", f'source "{funcs}"; remove_block "{rc}"'], capture_output=True, text=True)
+    assert "left as it is" in r.stdout and rc.read_text().endswith("export KEEP=me\n")
+
+
+def test_install_refuses_a_bin_path_a_shell_would_run(tmp_path):
+    r = subprocess.run(["bash", str(REPO / "install.sh"), "--check"], capture_output=True, text=True,
+                       env={**os.environ, "ALTER_BIN": str(tmp_path / "$(touch pwned)"), "HOME": str(tmp_path)}, cwd=str(tmp_path))
+    assert r.returncode == 2 and "would read as code" in r.stdout and not (tmp_path / "pwned").exists()
+
+
+def test_update_never_installs_an_older_main_or_over_another_branch(tmp_path, monkeypatch, capsys):
+    def git(*a, cwd):
+        return subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True, check=True,
+                              env={**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+                                   "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}).stdout.strip()
+    bare, repo = tmp_path / "origin.git", tmp_path / "repo"
+    git("init", "-q", "--bare", "-b", "main", str(bare), cwd=tmp_path)
+    git("clone", "-q", str(bare), str(repo), cwd=tmp_path)
+    (repo / "a").write_text("1")
+    git("add", "a", cwd=repo)
+    git("commit", "-qm", "one", cwd=repo)
+    git("push", "-q", "origin", "HEAD:main", cwd=repo)
+    git("checkout", "-qb", "feature", cwd=repo)
+    (repo / "a").write_text("2")
+    git("commit", "-qam", "branch only", cwd=repo)
+    feature = git("rev-parse", "HEAD", cwd=repo)
+    alter_home = tmp_path / "alter"
+    alter_home.mkdir()
+    (alter_home / "install.json").write_text(json.dumps({"source": str(repo), "commit": feature}))
+    monkeypatch.setenv("ALTER_HOME", str(alter_home))
+    assert front.cmd_update(["--check"]) == 1
+    assert "is not behind main" in capsys.readouterr().err
