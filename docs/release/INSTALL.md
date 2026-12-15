@@ -19,7 +19,7 @@ it. `alter setup` does the first-run onboarding. Both are safe to run again.
 ## Install, on a clean Mac
 
 ```sh
-git clone <the ALTER repository URL> ~/projects/alter
+git clone https://github.com/Nonchalntnmr/Mayank-.git ~/projects/alter
 cd ~/projects/alter
 scripts/install_alter.sh                 # builds a wheel from this checkout and installs it
 alter setup                              # identity, claude check, outcome memory, next steps

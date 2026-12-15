@@ -106,20 +106,20 @@ table.measured th { font-weight: 500; color: #a9a39a; font-size: 13px; }
   <div class="cards">
     <div><h3>Test</h3><p>Write the hypothesis. MAYANK lists what it silently rests on (the instruments, the sample, the design) and reads every note against each of those, so a methods detail that breaks it is found even when it never mentions your subject.</p></div>
     <div><h3>Watch</h3><p>Keep the hypothesis under watch, and every note you add is checked as it arrives. You hear about the one that could break it when it lands, not when you next think to ask.</p></div>
-    <div><h3>Remember</h3><p>An objection your notes already answer is recognised as answered, so the watch does not raise it again. That is the difference memory makes, and it is the part we measured.</p></div>
+    <div><h3>Remember</h3><p>An objection your notes already answer is recognised as answered, so the watch raises it far less often: about a quarter of the time in our test, against two thirds when each note is pasted into a chat. That is the difference memory makes, and it is the part we measured.</p></div>
     <div><h3>Watch the literature</h3><p>A watch can also check new papers as they are published (from OpenAlex, every field). Only its search terms leave your computer. New, and not yet measured the way note watching is.</p></div>
     <div><h3>Show its work</h3><p>Every threat names the note, the assumption it attacks and why. Every model call is governed and logged: only what you allowed goes out, never anything that looks like a credential.</p></div>
   </div>
 
   <h2>What we measured</h2>
-  <p>Fourteen research scenarios, written by someone who never saw MAYANK and sealed before the run: a hypothesis, the notes a researcher already keeps, and new notes arriving one at a time, some of which break it. Three ways of watching, all on the same model (Claude Haiku), three runs each:</p>
+  <p>Fourteen research scenarios, written by a separate writer who never saw the pipeline and sealed before the run: a hypothesis, the notes a researcher already keeps, and new notes arriving one at a time, some of which break it. Three ways of watching, all on the same model (Claude Haiku), three runs each:</p>
   <table class="measured">
     <tr><th></th><th>threats caught</th><th>objections already answered, raised anyway</th><th>false alarms</th></tr>
     <tr><td>Paste each new note into a chat</td><td>93%</td><td>67%</td><td>28%</td></tr>
     <tr><td>Re-read every note at each arrival</td><td>85%</td><td>14%</td><td>9%</td></tr>
     <tr><td><b>MAYANK's watch</b></td><td><b>89%</b></td><td><b>27%</b></td><td><b>19%</b></td></tr>
   </table>
-  <p>Against pasting each note into a chat, MAYANK raised 39 points fewer objections the notes already answer, and caught 4 points fewer threats: the criterion we set before the run. Re-reading everything is quieter still, but misses 15% of what breaks the hypothesis. What we did not find: on a one-off question, MAYANK's test is not better than one well-prompted answer from the same model. <a href="@@SOURCE@@/blob/main/experiments/watch/RESULTS.md">The full results</a>, <a href="@@SOURCE@@/blob/main/experiments/watch/PROTOCOL.md">the protocol</a>, and <a href="@@SOURCE@@/blob/main/experiments/invalidate/RESULTS.md">the test that did not win</a>.</p>
+  <p>Against pasting each note into a chat, MAYANK raised 39 points fewer objections the notes already answer, and caught 4 points fewer threats: the criterion we set before the run. Re-reading everything is quieter still, but misses 15% of what breaks the hypothesis; it costs about as much as MAYANK ($0.70 against $0.88; pasting each note, $0.29), and whether MAYANK beats it once the notes no longer fit in one prompt has not been tested. The recall difference is within noise (95% interval about -1 to 9 points). What we did not find: on a one-off question, MAYANK's test is not better than one well-prompted answer from the same model. <a href="@@SOURCE@@/blob/main/experiments/watch/RESULTS.md">The full results</a>, <a href="@@SOURCE@@/blob/main/experiments/watch/PROTOCOL.md">the protocol</a>, and <a href="@@SOURCE@@/blob/main/experiments/invalidate/RESULTS.md">the test that did not win</a>.</p>
 
   <h2>Under the hood: ALTER</h2>
   <p>MAYANK is the view of ALTER, which keeps what your AI models should know about you on your own computer, tells each model only what it needs, and records everything it sends in a hash-chained audit log. There is no service of ours to upload your notes to: none exists. MAYANK draws every record as one field you can turn, search and question, in ten forms, from the human body to a timeline.</p>
