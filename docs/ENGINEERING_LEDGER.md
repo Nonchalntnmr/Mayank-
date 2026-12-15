@@ -172,7 +172,7 @@ Ranked by capability gain and defensibility against cost, with security and priv
 | 7 | Compare-and-swap on project data and claims: done (#116) | no lost notes | S-M | 30-39 of 200 kept before, 200 after |
 | 8 | The sandbox required for unapproved test runs (Seatbelt for goals) | host safety | L | audit |
 | 9 | Record and replay of model calls: every failure a regression case | compounding, zero-cost regressions | M | design |
-| 10 | Per-plan p50/p95/p99 and calls per success in `mayank status` and the panel | observability | S | baselines computed |
+| 10 | Per-plan p50/p95/p99 and calls per success in `mayank status` and the panel: built (`mayank timings`) | observability | S | 20 tests; read on a real store, read-only |
 | 11 | Measured retrieval precision for memory | memory quality | M | none |
 | 12 | Site frame rate measured on real devices, with an adaptive point budget | experience | M | one device: 120 FPS at 160,000 points; other devices and the budget not done |
 | 13 | One product name on the site: MAYANK, powered by ALTER | clarity | S | audit |

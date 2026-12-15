@@ -11,6 +11,7 @@
   mayank learn                 refit the kernel's policy on held-out outcomes; --rollback N, --policies
   mayank benchmark             the evaluation suite (1,000+ scenarios); --live N adds model runs
   mayank runs | show RUN       past runs, and every event of one: each decision can be inspected
+  mayank timings               each plan's time (p50, p95, p99) and model calls per verified answer, from your runs
   mayank do "..." --background queue it and return at once; a worker runs it, and a notification says how it ended
   mayank queue                 background jobs; show JOB, cancel JOB, retry JOB, resume (start the worker)
   mayank dashboard             open MAYANK, signed in
@@ -141,9 +142,12 @@ def cmd_status(args) -> int:
     pairs = k.store.forecasts()
     b = decide.brier(pairs)
     print(f"  forecasts  {len(pairs)} scored" + (f" · Brier {b:.4f} (0 is perfect; always saying 50% scores 0.25)" if b is not None else ""))
-    recs = k.store.plan_records()
-    if recs:
-        print("             ended verified, by plan: " + " · ".join(f"{p} {ok}/{ok + no}" for p, (ok, no) in recs.items()))
+    from . import timings
+    t = timings.plan_timings(k.store)
+    for i, line in enumerate(timings.lines(t)[:6]):
+        print(f"  {'by plan' if i == 0 else '':10} {line}")
+    if len(t["plans"]) > 6:
+        print(f"             and {len(t['plans']) - 6} more: mayank timings")
     from . import queue
     q = queue.counts(k.store)
     if q:
@@ -395,6 +399,22 @@ def cmd_show(args) -> int:
     return 0
 
 
+def cmd_timings(args) -> int:
+    from . import timings
+    from .core import open_store
+    t = timings.plan_timings(open_store(home()), limit=args.limit)   # the key and kernel.db: no model, no agents
+    if args.json:
+        print(json.dumps(t, indent=1))
+        return 0
+    if not t["plans"]:
+        print("no finished runs yet: mayank do \"what is 15% of 80\"")
+        return 0
+    print(f"MAYANK · time by plan, over your latest {t['runs']} finished run(s) · p50/p95/p99 by nearest rank\n")
+    for line in timings.lines(t):
+        print("  " + line)
+    return 0
+
+
 def cmd_dashboard(args) -> int:
     from .. import alter
     return alter.main(["mayank"]) or 0
@@ -435,6 +455,9 @@ def main(argv=None) -> int:
     p.add_argument("n", nargs="?", type=int, default=20)
     p = sub.add_parser("show")
     p.add_argument("run")
+    p = sub.add_parser("timings")
+    p.add_argument("--limit", type=int, default=500, help="how many of the latest finished runs to read")
+    p.add_argument("--json", action="store_true")
     p = sub.add_parser("queue")
     p.add_argument("action", nargs="?", default="list", choices=["list", "show", "cancel", "retry", "resume"])
     p.add_argument("job", nargs="?")
@@ -458,7 +481,7 @@ def main(argv=None) -> int:
         print(__doc__.split("\n\n", 1)[1])
         return 0
     return {"start": cmd_start, "stop": cmd_stop, "status": cmd_status, "agents": cmd_agents, "think": cmd_think, "do": cmd_do,
-            "simulate": cmd_simulate, "learn": cmd_learn, "runs": cmd_runs, "show": cmd_show, "queue": cmd_queue, "dashboard": cmd_dashboard,
+            "simulate": cmd_simulate, "learn": cmd_learn, "runs": cmd_runs, "show": cmd_show, "timings": cmd_timings, "queue": cmd_queue, "dashboard": cmd_dashboard,
             "benchmark": cmd_benchmark}[a.cmd](a)
 
 
