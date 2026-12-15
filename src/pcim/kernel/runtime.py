@@ -27,8 +27,7 @@ from pathlib import Path
 
 from . import coding, confine, core, decide
 from .agents import all_agents, content_words
-from .core import Bus, Node, Store, key_of, own_key, run_graph
-from ..sovereignty.crypto import KeyRing
+from .core import Bus, Node, Store, key_of, open_store, run_graph
 
 DEFAULT_POLICY = {"weights": {}, "half_life_days": 30, "simulations": 800, "min_p": 0.2, "max_recoveries": 2,
                   "cache_days": 7, "optimize_every": 25, "workers": 8, "model_concurrency": 3,
@@ -304,11 +303,7 @@ class Kernel:
             from ..engine import PersonalCI
             ci = PersonalCI(home)
             uid = ci.user_for_token(tok.read_text().strip())
-            ring, former = KeyRing.load_or_create(home / "master.key", store=db), (lambda: own_key(home))
-        else:
-            ci = former = None
-            ring = KeyRing.load_or_create(home / "kernel" / "master.key")
-        store = Store(home / "kernel" / "kernel.db", ring, former)
+        store = open_store(home, use_alter=use_alter)
         return cls(store, ci=ci if uid else None, uid=uid, models=AlterModels(ci, uid) if (ci and uid) else None, seed=seed)
 
     # ------------------------------------------------------------------ choosing the coalition

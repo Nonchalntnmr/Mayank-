@@ -10,12 +10,14 @@ data key, like a run's; its status is plain, so the queue can be counted without
 - interrupted: it had been authorised to act on the world (`--yes`), and the worker died during it. It is never run
   again by itself, because what it did before it stopped is unknown: `mayank queue retry JOB` runs it again.
 
-**The worker.** One per home, detached from the terminal, running up to three jobs side by side (the policy's
-`background_parallel`) on one kernel, so model calls stay within its pool however many jobs run. Liveness is an OS
-file lock (`kernel/queue.lock`), which the operating system releases when the worker dies, as for ALTER's goals:
-nothing is guessed from timestamps. Jobs start oldest first, each as a slot frees, and the worker exits when the queue
-is empty. A job recorded as running while no worker holds the lock was interrupted (a crash, a reboot, a killed
-process). The next worker puts it back in the queue, once; a second interruption fails it.
+**The worker.** One per home, detached from the terminal. Two lanes, on one kernel: jobs that may call a model take
+one of three model slots (the policy's `background_parallel`), so model calls stay within the kernel's pool, and the
+one predicted shortest goes next (`predicted_ms`; one that has waited AGE_S goes first); jobs that may not take a
+local slot at once, so a calculation never waits behind a model. Liveness is an OS file lock (`kernel/queue.lock`),
+which the operating system releases when the worker dies, as for ALTER's goals: nothing is guessed from timestamps.
+When the queue is empty the worker waits a minute (LINGER_S) for more, then exits. A job recorded as running while no
+worker holds the lock was interrupted (a crash, a reboot, a killed process). The next worker puts it back in the
+queue, once; a second interruption fails it.
 
 **Starting it.** Queueing a job starts the worker if none is running, and so does every `mayank` command while jobs
 wait, so a queue a reboot interrupted carries on the next time `mayank` is used (`mayank queue resume` does only that).
@@ -158,17 +160,63 @@ def recover(store) -> list[tuple[str, str]]:
     return out
 
 
-def _claim(store) -> dict | None:
-    """The oldest queued job, now running, with the id its run will have."""
+def lane(j: dict) -> str:
+    """Which slots a job waits for. "model": it may call a model, so it counts against the model slots. "local": it
+    may not, so it takes milliseconds of this computer and never waits behind a model."""
+    return "model" if j.get("cloud") and not j.get("unreadable") else "local"
+
+
+AGE_S = 120.0   # a model job that has waited this long goes next, however long it is predicted to take
+
+
+def predicted_ms(store, j: dict, memo: dict | None = None) -> float:
+    """How long the kernel expects this job's run to take, before running it: the median time of its past runs of
+    the same kind (read from the words by the Intent agent's own classifier, in microseconds) that used a model, or
+    any of that kind, or a prior by kind. Only an order: nothing is promised from it."""
+    from .agents import classify_scores
+    sc = classify_scores(j.get("text") or "")
+    cls = max(sc, key=sc.get) if sc else "chat"
+    memo = {} if memo is None else memo
+    if cls not in memo:
+        def median(rows):
+            ms = sorted(r[0] for r in rows if r[0] is not None)
+            return ms[len(ms) // 2] if ms else None
+        recent = "SELECT ms FROM runs WHERE cls=? AND mode='do' AND status NOT IN ('running','interrupted','failed') {} ORDER BY t DESC LIMIT 50"
+        memo[cls] = (median(store.x(recent.format("AND cost > 0"), (cls,))) or median(store.x(recent.format(""), (cls,)))
+                     or PRIOR_MS.get(cls, 4000.0))
+    return float(memo[cls])
+
+
+PRIOR_MS = {"math": 2500.0, "data": 3000.0, "finance": 2500.0, "science": 2500.0, "schedule": 3000.0, "chat": 3000.0,
+            "recall": 2000.0, "whatif": 3000.0, "research": 8000.0, "write": 9000.0, "plan": 9000.0, "code": 12000.0}
+
+
+def _shortest_first(store, jobs: list[dict]) -> dict:
+    """Among model jobs: one that has waited AGE_S goes first, oldest first; otherwise the one predicted shortest
+    (shortest-expected-first lowers the average wait without making any job longer), oldest on a tie."""
+    now, memo = time.time(), {}
+    old = [j for j in jobs if now - j["t"] >= AGE_S]
+    if old:
+        return min(old, key=lambda j: j["t"])
+    return min(jobs, key=lambda j: (predicted_ms(store, j, memo), j["t"]))
+
+
+def _claim(store, want: str | None = None, pick=None) -> dict | None:
+    """A queued job, now running, with the id its run will have: the oldest, or of one lane (`want`) chosen by
+    `pick`. Cancelled in between, it takes another."""
     while True:
-        rows = store.x(f"SELECT {COLUMNS} FROM queue WHERE status='queued' ORDER BY t LIMIT 1")
-        if not rows:
+        rows = store.x(f"SELECT {COLUMNS} FROM queue WHERE status='queued' ORDER BY t")
+        js = [_row(store, r) for r in rows]
+        if want is not None:
+            js = [j for j in js if lane(j) == want]
+        if not js:
             return None
+        chosen = pick(js) if pick else js[0]
         rid = "run_" + uuid.uuid4().hex[:12]
         n = _exec(store, "UPDATE queue SET status='running', attempts=attempts+1, started=?, run=? WHERE id=? AND status='queued'",
-                   (time.time(), rid, rows[0][0]))
-        if n:   # cancelled in between: take the next one
-            return job(store, rows[0][0])
+                  (time.time(), rid, chosen["id"]))
+        if n:
+            return job(store, chosen["id"])
 
 
 def _end(store, jid: str, status: str, outcome: str) -> bool:
@@ -336,13 +384,24 @@ def _run_job(k, j: dict) -> tuple[str, str]:
         return "failed", type(e).__name__
 
 
-def work(home: Path, *, open_kernel=None, tell=notify, log=None, parallel: int | None = None) -> int:
+LOCAL_SLOTS = max(2, min(8, (os.cpu_count() or 4) // 2))   # local runs are CPU only, milliseconds each
+LINGER_S = 60.0   # the detached worker waits this long for more work before it exits
+
+
+def work(home: Path, *, open_kernel=None, tell=notify, log=None, parallel: int | None = None,
+         local: int | None = None, linger: float = 0.0) -> int:
     """Run queued jobs until there are none, under the lock; 0 jobs if another worker holds it. Returns how many ran.
 
-    Up to `parallel` jobs run side by side (the policy's `background_parallel`, 3 by default), oldest first, each
-    started as a slot frees. They share one kernel, so model calls stay within its pool (`model_concurrency`) however
-    many jobs run. Once kernel.db is no longer the file it opened (the person was erased), nothing more is started,
-    written or told.
+    Two lanes, on one kernel:
+    - **model**: jobs that may call a model, up to `parallel` side by side (the policy's `background_parallel`, 3),
+      so model calls stay within the kernel's pool. The one predicted shortest goes next (`_shortest_first`), and one
+      that has waited AGE_S goes before it.
+    - **local**: jobs that may not, oldest first, up to `local` at once. A calculation never waits behind a model.
+
+    A finished job's notification is sent beside the queue, never in its way. When the queue is empty the worker
+    waits `linger` seconds for more (the detached worker: LINGER_S) before it lets go, so jobs given one after another
+    start at once instead of each waiting for a new worker. Once kernel.db is no longer the file it opened (the person
+    was erased), nothing more is started, written or told.
 
     After letting go of the lock it looks once more: a job queued just as it finished found the lock still held and
     started no worker, so this one takes it."""
@@ -357,24 +416,37 @@ def work(home: Path, *, open_kernel=None, tell=notify, log=None, parallel: int |
             if not held:
                 return ran
             k = open_kernel()   # one kernel, opened before any job: the key that sealed the jobs opens them
-            n = max(1, int(parallel or k.policy.get("background_parallel", 3)))
+            slots = {"model": max(1, int(parallel or k.policy.get("background_parallel", 3))), "local": max(1, int(local or LOCAL_SLOTS))}
             db = Path(k.store.path)
             ino = db.stat().st_ino
             for jid, new in recover(k.store):
                 _log(log, job=jid, status=new, note="interrupted before")
             running: dict = {}
-            with ThreadPoolExecutor(n, thread_name_prefix="mayank-job") as pool:
+
+            def shortest(js):
+                return _shortest_first(k.store, js)
+            with ThreadPoolExecutor(slots["model"] + slots["local"], thread_name_prefix="mayank-job") as pool, \
+                    ThreadPoolExecutor(1, thread_name_prefix="mayank-notify") as notices:
+                idle_since = None
                 while True:
-                    while len(running) < n and _same_file(db, ino):
-                        j = _claim(k.store)
-                        if j is None:
-                            break
-                        ran += 1
-                        _log(log, job=j["id"], run=j["run"], status="running", attempt=j["attempts"])
-                        running[pool.submit(_run_job, k, j)] = j
+                    for ln in ("local", "model"):
+                        while sum(1 for x in running.values() if lane(x) == ln) < slots[ln] and _same_file(db, ino):
+                            j = _claim(k.store, ln, shortest if ln == "model" else None)
+                            if j is None:
+                                break
+                            ran += 1
+                            _log(log, job=j["id"], run=j["run"], status="running", attempt=j["attempts"], lane=ln)
+                            running[pool.submit(_run_job, k, j)] = j
                     if not running:
-                        break
-                    done, _ = wait(running, return_when=FIRST_COMPLETED)
+                        if not _same_file(db, ino):
+                            break
+                        idle_since = idle_since or time.monotonic()
+                        if time.monotonic() - idle_since >= linger:
+                            break
+                        time.sleep(0.1)   # waiting for more: a count of kernel.db's queue, nothing opened
+                        continue
+                    idle_since = None
+                    done, _ = wait(running, timeout=0.25, return_when=FIRST_COMPLETED)   # timed: a new job may arrive meanwhile
                     for f in done:
                         j = running.pop(f)
                         status, outcome = f.result()
@@ -382,7 +454,7 @@ def work(home: Path, *, open_kernel=None, tell=notify, log=None, parallel: int |
                             continue   # erased while it ran: nothing more is written, and no one is told
                         _end(k.store, j["id"], status, outcome)
                         _log(log, job=j["id"], run=j["run"], status=status, outcome=outcome)
-                        tell("MAYANK", f"{outcome} · {j['id']} · mayank queue show {j['id']}")
+                        notices.submit(tell, "MAYANK", f"{outcome} · {j['id']} · mayank queue show {j['id']}")
         if not pending(home):
             return ran
 
@@ -401,7 +473,11 @@ def _main(argv: list[str] | None = None) -> int:
     log = os.fdopen(a.log_fd, "a", encoding="utf-8") if a.log_fd is not None else sys.stdout
     home = Path(os.environ.get("PCIM_HOME", Path.home() / ".pcim")).expanduser()
     try:
-        work(home, log=log)
+        try:
+            linger = max(0.0, float(os.environ.get("MAYANK_LINGER_S", LINGER_S)))   # 0: exit as soon as the queue is empty
+        except ValueError:
+            linger = LINGER_S
+        work(home, log=log, linger=linger)
     except Exception as e:
         import traceback
         traceback.print_exc()
