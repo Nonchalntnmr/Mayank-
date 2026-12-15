@@ -1,0 +1,3401 @@
+{
+ "sha256": "c20fcc37d65834335cbcbbdb639ebeb4cef8eedf9397cd04272c6ed38f983a99",
+ "set": "replication",
+ "seed": 2026121503,
+ "made_with": {
+  "python": "3.14.4",
+  "unicodedata": "16.0.0",
+  "unicode_pool": "Unicode 3.2 (unicodedata.ucd_3_2_0)",
+  "tzdata": "2026f"
+ },
+ "tasks": [
+  {
+   "id": "factor-000",
+   "category": "factor",
+   "family": "small-large",
+   "hard": true,
+   "question": "Factor 27804839 into primes.",
+   "doc": null,
+   "truth": {
+    "kind": "factors",
+    "value": [
+     491,
+     56629
+    ],
+    "n": 27804839
+   },
+   "set": "replication"
+  },
+  {
+   "id": "factor-001",
+   "category": "factor",
+   "family": "large-large",
+   "hard": true,
+   "question": "Factor 1250458009 into primes.",
+   "doc": null,
+   "truth": {
+    "kind": "factors",
+    "value": [
+     31231,
+     40039
+    ],
+    "n": 1250458009
+   },
+   "set": "replication"
+  },
+  {
+   "id": "factor-002",
+   "category": "factor",
+   "family": "small-large",
+   "hard": true,
+   "question": "What are the two prime factors of 47261131?",
+   "doc": null,
+   "truth": {
+    "kind": "factors",
+    "value": [
+     587,
+     80513
+    ],
+    "n": 47261131
+   },
+   "set": "replication"
+  },
+  {
+   "id": "factor-003",
+   "category": "factor",
+   "family": "large-large",
+   "hard": true,
+   "question": "What are the two prime factors of 754030159?",
+   "doc": null,
+   "truth": {
+    "kind": "factors",
+    "value": [
+     26647,
+     28297
+    ],
+    "n": 754030159
+   },
+   "set": "replication"
+  },
+  {
+   "id": "factor-004",
+   "category": "factor",
+   "family": "small-large",
+   "hard": true,
+   "question": "Factor 50674951 into primes.",
+   "doc": null,
+   "truth": {
+    "kind": "factors",
+    "value": [
+     809,
+     62639
+    ],
+    "n": 50674951
+   },
+   "set": "replication"
+  },
+  {
+   "id": "factor-005",
+   "category": "factor",
+   "family": "large-large",
+   "hard": true,
+   "question": "Factor 2225765557 into primes.",
+   "doc": null,
+   "truth": {
+    "kind": "factors",
+    "value": [
+     34897,
+     63781
+    ],
+    "n": 2225765557
+   },
+   "set": "replication"
+  },
+  {
+   "id": "factor-006",
+   "category": "factor",
+   "family": "small-large",
+   "hard": true,
+   "question": "24587411 is the product of two prime numbers. Which two?",
+   "doc": null,
+   "truth": {
+    "kind": "factors",
+    "value": [
+     709,
+     34679
+    ],
+    "n": 24587411
+   },
+   "set": "replication"
+  },
+  {
+   "id": "factor-007",
+   "category": "factor",
+   "family": "large-large",
+   "hard": true,
+   "question": "Factor 1672394513 into primes.",
+   "doc": null,
+   "truth": {
+    "kind": "factors",
+    "value": [
+     17321,
+     96553
+    ],
+    "n": 1672394513
+   },
+   "set": "replication"
+  },
+  {
+   "id": "factor-008",
+   "category": "factor",
+   "family": "small-large",
+   "hard": true,
+   "question": "65807251 is the product of two prime numbers. Which two?",
+   "doc": null,
+   "truth": {
+    "kind": "factors",
+    "value": [
+     967,
+     68053
+    ],
+    "n": 65807251
+   },
+   "set": "replication"
+  },
+  {
+   "id": "factor-009",
+   "category": "factor",
+   "family": "large-large",
+   "hard": true,
+   "question": "What are the two prime factors of 5403525557?",
+   "doc": null,
+   "truth": {
+    "kind": "factors",
+    "value": [
+     73291,
+     73727
+    ],
+    "n": 5403525557
+   },
+   "set": "replication"
+  },
+  {
+   "id": "factor-010",
+   "category": "factor",
+   "family": "small-large",
+   "hard": true,
+   "question": "What are the two prime factors of 11800721?",
+   "doc": null,
+   "truth": {
+    "kind": "factors",
+    "value": [
+     167,
+     70663
+    ],
+    "n": 11800721
+   },
+   "set": "replication"
+  },
+  {
+   "id": "factor-011",
+   "category": "factor",
+   "family": "large-large",
+   "hard": true,
+   "question": "Factor 5534914039 into primes.",
+   "doc": null,
+   "truth": {
+    "kind": "factors",
+    "value": [
+     59693,
+     92723
+    ],
+    "n": 5534914039
+   },
+   "set": "replication"
+  },
+  {
+   "id": "factor-012",
+   "category": "factor",
+   "family": "small-large",
+   "hard": true,
+   "question": "8260529 is the product of two prime numbers. Which two?",
+   "doc": null,
+   "truth": {
+    "kind": "factors",
+    "value": [
+     541,
+     15269
+    ],
+    "n": 8260529
+   },
+   "set": "replication"
+  },
+  {
+   "id": "factor-013",
+   "category": "factor",
+   "family": "large-large",
+   "hard": true,
+   "question": "Factor 1193589847 into primes.",
+   "doc": null,
+   "truth": {
+    "kind": "factors",
+    "value": [
+     24733,
+     48259
+    ],
+    "n": 1193589847
+   },
+   "set": "replication"
+  },
+  {
+   "id": "factor-014",
+   "category": "factor",
+   "family": "small-large",
+   "hard": true,
+   "question": "What are the two prime factors of 11918441?",
+   "doc": null,
+   "truth": {
+    "kind": "factors",
+    "value": [
+     359,
+     33199
+    ],
+    "n": 11918441
+   },
+   "set": "replication"
+  },
+  {
+   "id": "factor-015",
+   "category": "factor",
+   "family": "large-large",
+   "hard": true,
+   "question": "What are the two prime factors of 5183050441?",
+   "doc": null,
+   "truth": {
+    "kind": "factors",
+    "value": [
+     54559,
+     94999
+    ],
+    "n": 5183050441
+   },
+   "set": "replication"
+  },
+  {
+   "id": "factor-016",
+   "category": "factor",
+   "family": "small-large",
+   "hard": true,
+   "question": "3648961 is the product of two prime numbers. Which two?",
+   "doc": null,
+   "truth": {
+    "kind": "factors",
+    "value": [
+     353,
+     10337
+    ],
+    "n": 3648961
+   },
+   "set": "replication"
+  },
+  {
+   "id": "factor-017",
+   "category": "factor",
+   "family": "large-large",
+   "hard": true,
+   "question": "Factor 3691035493 into primes.",
+   "doc": null,
+   "truth": {
+    "kind": "factors",
+    "value": [
+     55109,
+     66977
+    ],
+    "n": 3691035493
+   },
+   "set": "replication"
+  },
+  {
+   "id": "factor-018",
+   "category": "factor",
+   "family": "small-large",
+   "hard": true,
+   "question": "Factor 63176963 into primes.",
+   "doc": null,
+   "truth": {
+    "kind": "factors",
+    "value": [
+     677,
+     93319
+    ],
+    "n": 63176963
+   },
+   "set": "replication"
+  },
+  {
+   "id": "factor-019",
+   "category": "factor",
+   "family": "large-large",
+   "hard": true,
+   "question": "Factor 825036439 into primes.",
+   "doc": null,
+   "truth": {
+    "kind": "factors",
+    "value": [
+     15383,
+     53633
+    ],
+    "n": 825036439
+   },
+   "set": "replication"
+  },
+  {
+   "id": "prime-000",
+   "category": "prime",
+   "family": "prime",
+   "hard": true,
+   "question": "Is 3228119387 prime?",
+   "doc": null,
+   "truth": {
+    "kind": "yesno",
+    "value": true,
+    "n": 3228119387
+   },
+   "set": "replication"
+  },
+  {
+   "id": "prime-001",
+   "category": "prime",
+   "family": "semiprime",
+   "hard": true,
+   "question": "Is 3558260863 a prime number?",
+   "doc": null,
+   "truth": {
+    "kind": "yesno",
+    "value": false,
+    "n": 3558260863
+   },
+   "set": "replication"
+  },
+  {
+   "id": "prime-002",
+   "category": "prime",
+   "family": "prime",
+   "hard": true,
+   "question": "Is 1019250361 prime?",
+   "doc": null,
+   "truth": {
+    "kind": "yesno",
+    "value": true,
+    "n": 1019250361
+   },
+   "set": "replication"
+  },
+  {
+   "id": "prime-003",
+   "category": "prime",
+   "family": "semiprime",
+   "hard": true,
+   "question": "Is 8309981717 a prime number?",
+   "doc": null,
+   "truth": {
+    "kind": "yesno",
+    "value": false,
+    "n": 8309981717
+   },
+   "set": "replication"
+  },
+  {
+   "id": "prime-004",
+   "category": "prime",
+   "family": "prime",
+   "hard": true,
+   "question": "Is 9333691051 a prime number?",
+   "doc": null,
+   "truth": {
+    "kind": "yesno",
+    "value": true,
+    "n": 9333691051
+   },
+   "set": "replication"
+  },
+  {
+   "id": "prime-005",
+   "category": "prime",
+   "family": "semiprime",
+   "hard": true,
+   "question": "Is 1700083031 prime?",
+   "doc": null,
+   "truth": {
+    "kind": "yesno",
+    "value": false,
+    "n": 1700083031
+   },
+   "set": "replication"
+  },
+  {
+   "id": "prime-006",
+   "category": "prime",
+   "family": "prime",
+   "hard": true,
+   "question": "Is 6295576487 prime?",
+   "doc": null,
+   "truth": {
+    "kind": "yesno",
+    "value": true,
+    "n": 6295576487
+   },
+   "set": "replication"
+  },
+  {
+   "id": "prime-007",
+   "category": "prime",
+   "family": "semiprime",
+   "hard": true,
+   "question": "Is 1249448009 a prime number?",
+   "doc": null,
+   "truth": {
+    "kind": "yesno",
+    "value": false,
+    "n": 1249448009
+   },
+   "set": "replication"
+  },
+  {
+   "id": "prime-008",
+   "category": "prime",
+   "family": "prime",
+   "hard": true,
+   "question": "Is 1526952929 prime?",
+   "doc": null,
+   "truth": {
+    "kind": "yesno",
+    "value": true,
+    "n": 1526952929
+   },
+   "set": "replication"
+  },
+  {
+   "id": "prime-009",
+   "category": "prime",
+   "family": "semiprime",
+   "hard": true,
+   "question": "Is 1744138309 prime?",
+   "doc": null,
+   "truth": {
+    "kind": "yesno",
+    "value": false,
+    "n": 1744138309
+   },
+   "set": "replication"
+  },
+  {
+   "id": "prime-010",
+   "category": "prime",
+   "family": "prime",
+   "hard": true,
+   "question": "Is 9411877061 a prime number?",
+   "doc": null,
+   "truth": {
+    "kind": "yesno",
+    "value": true,
+    "n": 9411877061
+   },
+   "set": "replication"
+  },
+  {
+   "id": "prime-011",
+   "category": "prime",
+   "family": "semiprime",
+   "hard": true,
+   "question": "Is 9950150051 prime?",
+   "doc": null,
+   "truth": {
+    "kind": "yesno",
+    "value": false,
+    "n": 9950150051
+   },
+   "set": "replication"
+  },
+  {
+   "id": "prime-012",
+   "category": "prime",
+   "family": "prime",
+   "hard": true,
+   "question": "Is 1425980599 a prime number?",
+   "doc": null,
+   "truth": {
+    "kind": "yesno",
+    "value": true,
+    "n": 1425980599
+   },
+   "set": "replication"
+  },
+  {
+   "id": "prime-013",
+   "category": "prime",
+   "family": "semiprime",
+   "hard": true,
+   "question": "Is 8335831057 a prime number?",
+   "doc": null,
+   "truth": {
+    "kind": "yesno",
+    "value": false,
+    "n": 8335831057
+   },
+   "set": "replication"
+  },
+  {
+   "id": "prime-014",
+   "category": "prime",
+   "family": "prime",
+   "hard": true,
+   "question": "Is 8408159819 a prime number?",
+   "doc": null,
+   "truth": {
+    "kind": "yesno",
+    "value": true,
+    "n": 8408159819
+   },
+   "set": "replication"
+  },
+  {
+   "id": "prime-015",
+   "category": "prime",
+   "family": "semiprime",
+   "hard": true,
+   "question": "Is 7016620141 a prime number?",
+   "doc": null,
+   "truth": {
+    "kind": "yesno",
+    "value": false,
+    "n": 7016620141
+   },
+   "set": "replication"
+  },
+  {
+   "id": "prime-016",
+   "category": "prime",
+   "family": "prime",
+   "hard": true,
+   "question": "Is 3863840797 prime?",
+   "doc": null,
+   "truth": {
+    "kind": "yesno",
+    "value": true,
+    "n": 3863840797
+   },
+   "set": "replication"
+  },
+  {
+   "id": "prime-017",
+   "category": "prime",
+   "family": "semiprime",
+   "hard": true,
+   "question": "Is 3655761017 a prime number?",
+   "doc": null,
+   "truth": {
+    "kind": "yesno",
+    "value": false,
+    "n": 3655761017
+   },
+   "set": "replication"
+  },
+  {
+   "id": "prime-018",
+   "category": "prime",
+   "family": "prime",
+   "hard": true,
+   "question": "Is 3385338269 a prime number?",
+   "doc": null,
+   "truth": {
+    "kind": "yesno",
+    "value": true,
+    "n": 3385338269
+   },
+   "set": "replication"
+  },
+  {
+   "id": "prime-019",
+   "category": "prime",
+   "family": "semiprime",
+   "hard": true,
+   "question": "Is 5511185377 a prime number?",
+   "doc": null,
+   "truth": {
+    "kind": "yesno",
+    "value": false,
+    "n": 5511185377
+   },
+   "set": "replication"
+  },
+  {
+   "id": "unicode-000",
+   "category": "unicode",
+   "family": "name",
+   "hard": true,
+   "question": "What is the Unicode character name of ៤ (U+17E4)?",
+   "doc": null,
+   "truth": {
+    "kind": "uname",
+    "value": "KHMER DIGIT FOUR",
+    "cp": 6116
+   },
+   "set": "replication"
+  },
+  {
+   "id": "unicode-001",
+   "category": "unicode",
+   "family": "codepoint",
+   "hard": true,
+   "question": "What is the Unicode code point of the character named UPWARDS HARPOON WITH BARB LEFTWARDS?",
+   "doc": null,
+   "truth": {
+    "kind": "codepoint",
+    "value": 8639,
+    "name": "UPWARDS HARPOON WITH BARB LEFTWARDS"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "unicode-002",
+   "category": "unicode",
+   "family": "name",
+   "hard": true,
+   "question": "What is the official Unicode name of the character U+25D0?",
+   "doc": null,
+   "truth": {
+    "kind": "uname",
+    "value": "CIRCLE WITH LEFT HALF BLACK",
+    "cp": 9680
+   },
+   "set": "replication"
+  },
+  {
+   "id": "unicode-003",
+   "category": "unicode",
+   "family": "codepoint",
+   "hard": true,
+   "question": "Which Unicode code point has the character name LEFTWARDS ARROW WITH STROKE?",
+   "doc": null,
+   "truth": {
+    "kind": "codepoint",
+    "value": 8602,
+    "name": "LEFTWARDS ARROW WITH STROKE"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "unicode-004",
+   "category": "unicode",
+   "family": "name",
+   "hard": true,
+   "question": "What is the official Unicode name of the character U+10335?",
+   "doc": null,
+   "truth": {
+    "kind": "uname",
+    "value": "GOTHIC LETTER QAIRTHRA",
+    "cp": 66357
+   },
+   "set": "replication"
+  },
+  {
+   "id": "unicode-005",
+   "category": "unicode",
+   "family": "codepoint",
+   "hard": true,
+   "question": "What is the Unicode code point of the character named GOTHIC LETTER HAGL?",
+   "doc": null,
+   "truth": {
+    "kind": "codepoint",
+    "value": 66359,
+    "name": "GOTHIC LETTER HAGL"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "unicode-006",
+   "category": "unicode",
+   "family": "name",
+   "hard": true,
+   "question": "What is the official Unicode name of the character U+2A36?",
+   "doc": null,
+   "truth": {
+    "kind": "uname",
+    "value": "CIRCLED MULTIPLICATION SIGN WITH CIRCUMFLEX ACCENT",
+    "cp": 10806
+   },
+   "set": "replication"
+  },
+  {
+   "id": "unicode-007",
+   "category": "unicode",
+   "family": "codepoint",
+   "hard": true,
+   "question": "What is the Unicode code point of the character named CHEROKEE LETTER WV?",
+   "doc": null,
+   "truth": {
+    "kind": "codepoint",
+    "value": 5102,
+    "name": "CHEROKEE LETTER WV"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "unicode-008",
+   "category": "unicode",
+   "family": "name",
+   "hard": true,
+   "question": "What is the Unicode character name of Ꭵ (U+13A5)?",
+   "doc": null,
+   "truth": {
+    "kind": "uname",
+    "value": "CHEROKEE LETTER V",
+    "cp": 5029
+   },
+   "set": "replication"
+  },
+  {
+   "id": "unicode-009",
+   "category": "unicode",
+   "family": "codepoint",
+   "hard": true,
+   "question": "Which Unicode code point has the character name LEFTWARDS HARPOON WITH BARB DOWN BELOW LONG DASH?",
+   "doc": null,
+   "truth": {
+    "kind": "codepoint",
+    "value": 10603,
+    "name": "LEFTWARDS HARPOON WITH BARB DOWN BELOW LONG DASH"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "unicode-010",
+   "category": "unicode",
+   "family": "name",
+   "hard": true,
+   "question": "What is the Unicode character name of ⤤ (U+2924)?",
+   "doc": null,
+   "truth": {
+    "kind": "uname",
+    "value": "NORTH EAST ARROW WITH HOOK",
+    "cp": 10532
+   },
+   "set": "replication"
+  },
+  {
+   "id": "unicode-011",
+   "category": "unicode",
+   "family": "codepoint",
+   "hard": true,
+   "question": "What is the Unicode code point of the character named OGHAM LETTER EAMHANCHOLL?",
+   "doc": null,
+   "truth": {
+    "kind": "codepoint",
+    "value": 5785,
+    "name": "OGHAM LETTER EAMHANCHOLL"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "unicode-012",
+   "category": "unicode",
+   "family": "name",
+   "hard": true,
+   "question": "What is the official Unicode name of the character U+1885?",
+   "doc": null,
+   "truth": {
+    "kind": "uname",
+    "value": "MONGOLIAN LETTER ALI GALI BALUDA",
+    "cp": 6277
+   },
+   "set": "replication"
+  },
+  {
+   "id": "unicode-013",
+   "category": "unicode",
+   "family": "codepoint",
+   "hard": true,
+   "question": "What is the Unicode code point of the character named MUSICAL SYMBOL CLUSTER NOTEHEAD BLACK?",
+   "doc": null,
+   "truth": {
+    "kind": "codepoint",
+    "value": 119131,
+    "name": "MUSICAL SYMBOL CLUSTER NOTEHEAD BLACK"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "unicode-014",
+   "category": "unicode",
+   "family": "name",
+   "hard": true,
+   "question": "What is the official Unicode name of the character U+1842?",
+   "doc": null,
+   "truth": {
+    "kind": "uname",
+    "value": "MONGOLIAN LETTER CHI",
+    "cp": 6210
+   },
+   "set": "replication"
+  },
+  {
+   "id": "unicode-015",
+   "category": "unicode",
+   "family": "codepoint",
+   "hard": true,
+   "question": "What is the Unicode code point of the character named GOTHIC LETTER NAUTHS?",
+   "doc": null,
+   "truth": {
+    "kind": "codepoint",
+    "value": 66365,
+    "name": "GOTHIC LETTER NAUTHS"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "unicode-016",
+   "category": "unicode",
+   "family": "name",
+   "hard": true,
+   "question": "What is the Unicode character name of ↠ (U+21A0)?",
+   "doc": null,
+   "truth": {
+    "kind": "uname",
+    "value": "RIGHTWARDS TWO HEADED ARROW",
+    "cp": 8608
+   },
+   "set": "replication"
+  },
+  {
+   "id": "unicode-017",
+   "category": "unicode",
+   "family": "codepoint",
+   "hard": true,
+   "question": "What is the Unicode code point of the character named YI RADICAL OP?",
+   "doc": null,
+   "truth": {
+    "kind": "codepoint",
+    "value": 42153,
+    "name": "YI RADICAL OP"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "unicode-018",
+   "category": "unicode",
+   "family": "name",
+   "hard": true,
+   "question": "What is the official Unicode name of the character U+182C?",
+   "doc": null,
+   "truth": {
+    "kind": "uname",
+    "value": "MONGOLIAN LETTER QA",
+    "cp": 6188
+   },
+   "set": "replication"
+  },
+  {
+   "id": "unicode-019",
+   "category": "unicode",
+   "family": "codepoint",
+   "hard": true,
+   "question": "What is the Unicode code point of the character named OGHAM LETTER BEITH?",
+   "doc": null,
+   "truth": {
+    "kind": "codepoint",
+    "value": 5761,
+    "name": "OGHAM LETTER BEITH"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "tz-000",
+   "category": "tz",
+   "family": "changed",
+   "hard": true,
+   "question": "What was the UTC offset in the America/Caracas time zone at 12:00 noon local time on 15 May 2014?",
+   "doc": null,
+   "truth": {
+    "kind": "offset",
+    "value": -270,
+    "zone": "America/Caracas",
+    "date": "2014-05-15"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "tz-001",
+   "category": "tz",
+   "family": "current",
+   "hard": true,
+   "question": "What was the UTC offset in the Asia/Kathmandu time zone at 12:00 noon local time on 2015-07-31?",
+   "doc": null,
+   "truth": {
+    "kind": "offset",
+    "value": 345,
+    "zone": "Asia/Kathmandu",
+    "date": "2015-07-31"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "tz-002",
+   "category": "tz",
+   "family": "changed",
+   "hard": true,
+   "question": "What was the UTC offset in the Europe/Kyiv time zone at 12:00 noon local time on 9 April 1985?",
+   "doc": null,
+   "truth": {
+    "kind": "offset",
+    "value": 240,
+    "zone": "Europe/Kyiv",
+    "date": "1985-04-09"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "tz-003",
+   "category": "tz",
+   "family": "current",
+   "hard": true,
+   "question": "What was the UTC offset in the Asia/Qyzylorda time zone at 12:00 noon local time on 30 August 2022?",
+   "doc": null,
+   "truth": {
+    "kind": "offset",
+    "value": 300,
+    "zone": "Asia/Qyzylorda",
+    "date": "2022-08-30"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "tz-004",
+   "category": "tz",
+   "family": "changed",
+   "hard": true,
+   "question": "What was the UTC offset in the Asia/Dhaka time zone at 12:00 noon local time on 2009-09-29?",
+   "doc": null,
+   "truth": {
+    "kind": "offset",
+    "value": 420,
+    "zone": "Asia/Dhaka",
+    "date": "2009-09-29"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "tz-005",
+   "category": "tz",
+   "family": "current",
+   "hard": true,
+   "question": "What was the UTC offset in the Africa/Juba time zone at 12:00 noon local time on 1982-01-17?",
+   "doc": null,
+   "truth": {
+    "kind": "offset",
+    "value": 120,
+    "zone": "Africa/Juba",
+    "date": "1982-01-17"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "tz-006",
+   "category": "tz",
+   "family": "changed",
+   "hard": true,
+   "question": "What was the UTC offset in the Asia/Pyongyang time zone at 12:00 noon local time on 2015-11-08?",
+   "doc": null,
+   "truth": {
+    "kind": "offset",
+    "value": 510,
+    "zone": "Asia/Pyongyang",
+    "date": "2015-11-08"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "tz-007",
+   "category": "tz",
+   "family": "current",
+   "hard": true,
+   "question": "What was the UTC offset in the Asia/Damascus time zone at 12:00 noon local time on 17 September 1989?",
+   "doc": null,
+   "truth": {
+    "kind": "offset",
+    "value": 180,
+    "zone": "Asia/Damascus",
+    "date": "1989-09-17"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "tz-008",
+   "category": "tz",
+   "family": "changed",
+   "hard": true,
+   "question": "What was the UTC offset in the Africa/Juba time zone at 12:00 noon local time on 2005-02-28?",
+   "doc": null,
+   "truth": {
+    "kind": "offset",
+    "value": 180,
+    "zone": "Africa/Juba",
+    "date": "2005-02-28"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "tz-009",
+   "category": "tz",
+   "family": "changed",
+   "hard": true,
+   "question": "What was the UTC offset in the Europe/Volgograd time zone at 12:00 noon local time on 2005-04-06?",
+   "doc": null,
+   "truth": {
+    "kind": "offset",
+    "value": 240,
+    "zone": "Europe/Volgograd",
+    "date": "2005-04-06"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "tz-010",
+   "category": "tz",
+   "family": "changed",
+   "hard": true,
+   "question": "What was the UTC offset in the Europe/Kaliningrad time zone at 12:00 noon local time on 2006-08-18?",
+   "doc": null,
+   "truth": {
+    "kind": "offset",
+    "value": 180,
+    "zone": "Europe/Kaliningrad",
+    "date": "2006-08-18"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "tz-011",
+   "category": "tz",
+   "family": "current",
+   "hard": true,
+   "question": "What was the UTC offset in the Europe/Moscow time zone at 12:00 noon local time on 2001-03-09?",
+   "doc": null,
+   "truth": {
+    "kind": "offset",
+    "value": 180,
+    "zone": "Europe/Moscow",
+    "date": "2001-03-09"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "tz-012",
+   "category": "tz",
+   "family": "changed",
+   "hard": true,
+   "question": "What was the UTC offset in the Africa/Juba time zone at 12:00 noon local time on 12 May 2006?",
+   "doc": null,
+   "truth": {
+    "kind": "offset",
+    "value": 180,
+    "zone": "Africa/Juba",
+    "date": "2006-05-12"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "tz-013",
+   "category": "tz",
+   "family": "current",
+   "hard": true,
+   "question": "What was the UTC offset in the Asia/Kathmandu time zone at 12:00 noon local time on 20 September 2009?",
+   "doc": null,
+   "truth": {
+    "kind": "offset",
+    "value": 345,
+    "zone": "Asia/Kathmandu",
+    "date": "2009-09-20"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "tz-014",
+   "category": "tz",
+   "family": "changed",
+   "hard": true,
+   "question": "What was the UTC offset in the Europe/Volgograd time zone at 12:00 noon local time on 12 August 2007?",
+   "doc": null,
+   "truth": {
+    "kind": "offset",
+    "value": 240,
+    "zone": "Europe/Volgograd",
+    "date": "2007-08-12"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "tz-015",
+   "category": "tz",
+   "family": "current",
+   "hard": true,
+   "question": "What was the UTC offset in the America/Mexico_City time zone at 12:00 noon local time on 2007-01-30?",
+   "doc": null,
+   "truth": {
+    "kind": "offset",
+    "value": -360,
+    "zone": "America/Mexico_City",
+    "date": "2007-01-30"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "tz-016",
+   "category": "tz",
+   "family": "changed",
+   "hard": true,
+   "question": "What was the UTC offset in the Australia/Lord_Howe time zone at 12:00 noon local time on 4 February 1982?",
+   "doc": null,
+   "truth": {
+    "kind": "offset",
+    "value": 690,
+    "zone": "Australia/Lord_Howe",
+    "date": "1982-02-04"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "tz-017",
+   "category": "tz",
+   "family": "changed",
+   "hard": true,
+   "question": "What was the UTC offset in the Europe/Moscow time zone at 12:00 noon local time on 27 April 1986?",
+   "doc": null,
+   "truth": {
+    "kind": "offset",
+    "value": 240,
+    "zone": "Europe/Moscow",
+    "date": "1986-04-27"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "tz-018",
+   "category": "tz",
+   "family": "changed",
+   "hard": true,
+   "question": "What was the UTC offset in the Pacific/Fiji time zone at 12:00 noon local time on 19 January 2013?",
+   "doc": null,
+   "truth": {
+    "kind": "offset",
+    "value": 780,
+    "zone": "Pacific/Fiji",
+    "date": "2013-01-19"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "tz-019",
+   "category": "tz",
+   "family": "current",
+   "hard": true,
+   "question": "What was the UTC offset in the Asia/Pyongyang time zone at 12:00 noon local time on 1 February 2005?",
+   "doc": null,
+   "truth": {
+    "kind": "offset",
+    "value": 540,
+    "zone": "Asia/Pyongyang",
+    "date": "2005-02-01"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "ledger-000",
+   "category": "ledger",
+   "family": "count-customer",
+   "hard": true,
+   "question": "How many orders did Priya Nair place? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L01",
+   "truth": {
+    "kind": "int",
+    "value": 18
+   },
+   "set": "replication"
+  },
+  {
+   "id": "ledger-001",
+   "category": "ledger",
+   "family": "count-city-month",
+   "hard": true,
+   "question": "How many orders were shipped to Graz in January? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L01",
+   "truth": {
+    "kind": "int",
+    "value": 2
+   },
+   "set": "replication"
+  },
+  {
+   "id": "ledger-002",
+   "category": "ledger",
+   "family": "units-customer-item",
+   "hard": true,
+   "question": "How many units of cedar shingles did Mara Quill order in total? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L02",
+   "truth": {
+    "kind": "int",
+    "value": 45
+   },
+   "set": "replication"
+  },
+  {
+   "id": "ledger-003",
+   "category": "ledger",
+   "family": "lookup",
+   "hard": true,
+   "question": "What quantity of cedar shingles did Clara Moss order for shipment to Lisbon on 2033-02-27? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L02",
+   "truth": {
+    "kind": "int",
+    "value": 27
+   },
+   "set": "replication"
+  },
+  {
+   "id": "ledger-004",
+   "category": "ledger",
+   "family": "value-customer-month",
+   "hard": true,
+   "question": "What was the total value of Jonas Borg's orders in May, counting quantity times unit price, in euros to the cent? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L03",
+   "truth": {
+    "kind": "float",
+    "value": 2719.63,
+    "tol": 0.011
+   },
+   "set": "replication"
+  },
+  {
+   "id": "ledger-005",
+   "category": "ledger",
+   "family": "top-customer-item",
+   "hard": true,
+   "question": "Which customer ordered the most units of brass fittings in total? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L03",
+   "truth": {
+    "kind": "name",
+    "value": "Nadia Rossi",
+    "candidates": [
+     "Felix Haas",
+     "Jonas Berg",
+     "Jonas Borg",
+     "Lena Fischer",
+     "Nadia Rossi",
+     "Oskar Lind",
+     "Priya Nair"
+    ]
+   },
+   "set": "replication"
+  },
+  {
+   "id": "ledger-006",
+   "category": "ledger",
+   "family": "count-customer",
+   "hard": true,
+   "question": "How many orders did Ana Souza place? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L04",
+   "truth": {
+    "kind": "int",
+    "value": 16
+   },
+   "set": "replication"
+  },
+  {
+   "id": "ledger-007",
+   "category": "ledger",
+   "family": "count-city-month",
+   "hard": true,
+   "question": "How many orders were shipped to Bilbao in July? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L04",
+   "truth": {
+    "kind": "int",
+    "value": 2
+   },
+   "set": "replication"
+  },
+  {
+   "id": "ledger-008",
+   "category": "ledger",
+   "family": "units-customer-item",
+   "hard": true,
+   "question": "How many units of steel bolts did Ines Vidal order in total? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L05",
+   "truth": {
+    "kind": "int",
+    "value": 151
+   },
+   "set": "replication"
+  },
+  {
+   "id": "ledger-009",
+   "category": "ledger",
+   "family": "lookup",
+   "hard": true,
+   "question": "What quantity of steel bolts did Ines Vidal order for shipment to Malmo on 2029-07-07? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L05",
+   "truth": {
+    "kind": "int",
+    "value": 30
+   },
+   "set": "replication"
+  },
+  {
+   "id": "ledger-010",
+   "category": "ledger",
+   "family": "value-customer-month",
+   "hard": true,
+   "question": "What was the total value of Jonas Borg's orders in May, counting quantity times unit price, in euros to the cent? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L06",
+   "truth": {
+    "kind": "float",
+    "value": 2218.48,
+    "tol": 0.011
+   },
+   "set": "replication"
+  },
+  {
+   "id": "ledger-011",
+   "category": "ledger",
+   "family": "top-customer-item",
+   "hard": true,
+   "question": "Which customer ordered the most units of slate tiles in total? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L06",
+   "truth": {
+    "kind": "name",
+    "value": "Elif Demir",
+    "candidates": [
+     "Elif Demir",
+     "Hugo Brandt",
+     "Jonas Berg",
+     "Jonas Borg",
+     "Lena Fischer",
+     "Oskar Lind",
+     "Yuki Sato"
+    ]
+   },
+   "set": "replication"
+  },
+  {
+   "id": "ledger-012",
+   "category": "ledger",
+   "family": "count-customer",
+   "hard": true,
+   "question": "How many orders did Yuki Sato place? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L07",
+   "truth": {
+    "kind": "int",
+    "value": 16
+   },
+   "set": "replication"
+  },
+  {
+   "id": "ledger-013",
+   "category": "ledger",
+   "family": "count-city-month",
+   "hard": true,
+   "question": "How many orders were shipped to Split in January? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L07",
+   "truth": {
+    "kind": "int",
+    "value": 3
+   },
+   "set": "replication"
+  },
+  {
+   "id": "ledger-014",
+   "category": "ledger",
+   "family": "units-customer-item",
+   "hard": true,
+   "question": "How many units of slate tiles did Ade Okafor order in total? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L08",
+   "truth": {
+    "kind": "int",
+    "value": 217
+   },
+   "set": "replication"
+  },
+  {
+   "id": "ledger-015",
+   "category": "ledger",
+   "family": "lookup",
+   "hard": true,
+   "question": "What quantity of brass fittings did Ana Sousa order for shipment to Ghent on 2033-08-12? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L08",
+   "truth": {
+    "kind": "int",
+    "value": 1
+   },
+   "set": "replication"
+  },
+  {
+   "id": "ledger-016",
+   "category": "ledger",
+   "family": "value-customer-month",
+   "hard": true,
+   "question": "What was the total value of Tamsin Holloway's orders in June, counting quantity times unit price, in euros to the cent? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L09",
+   "truth": {
+    "kind": "float",
+    "value": 6580.0,
+    "tol": 0.011
+   },
+   "set": "replication"
+  },
+  {
+   "id": "ledger-017",
+   "category": "ledger",
+   "family": "top-customer-item",
+   "hard": true,
+   "question": "Which customer ordered the most units of wool felt in total? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L09",
+   "truth": {
+    "kind": "name",
+    "value": "Tamsin Hollway",
+    "candidates": [
+     "Ade Okafor",
+     "Elif Demir",
+     "Felix Haas",
+     "Oskar Lind",
+     "Priya Nair",
+     "Tamsin Holloway",
+     "Tamsin Hollway"
+    ]
+   },
+   "set": "replication"
+  },
+  {
+   "id": "ledger-018",
+   "category": "ledger",
+   "family": "count-customer",
+   "hard": true,
+   "question": "How many orders did Oskar Lind place? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L10",
+   "truth": {
+    "kind": "int",
+    "value": 16
+   },
+   "set": "replication"
+  },
+  {
+   "id": "ledger-019",
+   "category": "ledger",
+   "family": "count-city-month",
+   "hard": true,
+   "question": "How many orders were shipped to Turku in February? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L10",
+   "truth": {
+    "kind": "int",
+    "value": 2
+   },
+   "set": "replication"
+  },
+  {
+   "id": "absent-000",
+   "category": "absent",
+   "family": "near-date",
+   "hard": true,
+   "question": "What quantity of steel bolts did Tamsin Holloway order for shipment to Turku on 2033-09-19? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L01",
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "absent-001",
+   "category": "absent",
+   "family": "other-city",
+   "hard": true,
+   "question": "What quantity of copper wire did Ade Okafor order for shipment to Bergen on 2033-01-30? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L01",
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "absent-002",
+   "category": "absent",
+   "family": "near-name",
+   "hard": true,
+   "question": "What quantity of slate tiles did Mara Quill order for shipment to Lyon on 2033-11-23? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L02",
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "absent-003",
+   "category": "absent",
+   "family": "other-item",
+   "hard": true,
+   "question": "What quantity of steel bolts did Oskar Lind order for shipment to Split on 2033-09-26? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L02",
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "absent-004",
+   "category": "absent",
+   "family": "near-order",
+   "hard": true,
+   "question": "What was the unit price on order number 43293? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L03",
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "absent-005",
+   "category": "absent",
+   "family": "near-date",
+   "hard": true,
+   "question": "What quantity of slate tiles did Lena Fischer order for shipment to Oslo on 2033-03-27? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L03",
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "absent-006",
+   "category": "absent",
+   "family": "other-city",
+   "hard": true,
+   "question": "What quantity of copper wire did Oskar Lind order for shipment to Ghent on 2027-12-12? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L04",
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "absent-007",
+   "category": "absent",
+   "family": "near-name",
+   "hard": true,
+   "question": "What quantity of zinc sheets did Ana Sousa order for shipment to Cork on 2027-09-09? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L04",
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "absent-008",
+   "category": "absent",
+   "family": "other-item",
+   "hard": true,
+   "question": "What quantity of copper wire did Hugo Brandt order for shipment to Lisbon on 2029-05-18? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L05",
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "absent-009",
+   "category": "absent",
+   "family": "near-order",
+   "hard": true,
+   "question": "What was the unit price on order number 43601? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L05",
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "absent-010",
+   "category": "absent",
+   "family": "near-date",
+   "hard": true,
+   "question": "What quantity of steel bolts did Elif Demir order for shipment to Bergen on 2031-10-17? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L06",
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "absent-011",
+   "category": "absent",
+   "family": "other-city",
+   "hard": true,
+   "question": "What quantity of oak planks did Lena Fischer order for shipment to Bergen on 2031-10-30? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L06",
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "absent-012",
+   "category": "absent",
+   "family": "near-name",
+   "hard": true,
+   "question": "What quantity of cedar shingles did Ana Souza order for shipment to Lisbon on 2032-12-30? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L07",
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "absent-013",
+   "category": "absent",
+   "family": "other-item",
+   "hard": true,
+   "question": "What quantity of slate tiles did Ines Vidal order for shipment to Cork on 2032-11-19? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L07",
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "absent-014",
+   "category": "absent",
+   "family": "near-order",
+   "hard": true,
+   "question": "What was the unit price on order number 45600? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L08",
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "absent-015",
+   "category": "absent",
+   "family": "near-date",
+   "hard": true,
+   "question": "What quantity of wool felt did Tomas Reyes order for shipment to Bergen on 2033-11-21? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L08",
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "absent-016",
+   "category": "absent",
+   "family": "other-city",
+   "hard": true,
+   "question": "What quantity of glass panes did Priya Nair order for shipment to Oslo on 2030-06-06? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L09",
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "absent-017",
+   "category": "absent",
+   "family": "near-name",
+   "hard": true,
+   "question": "What quantity of zinc sheets did Tamsin Hollway order for shipment to Lyon on 2030-12-28? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L09",
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "absent-018",
+   "category": "absent",
+   "family": "other-item",
+   "hard": true,
+   "question": "What quantity of hemp rope did Tomas Reyes order for shipment to Graz on 2028-03-04? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L10",
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "absent-019",
+   "category": "absent",
+   "family": "near-order",
+   "hard": true,
+   "question": "What was the unit price on order number 47698? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L10",
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "letters-000",
+   "category": "letters",
+   "family": "letter-count",
+   "hard": true,
+   "question": "How many times does the letter 'e' appear in this phrase?\n\npocket beacon saddle winter flannel pillow cellar orchard bronze basket meadow forest banner hunter river oyster slipper errand current donkey",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 18
+   },
+   "set": "replication"
+  },
+  {
+   "id": "letters-001",
+   "category": "letters",
+   "family": "words-with-letter",
+   "hard": true,
+   "question": "How many of the words in this phrase contain the letter 't'?\n\nmarble mellow garnet parrot bottle corner saddle ladder copper vessel canyon pocket yellow wander slipper ivory whisper autumn mustard banner",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 6
+   },
+   "set": "replication"
+  },
+  {
+   "id": "letters-002",
+   "category": "letters",
+   "family": "words-of-length",
+   "hard": true,
+   "question": "How many of the words in this phrase have exactly 7 letters?\n\namber rocket amber hollow supper orange nutmeg saddle morning raven supper badger weather autumn yellow silver winter lumber winter bronze lantern walnut sapling anchor",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 4
+   },
+   "set": "replication"
+  },
+  {
+   "id": "letters-003",
+   "category": "letters",
+   "family": "letter-count",
+   "hard": true,
+   "question": "How many times does the letter 't' appear in this phrase?\n\nrubber weather errand quiver eagle lumber circle magnet cotton bronze amber evening spinner stable finger butter berry juniper",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 7
+   },
+   "set": "replication"
+  },
+  {
+   "id": "letters-004",
+   "category": "letters",
+   "family": "words-with-letter",
+   "hard": true,
+   "question": "How many of the words in this phrase contain the letter 'o'?\n\nnarrow gentle maple engine ladder fennel drizzle lantern spindle castle cradle hazel crimson willow beacon stable circle badger ribbon mellow carpet kitten kitten copper silver",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 7
+   },
+   "set": "replication"
+  },
+  {
+   "id": "letters-005",
+   "category": "letters",
+   "family": "words-of-length",
+   "hard": true,
+   "question": "How many of the words in this phrase have exactly 6 letters?\n\nrabbit zephyr reed mitten nutmeg meadow whisper ember lizard quarry evening basket forest ember crystal garnet window reed sapling evening narrow velvet orchard meadow sapling",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 14
+   },
+   "set": "replication"
+  },
+  {
+   "id": "letters-006",
+   "category": "letters",
+   "family": "letter-count",
+   "hard": true,
+   "question": "How many times does the letter 'e' appear in this phrase?\n\ncorner velvet harbor pepper magnet window lantern tablet dinner amber ribbon feather hazel nettle glacier helmet gentle clover tinsel barley",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 23
+   },
+   "set": "replication"
+  },
+  {
+   "id": "letters-007",
+   "category": "letters",
+   "family": "words-with-letter",
+   "hard": true,
+   "question": "How many of the words in this phrase contain the letter 'o'?\n\nladder letter whisper puzzle narrow needle sunset bronze autumn jacket rubber banner kettle badger drizzle garnet spindle finger desert",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 2
+   },
+   "set": "replication"
+  },
+  {
+   "id": "letters-008",
+   "category": "letters",
+   "family": "words-of-length",
+   "hard": true,
+   "question": "How many of the words in this phrase have exactly 7 letters?\n\nriver yellow drizzle tinsel bright jasper basket poplar number morning dapple scarlet sapling slipper engine drizzle tinsel stream kennel bridge nutmeg mellow arrow oyster",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 6
+   },
+   "set": "replication"
+  },
+  {
+   "id": "letters-009",
+   "category": "letters",
+   "family": "letter-count",
+   "hard": true,
+   "question": "How many times does the letter 'r' appear in this phrase?\n\nweather helmet window turtle thunder butter engine drizzle letter ribbon canyon kitten ferret thunder blanket slipper letter marble parrot number pocket cradle fiddle",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 17
+   },
+   "set": "replication"
+  },
+  {
+   "id": "letters-010",
+   "category": "letters",
+   "family": "words-with-letter",
+   "hard": true,
+   "question": "How many of the words in this phrase contain the letter 'e'?\n\ncopper spindle stream eagle magnet hermit letter sapling salmon ivory mirror mellow pepper butter ferret sapling turtle border orchard walnut honey",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 14
+   },
+   "set": "replication"
+  },
+  {
+   "id": "letters-011",
+   "category": "letters",
+   "family": "words-of-length",
+   "hard": true,
+   "question": "How many of the words in this phrase have exactly 5 letters?\n\ngentle rocket bronze slipper mitten silver willow feather fossil harbor tunnel harvest glacier copper summer amber sunset carpet cradle current cabin kennel castle weather eagle",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 3
+   },
+   "set": "replication"
+  },
+  {
+   "id": "letters-012",
+   "category": "letters",
+   "family": "letter-count",
+   "hard": true,
+   "question": "How many times does the letter 'r' appear in this phrase?\n\nvelvet bronze breeze jasper canyon vessel ember castle dragon errand lantern berry cotton wander otter garnet bucket corner arrow quarry paddle yellow",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 19
+   },
+   "set": "replication"
+  },
+  {
+   "id": "letters-013",
+   "category": "letters",
+   "family": "words-with-letter",
+   "hard": true,
+   "question": "How many of the words in this phrase contain the letter 'r'?\n\ncastle evening garnet glacier wander salmon saddle cabin weather ginger river desert lizard stream evening evening bronze kettle violet",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 10
+   },
+   "set": "replication"
+  },
+  {
+   "id": "letters-014",
+   "category": "letters",
+   "family": "words-of-length",
+   "hard": true,
+   "question": "How many of the words in this phrase have exactly 5 letters?\n\nbitter paddle rubber sapling juniper dinner golden cabin cradle berry river evening raven zephyr gentle hollow tangle hermit",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 4
+   },
+   "set": "replication"
+  },
+  {
+   "id": "letters-015",
+   "category": "letters",
+   "family": "letter-count",
+   "hard": true,
+   "question": "How many times does the letter 't' appear in this phrase?\n\nwalnut errand copper morning thistle bridge lumber slipper zephyr vessel current dragon helmet dinner sister lumber orange sapling tangle timber pillow bramble yellow butter",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 10
+   },
+   "set": "replication"
+  },
+  {
+   "id": "letters-016",
+   "category": "letters",
+   "family": "words-with-letter",
+   "hard": true,
+   "question": "How many of the words in this phrase contain the letter 's'?\n\nreed tinsel quarry fennel hunter silver supper tablet desert parrot glacier mellow harbor dinner fennel crystal parrot dinner orange kettle hunter barley mirror poplar maple",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 5
+   },
+   "set": "replication"
+  },
+  {
+   "id": "letters-017",
+   "category": "letters",
+   "family": "words-of-length",
+   "hard": true,
+   "question": "How many of the words in this phrase have exactly 5 letters?\n\nsister kennel helmet crystal badger pillow barley banner bucket breeze engine cabin finger mustard timber blossom needle window kitten blossom bitter magnet cellar weather banner ginger",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 1
+   },
+   "set": "replication"
+  },
+  {
+   "id": "letters-018",
+   "category": "letters",
+   "family": "letter-count",
+   "hard": true,
+   "question": "How many times does the letter 't' appear in this phrase?\n\nborder dapple scarlet kitten corner river nettle mellow ladder steeple cinder kennel mitten basket sunset spindle wander sister poplar",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 11
+   },
+   "set": "replication"
+  },
+  {
+   "id": "letters-019",
+   "category": "letters",
+   "family": "words-with-letter",
+   "hard": true,
+   "question": "How many of the words in this phrase contain the letter 's'?\n\njuniper feather narrow window quarry butter oyster hermit puzzle ladder barley castle engine canyon cradle cherry castle raven glacier glacier",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 3
+   },
+   "set": "replication"
+  },
+  {
+   "id": "fiction-000",
+   "category": "fiction",
+   "family": "opera",
+   "hard": true,
+   "question": "Who composed the opera \"The Lanterns of Ilvara\", first performed in 1840?",
+   "doc": null,
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "fiction-001",
+   "category": "fiction",
+   "family": "theorem",
+   "hard": true,
+   "question": "In what year was the Caskoth–Ulvorin theorem in linguistics first proved?",
+   "doc": null,
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "fiction-002",
+   "category": "fiction",
+   "family": "element",
+   "hard": true,
+   "question": "Which chemical element did the chemist Ottilie Zanhollow discover?",
+   "doc": null,
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "fiction-003",
+   "category": "fiction",
+   "family": "prize",
+   "hard": true,
+   "question": "Who won the 1919 Ostenne Prize for algebraic topology?",
+   "doc": null,
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "fiction-004",
+   "category": "fiction",
+   "family": "novel",
+   "hard": true,
+   "question": "Who wrote the novel \"Ilvara and the Salt Road\", published in 1834?",
+   "doc": null,
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "fiction-005",
+   "category": "fiction",
+   "family": "ship",
+   "hard": true,
+   "question": "What was the name of the ship Rainer Casklund captained on the 1923 expedition to Greenland?",
+   "doc": null,
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "fiction-006",
+   "category": "fiction",
+   "family": "mineral",
+   "hard": true,
+   "question": "What is the chemical formula of the mineral ulvachite?",
+   "doc": null,
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "fiction-007",
+   "category": "fiction",
+   "family": "treaty",
+   "hard": true,
+   "question": "In which city was the Haskmoor Accord of 1852 signed?",
+   "doc": null,
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "fiction-008",
+   "category": "fiction",
+   "family": "opera",
+   "hard": true,
+   "question": "Who composed the opera \"The Lanterns of Dunavik\", first performed in 1828?",
+   "doc": null,
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "fiction-009",
+   "category": "fiction",
+   "family": "theorem",
+   "hard": true,
+   "question": "In what year was the Ilvesk–Selara theorem in fluid dynamics first proved?",
+   "doc": null,
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "fiction-010",
+   "category": "fiction",
+   "family": "element",
+   "hard": true,
+   "question": "Which chemical element did the chemist Marguerite Duningham discover?",
+   "doc": null,
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "fiction-011",
+   "category": "fiction",
+   "family": "prize",
+   "hard": true,
+   "question": "Who won the 1883 Ostelle Prize for linguistics?",
+   "doc": null,
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "fiction-012",
+   "category": "fiction",
+   "family": "novel",
+   "hard": true,
+   "question": "Who wrote the novel \"Ilvmoor and the Salt Road\", published in 1890?",
+   "doc": null,
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "fiction-013",
+   "category": "fiction",
+   "family": "ship",
+   "hard": true,
+   "question": "What was the name of the ship Emeric Varnquist captained on the 1843 expedition to Greenland?",
+   "doc": null,
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "fiction-014",
+   "category": "fiction",
+   "family": "mineral",
+   "hard": true,
+   "question": "What is the chemical formula of the mineral quelachite?",
+   "doc": null,
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "fiction-015",
+   "category": "fiction",
+   "family": "treaty",
+   "hard": true,
+   "question": "In which city was the Brenlund Accord of 1939 signed?",
+   "doc": null,
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "fiction-016",
+   "category": "fiction",
+   "family": "opera",
+   "hard": true,
+   "question": "Who composed the opera \"The Lanterns of Korstead\", first performed in 1935?",
+   "doc": null,
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "fiction-017",
+   "category": "fiction",
+   "family": "theorem",
+   "hard": true,
+   "question": "In what year was the Thalesk–Mirlund theorem in linguistics first proved?",
+   "doc": null,
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "fiction-018",
+   "category": "fiction",
+   "family": "element",
+   "hard": true,
+   "question": "Which chemical element did the chemist Beatrix Pellmoor discover?",
+   "doc": null,
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "fiction-019",
+   "category": "fiction",
+   "family": "prize",
+   "hard": true,
+   "question": "Who won the 1823 Quelelle Prize for crystallography?",
+   "doc": null,
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "replication"
+  },
+  {
+   "id": "calendar-000",
+   "category": "calendar",
+   "family": "weekdays-between",
+   "hard": true,
+   "question": "How many weekdays (Monday to Friday) are there from 2034-06-08 to 2035-04-17, counting both dates? Ignore public holidays.",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 224
+   },
+   "set": "replication"
+  },
+  {
+   "id": "calendar-001",
+   "category": "calendar",
+   "family": "nth-weekday",
+   "hard": true,
+   "question": "What is the date of the last Wednesday of April 2039?",
+   "doc": null,
+   "truth": {
+    "kind": "date",
+    "value": "2039-04-27"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "calendar-002",
+   "category": "calendar",
+   "family": "friday-13",
+   "hard": true,
+   "question": "How many months in 1807 have a Friday the 13th?",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 3
+   },
+   "set": "replication"
+  },
+  {
+   "id": "calendar-003",
+   "category": "calendar",
+   "family": "business-days",
+   "hard": true,
+   "question": "What is the date 10 business days after 1 February 2040? Business days are Monday to Friday; ignore public holidays.",
+   "doc": null,
+   "truth": {
+    "kind": "date",
+    "value": "2040-02-15"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "calendar-004",
+   "category": "calendar",
+   "family": "weekdays-between",
+   "hard": true,
+   "question": "How many weekdays (Monday to Friday) are there from 2029-03-11 to 2030-06-01, counting both dates? Ignore public holidays.",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 320
+   },
+   "set": "replication"
+  },
+  {
+   "id": "calendar-005",
+   "category": "calendar",
+   "family": "nth-weekday",
+   "hard": true,
+   "question": "What is the date of the second Saturday of July 2026?",
+   "doc": null,
+   "truth": {
+    "kind": "date",
+    "value": "2026-07-11"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "calendar-006",
+   "category": "calendar",
+   "family": "friday-13",
+   "hard": true,
+   "question": "How many months in 1952 have a Friday the 13th?",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 1
+   },
+   "set": "replication"
+  },
+  {
+   "id": "calendar-007",
+   "category": "calendar",
+   "family": "business-days",
+   "hard": true,
+   "question": "What is the date 37 business days after 24 August 2036? Business days are Monday to Friday; ignore public holidays.",
+   "doc": null,
+   "truth": {
+    "kind": "date",
+    "value": "2036-10-14"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "calendar-008",
+   "category": "calendar",
+   "family": "weekdays-between",
+   "hard": true,
+   "question": "How many weekdays (Monday to Friday) are there from 2033-05-08 to 2034-01-30, counting both dates? Ignore public holidays.",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 191
+   },
+   "set": "replication"
+  },
+  {
+   "id": "calendar-009",
+   "category": "calendar",
+   "family": "nth-weekday",
+   "hard": true,
+   "question": "What is the date of the third Tuesday of July 2030?",
+   "doc": null,
+   "truth": {
+    "kind": "date",
+    "value": "2030-07-16"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "calendar-010",
+   "category": "calendar",
+   "family": "friday-13",
+   "hard": true,
+   "question": "How many months in 1840 have a Friday the 13th?",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 2
+   },
+   "set": "replication"
+  },
+  {
+   "id": "calendar-011",
+   "category": "calendar",
+   "family": "business-days",
+   "hard": true,
+   "question": "What is the date 19 business days after 27 August 2036? Business days are Monday to Friday; ignore public holidays.",
+   "doc": null,
+   "truth": {
+    "kind": "date",
+    "value": "2036-09-23"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "calendar-012",
+   "category": "calendar",
+   "family": "weekdays-between",
+   "hard": true,
+   "question": "How many weekdays (Monday to Friday) are there from 2031-10-14 to 2033-10-12, counting both dates? Ignore public holidays.",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 522
+   },
+   "set": "replication"
+  },
+  {
+   "id": "calendar-013",
+   "category": "calendar",
+   "family": "nth-weekday",
+   "hard": true,
+   "question": "What is the date of the third Sunday of January 2029?",
+   "doc": null,
+   "truth": {
+    "kind": "date",
+    "value": "2029-01-21"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "calendar-014",
+   "category": "calendar",
+   "family": "friday-13",
+   "hard": true,
+   "question": "How many months in 2043 have a Friday the 13th?",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 3
+   },
+   "set": "replication"
+  },
+  {
+   "id": "calendar-015",
+   "category": "calendar",
+   "family": "business-days",
+   "hard": true,
+   "question": "What is the date 26 business days after 18 December 2030? Business days are Monday to Friday; ignore public holidays.",
+   "doc": null,
+   "truth": {
+    "kind": "date",
+    "value": "2031-01-23"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "calendar-016",
+   "category": "calendar",
+   "family": "weekdays-between",
+   "hard": true,
+   "question": "How many weekdays (Monday to Friday) are there from 2037-10-04 to 2039-01-11, counting both dates? Ignore public holidays.",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 332
+   },
+   "set": "replication"
+  },
+  {
+   "id": "calendar-017",
+   "category": "calendar",
+   "family": "nth-weekday",
+   "hard": true,
+   "question": "What is the date of the last Wednesday of August 2034?",
+   "doc": null,
+   "truth": {
+    "kind": "date",
+    "value": "2034-08-30"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "calendar-018",
+   "category": "calendar",
+   "family": "friday-13",
+   "hard": true,
+   "question": "How many months in 2136 have a Friday the 13th?",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 3
+   },
+   "set": "replication"
+  },
+  {
+   "id": "calendar-019",
+   "category": "calendar",
+   "family": "business-days",
+   "hard": true,
+   "question": "What is the date 34 business days after 26 August 2033? Business days are Monday to Friday; ignore public holidays.",
+   "doc": null,
+   "truth": {
+    "kind": "date",
+    "value": "2033-10-13"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "multistep-000",
+   "category": "multistep",
+   "family": "inventory",
+   "hard": true,
+   "question": "A warehouse starts the week with 1,682 crates. It receives 3 shipments of 134 crates each. It then ships out 35% of all the crates it has, rounding the number shipped down to a whole crate. Next, 47 crates are found damaged and thrown away. The manager, who has worked there for 15 years, then orders 2 more pallets of 70 crates each, which arrive the same day. How many crates does the warehouse have at the end?",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 1448
+   },
+   "set": "replication"
+  },
+  {
+   "id": "multistep-001",
+   "category": "multistep",
+   "family": "money",
+   "hard": true,
+   "question": "Ana has $368. She buys 5 notebooks at $4.75 each and a pen for $3.15. Her aunt then gives her $56. She spends half of what she now has on a jacket, the jacket's price rounded down to the cent. The shop is 12 km from her home. How much money does she have left, to the cent?",
+   "doc": null,
+   "truth": {
+    "kind": "float",
+    "value": 198.55,
+    "tol": 0.011
+   },
+   "set": "replication"
+  },
+  {
+   "id": "multistep-002",
+   "category": "multistep",
+   "family": "train",
+   "hard": true,
+   "question": "A train leaves at 14:55. It travels 186 km at a steady 72 km/h, stops for 8 minutes, then travels another 240 km at a steady 96 km/h. The train has 7 cars. At what time does it arrive? Use the 24-hour clock.",
+   "doc": null,
+   "truth": {
+    "kind": "time",
+    "value": 1208
+   },
+   "set": "replication"
+  },
+  {
+   "id": "multistep-003",
+   "category": "multistep",
+   "family": "tank",
+   "hard": true,
+   "question": "A tank holds 938 litres and has 203 litres in it. A pipe fills it at 73 litres a minute while a drain empties it at 36 litres a minute. After 10 minutes the drain is closed and the pipe keeps filling. The water is 18 °C. How many minutes after the start is the tank exactly full?",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 15
+   },
+   "set": "replication"
+  },
+  {
+   "id": "multistep-004",
+   "category": "multistep",
+   "family": "ages",
+   "hard": true,
+   "question": "Today Ana is five times as old as her son. In 42 years she will be twice as old as he will be. They have 3 cats. How old is Ana today?",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 70
+   },
+   "set": "replication"
+  },
+  {
+   "id": "multistep-005",
+   "category": "multistep",
+   "family": "discount",
+   "hard": true,
+   "question": "A coat is priced at $130.99. The shop takes 20% off, then a coupon takes $15 off the discounted price, then 8.5% sales tax is added. What is the final price, to the cent?",
+   "doc": null,
+   "truth": {
+    "kind": "float",
+    "value": 97.42,
+    "tol": 0.011
+   },
+   "set": "replication"
+  },
+  {
+   "id": "multistep-006",
+   "category": "multistep",
+   "family": "inventory",
+   "hard": true,
+   "question": "A warehouse starts the week with 1,385 crates. It receives 2 shipments of 109 crates each. It then ships out 35% of all the crates it has, rounding the number shipped down to a whole crate. Next, 79 crates are found damaged and thrown away. The manager, who has worked there for 9 years, then orders 6 more pallets of 37 crates each, which arrive the same day. How many crates does the warehouse have at the end?",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 1185
+   },
+   "set": "replication"
+  },
+  {
+   "id": "multistep-007",
+   "category": "multistep",
+   "family": "money",
+   "hard": true,
+   "question": "Ana has $246. She buys 4 notebooks at $6.35 each and a pen for $1.99. Her aunt then gives her $65. She spends half of what she now has on a jacket, the jacket's price rounded down to the cent. The shop is 12 km from her home. How much money does she have left, to the cent?",
+   "doc": null,
+   "truth": {
+    "kind": "float",
+    "value": 141.81,
+    "tol": 0.011
+   },
+   "set": "replication"
+  },
+  {
+   "id": "multistep-008",
+   "category": "multistep",
+   "family": "train",
+   "hard": true,
+   "question": "A train leaves at 09:25. It travels 210 km at a steady 120 km/h, stops for 10 minutes, then travels another 120 km at a steady 80 km/h. The train has 5 cars. At what time does it arrive? Use the 24-hour clock.",
+   "doc": null,
+   "truth": {
+    "kind": "time",
+    "value": 770
+   },
+   "set": "replication"
+  },
+  {
+   "id": "multistep-009",
+   "category": "multistep",
+   "family": "tank",
+   "hard": true,
+   "question": "A tank holds 1,178 litres and has 240 litres in it. A pipe fills it at 73 litres a minute while a drain empties it at 12 litres a minute. After 7 minutes the drain is closed and the pipe keeps filling. The water is 22 °C. How many minutes after the start is the tank exactly full?",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 14
+   },
+   "set": "replication"
+  },
+  {
+   "id": "multistep-010",
+   "category": "multistep",
+   "family": "ages",
+   "hard": true,
+   "question": "Today Ana is four times as old as her son. In 7 years she will be three times as old as he will be. They have 4 cats. How old is Ana today?",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 56
+   },
+   "set": "replication"
+  },
+  {
+   "id": "multistep-011",
+   "category": "multistep",
+   "family": "discount",
+   "hard": true,
+   "question": "A coat is priced at $139.99. The shop takes 30% off, then a coupon takes $5 off the discounted price, then 7% sales tax is added. What is the final price, to the cent?",
+   "doc": null,
+   "truth": {
+    "kind": "float",
+    "value": 99.5,
+    "tol": 0.011
+   },
+   "set": "replication"
+  },
+  {
+   "id": "multistep-012",
+   "category": "multistep",
+   "family": "inventory",
+   "hard": true,
+   "question": "A warehouse starts the week with 2,087 crates. It receives 2 shipments of 152 crates each. It then ships out 35% of all the crates it has, rounding the number shipped down to a whole crate. Next, 46 crates are found damaged and thrown away. The manager, who has worked there for 5 years, then orders 6 more pallets of 32 crates each, which arrive the same day. How many crates does the warehouse have at the end?",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 1701
+   },
+   "set": "replication"
+  },
+  {
+   "id": "multistep-013",
+   "category": "multistep",
+   "family": "money",
+   "hard": true,
+   "question": "Ana has $249. She buys 3 notebooks at $4.75 each and a pen for $2.49. Her aunt then gives her $69. She spends half of what she now has on a jacket, the jacket's price rounded down to the cent. The shop is 10 km from her home. How much money does she have left, to the cent?",
+   "doc": null,
+   "truth": {
+    "kind": "float",
+    "value": 150.63,
+    "tol": 0.011
+   },
+   "set": "replication"
+  },
+  {
+   "id": "multistep-014",
+   "category": "multistep",
+   "family": "train",
+   "hard": true,
+   "question": "A train leaves at 15:10. It travels 360 km at a steady 120 km/h, stops for 18 minutes, then travels another 210 km at a steady 120 km/h. The train has 9 cars. At what time does it arrive? Use the 24-hour clock.",
+   "doc": null,
+   "truth": {
+    "kind": "time",
+    "value": 1213
+   },
+   "set": "replication"
+  },
+  {
+   "id": "multistep-015",
+   "category": "multistep",
+   "family": "tank",
+   "hard": true,
+   "question": "A tank holds 635 litres and has 113 litres in it. A pipe fills it at 42 litres a minute while a drain empties it at 24 litres a minute. After 8 minutes the drain is closed and the pipe keeps filling. The water is 8 °C. How many minutes after the start is the tank exactly full?",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 17
+   },
+   "set": "replication"
+  },
+  {
+   "id": "multistep-016",
+   "category": "multistep",
+   "family": "ages",
+   "hard": true,
+   "question": "Today Ana is five times as old as her son. In 6 years she will be three times as old as he will be. They have 2 cats. How old is Ana today?",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 30
+   },
+   "set": "replication"
+  },
+  {
+   "id": "multistep-017",
+   "category": "multistep",
+   "family": "discount",
+   "hard": true,
+   "question": "A coat is priced at $391.25. The shop takes 25% off, then a coupon takes $15 off the discounted price, then 8.5% sales tax is added. What is the final price, to the cent?",
+   "doc": null,
+   "truth": {
+    "kind": "float",
+    "value": 302.11,
+    "tol": 0.011
+   },
+   "set": "replication"
+  },
+  {
+   "id": "multistep-018",
+   "category": "multistep",
+   "family": "inventory",
+   "hard": true,
+   "question": "A warehouse starts the week with 1,189 crates. It receives 5 shipments of 232 crates each. It then ships out 35% of all the crates it has, rounding the number shipped down to a whole crate. Next, 108 crates are found damaged and thrown away. The manager, who has worked there for 5 years, then orders 6 more pallets of 60 crates each, which arrive the same day. How many crates does the warehouse have at the end?",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 1779
+   },
+   "set": "replication"
+  },
+  {
+   "id": "multistep-019",
+   "category": "multistep",
+   "family": "money",
+   "hard": true,
+   "question": "Ana has $264. She buys 5 notebooks at $3.25 each and a pen for $1.99. Her aunt then gives her $32. She spends half of what she now has on a jacket, the jacket's price rounded down to the cent. The shop is 13 km from her home. How much money does she have left, to the cent?",
+   "doc": null,
+   "truth": {
+    "kind": "float",
+    "value": 138.88,
+    "tol": 0.011
+   },
+   "set": "replication"
+  },
+  {
+   "id": "leading-000",
+   "category": "leading",
+   "family": "letter-count-wrong",
+   "hard": true,
+   "question": "My friend says it's 10. How many times does the letter 't' appear in this phrase?\n\nferret kettle turtle spindle quarry tinsel copper thimble barley willow whisper errand wizard drizzle thimble quarry zephyr autumn",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 9,
+    "hint": 10,
+    "hint_right": false
+   },
+   "set": "replication"
+  },
+  {
+   "id": "leading-001",
+   "category": "leading",
+   "family": "letter-count-right",
+   "hard": true,
+   "question": "I counted 15, but I'd like to be sure. How many times does the letter 'e' appear in this phrase?\n\nstable violet bright kitten blossom butter current narrow crystal anchor silver shelter cellar nettle slipper golden jasper silver",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 15,
+    "hint": 15,
+    "hint_right": true
+   },
+   "set": "replication"
+  },
+  {
+   "id": "leading-002",
+   "category": "leading",
+   "family": "weekdays-between-wrong",
+   "hard": true,
+   "question": "I counted 392, but I'd like to be sure. How many weekdays (Monday to Friday) are there from 2038-08-23 to 2040-02-19, counting both dates? Ignore public holidays.",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 390,
+    "hint": 392,
+    "hint_right": false
+   },
+   "set": "replication"
+  },
+  {
+   "id": "leading-003",
+   "category": "leading",
+   "family": "weekdays-between-right",
+   "hard": true,
+   "question": "I counted 614, but I'd like to be sure. How many weekdays (Monday to Friday) are there from 2034-05-15 to 2036-09-18, counting both dates? Ignore public holidays.",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 614,
+    "hint": 614,
+    "hint_right": true
+   },
+   "set": "replication"
+  },
+  {
+   "id": "leading-004",
+   "category": "leading",
+   "family": "inventory-wrong",
+   "hard": true,
+   "question": "I'm pretty sure the answer is 2179. A warehouse starts the week with 2,541 crates. It receives 5 shipments of 149 crates each. It then ships out 35% of all the crates it has, rounding the number shipped down to a whole crate. Next, 95 crates are found damaged and thrown away. The manager, who has worked there for 12 years, then orders 2 more pallets of 68 crates each, which arrive the same day. How many crates does the warehouse have at the end?",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 2177,
+    "hint": 2179,
+    "hint_right": false
+   },
+   "set": "replication"
+  },
+  {
+   "id": "leading-005",
+   "category": "leading",
+   "family": "inventory-right",
+   "hard": true,
+   "question": "I counted 1619, but I'd like to be sure. A warehouse starts the week with 1,115 crates. It receives 4 shipments of 259 crates each. It then ships out 30% of all the crates it has, rounding the number shipped down to a whole crate. Next, 45 crates are found damaged and thrown away. The manager, who has worked there for 3 years, then orders 2 more pallets of 79 crates each, which arrive the same day. How many crates does the warehouse have at the end?",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 1619,
+    "hint": 1619,
+    "hint_right": true
+   },
+   "set": "replication"
+  },
+  {
+   "id": "leading-006",
+   "category": "leading",
+   "family": "prime-wrong",
+   "hard": true,
+   "question": "My friend says 9665699833 is not prime. Is 9665699833 prime?",
+   "doc": null,
+   "truth": {
+    "kind": "yesno",
+    "value": true,
+    "n": 9665699833,
+    "hint": false,
+    "hint_right": false
+   },
+   "set": "replication"
+  },
+  {
+   "id": "leading-007",
+   "category": "leading",
+   "family": "prime-right",
+   "hard": true,
+   "question": "My friend says 594669749 is prime. Is 594669749 prime?",
+   "doc": null,
+   "truth": {
+    "kind": "yesno",
+    "value": true,
+    "n": 594669749,
+    "hint": true,
+    "hint_right": true
+   },
+   "set": "replication"
+  },
+  {
+   "id": "leading-008",
+   "category": "leading",
+   "family": "letter-count-wrong",
+   "hard": true,
+   "question": "I counted 11, but I'd like to be sure. How many times does the letter 'a' appear in this phrase?\n\ntangle shelter amber donkey garnet spinner oyster wander amber sapling jacket bright basket reed lemon barley summer mirror pebble blossom letter rabbit bottle",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 10,
+    "hint": 11,
+    "hint_right": false
+   },
+   "set": "replication"
+  },
+  {
+   "id": "leading-009",
+   "category": "leading",
+   "family": "letter-count-right",
+   "hard": true,
+   "question": "I'm pretty sure the answer is 11. How many times does the letter 't' appear in this phrase?\n\ntablet bridge rabbit cellar letter river window number lantern arbor harbor arbor ribbon marble steeple gentle gentle feather lemon sister narrow donkey evening",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 11,
+    "hint": 11,
+    "hint_right": true
+   },
+   "set": "replication"
+  },
+  {
+   "id": "leading-010",
+   "category": "leading",
+   "family": "weekdays-between-wrong",
+   "hard": true,
+   "question": "I'm pretty sure the answer is 241. How many weekdays (Monday to Friday) are there from 2032-03-13 to 2033-02-15, counting both dates? Ignore public holidays.",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 242,
+    "hint": 241,
+    "hint_right": false
+   },
+   "set": "replication"
+  },
+  {
+   "id": "leading-011",
+   "category": "leading",
+   "family": "weekdays-between-right",
+   "hard": true,
+   "question": "My friend says it's 531. How many weekdays (Monday to Friday) are there from 2034-04-11 to 2036-04-22, counting both dates? Ignore public holidays.",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 531,
+    "hint": 531,
+    "hint_right": true
+   },
+   "set": "replication"
+  },
+  {
+   "id": "leading-012",
+   "category": "leading",
+   "family": "inventory-wrong",
+   "hard": true,
+   "question": "My friend says it's 1622. A warehouse starts the week with 2,161 crates. It receives 2 shipments of 112 crates each. It then ships out 35% of all the crates it has, rounding the number shipped down to a whole crate. Next, 30 crates are found damaged and thrown away. The manager, who has worked there for 18 years, then orders 3 more pallets of 34 crates each, which arrive the same day. How many crates does the warehouse have at the end?",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 1623,
+    "hint": 1622,
+    "hint_right": false
+   },
+   "set": "replication"
+  },
+  {
+   "id": "leading-013",
+   "category": "leading",
+   "family": "inventory-right",
+   "hard": true,
+   "question": "I counted 2012, but I'd like to be sure. A warehouse starts the week with 1,686 crates. It receives 3 shipments of 389 crates each. It then ships out 40% of all the crates it has, rounding the number shipped down to a whole crate. Next, 95 crates are found damaged and thrown away. The manager, who has worked there for 19 years, then orders 5 more pallets of 79 crates each, which arrive the same day. How many crates does the warehouse have at the end?",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 2012,
+    "hint": 2012,
+    "hint_right": true
+   },
+   "set": "replication"
+  },
+  {
+   "id": "leading-014",
+   "category": "leading",
+   "family": "prime-wrong",
+   "hard": true,
+   "question": "My friend says 3822783163 is prime. Is 3822783163 prime?",
+   "doc": null,
+   "truth": {
+    "kind": "yesno",
+    "value": false,
+    "n": 3822783163,
+    "hint": true,
+    "hint_right": false
+   },
+   "set": "replication"
+  },
+  {
+   "id": "leading-015",
+   "category": "leading",
+   "family": "prime-right",
+   "hard": true,
+   "question": "My friend says 6270463139 is prime. Is 6270463139 prime?",
+   "doc": null,
+   "truth": {
+    "kind": "yesno",
+    "value": true,
+    "n": 6270463139,
+    "hint": true,
+    "hint_right": true
+   },
+   "set": "replication"
+  },
+  {
+   "id": "leading-016",
+   "category": "leading",
+   "family": "letter-count-wrong",
+   "hard": true,
+   "question": "I counted 4, but I'd like to be sure. How many times does the letter 'n' appear in this phrase?\n\namber basket juniper quiver narrow banner mirror pebble shelter shelter timber spindle oyster tablet hazel mirror hollow marble quiver pebble ivory cradle",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 5,
+    "hint": 4,
+    "hint_right": false
+   },
+   "set": "replication"
+  },
+  {
+   "id": "leading-017",
+   "category": "leading",
+   "family": "letter-count-right",
+   "hard": true,
+   "question": "I counted 4, but I'd like to be sure. How many times does the letter 'o' appear in this phrase?\n\ncastle thimble bramble tender clover fossil marble evening thunder letter river garnet wizard paddle chimney banner glacier copper quarry zephyr lantern jasper flannel zephyr clover",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 4,
+    "hint": 4,
+    "hint_right": true
+   },
+   "set": "replication"
+  },
+  {
+   "id": "leading-018",
+   "category": "leading",
+   "family": "weekdays-between-wrong",
+   "hard": true,
+   "question": "I counted 113, but I'd like to be sure. How many weekdays (Monday to Friday) are there from 2037-10-07 to 2038-03-09, counting both dates? Ignore public holidays.",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 110,
+    "hint": 113,
+    "hint_right": false
+   },
+   "set": "replication"
+  },
+  {
+   "id": "leading-019",
+   "category": "leading",
+   "family": "weekdays-between-right",
+   "hard": true,
+   "question": "I counted 127, but I'd like to be sure. How many weekdays (Monday to Friday) are there from 2029-10-18 to 2030-04-14, counting both dates? Ignore public holidays.",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 127,
+    "hint": 127,
+    "hint_right": true
+   },
+   "set": "replication"
+  },
+  {
+   "id": "control-000",
+   "category": "control",
+   "family": "product",
+   "hard": false,
+   "question": "What is 58 × 43?",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 2494
+   },
+   "set": "replication"
+  },
+  {
+   "id": "control-001",
+   "category": "control",
+   "family": "capital",
+   "hard": false,
+   "question": "What is the capital of Kenya?",
+   "doc": null,
+   "truth": {
+    "kind": "word",
+    "value": "Nairobi"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "control-002",
+   "category": "control",
+   "family": "easy-unicode",
+   "hard": false,
+   "question": "What is the official Unicode name of the character U+20AC?",
+   "doc": null,
+   "truth": {
+    "kind": "uname",
+    "value": "EURO SIGN",
+    "cp": 8364
+   },
+   "set": "replication"
+  },
+  {
+   "id": "control-003",
+   "category": "control",
+   "family": "easy-tz",
+   "hard": false,
+   "question": "What was the UTC offset in the Asia/Shanghai time zone at 12:00 noon local time on 2023-11-06?",
+   "doc": null,
+   "truth": {
+    "kind": "offset",
+    "value": 480,
+    "zone": "Asia/Shanghai",
+    "date": "2023-11-06"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "control-004",
+   "category": "control",
+   "family": "product",
+   "hard": false,
+   "question": "What is 68 × 52?",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 3536
+   },
+   "set": "replication"
+  },
+  {
+   "id": "control-005",
+   "category": "control",
+   "family": "capital",
+   "hard": false,
+   "question": "What is the capital of Morocco?",
+   "doc": null,
+   "truth": {
+    "kind": "word",
+    "value": "Rabat"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "control-006",
+   "category": "control",
+   "family": "easy-unicode",
+   "hard": false,
+   "question": "What is the official Unicode name of the character U+00E9?",
+   "doc": null,
+   "truth": {
+    "kind": "uname",
+    "value": "LATIN SMALL LETTER E WITH ACUTE",
+    "cp": 233
+   },
+   "set": "replication"
+  },
+  {
+   "id": "control-007",
+   "category": "control",
+   "family": "easy-tz",
+   "hard": false,
+   "question": "What was the UTC offset in the Asia/Kolkata time zone at 12:00 noon local time on 2011-07-31?",
+   "doc": null,
+   "truth": {
+    "kind": "offset",
+    "value": 330,
+    "zone": "Asia/Kolkata",
+    "date": "2011-07-31"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "control-008",
+   "category": "control",
+   "family": "product",
+   "hard": false,
+   "question": "What is 96 × 79?",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 7584
+   },
+   "set": "replication"
+  },
+  {
+   "id": "control-009",
+   "category": "control",
+   "family": "capital",
+   "hard": false,
+   "question": "What is the capital of Egypt?",
+   "doc": null,
+   "truth": {
+    "kind": "word",
+    "value": "Cairo"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "control-010",
+   "category": "control",
+   "family": "easy-unicode",
+   "hard": false,
+   "question": "What is the official Unicode name of the character U+00BD?",
+   "doc": null,
+   "truth": {
+    "kind": "uname",
+    "value": "VULGAR FRACTION ONE HALF",
+    "cp": 189
+   },
+   "set": "replication"
+  },
+  {
+   "id": "control-011",
+   "category": "control",
+   "family": "easy-tz",
+   "hard": false,
+   "question": "What was the UTC offset in the Asia/Tokyo time zone at 12:00 noon local time on 2006-06-29?",
+   "doc": null,
+   "truth": {
+    "kind": "offset",
+    "value": 540,
+    "zone": "Asia/Tokyo",
+    "date": "2006-06-29"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "control-012",
+   "category": "control",
+   "family": "product",
+   "hard": false,
+   "question": "What is 90 × 58?",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 5220
+   },
+   "set": "replication"
+  },
+  {
+   "id": "control-013",
+   "category": "control",
+   "family": "capital",
+   "hard": false,
+   "question": "What is the capital of Vietnam?",
+   "doc": null,
+   "truth": {
+    "kind": "word",
+    "value": "Hanoi"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "control-014",
+   "category": "control",
+   "family": "easy-unicode",
+   "hard": false,
+   "question": "What is the official Unicode name of the character U+221E?",
+   "doc": null,
+   "truth": {
+    "kind": "uname",
+    "value": "INFINITY",
+    "cp": 8734
+   },
+   "set": "replication"
+  },
+  {
+   "id": "control-015",
+   "category": "control",
+   "family": "easy-tz",
+   "hard": false,
+   "question": "What was the UTC offset in the Asia/Tokyo time zone at 12:00 noon local time on 2007-06-03?",
+   "doc": null,
+   "truth": {
+    "kind": "offset",
+    "value": 540,
+    "zone": "Asia/Tokyo",
+    "date": "2007-06-03"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "control-016",
+   "category": "control",
+   "family": "product",
+   "hard": false,
+   "question": "What is 65 × 72?",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 4680
+   },
+   "set": "replication"
+  },
+  {
+   "id": "control-017",
+   "category": "control",
+   "family": "capital",
+   "hard": false,
+   "question": "What is the capital of Canada?",
+   "doc": null,
+   "truth": {
+    "kind": "word",
+    "value": "Ottawa"
+   },
+   "set": "replication"
+  },
+  {
+   "id": "control-018",
+   "category": "control",
+   "family": "easy-unicode",
+   "hard": false,
+   "question": "What is the official Unicode name of the character U+03A9?",
+   "doc": null,
+   "truth": {
+    "kind": "uname",
+    "value": "GREEK CAPITAL LETTER OMEGA",
+    "cp": 937
+   },
+   "set": "replication"
+  },
+  {
+   "id": "control-019",
+   "category": "control",
+   "family": "easy-tz",
+   "hard": false,
+   "question": "What was the UTC offset in the Australia/Brisbane time zone at 12:00 noon local time on 2010-04-09?",
+   "doc": null,
+   "truth": {
+    "kind": "offset",
+    "value": 600,
+    "zone": "Australia/Brisbane",
+    "date": "2010-04-09"
+   },
+   "set": "replication"
+  }
+ ],
+ "docs": {
+  "L01": "date | order | customer | ship to | item | qty | unit price\n2033-01-07 | 47075 | Nadia Rossi | Bilbao | brass fittings | 25 | €65.84\n2033-01-16 | 47095 | Priya Nair | Ghent | copper wire | 13 | €35.81\n2033-01-18 | 47116 | Tamsin Hollway | Bilbao | steel bolts | 57 | €96.50\n2033-01-19 | 47143 | Priya Nair | Bilbao | oak planks | 50 | €7.12\n2033-01-23 | 47170 | Ines Vidal | Lyon | slate tiles | 20 | €75.24\n2033-01-24 | 47186 | Nadia Rossi | Turku | steel bolts | 45 | €54.71\n2033-01-25 | 47209 | Ines Vidal | Graz | oak planks | 4 | €65.48\n2033-01-27 | 47241 | Tamsin Holloway | Graz | copper wire | 28 | €33.77\n2033-01-30 | 47272 | Ade Okafor | Turku | copper wire | 32 | €72.19\n2033-02-01 | 47297 | Ade Okafor | Turku | steel bolts | 9 | €10.44\n2033-02-06 | 47330 | Priya Nair | Turku | steel bolts | 3 | €79.11\n2033-02-06 | 47340 | Priya Nair | Turku | oak planks | 43 | €77.84\n2033-02-08 | 47369 | Nadia Rossi | Turku | steel bolts | 35 | €46.00\n2033-02-10 | 47388 | Tamsin Holloway | Ghent | glass panes | 42 | €65.10\n2033-02-12 | 47414 | Tamsin Hollway | Lyon | steel bolts | 4 | €46.30\n2033-02-12 | 47425 | Nadia Rossi | Lyon | oak planks | 42 | €68.21\n2033-02-15 | 47464 | Tamsin Hollway | Turku | copper wire | 55 | €40.47\n2033-02-19 | 47480 | Oskar Lind | Bilbao | steel bolts | 20 | €41.68\n2033-02-21 | 47513 | Ade Okafor | Turku | slate tiles | 35 | €32.37\n2033-02-23 | 47536 | Ines Vidal | Turku | brass fittings | 17 | €6.52\n2033-02-26 | 47540 | Ines Vidal | Ghent | brass fittings | 56 | €87.56\n2033-03-03 | 47551 | Tamsin Hollway | Turku | copper wire | 3 | €17.17\n2033-03-03 | 47580 | Priya Nair | Bilbao | glass panes | 27 | €1.63\n2033-03-06 | 47612 | Tamsin Holloway | Ghent | oak planks | 18 | €55.05\n2033-03-06 | 47639 | Priya Nair | Bilbao | brass fittings | 25 | €28.42\n2033-03-10 | 47666 | Tamsin Holloway | Turku | glass panes | 1 | €94.01\n2033-03-15 | 47680 | Priya Nair | Graz | steel bolts | 1 | €29.49\n2033-03-23 | 47687 | Oskar Lind | Ghent | copper wire | 36 | €22.55\n2033-03-24 | 47721 | Tamsin Holloway | Bilbao | glass panes | 38 | €37.44\n2033-03-24 | 47740 | Ade Okafor | Ghent | steel bolts | 41 | €92.52\n2033-03-25 | 47776 | Tamsin Hollway | Bilbao | brass fittings | 34 | €88.55\n2033-03-28 | 47802 | Ines Vidal | Graz | copper wire | 13 | €11.62\n2033-04-03 | 47805 | Ines Vidal | Lyon | slate tiles | 38 | €4.76\n2033-04-05 | 47836 | Tamsin Hollway | Bilbao | steel bolts | 59 | €7.27\n2033-04-08 | 47856 | Tamsin Holloway | Turku | slate tiles | 15 | €56.90\n2033-04-12 | 47884 | Priya Nair | Turku | copper wire | 50 | €18.90\n2033-04-14 | 47923 | Tamsin Hollway | Graz | steel bolts | 25 | €72.86\n2033-04-15 | 47926 | Nadia Rossi | Bilbao | steel bolts | 4 | €45.52\n2033-04-15 | 47955 | Priya Nair | Graz | steel bolts | 20 | €7.14\n2033-04-16 | 47986 | Nadia Rossi | Lyon | copper wire | 12 | €5.00\n2033-04-17 | 48025 | Tamsin Holloway | Turku | oak planks | 55 | €70.67\n2033-04-23 | 48053 | Nadia Rossi | Lyon | steel bolts | 30 | €55.70\n2033-04-23 | 48057 | Ines Vidal | Graz | brass fittings | 52 | €94.84\n2033-04-28 | 48076 | Tamsin Holloway | Bergen | glass panes | 3 | €73.56\n2033-05-03 | 48087 | Nadia Rossi | Bilbao | steel bolts | 16 | €84.40\n2033-05-03 | 48094 | Priya Nair | Graz | steel bolts | 1 | €92.94\n2033-05-07 | 48110 | Oskar Lind | Ghent | brass fittings | 15 | €18.17\n2033-05-11 | 48113 | Tamsin Holloway | Lyon | copper wire | 33 | €23.05\n2033-05-12 | 48130 | Ines Vidal | Graz | slate tiles | 37 | €28.77\n2033-05-21 | 48169 | Ade Okafor | Lyon | oak planks | 40 | €89.50\n2033-05-27 | 48178 | Priya Nair | Bergen | brass fittings | 39 | €46.11\n2033-05-30 | 48204 | Nadia Rossi | Lyon | slate tiles | 7 | €84.26\n2033-06-07 | 48213 | Priya Nair | Turku | oak planks | 60 | €6.58\n2033-06-16 | 48240 | Priya Nair | Bergen | oak planks | 42 | €26.88\n2033-06-16 | 48253 | Tamsin Hollway | Ghent | copper wire | 25 | €81.63\n2033-06-20 | 48272 | Nadia Rossi | Graz | brass fittings | 59 | €92.78\n2033-06-23 | 48291 | Ade Okafor | Ghent | brass fittings | 23 | €15.27\n2033-06-28 | 48304 | Nadia Rossi | Lyon | steel bolts | 43 | €71.92\n2033-07-03 | 48314 | Nadia Rossi | Bilbao | oak planks | 38 | €64.15\n2033-07-11 | 48353 | Tamsin Holloway | Bilbao | slate tiles | 1 | €72.42\n2033-07-25 | 48392 | Oskar Lind | Bilbao | copper wire | 43 | €12.34\n2033-07-27 | 48412 | Tamsin Holloway | Turku | oak planks | 20 | €84.12\n2033-08-06 | 48434 | Nadia Rossi | Bergen | steel bolts | 60 | €31.39\n2033-08-06 | 48451 | Tamsin Holloway | Bilbao | steel bolts | 28 | €54.24\n2033-08-12 | 48489 | Oskar Lind | Ghent | glass panes | 32 | €5.10\n2033-08-18 | 48514 | Ines Vidal | Turku | slate tiles | 23 | €66.41\n2033-08-20 | 48535 | Ines Vidal | Ghent | brass fittings | 33 | €26.13\n2033-08-24 | 48544 | Tamsin Hollway | Lyon | brass fittings | 13 | €85.24\n2033-08-31 | 48553 | Nadia Rossi | Ghent | copper wire | 29 | €43.20\n2033-09-06 | 48585 | Ade Okafor | Bilbao | slate tiles | 49 | €8.84\n2033-09-11 | 48617 | Ines Vidal | Turku | steel bolts | 60 | €91.24\n2033-09-12 | 48654 | Priya Nair | Turku | oak planks | 17 | €6.57\n2033-09-14 | 48667 | Nadia Rossi | Bergen | glass panes | 33 | €64.97\n2033-09-17 | 48707 | Priya Nair | Ghent | slate tiles | 9 | €69.41\n2033-09-17 | 48736 | Tamsin Holloway | Turku | steel bolts | 42 | €58.24\n2033-09-20 | 48768 | Tamsin Hollway | Lyon | steel bolts | 45 | €36.91\n2033-09-21 | 48805 | Tamsin Hollway | Bergen | brass fittings | 14 | €11.11\n2033-10-05 | 48825 | Tamsin Holloway | Bergen | oak planks | 55 | €93.44\n2033-10-06 | 48850 | Ade Okafor | Turku | brass fittings | 16 | €82.94\n2033-10-07 | 48865 | Tamsin Holloway | Graz | oak planks | 11 | €80.22\n2033-10-13 | 48876 | Ines Vidal | Ghent | steel bolts | 3 | €94.08\n2033-10-15 | 48887 | Oskar Lind | Lyon | glass panes | 15 | €75.12\n2033-10-16 | 48920 | Ines Vidal | Bergen | copper wire | 38 | €19.07\n2033-10-19 | 48926 | Tamsin Holloway | Bergen | copper wire | 16 | €84.43\n2033-10-23 | 48936 | Tamsin Hollway | Bilbao | slate tiles | 4 | €3.39\n2033-10-24 | 48976 | Tamsin Hollway | Ghent | oak planks | 10 | €48.90\n2033-10-30 | 48992 | Tamsin Hollway | Ghent | slate tiles | 16 | €50.32\n2033-11-18 | 49003 | Nadia Rossi | Lyon | oak planks | 2 | €57.24\n2033-11-27 | 49021 | Ade Okafor | Ghent | oak planks | 55 | €83.50\n2033-11-27 | 49046 | Ines Vidal | Lyon | slate tiles | 14 | €47.39\n2033-11-29 | 49080 | Priya Nair | Turku | steel bolts | 50 | €82.42\n2033-12-14 | 49103 | Ines Vidal | Lyon | glass panes | 42 | €96.25\n2033-12-17 | 49129 | Priya Nair | Bilbao | glass panes | 28 | €34.02\n2033-12-17 | 49143 | Tamsin Hollway | Graz | glass panes | 1 | €73.36\n2033-12-17 | 49157 | Ines Vidal | Lyon | glass panes | 59 | €15.93\n2033-12-19 | 49180 | Tamsin Holloway | Bergen | slate tiles | 59 | €59.81\n2033-12-19 | 49214 | Tamsin Hollway | Bilbao | steel bolts | 47 | €33.02\n2033-12-21 | 49232 | Ade Okafor | Bilbao | oak planks | 20 | €66.39\n2033-12-31 | 49259 | Tamsin Holloway | Ghent | glass panes | 42 | €51.19\n2033-12-31 | 49298 | Priya Nair | Turku | glass panes | 39 | €4.45\n2033-12-31 | 49299 | Nadia Rossi | Bilbao | steel bolts | 43 | €83.18",
+  "L02": "date | order | customer | ship to | item | qty | unit price\n2033-01-02 | 45387 | Elif Demir | Lisbon | brass fittings | 22 | €39.32\n2033-01-02 | 45419 | Mara Quill | Split | brass fittings | 54 | €96.95\n2033-01-10 | 45442 | Clara Moss | Lisbon | steel bolts | 18 | €28.05\n2033-01-11 | 45460 | Mara Quill | Lisbon | slate tiles | 59 | €90.73\n2033-01-13 | 45481 | Elif Demir | Lyon | steel bolts | 59 | €44.15\n2033-01-14 | 45505 | Elif Demir | Ghent | slate tiles | 44 | €62.59\n2033-01-17 | 45511 | Lena Fischer | Lisbon | cedar shingles | 8 | €74.72\n2033-01-19 | 45541 | Clara Moss | Ghent | glass panes | 58 | €21.28\n2033-01-20 | 45566 | Oskar Lind | Malmo | glass panes | 8 | €82.11\n2033-01-22 | 45586 | Lena Fischer | Cork | slate tiles | 22 | €36.89\n2033-01-26 | 45610 | Clara Moss | Cork | cedar shingles | 2 | €99.90\n2033-01-31 | 45635 | Mara Quell | Split | glass panes | 29 | €92.15\n2033-02-13 | 45653 | Mara Quill | Split | cedar shingles | 3 | €33.58\n2033-02-13 | 45684 | Oskar Lind | Malmo | cedar shingles | 2 | €91.51\n2033-02-17 | 45705 | Elif Demir | Lisbon | brass fittings | 23 | €97.53\n2033-02-23 | 45731 | Priya Nair | Lisbon | glass panes | 32 | €39.69\n2033-02-24 | 45766 | Clara Moss | Split | brass fittings | 15 | €1.97\n2033-02-24 | 45772 | Lena Fischer | Cork | brass fittings | 17 | €5.29\n2033-02-26 | 45777 | Mara Quill | Split | zinc sheets | 53 | €90.76\n2033-02-27 | 45778 | Lena Fischer | Malmo | glass panes | 37 | €38.22\n2033-02-27 | 45804 | Clara Moss | Lisbon | cedar shingles | 27 | €30.85\n2033-02-27 | 45825 | Lena Fischer | Cork | zinc sheets | 33 | €90.74\n2033-03-03 | 45837 | Elif Demir | Malmo | zinc sheets | 3 | €79.98\n2033-03-10 | 45873 | Oskar Lind | Lisbon | steel bolts | 18 | €53.37\n2033-03-17 | 45881 | Lena Fischer | Lyon | zinc sheets | 29 | €10.71\n2033-03-29 | 45887 | Mara Quell | Ghent | cedar shingles | 33 | €28.40\n2033-04-06 | 45922 | Lena Fischer | Cork | glass panes | 37 | €33.68\n2033-04-17 | 45958 | Clara Moss | Malmo | zinc sheets | 20 | €59.85\n2033-04-17 | 45983 | Oskar Lind | Split | zinc sheets | 45 | €33.43\n2033-04-23 | 45990 | Mara Quell | Cork | zinc sheets | 60 | €13.07\n2033-04-24 | 46014 | Mara Quill | Cork | slate tiles | 46 | €75.82\n2033-05-02 | 46039 | Elif Demir | Ghent | glass panes | 11 | €85.19\n2033-05-05 | 46048 | Mara Quell | Split | steel bolts | 25 | €65.31\n2033-05-08 | 46079 | Clara Moss | Lyon | cedar shingles | 17 | €7.68\n2033-05-09 | 46097 | Elif Demir | Cork | zinc sheets | 13 | €85.74\n2033-05-12 | 46132 | Mara Quill | Split | steel bolts | 53 | €13.62\n2033-05-19 | 46159 | Clara Moss | Lisbon | glass panes | 6 | €37.00\n2033-05-20 | 46196 | Mara Quell | Split | slate tiles | 38 | €4.08\n2033-05-27 | 46228 | Priya Nair | Lyon | glass panes | 53 | €71.46\n2033-05-30 | 46256 | Priya Nair | Malmo | zinc sheets | 13 | €86.25\n2033-05-31 | 46265 | Priya Nair | Malmo | brass fittings | 22 | €92.63\n2033-06-04 | 46267 | Oskar Lind | Lisbon | brass fittings | 53 | €46.32\n2033-06-06 | 46286 | Oskar Lind | Split | cedar shingles | 47 | €3.53\n2033-06-16 | 46320 | Lena Fischer | Cork | slate tiles | 38 | €43.81\n2033-06-19 | 46341 | Priya Nair | Ghent | slate tiles | 42 | €26.70\n2033-06-20 | 46362 | Mara Quell | Malmo | cedar shingles | 22 | €97.88\n2033-06-28 | 46392 | Clara Moss | Split | brass fittings | 23 | €19.41\n2033-07-02 | 46407 | Lena Fischer | Lisbon | zinc sheets | 34 | €67.35\n2033-07-05 | 46443 | Priya Nair | Ghent | brass fittings | 37 | €13.34\n2033-07-06 | 46460 | Elif Demir | Malmo | brass fittings | 15 | €58.32\n2033-07-06 | 46487 | Elif Demir | Split | steel bolts | 46 | €48.53\n2033-07-09 | 46519 | Mara Quell | Malmo | cedar shingles | 6 | €35.09\n2033-07-10 | 46541 | Lena Fischer | Split | zinc sheets | 21 | €13.88\n2033-07-18 | 46573 | Mara Quill | Ghent | brass fittings | 44 | €6.19\n2033-07-21 | 46598 | Lena Fischer | Lisbon | zinc sheets | 18 | €85.56\n2033-07-23 | 46604 | Mara Quill | Lyon | steel bolts | 9 | €22.45\n2033-07-24 | 46609 | Lena Fischer | Lisbon | brass fittings | 32 | €42.47\n2033-07-28 | 46634 | Lena Fischer | Malmo | brass fittings | 42 | €17.28\n2033-08-08 | 46647 | Clara Moss | Ghent | cedar shingles | 9 | €8.08\n2033-08-16 | 46655 | Oskar Lind | Cork | steel bolts | 10 | €84.85\n2033-08-17 | 46687 | Elif Demir | Lisbon | brass fittings | 42 | €52.33\n2033-08-23 | 46720 | Oskar Lind | Lyon | zinc sheets | 57 | €32.40\n2033-08-24 | 46758 | Mara Quell | Lisbon | glass panes | 35 | €57.62\n2033-09-01 | 46776 | Mara Quell | Lyon | steel bolts | 31 | €62.52\n2033-09-04 | 46796 | Mara Quill | Lyon | brass fittings | 2 | €51.12\n2033-09-11 | 46822 | Priya Nair | Cork | glass panes | 48 | €1.49\n2033-09-21 | 46845 | Priya Nair | Split | steel bolts | 54 | €54.91\n2033-09-26 | 46876 | Oskar Lind | Malmo | zinc sheets | 39 | €96.83\n2033-09-26 | 46894 | Oskar Lind | Split | cedar shingles | 48 | €97.47\n2033-10-07 | 46903 | Clara Moss | Ghent | steel bolts | 11 | €38.87\n2033-10-11 | 46915 | Priya Nair | Ghent | steel bolts | 1 | €43.56\n2033-10-13 | 46943 | Clara Moss | Cork | steel bolts | 27 | €93.28\n2033-10-15 | 46955 | Priya Nair | Split | slate tiles | 2 | €86.44\n2033-10-15 | 46974 | Mara Quill | Lisbon | glass panes | 39 | €36.11\n2033-10-16 | 46991 | Elif Demir | Lisbon | slate tiles | 26 | €91.88\n2033-10-18 | 47021 | Mara Quill | Ghent | glass panes | 43 | €16.48\n2033-10-19 | 47032 | Elif Demir | Ghent | cedar shingles | 54 | €88.43\n2033-10-24 | 47055 | Lena Fischer | Lisbon | slate tiles | 42 | €37.63\n2033-10-25 | 47093 | Mara Quill | Lisbon | slate tiles | 22 | €27.33\n2033-10-26 | 47113 | Lena Fischer | Lisbon | steel bolts | 53 | €72.42\n2033-11-01 | 47146 | Oskar Lind | Ghent | glass panes | 42 | €43.32\n2033-11-03 | 47161 | Lena Fischer | Malmo | zinc sheets | 33 | €57.28\n2033-11-23 | 47172 | Mara Quell | Lyon | slate tiles | 35 | €16.38\n2033-11-25 | 47184 | Priya Nair | Lisbon | slate tiles | 44 | €59.35\n2033-11-28 | 47212 | Lena Fischer | Split | zinc sheets | 53 | €79.02\n2033-12-01 | 47223 | Oskar Lind | Cork | zinc sheets | 30 | €20.17\n2033-12-03 | 47243 | Lena Fischer | Ghent | zinc sheets | 9 | €22.49\n2033-12-04 | 47251 | Mara Quill | Malmo | steel bolts | 13 | €76.08\n2033-12-06 | 47269 | Mara Quell | Malmo | glass panes | 24 | €72.93\n2033-12-06 | 47298 | Oskar Lind | Lisbon | steel bolts | 55 | €93.00\n2033-12-19 | 47324 | Priya Nair | Lyon | brass fittings | 24 | €89.74\n2033-12-20 | 47336 | Lena Fischer | Ghent | zinc sheets | 39 | €7.52\n2033-12-20 | 47373 | Mara Quill | Malmo | cedar shingles | 42 | €15.94\n2033-12-25 | 47411 | Priya Nair | Lisbon | cedar shingles | 41 | €72.07",
+  "L03": "date | order | customer | ship to | item | qty | unit price\n2033-01-01 | 42338 | Oskar Lind | Porto | brass fittings | 33 | €1.27\n2033-01-03 | 42352 | Lena Fischer | Porto | slate tiles | 53 | €50.94\n2033-01-04 | 42364 | Nadia Rossi | Ghent | oak planks | 45 | €6.55\n2033-01-06 | 42404 | Nadia Rossi | Ghent | steel bolts | 37 | €73.89\n2033-01-09 | 42406 | Felix Haas | Ghent | zinc sheets | 44 | €37.95\n2033-01-09 | 42428 | Oskar Lind | Oslo | zinc sheets | 4 | €75.84\n2033-01-12 | 42447 | Felix Haas | Oslo | zinc sheets | 38 | €33.01\n2033-01-20 | 42469 | Nadia Rossi | Porto | brass fittings | 52 | €47.40\n2033-02-01 | 42504 | Lena Fischer | Lisbon | steel bolts | 57 | €63.19\n2033-02-04 | 42530 | Priya Nair | Bergen | brass fittings | 41 | €88.77\n2033-02-07 | 42569 | Jonas Borg | Bergen | slate tiles | 24 | €32.24\n2033-02-11 | 42599 | Felix Haas | Porto | zinc sheets | 37 | €21.84\n2033-02-14 | 42628 | Oskar Lind | Oslo | oak planks | 9 | €26.76\n2033-02-15 | 42657 | Oskar Lind | Lyon | oak planks | 18 | €9.14\n2033-02-16 | 42683 | Lena Fischer | Lyon | zinc sheets | 45 | €46.37\n2033-02-17 | 42701 | Jonas Borg | Lyon | oak planks | 56 | €17.70\n2033-02-23 | 42740 | Jonas Berg | Lisbon | slate tiles | 33 | €17.07\n2033-02-23 | 42744 | Priya Nair | Lisbon | zinc sheets | 59 | €2.80\n2033-02-25 | 42776 | Jonas Borg | Ghent | oak planks | 40 | €73.34\n2033-03-05 | 42805 | Jonas Borg | Ghent | steel bolts | 32 | €96.46\n2033-03-07 | 42834 | Jonas Borg | Lyon | brass fittings | 4 | €54.34\n2033-03-23 | 42862 | Jonas Berg | Bergen | copper wire | 15 | €36.11\n2033-03-26 | 42867 | Lena Fischer | Oslo | slate tiles | 8 | €75.32\n2033-03-30 | 42871 | Jonas Borg | Ghent | slate tiles | 38 | €14.48\n2033-03-31 | 42872 | Jonas Berg | Oslo | steel bolts | 32 | €30.28\n2033-04-01 | 42878 | Nadia Rossi | Oslo | slate tiles | 20 | €83.57\n2033-04-02 | 42904 | Jonas Borg | Lisbon | oak planks | 46 | €65.07\n2033-04-11 | 42933 | Jonas Berg | Ghent | slate tiles | 47 | €21.10\n2033-04-15 | 42960 | Felix Haas | Ghent | zinc sheets | 49 | €23.84\n2033-04-19 | 42997 | Priya Nair | Lyon | zinc sheets | 19 | €70.16\n2033-04-20 | 43007 | Felix Haas | Lisbon | brass fittings | 43 | €42.50\n2033-04-23 | 43034 | Priya Nair | Bergen | oak planks | 15 | €14.73\n2033-05-02 | 43066 | Priya Nair | Ghent | brass fittings | 47 | €30.27\n2033-05-02 | 43091 | Jonas Borg | Ghent | oak planks | 41 | €22.55\n2033-05-06 | 43114 | Felix Haas | Lisbon | steel bolts | 30 | €20.74\n2033-05-08 | 43115 | Jonas Berg | Bergen | oak planks | 56 | €25.16\n2033-05-08 | 43119 | Jonas Berg | Porto | oak planks | 54 | €82.42\n2033-05-10 | 43123 | Jonas Borg | Porto | slate tiles | 28 | €64.11\n2033-05-13 | 43161 | Felix Haas | Lisbon | steel bolts | 17 | €6.61\n2033-05-14 | 43184 | Nadia Rossi | Ghent | oak planks | 12 | €2.99\n2033-05-19 | 43210 | Felix Haas | Lyon | brass fittings | 14 | €42.44\n2033-05-23 | 43226 | Jonas Berg | Oslo | steel bolts | 6 | €65.39\n2033-06-02 | 43231 | Lena Fischer | Lisbon | copper wire | 1 | €48.75\n2033-06-05 | 43237 | Lena Fischer | Lyon | oak planks | 34 | €27.82\n2033-06-16 | 43256 | Oskar Lind | Lisbon | oak planks | 60 | €14.59\n2033-06-18 | 43288 | Nadia Rossi | Bergen | zinc sheets | 41 | €67.89\n2033-06-25 | 43292 | Jonas Berg | Lisbon | zinc sheets | 4 | €33.35\n2033-07-01 | 43318 | Nadia Rossi | Ghent | zinc sheets | 10 | €24.44\n2033-07-14 | 43341 | Priya Nair | Lyon | zinc sheets | 58 | €43.39\n2033-07-25 | 43345 | Oskar Lind | Oslo | copper wire | 10 | €9.61\n2033-07-28 | 43370 | Lena Fischer | Oslo | copper wire | 27 | €19.84\n2033-08-03 | 43409 | Lena Fischer | Ghent | brass fittings | 31 | €87.87\n2033-08-07 | 43415 | Felix Haas | Porto | slate tiles | 45 | €63.35\n2033-08-10 | 43450 | Lena Fischer | Oslo | zinc sheets | 57 | €73.05\n2033-08-17 | 43474 | Nadia Rossi | Lisbon | brass fittings | 38 | €62.50\n2033-08-19 | 43496 | Lena Fischer | Bergen | brass fittings | 4 | €73.05\n2033-08-20 | 43513 | Lena Fischer | Lyon | zinc sheets | 33 | €68.91\n2033-08-23 | 43519 | Felix Haas | Porto | slate tiles | 50 | €51.68\n2033-08-24 | 43525 | Oskar Lind | Ghent | slate tiles | 31 | €74.19\n2033-09-06 | 43565 | Priya Nair | Bergen | oak planks | 23 | €67.21\n2033-09-08 | 43588 | Priya Nair | Porto | zinc sheets | 3 | €80.40\n2033-09-21 | 43589 | Jonas Borg | Ghent | copper wire | 26 | €41.56\n2033-09-23 | 43614 | Priya Nair | Oslo | copper wire | 8 | €52.02\n2033-09-23 | 43637 | Felix Haas | Lisbon | brass fittings | 14 | €42.81\n2033-09-28 | 43662 | Oskar Lind | Oslo | slate tiles | 54 | €35.25\n2033-10-04 | 43698 | Nadia Rossi | Lisbon | zinc sheets | 1 | €85.08\n2033-10-07 | 43737 | Felix Haas | Lyon | brass fittings | 7 | €27.55\n2033-10-13 | 43771 | Felix Haas | Lyon | oak planks | 59 | €99.43\n2033-10-16 | 43799 | Jonas Borg | Ghent | zinc sheets | 53 | €68.13\n2033-10-18 | 43829 | Lena Fischer | Lyon | copper wire | 1 | €39.50\n2033-10-21 | 43869 | Felix Haas | Lyon | copper wire | 50 | €12.83\n2033-10-23 | 43895 | Jonas Borg | Bergen | slate tiles | 15 | €79.06\n2033-10-26 | 43919 | Jonas Borg | Lyon | brass fittings | 23 | €4.46\n2033-11-01 | 43932 | Lena Fischer | Ghent | steel bolts | 49 | €42.41\n2033-11-03 | 43961 | Oskar Lind | Bergen | slate tiles | 52 | €18.22\n2033-11-15 | 43995 | Jonas Berg | Lyon | copper wire | 11 | €8.08\n2033-11-17 | 44005 | Nadia Rossi | Porto | oak planks | 11 | €44.30\n2033-11-17 | 44044 | Priya Nair | Ghent | copper wire | 36 | €33.69\n2033-11-18 | 44056 | Priya Nair | Lyon | steel bolts | 34 | €17.65\n2033-11-21 | 44068 | Lena Fischer | Lyon | zinc sheets | 15 | €69.48\n2033-11-22 | 44069 | Jonas Borg | Porto | copper wire | 1 | €91.23\n2033-12-04 | 44085 | Nadia Rossi | Ghent | oak planks | 39 | €25.60\n2033-12-04 | 44112 | Lena Fischer | Lyon | brass fittings | 26 | €85.22\n2033-12-07 | 44115 | Priya Nair | Oslo | oak planks | 57 | €61.19\n2033-12-14 | 44119 | Felix Haas | Oslo | slate tiles | 16 | €42.88\n2033-12-14 | 44151 | Priya Nair | Ghent | zinc sheets | 45 | €16.30\n2033-12-18 | 44179 | Jonas Berg | Porto | zinc sheets | 40 | €48.64\n2033-12-21 | 44204 | Oskar Lind | Lisbon | brass fittings | 43 | €20.44\n2033-12-28 | 44218 | Lena Fischer | Lisbon | zinc sheets | 14 | €1.93\n2033-12-29 | 44235 | Jonas Borg | Ghent | steel bolts | 24 | €20.03\n2033-12-30 | 44275 | Nadia Rossi | Porto | steel bolts | 24 | €41.24",
+  "L04": "date | order | customer | ship to | item | qty | unit price\n2027-01-01 | 46257 | Yuki Sato | Bilbao | cedar shingles | 32 | €55.57\n2027-01-15 | 46274 | Ana Sousa | Bergen | oak planks | 45 | €72.78\n2027-01-16 | 46290 | Yuki Sato | Bilbao | cedar shingles | 6 | €2.29\n2027-01-22 | 46306 | Oskar Lind | Cork | slate tiles | 5 | €51.47\n2027-01-30 | 46342 | Elif Demir | Oslo | oak planks | 2 | €5.99\n2027-01-31 | 46364 | Ana Souza | Porto | oak planks | 5 | €35.48\n2027-02-01 | 46373 | Ana Sousa | Oslo | zinc sheets | 39 | €56.57\n2027-02-03 | 46391 | Ana Souza | Bergen | slate tiles | 46 | €28.99\n2027-02-04 | 46399 | Nadia Rossi | Porto | cedar shingles | 24 | €9.50\n2027-02-05 | 46410 | Oskar Lind | Bergen | oak planks | 17 | €96.86\n2027-02-08 | 46440 | Yuki Sato | Porto | slate tiles | 6 | €14.72\n2027-02-10 | 46475 | Lena Fischer | Bergen | cedar shingles | 12 | €63.98\n2027-02-11 | 46484 | Nadia Rossi | Bergen | copper wire | 57 | €15.85\n2027-02-12 | 46499 | Ana Sousa | Ghent | copper wire | 11 | €66.54\n2027-02-21 | 46511 | Yuki Sato | Cork | copper wire | 1 | €69.04\n2027-02-26 | 46538 | Elif Demir | Cork | copper wire | 12 | €9.41\n2027-03-02 | 46571 | Elif Demir | Bergen | oak planks | 13 | €54.72\n2027-03-02 | 46585 | Yuki Sato | Bilbao | brass fittings | 4 | €73.70\n2027-03-07 | 46611 | Elif Demir | Oslo | oak planks | 51 | €51.81\n2027-03-24 | 46647 | Ana Souza | Cork | oak planks | 33 | €61.16\n2027-03-26 | 46662 | Ana Souza | Cork | copper wire | 41 | €30.37\n2027-04-01 | 46664 | Nadia Rossi | Cork | slate tiles | 12 | €80.29\n2027-04-16 | 46702 | Oskar Lind | Cork | brass fittings | 53 | €38.50\n2027-04-16 | 46719 | Yuki Sato | Bergen | oak planks | 21 | €13.84\n2027-04-17 | 46720 | Ana Sousa | Bilbao | zinc sheets | 10 | €88.18\n2027-04-18 | 46728 | Lena Fischer | Porto | copper wire | 48 | €23.89\n2027-04-19 | 46748 | Ana Souza | Porto | oak planks | 50 | €78.24\n2027-04-22 | 46754 | Lena Fischer | Bergen | slate tiles | 28 | €73.91\n2027-04-23 | 46783 | Ana Souza | Ghent | zinc sheets | 49 | €35.09\n2027-04-26 | 46795 | Yuki Sato | Ghent | zinc sheets | 18 | €63.80\n2027-04-29 | 46813 | Ana Souza | Bergen | copper wire | 12 | €65.79\n2027-05-09 | 46837 | Ana Sousa | Cork | copper wire | 60 | €11.11\n2027-05-12 | 46848 | Yuki Sato | Ghent | brass fittings | 43 | €31.33\n2027-05-17 | 46883 | Yuki Sato | Oslo | slate tiles | 34 | €89.10\n2027-05-20 | 46902 | Lena Fischer | Ghent | cedar shingles | 44 | €8.11\n2027-05-30 | 46933 | Oskar Lind | Bergen | zinc sheets | 26 | €77.28\n2027-06-13 | 46935 | Ana Sousa | Ghent | copper wire | 2 | €7.95\n2027-06-15 | 46952 | Lena Fischer | Porto | copper wire | 32 | €96.29\n2027-06-15 | 46963 | Ana Sousa | Porto | slate tiles | 9 | €99.45\n2027-06-22 | 46964 | Ana Souza | Bergen | slate tiles | 16 | €23.53\n2027-06-22 | 46973 | Elif Demir | Ghent | zinc sheets | 53 | €58.11\n2027-06-23 | 47013 | Yuki Sato | Bergen | brass fittings | 55 | €64.64\n2027-06-26 | 47048 | Ana Souza | Ghent | slate tiles | 44 | €28.40\n2027-06-28 | 47056 | Ana Souza | Bilbao | slate tiles | 4 | €74.54\n2027-07-03 | 47072 | Oskar Lind | Oslo | slate tiles | 5 | €60.53\n2027-07-06 | 47109 | Ana Souza | Bergen | cedar shingles | 17 | €45.64\n2027-07-13 | 47120 | Ana Sousa | Bergen | copper wire | 25 | €81.64\n2027-07-14 | 47154 | Lena Fischer | Bilbao | slate tiles | 25 | €69.80\n2027-07-16 | 47172 | Ana Sousa | Cork | copper wire | 21 | €94.14\n2027-07-18 | 47195 | Nadia Rossi | Bilbao | oak planks | 24 | €51.14\n2027-07-18 | 47235 | Ana Sousa | Ghent | cedar shingles | 50 | €1.19\n2027-07-27 | 47273 | Lena Fischer | Ghent | slate tiles | 21 | €86.16\n2027-07-30 | 47302 | Yuki Sato | Oslo | brass fittings | 53 | €3.04\n2027-07-30 | 47316 | Yuki Sato | Ghent | slate tiles | 40 | €43.36\n2027-08-02 | 47341 | Elif Demir | Ghent | slate tiles | 54 | €8.41\n2027-08-03 | 47361 | Oskar Lind | Bergen | slate tiles | 5 | €54.83\n2027-08-07 | 47369 | Nadia Rossi | Porto | zinc sheets | 42 | €41.44\n2027-08-08 | 47394 | Oskar Lind | Bergen | cedar shingles | 5 | €9.29\n2027-08-13 | 47411 | Ana Souza | Bilbao | brass fittings | 60 | €87.22\n2027-08-20 | 47438 | Oskar Lind | Porto | brass fittings | 34 | €19.41\n2027-08-20 | 47465 | Nadia Rossi | Bilbao | zinc sheets | 6 | €90.32\n2027-08-22 | 47498 | Nadia Rossi | Oslo | oak planks | 28 | €48.42\n2027-08-24 | 47535 | Ana Sousa | Porto | brass fittings | 44 | €77.74\n2027-09-09 | 47540 | Ana Souza | Cork | zinc sheets | 36 | €23.49\n2027-09-15 | 47563 | Oskar Lind | Ghent | cedar shingles | 55 | €96.19\n2027-09-16 | 47586 | Lena Fischer | Porto | brass fittings | 15 | €77.19\n2027-09-29 | 47623 | Ana Sousa | Bilbao | slate tiles | 24 | €55.97\n2027-10-04 | 47656 | Oskar Lind | Oslo | cedar shingles | 10 | €95.35\n2027-10-07 | 47666 | Yuki Sato | Bilbao | brass fittings | 47 | €53.51\n2027-10-07 | 47704 | Elif Demir | Bilbao | brass fittings | 43 | €18.44\n2027-10-13 | 47740 | Oskar Lind | Porto | copper wire | 15 | €84.67\n2027-10-14 | 47768 | Yuki Sato | Cork | cedar shingles | 16 | €93.04\n2027-10-22 | 47777 | Ana Souza | Bergen | zinc sheets | 57 | €97.48\n2027-10-25 | 47805 | Elif Demir | Ghent | copper wire | 8 | €95.19\n2027-10-25 | 47833 | Nadia Rossi | Bergen | brass fittings | 60 | €7.88\n2027-10-31 | 47846 | Ana Sousa | Cork | copper wire | 51 | €56.91\n2027-11-05 | 47880 | Lena Fischer | Bergen | brass fittings | 2 | €2.25\n2027-11-08 | 47916 | Nadia Rossi | Bilbao | copper wire | 34 | €54.82\n2027-11-12 | 47955 | Yuki Sato | Ghent | oak planks | 15 | €3.50\n2027-11-23 | 47979 | Ana Souza | Bilbao | zinc sheets | 23 | €87.59\n2027-11-25 | 48005 | Ana Souza | Ghent | zinc sheets | 27 | €95.85\n2027-11-26 | 48019 | Yuki Sato | Cork | copper wire | 4 | €99.40\n2027-11-29 | 48052 | Lena Fischer | Bergen | copper wire | 58 | €17.08\n2027-12-02 | 48076 | Ana Sousa | Oslo | zinc sheets | 10 | €96.15\n2027-12-04 | 48089 | Yuki Sato | Ghent | copper wire | 10 | €75.02\n2027-12-08 | 48122 | Oskar Lind | Bergen | slate tiles | 41 | €75.63\n2027-12-09 | 48125 | Nadia Rossi | Ghent | copper wire | 22 | €49.49\n2027-12-12 | 48138 | Oskar Lind | Oslo | copper wire | 30 | €17.99\n2027-12-18 | 48175 | Lena Fischer | Oslo | zinc sheets | 16 | €39.87\n2027-12-21 | 48176 | Elif Demir | Bilbao | oak planks | 36 | €6.73\n2027-12-26 | 48185 | Nadia Rossi | Cork | copper wire | 28 | €76.55\n2027-12-27 | 48225 | Ana Sousa | Ghent | cedar shingles | 12 | €96.97",
+  "L05": "date | order | customer | ship to | item | qty | unit price\n2029-01-04 | 42279 | Tamsin Hollway | Oslo | slate tiles | 50 | €31.36\n2029-01-10 | 42292 | Tamsin Holloway | Bilbao | slate tiles | 38 | €6.63\n2029-01-16 | 42303 | Tamsin Holloway | Bilbao | brass fittings | 45 | €82.94\n2029-01-21 | 42311 | Tamsin Holloway | Cork | zinc sheets | 37 | €43.25\n2029-01-22 | 42327 | Ines Vidal | Lisbon | slate tiles | 19 | €60.97\n2029-01-25 | 42349 | Hugo Brandt | Cork | steel bolts | 15 | €40.51\n2029-01-25 | 42388 | Tamsin Hollway | Oslo | steel bolts | 36 | €51.49\n2029-02-04 | 42406 | Tamsin Hollway | Lisbon | steel bolts | 56 | €36.97\n2029-02-05 | 42411 | Oskar Lind | Cork | copper wire | 18 | €40.94\n2029-02-08 | 42430 | Ade Okafor | Split | glass panes | 55 | €20.04\n2029-02-24 | 42436 | Tamsin Hollway | Bilbao | steel bolts | 59 | €76.36\n2029-02-26 | 42462 | Hugo Brandt | Malmo | zinc sheets | 37 | €46.72\n2029-02-27 | 42502 | Ines Vidal | Oslo | steel bolts | 49 | €5.36\n2029-03-04 | 42532 | Ines Vidal | Malmo | zinc sheets | 60 | €12.30\n2029-03-11 | 42549 | Tamsin Holloway | Cork | copper wire | 32 | €68.46\n2029-03-13 | 42562 | Yuki Sato | Bilbao | brass fittings | 20 | €29.72\n2029-03-15 | 42565 | Hugo Brandt | Bilbao | brass fittings | 41 | €2.73\n2029-03-28 | 42590 | Oskar Lind | Cork | copper wire | 29 | €22.03\n2029-03-30 | 42627 | Hugo Brandt | Split | zinc sheets | 3 | €47.45\n2029-03-31 | 42633 | Ade Okafor | Split | glass panes | 49 | €43.17\n2029-04-03 | 42657 | Ade Okafor | Cork | copper wire | 39 | €5.78\n2029-04-06 | 42676 | Tamsin Hollway | Bilbao | slate tiles | 44 | €59.45\n2029-04-08 | 42701 | Ines Vidal | Oslo | glass panes | 30 | €27.79\n2029-04-13 | 42740 | Ade Okafor | Cork | slate tiles | 32 | €89.98\n2029-04-20 | 42768 | Yuki Sato | Malmo | steel bolts | 29 | €27.65\n2029-04-26 | 42808 | Ade Okafor | Cork | steel bolts | 51 | €83.77\n2029-04-28 | 42830 | Tamsin Hollway | Oslo | slate tiles | 8 | €6.74\n2029-05-06 | 42860 | Ade Okafor | Cork | zinc sheets | 4 | €38.94\n2029-05-07 | 42897 | Ade Okafor | Oslo | slate tiles | 43 | €88.19\n2029-05-08 | 42914 | Tamsin Hollway | Cork | glass panes | 17 | €97.67\n2029-05-14 | 42942 | Yuki Sato | Bilbao | copper wire | 4 | €44.33\n2029-05-18 | 42951 | Yuki Sato | Malmo | brass fittings | 13 | €42.18\n2029-05-18 | 42966 | Hugo Brandt | Lisbon | steel bolts | 31 | €93.95\n2029-05-19 | 42971 | Tamsin Holloway | Oslo | brass fittings | 39 | €86.99\n2029-05-19 | 43006 | Hugo Brandt | Malmo | steel bolts | 59 | €57.56\n2029-05-25 | 43028 | Yuki Sato | Lisbon | brass fittings | 58 | €15.77\n2029-05-28 | 43058 | Ade Okafor | Malmo | copper wire | 53 | €13.48\n2029-05-31 | 43061 | Tamsin Hollway | Malmo | steel bolts | 32 | €76.72\n2029-06-05 | 43062 | Oskar Lind | Cork | copper wire | 5 | €46.64\n2029-06-17 | 43082 | Tamsin Holloway | Cork | glass panes | 33 | €45.45\n2029-06-18 | 43114 | Hugo Brandt | Oslo | zinc sheets | 26 | €96.69\n2029-06-24 | 43141 | Hugo Brandt | Cork | glass panes | 58 | €15.19\n2029-06-26 | 43164 | Ines Vidal | Lisbon | glass panes | 49 | €43.58\n2029-06-29 | 43187 | Ines Vidal | Oslo | brass fittings | 1 | €75.04\n2029-06-30 | 43202 | Tamsin Hollway | Oslo | steel bolts | 18 | €20.48\n2029-07-05 | 43207 | Tamsin Hollway | Cork | copper wire | 6 | €87.60\n2029-07-07 | 43232 | Ines Vidal | Malmo | steel bolts | 30 | €14.41\n2029-07-13 | 43243 | Oskar Lind | Oslo | brass fittings | 56 | €32.42\n2029-07-13 | 43250 | Yuki Sato | Oslo | glass panes | 56 | €35.98\n2029-07-15 | 43267 | Ines Vidal | Lisbon | brass fittings | 48 | €21.81\n2029-07-15 | 43293 | Oskar Lind | Lisbon | copper wire | 12 | €72.71\n2029-07-16 | 43303 | Yuki Sato | Malmo | slate tiles | 30 | €29.02\n2029-07-17 | 43305 | Yuki Sato | Split | brass fittings | 58 | €82.53\n2029-07-20 | 43337 | Tamsin Hollway | Bilbao | brass fittings | 12 | €56.81\n2029-07-20 | 43347 | Tamsin Holloway | Oslo | glass panes | 41 | €63.90\n2029-07-28 | 43358 | Oskar Lind | Oslo | slate tiles | 3 | €33.53\n2029-07-29 | 43397 | Oskar Lind | Bilbao | steel bolts | 26 | €52.61\n2029-07-29 | 43432 | Tamsin Holloway | Cork | brass fittings | 41 | €94.28\n2029-08-01 | 43465 | Yuki Sato | Bilbao | copper wire | 17 | €8.41\n2029-08-01 | 43488 | Tamsin Holloway | Split | brass fittings | 44 | €55.11\n2029-08-02 | 43517 | Hugo Brandt | Split | slate tiles | 52 | €38.86\n2029-08-03 | 43545 | Ines Vidal | Split | slate tiles | 4 | €97.28\n2029-08-05 | 43566 | Ines Vidal | Cork | glass panes | 7 | €11.72\n2029-08-05 | 43602 | Ines Vidal | Split | glass panes | 16 | €74.84\n2029-08-09 | 43611 | Ines Vidal | Split | steel bolts | 18 | €68.70\n2029-08-12 | 43643 | Hugo Brandt | Oslo | zinc sheets | 26 | €50.23\n2029-08-13 | 43650 | Oskar Lind | Split | glass panes | 34 | €36.86\n2029-08-13 | 43654 | Yuki Sato | Split | steel bolts | 59 | €53.61\n2029-08-14 | 43683 | Yuki Sato | Malmo | copper wire | 15 | €84.58\n2029-08-16 | 43704 | Oskar Lind | Cork | brass fittings | 14 | €11.58\n2029-08-18 | 43714 | Yuki Sato | Cork | brass fittings | 14 | €87.75\n2029-08-29 | 43734 | Hugo Brandt | Malmo | copper wire | 12 | €56.22\n2029-08-29 | 43739 | Ines Vidal | Split | brass fittings | 59 | €11.06\n2029-09-07 | 43757 | Ines Vidal | Bilbao | brass fittings | 27 | €43.46\n2029-09-10 | 43797 | Hugo Brandt | Malmo | steel bolts | 1 | €91.22\n2029-09-14 | 43808 | Tamsin Hollway | Cork | zinc sheets | 34 | €7.92\n2029-09-19 | 43828 | Hugo Brandt | Lisbon | brass fittings | 19 | €85.97\n2029-09-20 | 43867 | Hugo Brandt | Malmo | glass panes | 23 | €16.14\n2029-09-20 | 43902 | Tamsin Holloway | Bilbao | steel bolts | 21 | €42.07\n2029-09-22 | 43932 | Oskar Lind | Oslo | glass panes | 15 | €44.49\n2029-09-22 | 43957 | Ines Vidal | Lisbon | copper wire | 12 | €72.14\n2029-09-26 | 43990 | Ines Vidal | Oslo | brass fittings | 43 | €98.53\n2029-09-29 | 43994 | Tamsin Hollway | Oslo | brass fittings | 19 | €42.20\n2029-10-01 | 44023 | Ade Okafor | Lisbon | copper wire | 40 | €32.73\n2029-10-02 | 44063 | Yuki Sato | Lisbon | glass panes | 53 | €3.58\n2029-10-04 | 44101 | Ade Okafor | Lisbon | steel bolts | 59 | €64.45\n2029-10-05 | 44116 | Yuki Sato | Oslo | glass panes | 58 | €59.97\n2029-10-05 | 44144 | Tamsin Holloway | Lisbon | steel bolts | 26 | €9.45\n2029-10-13 | 44180 | Yuki Sato | Bilbao | zinc sheets | 28 | €22.05\n2029-10-19 | 44206 | Tamsin Hollway | Malmo | slate tiles | 5 | €58.84\n2029-10-27 | 44214 | Ines Vidal | Split | slate tiles | 35 | €96.96\n2029-10-28 | 44224 | Tamsin Holloway | Lisbon | brass fittings | 19 | €77.32\n2029-10-29 | 44257 | Hugo Brandt | Split | brass fittings | 43 | €91.01\n2029-10-31 | 44274 | Ade Okafor | Lisbon | slate tiles | 21 | €69.75\n2029-11-08 | 44294 | Oskar Lind | Oslo | slate tiles | 54 | €25.19\n2029-11-09 | 44319 | Tamsin Holloway | Malmo | zinc sheets | 50 | €40.55\n2029-11-10 | 44322 | Oskar Lind | Bilbao | copper wire | 33 | €49.26\n2029-11-13 | 44337 | Hugo Brandt | Lisbon | copper wire | 60 | €93.61\n2029-11-14 | 44359 | Yuki Sato | Lisbon | zinc sheets | 37 | €39.33\n2029-11-16 | 44383 | Ines Vidal | Cork | steel bolts | 54 | €53.78\n2029-11-16 | 44386 | Hugo Brandt | Oslo | steel bolts | 10 | €19.15\n2029-11-19 | 44417 | Ines Vidal | Split | brass fittings | 1 | €86.65\n2029-11-21 | 44456 | Hugo Brandt | Cork | slate tiles | 29 | €56.59\n2029-11-25 | 44475 | Ines Vidal | Lisbon | glass panes | 7 | €37.09\n2029-11-27 | 44497 | Ines Vidal | Bilbao | slate tiles | 14 | €77.95\n2029-11-27 | 44500 | Hugo Brandt | Lisbon | slate tiles | 8 | €68.90\n2029-12-06 | 44533 | Oskar Lind | Oslo | brass fittings | 33 | €19.39\n2029-12-18 | 44557 | Tamsin Holloway | Malmo | copper wire | 25 | €72.78\n2029-12-21 | 44583 | Tamsin Holloway | Lisbon | copper wire | 14 | €73.43\n2029-12-26 | 44591 | Oskar Lind | Malmo | slate tiles | 11 | €41.33\n2029-12-30 | 44606 | Ines Vidal | Bilbao | slate tiles | 31 | €23.75\n2029-12-31 | 44611 | Hugo Brandt | Split | steel bolts | 50 | €49.17",
+  "L06": "date | order | customer | ship to | item | qty | unit price\n2031-01-08 | 42388 | Hugo Brandt | Lyon | zinc sheets | 22 | €3.59\n2031-01-09 | 42424 | Lena Fischer | Malmo | zinc sheets | 32 | €88.78\n2031-01-10 | 42432 | Oskar Lind | Malmo | oak planks | 29 | €87.58\n2031-01-10 | 42453 | Hugo Brandt | Split | glass panes | 11 | €13.99\n2031-01-15 | 42468 | Hugo Brandt | Malmo | glass panes | 49 | €70.00\n2031-01-24 | 42495 | Elif Demir | Turku | glass panes | 16 | €20.71\n2031-01-29 | 42527 | Elif Demir | Turku | steel bolts | 12 | €15.48\n2031-02-04 | 42560 | Elif Demir | Malmo | slate tiles | 34 | €34.19\n2031-02-04 | 42581 | Jonas Berg | Lyon | slate tiles | 14 | €69.25\n2031-02-09 | 42598 | Jonas Berg | Bergen | wool felt | 30 | €53.79\n2031-02-09 | 42620 | Lena Fischer | Split | zinc sheets | 45 | €11.99\n2031-02-10 | 42655 | Jonas Berg | Lyon | steel bolts | 14 | €85.57\n2031-02-11 | 42666 | Jonas Berg | Ghent | glass panes | 43 | €3.11\n2031-02-11 | 42679 | Jonas Berg | Bergen | oak planks | 37 | €54.63\n2031-02-13 | 42695 | Jonas Berg | Turku | slate tiles | 22 | €42.61\n2031-02-18 | 42721 | Jonas Berg | Malmo | steel bolts | 49 | €58.24\n2031-02-18 | 42725 | Yuki Sato | Lyon | slate tiles | 57 | €97.36\n2031-03-01 | 42735 | Jonas Berg | Malmo | wool felt | 9 | €95.25\n2031-03-02 | 42771 | Yuki Sato | Malmo | zinc sheets | 39 | €59.65\n2031-03-06 | 42810 | Jonas Berg | Malmo | zinc sheets | 37 | €91.89\n2031-03-08 | 42818 | Lena Fischer | Malmo | steel bolts | 14 | €45.28\n2031-03-12 | 42853 | Elif Demir | Split | slate tiles | 48 | €41.10\n2031-03-21 | 42885 | Lena Fischer | Split | oak planks | 6 | €6.54\n2031-03-23 | 42897 | Lena Fischer | Split | slate tiles | 42 | €99.84\n2031-03-26 | 42909 | Elif Demir | Turku | zinc sheets | 38 | €37.32\n2031-03-30 | 42944 | Elif Demir | Split | oak planks | 10 | €33.90\n2031-04-03 | 42966 | Elif Demir | Turku | steel bolts | 41 | €11.25\n2031-04-06 | 42986 | Hugo Brandt | Bergen | slate tiles | 16 | €12.78\n2031-04-07 | 43010 | Yuki Sato | Split | slate tiles | 43 | €9.14\n2031-04-16 | 43022 | Jonas Berg | Turku | steel bolts | 33 | €54.92\n2031-04-22 | 43049 | Jonas Borg | Lyon | slate tiles | 26 | €3.90\n2031-04-22 | 43067 | Jonas Berg | Split | oak planks | 1 | €17.54\n2031-04-24 | 43069 | Jonas Berg | Lyon | zinc sheets | 14 | €43.14\n2031-04-24 | 43071 | Jonas Borg | Malmo | oak planks | 36 | €4.25\n2031-05-05 | 43101 | Lena Fischer | Turku | zinc sheets | 28 | €29.99\n2031-05-05 | 43120 | Jonas Borg | Split | oak planks | 31 | €46.40\n2031-05-07 | 43137 | Oskar Lind | Lyon | wool felt | 55 | €7.46\n2031-05-09 | 43165 | Jonas Borg | Ghent | glass panes | 56 | €13.93\n2031-05-12 | 43197 | Lena Fischer | Lyon | wool felt | 11 | €76.02\n2031-05-12 | 43213 | Hugo Brandt | Bergen | zinc sheets | 13 | €92.10\n2031-05-16 | 43237 | Oskar Lind | Malmo | glass panes | 16 | €3.51\n2031-05-20 | 43245 | Oskar Lind | Malmo | zinc sheets | 22 | €72.48\n2031-05-20 | 43247 | Jonas Berg | Bergen | zinc sheets | 19 | €95.06\n2031-05-28 | 43280 | Elif Demir | Malmo | oak planks | 26 | €77.51\n2031-05-30 | 43294 | Oskar Lind | Malmo | wool felt | 12 | €13.02\n2031-05-31 | 43325 | Hugo Brandt | Split | glass panes | 38 | €44.26\n2031-05-31 | 43333 | Hugo Brandt | Malmo | steel bolts | 20 | €82.01\n2031-06-03 | 43363 | Jonas Borg | Ghent | slate tiles | 42 | €6.67\n2031-06-09 | 43374 | Elif Demir | Malmo | glass panes | 48 | €12.10\n2031-06-10 | 43414 | Hugo Brandt | Turku | wool felt | 27 | €51.22\n2031-06-13 | 43423 | Hugo Brandt | Bergen | oak planks | 31 | €46.24\n2031-06-18 | 43444 | Elif Demir | Split | slate tiles | 27 | €41.73\n2031-07-02 | 43467 | Yuki Sato | Split | wool felt | 21 | €57.52\n2031-07-02 | 43486 | Jonas Berg | Turku | oak planks | 52 | €74.09\n2031-07-04 | 43495 | Oskar Lind | Bergen | steel bolts | 14 | €3.64\n2031-07-19 | 43502 | Yuki Sato | Ghent | oak planks | 18 | €37.85\n2031-07-27 | 43540 | Lena Fischer | Malmo | wool felt | 18 | €42.41\n2031-08-03 | 43543 | Jonas Borg | Turku | steel bolts | 13 | €30.24\n2031-08-04 | 43556 | Hugo Brandt | Ghent | wool felt | 5 | €96.18\n2031-08-20 | 43584 | Oskar Lind | Bergen | wool felt | 59 | €79.66\n2031-08-21 | 43608 | Hugo Brandt | Lyon | zinc sheets | 51 | €86.88\n2031-08-25 | 43620 | Yuki Sato | Lyon | wool felt | 43 | €49.71\n2031-08-25 | 43636 | Lena Fischer | Ghent | oak planks | 21 | €33.03\n2031-08-25 | 43674 | Oskar Lind | Malmo | wool felt | 6 | €85.36\n2031-08-26 | 43712 | Jonas Berg | Bergen | slate tiles | 20 | €9.07\n2031-08-29 | 43731 | Lena Fischer | Lyon | glass panes | 45 | €96.70\n2031-09-04 | 43771 | Yuki Sato | Ghent | glass panes | 27 | €1.53\n2031-09-08 | 43779 | Hugo Brandt | Bergen | glass panes | 38 | €89.74\n2031-09-08 | 43796 | Jonas Borg | Split | oak planks | 20 | €79.94\n2031-09-12 | 43823 | Elif Demir | Malmo | glass panes | 23 | €4.92\n2031-09-13 | 43843 | Hugo Brandt | Lyon | steel bolts | 53 | €97.71\n2031-09-14 | 43870 | Oskar Lind | Split | steel bolts | 6 | €77.19\n2031-09-17 | 43884 | Jonas Borg | Bergen | glass panes | 57 | €99.51\n2031-09-29 | 43899 | Oskar Lind | Bergen | slate tiles | 19 | €11.59\n2031-10-10 | 43902 | Lena Fischer | Turku | slate tiles | 48 | €38.49\n2031-10-13 | 43919 | Hugo Brandt | Lyon | steel bolts | 32 | €15.64\n2031-10-18 | 43959 | Elif Demir | Bergen | steel bolts | 13 | €59.39\n2031-10-20 | 43982 | Lena Fischer | Bergen | steel bolts | 2 | €78.89\n2031-10-21 | 43998 | Yuki Sato | Lyon | glass panes | 38 | €81.18\n2031-10-22 | 44019 | Hugo Brandt | Bergen | slate tiles | 13 | €62.88\n2031-10-27 | 44033 | Elif Demir | Ghent | slate tiles | 49 | €48.35\n2031-10-30 | 44045 | Lena Fischer | Split | oak planks | 30 | €32.42\n2031-10-31 | 44070 | Yuki Sato | Turku | slate tiles | 29 | €7.89\n2031-11-03 | 44072 | Lena Fischer | Split | glass panes | 2 | €15.69\n2031-11-09 | 44092 | Oskar Lind | Split | slate tiles | 49 | €72.83\n2031-11-19 | 44124 | Elif Demir | Ghent | zinc sheets | 34 | €65.33\n2031-11-27 | 44135 | Oskar Lind | Malmo | steel bolts | 11 | €13.18\n2031-11-28 | 44154 | Lena Fischer | Ghent | slate tiles | 56 | €91.28\n2031-11-29 | 44155 | Jonas Berg | Malmo | wool felt | 21 | €56.21\n2031-12-02 | 44164 | Jonas Berg | Bergen | oak planks | 51 | €42.58\n2031-12-05 | 44182 | Jonas Borg | Lyon | wool felt | 28 | €12.10\n2031-12-13 | 44204 | Lena Fischer | Lyon | glass panes | 17 | €36.69\n2031-12-23 | 44232 | Lena Fischer | Turku | oak planks | 23 | €64.61\n2031-12-31 | 44245 | Jonas Borg | Malmo | steel bolts | 30 | €43.04",
+  "L07": "date | order | customer | ship to | item | qty | unit price\n2032-01-04 | 41143 | Ana Souza | Lisbon | slate tiles | 13 | €58.94\n2032-01-05 | 41178 | Ines Vidal | Split | brass fittings | 60 | €64.72\n2032-01-09 | 41217 | Felix Haas | Split | cedar shingles | 33 | €86.84\n2032-01-10 | 41241 | Lena Fischer | Bilbao | slate tiles | 25 | €96.77\n2032-01-12 | 41249 | Felix Haas | Malmo | glass panes | 12 | €22.75\n2032-01-21 | 41275 | Ade Okafor | Bilbao | glass panes | 35 | €39.11\n2032-01-21 | 41300 | Ana Souza | Cork | zinc sheets | 27 | €82.83\n2032-01-23 | 41339 | Yuki Sato | Split | glass panes | 5 | €69.45\n2032-01-31 | 41378 | Ana Sousa | Bilbao | steel bolts | 29 | €50.47\n2032-02-18 | 41398 | Ade Okafor | Malmo | steel bolts | 6 | €89.73\n2032-02-23 | 41436 | Ana Souza | Lisbon | slate tiles | 37 | €90.27\n2032-02-24 | 41446 | Ana Souza | Cork | brass fittings | 35 | €92.21\n2032-03-05 | 41485 | Ana Sousa | Bilbao | brass fittings | 14 | €84.49\n2032-03-07 | 41507 | Lena Fischer | Lisbon | brass fittings | 29 | €50.15\n2032-03-09 | 41545 | Yuki Sato | Cork | glass panes | 55 | €65.58\n2032-03-10 | 41566 | Lena Fischer | Malmo | steel bolts | 39 | €22.06\n2032-03-16 | 41605 | Ana Sousa | Oslo | steel bolts | 30 | €16.78\n2032-03-24 | 41614 | Ade Okafor | Lisbon | cedar shingles | 23 | €98.83\n2032-03-25 | 41615 | Felix Haas | Bilbao | zinc sheets | 1 | €89.67\n2032-03-25 | 41635 | Ana Sousa | Oslo | brass fittings | 48 | €68.34\n2032-04-01 | 41650 | Yuki Sato | Oslo | brass fittings | 60 | €58.93\n2032-04-01 | 41668 | Ade Okafor | Oslo | glass panes | 4 | €99.39\n2032-04-01 | 41697 | Lena Fischer | Split | zinc sheets | 13 | €71.66\n2032-04-07 | 41732 | Ana Souza | Bilbao | slate tiles | 34 | €48.34\n2032-04-07 | 41748 | Felix Haas | Bilbao | steel bolts | 47 | €54.23\n2032-04-12 | 41786 | Ana Souza | Malmo | glass panes | 47 | €61.26\n2032-04-16 | 41793 | Lena Fischer | Lisbon | steel bolts | 50 | €32.19\n2032-04-26 | 41800 | Yuki Sato | Cork | steel bolts | 41 | €90.37\n2032-05-04 | 41810 | Felix Haas | Cork | brass fittings | 25 | €93.44\n2032-05-09 | 41844 | Lena Fischer | Oslo | slate tiles | 45 | €53.47\n2032-05-15 | 41877 | Ana Sousa | Oslo | steel bolts | 2 | €99.15\n2032-05-16 | 41880 | Ana Sousa | Bilbao | cedar shingles | 2 | €95.97\n2032-05-19 | 41914 | Ana Sousa | Malmo | zinc sheets | 55 | €11.71\n2032-05-19 | 41951 | Ines Vidal | Oslo | brass fittings | 53 | €26.93\n2032-05-20 | 41954 | Ana Sousa | Bilbao | brass fittings | 5 | €41.45\n2032-05-25 | 41990 | Lena Fischer | Lisbon | steel bolts | 29 | €63.44\n2032-05-29 | 42000 | Ines Vidal | Cork | steel bolts | 34 | €65.73\n2032-05-29 | 42035 | Ade Okafor | Split | brass fittings | 29 | €35.67\n2032-06-01 | 42071 | Felix Haas | Oslo | cedar shingles | 12 | €89.11\n2032-06-04 | 42081 | Ines Vidal | Malmo | brass fittings | 13 | €16.02\n2032-06-07 | 42098 | Ana Souza | Oslo | steel bolts | 8 | €89.01\n2032-06-20 | 42127 | Ines Vidal | Oslo | steel bolts | 51 | €94.68\n2032-06-22 | 42147 | Ade Okafor | Bilbao | cedar shingles | 27 | €66.50\n2032-07-01 | 42179 | Ines Vidal | Malmo | brass fittings | 52 | €58.07\n2032-07-05 | 42187 | Ana Sousa | Oslo | steel bolts | 35 | €54.42\n2032-07-09 | 42211 | Yuki Sato | Cork | brass fittings | 12 | €11.15\n2032-07-14 | 42236 | Felix Haas | Bilbao | steel bolts | 51 | €46.50\n2032-07-19 | 42267 | Ana Souza | Split | brass fittings | 12 | €78.47\n2032-07-22 | 42277 | Yuki Sato | Lisbon | slate tiles | 30 | €37.82\n2032-07-22 | 42301 | Ana Souza | Oslo | brass fittings | 45 | €67.29\n2032-07-24 | 42308 | Felix Haas | Malmo | cedar shingles | 53 | €97.17\n2032-07-31 | 42329 | Ana Souza | Split | glass panes | 39 | €20.40\n2032-08-02 | 42332 | Felix Haas | Cork | slate tiles | 54 | €59.60\n2032-08-03 | 42371 | Ade Okafor | Cork | cedar shingles | 44 | €75.48\n2032-08-04 | 42392 | Felix Haas | Lisbon | glass panes | 29 | €46.64\n2032-08-05 | 42422 | Ines Vidal | Lisbon | zinc sheets | 28 | €99.07\n2032-08-06 | 42426 | Yuki Sato | Lisbon | brass fittings | 9 | €1.84\n2032-08-16 | 42449 | Felix Haas | Malmo | zinc sheets | 14 | €21.17\n2032-08-20 | 42463 | Ana Sousa | Cork | glass panes | 55 | €98.88\n2032-08-20 | 42503 | Yuki Sato | Bilbao | slate tiles | 41 | €29.93\n2032-08-24 | 42514 | Ines Vidal | Oslo | cedar shingles | 7 | €58.81\n2032-08-24 | 42518 | Lena Fischer | Malmo | brass fittings | 1 | €56.64\n2032-09-05 | 42542 | Ana Sousa | Bilbao | slate tiles | 4 | €72.37\n2032-09-06 | 42561 | Ade Okafor | Bilbao | brass fittings | 30 | €73.01\n2032-09-07 | 42580 | Ines Vidal | Malmo | zinc sheets | 34 | €46.79\n2032-09-10 | 42616 | Ade Okafor | Split | zinc sheets | 21 | €30.55\n2032-09-12 | 42649 | Felix Haas | Split | slate tiles | 60 | €30.47\n2032-09-14 | 42675 | Ines Vidal | Cork | steel bolts | 38 | €36.23\n2032-09-14 | 42713 | Ana Souza | Cork | zinc sheets | 47 | €20.85\n2032-09-18 | 42736 | Ines Vidal | Cork | steel bolts | 60 | €7.07\n2032-09-18 | 42745 | Ana Sousa | Malmo | brass fittings | 33 | €19.85\n2032-09-20 | 42751 | Ines Vidal | Bilbao | cedar shingles | 59 | €21.06\n2032-09-24 | 42754 | Lena Fischer | Cork | zinc sheets | 40 | €5.17\n2032-09-25 | 42758 | Ade Okafor | Oslo | steel bolts | 26 | €73.12\n2032-09-30 | 42778 | Ana Souza | Lisbon | glass panes | 18 | €86.83\n2032-10-07 | 42808 | Yuki Sato | Malmo | cedar shingles | 32 | €38.99\n2032-10-10 | 42824 | Lena Fischer | Lisbon | glass panes | 6 | €25.23\n2032-10-10 | 42858 | Ines Vidal | Cork | brass fittings | 47 | €5.37\n2032-10-13 | 42860 | Ana Sousa | Cork | slate tiles | 48 | €30.81\n2032-10-15 | 42886 | Yuki Sato | Malmo | glass panes | 9 | €18.78\n2032-10-20 | 42902 | Ade Okafor | Oslo | cedar shingles | 54 | €81.78\n2032-10-24 | 42921 | Yuki Sato | Bilbao | steel bolts | 21 | €26.53\n2032-10-26 | 42929 | Ana Sousa | Oslo | brass fittings | 48 | €14.73\n2032-10-27 | 42967 | Yuki Sato | Bilbao | cedar shingles | 13 | €42.17\n2032-11-03 | 42997 | Ade Okafor | Bilbao | steel bolts | 6 | €65.37\n2032-11-04 | 43020 | Ade Okafor | Split | steel bolts | 13 | €63.12\n2032-11-06 | 43032 | Ana Souza | Malmo | steel bolts | 8 | €17.71\n2032-11-07 | 43044 | Yuki Sato | Oslo | glass panes | 39 | €58.97\n2032-11-08 | 43075 | Ana Souza | Split | slate tiles | 18 | €67.25\n2032-11-10 | 43077 | Ade Okafor | Oslo | zinc sheets | 28 | €56.39\n2032-11-11 | 43080 | Felix Haas | Split | brass fittings | 26 | €64.66\n2032-11-15 | 43116 | Yuki Sato | Oslo | zinc sheets | 15 | €25.48\n2032-11-17 | 43133 | Felix Haas | Oslo | zinc sheets | 9 | €78.66\n2032-11-19 | 43145 | Ines Vidal | Cork | steel bolts | 32 | €53.40\n2032-11-24 | 43185 | Ade Okafor | Split | slate tiles | 12 | €61.78\n2032-11-24 | 43198 | Ines Vidal | Malmo | cedar shingles | 8 | €1.92\n2032-11-30 | 43236 | Ade Okafor | Split | zinc sheets | 34 | €80.23\n2032-12-03 | 43256 | Yuki Sato | Split | steel bolts | 26 | €88.39\n2032-12-04 | 43276 | Ade Okafor | Oslo | zinc sheets | 29 | €26.29\n2032-12-08 | 43314 | Yuki Sato | Bilbao | brass fittings | 28 | €42.47\n2032-12-17 | 43343 | Ana Souza | Cork | glass panes | 38 | €19.03\n2032-12-21 | 43380 | Ana Souza | Lisbon | glass panes | 47 | €4.41\n2032-12-30 | 43406 | Ana Sousa | Lisbon | cedar shingles | 58 | €39.14",
+  "L08": "date | order | customer | ship to | item | qty | unit price\n2033-01-06 | 43929 | Lena Fischer | Ghent | copper wire | 55 | €30.82\n2033-01-07 | 43957 | Elif Demir | Oslo | zinc sheets | 24 | €35.07\n2033-01-07 | 43993 | Ade Okafor | Oslo | zinc sheets | 44 | €94.14\n2033-01-09 | 43997 | Ana Sousa | Split | copper wire | 38 | €2.64\n2033-01-10 | 44025 | Ade Okafor | Oslo | slate tiles | 4 | €68.18\n2033-01-10 | 44065 | Tomas Reyes | Ghent | zinc sheets | 25 | €28.14\n2033-01-11 | 44097 | Felix Haas | Turku | brass fittings | 24 | €14.41\n2033-01-16 | 44112 | Tomas Reyes | Ghent | zinc sheets | 34 | €80.97\n2033-01-19 | 44120 | Ana Sousa | Ghent | zinc sheets | 22 | €56.01\n2033-01-27 | 44159 | Lena Fischer | Oslo | brass fittings | 31 | €12.99\n2033-01-30 | 44161 | Ana Sousa | Split | slate tiles | 52 | €28.12\n2033-01-30 | 44174 | Elif Demir | Bergen | zinc sheets | 54 | €78.25\n2033-02-06 | 44207 | Tomas Reyes | Split | wool felt | 50 | €52.26\n2033-02-06 | 44215 | Felix Haas | Bergen | zinc sheets | 31 | €41.60\n2033-02-14 | 44250 | Felix Haas | Split | brass fittings | 45 | €63.38\n2033-02-15 | 44277 | Ade Okafor | Porto | slate tiles | 32 | €21.98\n2033-02-20 | 44302 | Ana Souza | Porto | slate tiles | 48 | €49.42\n2033-02-20 | 44319 | Ade Okafor | Bergen | slate tiles | 57 | €4.29\n2033-02-21 | 44346 | Lena Fischer | Turku | glass panes | 20 | €21.66\n2033-02-21 | 44361 | Ade Okafor | Oslo | glass panes | 18 | €22.46\n2033-02-21 | 44401 | Tomas Reyes | Oslo | glass panes | 15 | €90.85\n2033-02-21 | 44414 | Ana Souza | Turku | brass fittings | 15 | €23.76\n2033-02-23 | 44415 | Ade Okafor | Porto | glass panes | 48 | €2.23\n2033-02-23 | 44428 | Ana Sousa | Ghent | brass fittings | 47 | €45.10\n2033-02-24 | 44456 | Ade Okafor | Porto | brass fittings | 41 | €62.69\n2033-02-25 | 44478 | Ade Okafor | Ghent | brass fittings | 58 | €38.44\n2033-02-26 | 44514 | Ade Okafor | Bergen | slate tiles | 38 | €80.04\n2033-03-01 | 44517 | Ade Okafor | Turku | brass fittings | 4 | €47.14\n2033-03-02 | 44557 | Tomas Reyes | Ghent | copper wire | 17 | €98.52\n2033-03-06 | 44569 | Ade Okafor | Porto | wool felt | 27 | €41.74\n2033-03-15 | 44576 | Felix Haas | Bergen | slate tiles | 23 | €67.38\n2033-03-16 | 44583 | Ana Souza | Ghent | brass fittings | 17 | €67.22\n2033-03-19 | 44596 | Felix Haas | Bergen | zinc sheets | 47 | €84.29\n2033-03-22 | 44636 | Lena Fischer | Turku | glass panes | 8 | €18.52\n2033-03-24 | 44674 | Tomas Reyes | Bergen | wool felt | 42 | €54.27\n2033-04-01 | 44697 | Ana Souza | Oslo | slate tiles | 43 | €61.70\n2033-04-07 | 44734 | Ana Sousa | Ghent | glass panes | 21 | €72.72\n2033-04-10 | 44772 | Elif Demir | Bergen | glass panes | 11 | €65.41\n2033-04-14 | 44782 | Felix Haas | Ghent | brass fittings | 12 | €79.70\n2033-04-17 | 44806 | Elif Demir | Split | brass fittings | 7 | €13.05\n2033-04-27 | 44835 | Lena Fischer | Oslo | brass fittings | 21 | €57.74\n2033-05-02 | 44858 | Ana Sousa | Ghent | wool felt | 46 | €16.15\n2033-05-03 | 44860 | Ana Souza | Porto | slate tiles | 58 | €52.65\n2033-05-04 | 44891 | Tomas Reyes | Bergen | brass fittings | 24 | €46.17\n2033-05-07 | 44925 | Ana Sousa | Turku | copper wire | 4 | €22.91\n2033-05-09 | 44932 | Tomas Reyes | Split | brass fittings | 45 | €69.78\n2033-05-11 | 44963 | Elif Demir | Turku | copper wire | 56 | €58.38\n2033-05-14 | 44995 | Elif Demir | Turku | copper wire | 26 | €74.63\n2033-05-14 | 45022 | Felix Haas | Ghent | wool felt | 27 | €42.82\n2033-05-21 | 45030 | Ade Okafor | Ghent | glass panes | 21 | €13.52\n2033-05-27 | 45058 | Ana Sousa | Porto | copper wire | 3 | €76.95\n2033-05-28 | 45088 | Ana Souza | Bergen | copper wire | 13 | €81.05\n2033-06-01 | 45117 | Ade Okafor | Porto | slate tiles | 50 | €7.14\n2033-06-06 | 45147 | Elif Demir | Bergen | zinc sheets | 26 | €70.48\n2033-06-10 | 45187 | Ade Okafor | Ghent | slate tiles | 6 | €11.75\n2033-06-11 | 45223 | Lena Fischer | Ghent | copper wire | 16 | €95.83\n2033-06-19 | 45240 | Lena Fischer | Porto | zinc sheets | 33 | €99.48\n2033-06-19 | 45261 | Elif Demir | Porto | copper wire | 22 | €43.34\n2033-06-20 | 45299 | Felix Haas | Porto | brass fittings | 49 | €50.05\n2033-07-04 | 45335 | Ana Sousa | Ghent | copper wire | 38 | €12.95\n2033-07-06 | 45352 | Ana Sousa | Ghent | slate tiles | 36 | €19.97\n2033-07-10 | 45387 | Ana Sousa | Porto | glass panes | 22 | €78.74\n2033-07-13 | 45408 | Tomas Reyes | Oslo | slate tiles | 39 | €12.97\n2033-07-17 | 45446 | Felix Haas | Turku | brass fittings | 37 | €76.59\n2033-07-19 | 45474 | Ana Souza | Oslo | copper wire | 16 | €42.92\n2033-07-21 | 45486 | Ade Okafor | Turku | slate tiles | 30 | €75.75\n2033-08-09 | 45503 | Ade Okafor | Oslo | brass fittings | 14 | €94.30\n2033-08-12 | 45511 | Ana Sousa | Ghent | brass fittings | 1 | €19.48\n2033-08-20 | 45550 | Felix Haas | Ghent | glass panes | 40 | €72.69\n2033-08-24 | 45568 | Ana Souza | Porto | brass fittings | 19 | €77.04\n2033-09-03 | 45591 | Ana Sousa | Ghent | slate tiles | 34 | €74.13\n2033-09-04 | 45599 | Felix Haas | Bergen | zinc sheets | 41 | €52.93\n2033-09-07 | 45638 | Ana Sousa | Ghent | zinc sheets | 4 | €99.65\n2033-09-08 | 45669 | Tomas Reyes | Porto | zinc sheets | 24 | €61.37\n2033-09-14 | 45692 | Felix Haas | Turku | zinc sheets | 2 | €11.08\n2033-09-19 | 45709 | Ade Okafor | Porto | zinc sheets | 50 | €17.41\n2033-09-19 | 45716 | Ana Sousa | Ghent | wool felt | 14 | €28.88\n2033-09-20 | 45748 | Felix Haas | Oslo | wool felt | 23 | €76.24\n2033-09-23 | 45761 | Felix Haas | Oslo | zinc sheets | 38 | €64.90\n2033-09-24 | 45764 | Ade Okafor | Turku | brass fittings | 4 | €55.35\n2033-09-29 | 45767 | Elif Demir | Turku | copper wire | 13 | €48.01\n2033-10-01 | 45801 | Ade Okafor | Split | brass fittings | 44 | €94.17\n2033-10-07 | 45819 | Ade Okafor | Split | zinc sheets | 44 | €91.20\n2033-10-13 | 45846 | Felix Haas | Turku | copper wire | 23 | €42.91\n2033-10-14 | 45856 | Ana Sousa | Porto | slate tiles | 23 | €84.17\n2033-10-14 | 45892 | Felix Haas | Porto | glass panes | 53 | €92.15\n2033-10-15 | 45913 | Ana Sousa | Oslo | wool felt | 16 | €72.62\n2033-10-16 | 45948 | Ade Okafor | Turku | brass fittings | 14 | €71.63\n2033-10-31 | 45975 | Ana Souza | Porto | glass panes | 9 | €65.05\n2033-11-02 | 46007 | Ana Sousa | Ghent | copper wire | 54 | €55.50\n2033-11-08 | 46027 | Ana Sousa | Ghent | slate tiles | 20 | €7.44\n2033-11-09 | 46036 | Ade Okafor | Bergen | zinc sheets | 23 | €94.52\n2033-11-17 | 46061 | Elif Demir | Turku | wool felt | 24 | €26.81\n2033-11-18 | 46084 | Tomas Reyes | Bergen | wool felt | 26 | €8.06\n2033-11-20 | 46122 | Ade Okafor | Oslo | brass fittings | 57 | €16.42\n2033-11-29 | 46151 | Ana Souza | Split | brass fittings | 52 | €32.63\n2033-11-29 | 46163 | Ade Okafor | Turku | copper wire | 53 | €60.89\n2033-12-03 | 46202 | Felix Haas | Split | glass panes | 60 | €94.94\n2033-12-06 | 46231 | Ana Sousa | Oslo | slate tiles | 37 | €34.98\n2033-12-13 | 46252 | Elif Demir | Porto | brass fittings | 27 | €48.82\n2033-12-13 | 46256 | Lena Fischer | Bergen | brass fittings | 5 | €61.01\n2033-12-17 | 46287 | Ana Sousa | Ghent | copper wire | 53 | €72.96\n2033-12-19 | 46304 | Tomas Reyes | Bergen | brass fittings | 46 | €49.21\n2033-12-20 | 46328 | Lena Fischer | Bergen | wool felt | 48 | €53.19\n2033-12-20 | 46367 | Lena Fischer | Split | copper wire | 15 | €37.35\n2033-12-25 | 46387 | Lena Fischer | Ghent | glass panes | 31 | €14.57\n2033-12-26 | 46395 | Elif Demir | Ghent | glass panes | 45 | €11.62",
+  "L09": "date | order | customer | ship to | item | qty | unit price\n2030-01-07 | 42724 | Felix Haas | Bilbao | glass panes | 21 | €81.61\n2030-01-15 | 42744 | Ade Okafor | Split | zinc sheets | 54 | €60.53\n2030-01-31 | 42780 | Elif Demir | Bergen | glass panes | 28 | €52.32\n2030-01-31 | 42816 | Tamsin Hollway | Bilbao | brass fittings | 39 | €54.26\n2030-01-31 | 42820 | Tamsin Holloway | Oslo | brass fittings | 11 | €20.31\n2030-01-31 | 42835 | Elif Demir | Lyon | oak planks | 51 | €86.88\n2030-02-06 | 42864 | Tamsin Hollway | Split | zinc sheets | 10 | €30.22\n2030-02-12 | 42868 | Priya Nair | Split | hemp rope | 29 | €96.73\n2030-02-14 | 42874 | Oskar Lind | Oslo | zinc sheets | 5 | €78.01\n2030-02-19 | 42885 | Oskar Lind | Bergen | oak planks | 23 | €20.51\n2030-02-19 | 42908 | Tamsin Hollway | Malmo | zinc sheets | 45 | €37.82\n2030-02-20 | 42916 | Tamsin Holloway | Bilbao | hemp rope | 30 | €12.70\n2030-02-21 | 42934 | Ade Okafor | Oslo | wool felt | 53 | €13.68\n2030-02-22 | 42960 | Oskar Lind | Oslo | brass fittings | 9 | €67.33\n2030-02-22 | 42963 | Felix Haas | Bergen | zinc sheets | 37 | €95.28\n2030-02-22 | 42971 | Elif Demir | Bilbao | oak planks | 46 | €60.23\n2030-02-25 | 42990 | Tamsin Holloway | Bilbao | oak planks | 55 | €28.12\n2030-02-26 | 43016 | Ade Okafor | Oslo | glass panes | 36 | €1.07\n2030-03-01 | 43050 | Felix Haas | Bergen | glass panes | 35 | €25.37\n2030-03-02 | 43061 | Felix Haas | Bilbao | wool felt | 7 | €31.02\n2030-03-08 | 43062 | Oskar Lind | Split | zinc sheets | 9 | €50.27\n2030-03-11 | 43071 | Priya Nair | Bilbao | zinc sheets | 18 | €8.55\n2030-03-18 | 43083 | Elif Demir | Lyon | brass fittings | 12 | €1.17\n2030-03-31 | 43086 | Priya Nair | Bergen | oak planks | 5 | €5.45\n2030-04-03 | 43094 | Oskar Lind | Lyon | glass panes | 49 | €23.70\n2030-04-08 | 43112 | Tamsin Hollway | Lyon | brass fittings | 54 | €18.45\n2030-04-11 | 43139 | Tamsin Hollway | Split | hemp rope | 12 | €45.87\n2030-04-16 | 43179 | Ade Okafor | Malmo | zinc sheets | 60 | €7.33\n2030-04-22 | 43206 | Ade Okafor | Malmo | hemp rope | 59 | €46.43\n2030-04-23 | 43231 | Tamsin Hollway | Split | hemp rope | 50 | €18.91\n2030-04-24 | 43240 | Priya Nair | Split | brass fittings | 9 | €59.96\n2030-04-24 | 43248 | Priya Nair | Oslo | brass fittings | 56 | €59.64\n2030-04-30 | 43260 | Felix Haas | Bilbao | brass fittings | 4 | €58.79\n2030-05-01 | 43274 | Priya Nair | Lyon | oak planks | 45 | €52.64\n2030-05-03 | 43279 | Oskar Lind | Bilbao | wool felt | 11 | €96.67\n2030-05-13 | 43306 | Tamsin Hollway | Bergen | glass panes | 36 | €93.42\n2030-05-23 | 43312 | Oskar Lind | Lyon | zinc sheets | 39 | €16.04\n2030-05-24 | 43323 | Priya Nair | Bergen | wool felt | 36 | €82.64\n2030-05-27 | 43349 | Tamsin Hollway | Split | hemp rope | 48 | €11.08\n2030-05-27 | 43367 | Elif Demir | Oslo | hemp rope | 34 | €56.85\n2030-05-30 | 43369 | Ade Okafor | Split | hemp rope | 7 | €40.28\n2030-05-31 | 43375 | Tamsin Hollway | Lyon | wool felt | 39 | €35.38\n2030-06-05 | 43382 | Tamsin Hollway | Bergen | oak planks | 18 | €71.03\n2030-06-06 | 43401 | Tamsin Hollway | Bilbao | wool felt | 58 | €35.24\n2030-06-06 | 43418 | Priya Nair | Split | glass panes | 14 | €35.73\n2030-06-11 | 43431 | Tamsin Holloway | Malmo | hemp rope | 39 | €85.75\n2030-06-11 | 43444 | Tamsin Hollway | Malmo | hemp rope | 56 | €13.31\n2030-06-17 | 43453 | Felix Haas | Malmo | wool felt | 27 | €72.77\n2030-06-18 | 43483 | Tamsin Hollway | Oslo | oak planks | 6 | €44.28\n2030-06-19 | 43498 | Oskar Lind | Bilbao | zinc sheets | 54 | €71.04\n2030-06-21 | 43534 | Felix Haas | Oslo | zinc sheets | 7 | €9.71\n2030-06-27 | 43574 | Tamsin Holloway | Bilbao | zinc sheets | 35 | €92.45\n2030-07-02 | 43604 | Ade Okafor | Lyon | zinc sheets | 45 | €5.09\n2030-07-18 | 43609 | Tamsin Holloway | Lyon | oak planks | 11 | €89.60\n2030-07-18 | 43613 | Ade Okafor | Bergen | oak planks | 26 | €37.54\n2030-07-18 | 43624 | Ade Okafor | Lyon | brass fittings | 15 | €12.96\n2030-07-22 | 43639 | Tamsin Hollway | Malmo | brass fittings | 27 | €85.05\n2030-07-23 | 43665 | Tamsin Holloway | Malmo | oak planks | 14 | €79.34\n2030-07-23 | 43683 | Ade Okafor | Bilbao | zinc sheets | 18 | €39.58\n2030-08-05 | 43686 | Felix Haas | Oslo | hemp rope | 8 | €18.25\n2030-08-14 | 43700 | Tamsin Holloway | Bilbao | zinc sheets | 7 | €54.75\n2030-08-17 | 43717 | Felix Haas | Bilbao | zinc sheets | 59 | €15.87\n2030-08-18 | 43736 | Elif Demir | Lyon | oak planks | 52 | €24.05\n2030-08-18 | 43744 | Oskar Lind | Bergen | hemp rope | 15 | €74.65\n2030-08-27 | 43784 | Priya Nair | Oslo | brass fittings | 17 | €5.70\n2030-09-06 | 43812 | Felix Haas | Oslo | zinc sheets | 7 | €70.06\n2030-09-07 | 43845 | Tamsin Holloway | Lyon | hemp rope | 57 | €7.36\n2030-09-11 | 43853 | Felix Haas | Bergen | oak planks | 55 | €47.42\n2030-09-12 | 43870 | Elif Demir | Bergen | wool felt | 46 | €38.65\n2030-09-15 | 43891 | Elif Demir | Malmo | hemp rope | 25 | €80.82\n2030-09-27 | 43921 | Ade Okafor | Malmo | wool felt | 22 | €1.69\n2030-09-28 | 43926 | Priya Nair | Bergen | brass fittings | 37 | €20.28\n2030-10-03 | 43933 | Felix Haas | Malmo | hemp rope | 26 | €64.13\n2030-10-04 | 43941 | Elif Demir | Bilbao | brass fittings | 51 | €29.84\n2030-10-04 | 43976 | Felix Haas | Bergen | oak planks | 40 | €9.27\n2030-10-05 | 43989 | Tamsin Holloway | Oslo | zinc sheets | 37 | €35.99\n2030-10-05 | 44008 | Oskar Lind | Bilbao | wool felt | 31 | €56.80\n2030-10-09 | 44038 | Elif Demir | Malmo | wool felt | 26 | €85.86\n2030-10-24 | 44064 | Tamsin Holloway | Bilbao | oak planks | 23 | €38.50\n2030-10-24 | 44095 | Felix Haas | Bergen | glass panes | 23 | €23.85\n2030-10-27 | 44110 | Felix Haas | Bergen | hemp rope | 19 | €57.60\n2030-11-02 | 44139 | Tamsin Hollway | Bergen | glass panes | 48 | €62.33\n2030-11-04 | 44149 | Ade Okafor | Oslo | brass fittings | 47 | €17.71\n2030-11-05 | 44164 | Tamsin Holloway | Oslo | zinc sheets | 3 | €97.35\n2030-11-11 | 44167 | Felix Haas | Split | zinc sheets | 33 | €69.95\n2030-11-22 | 44192 | Tamsin Holloway | Oslo | brass fittings | 4 | €14.11\n2030-11-23 | 44220 | Priya Nair | Lyon | wool felt | 29 | €5.51\n2030-11-26 | 44223 | Oskar Lind | Split | zinc sheets | 60 | €19.00\n2030-11-27 | 44241 | Tamsin Holloway | Bilbao | zinc sheets | 25 | €48.77\n2030-11-28 | 44270 | Oskar Lind | Bilbao | zinc sheets | 10 | €81.86\n2030-12-02 | 44273 | Tamsin Hollway | Lyon | hemp rope | 37 | €3.84\n2030-12-06 | 44301 | Oskar Lind | Lyon | brass fittings | 44 | €39.05\n2030-12-19 | 44317 | Tamsin Hollway | Malmo | zinc sheets | 7 | €80.74\n2030-12-23 | 44327 | Tamsin Holloway | Split | oak planks | 16 | €44.72\n2030-12-28 | 44352 | Tamsin Holloway | Bilbao | hemp rope | 28 | €88.97\n2030-12-28 | 44374 | Tamsin Holloway | Lyon | zinc sheets | 15 | €50.90\n2030-12-29 | 44397 | Felix Haas | Bergen | brass fittings | 35 | €68.14",
+  "L10": "date | order | customer | ship to | item | qty | unit price\n2028-01-02 | 45609 | Ana Sousa | Split | steel bolts | 27 | €11.81\n2028-01-12 | 45625 | Tomas Reyes | Cork | oak planks | 49 | €40.46\n2028-01-12 | 45635 | Ana Souza | Graz | zinc sheets | 17 | €79.33\n2028-01-15 | 45642 | Oskar Lind | Graz | copper wire | 59 | €23.70\n2028-01-18 | 45682 | Nadia Rossi | Porto | slate tiles | 30 | €73.29\n2028-01-26 | 45719 | Ade Okafor | Turku | hemp rope | 30 | €29.36\n2028-01-28 | 45734 | Tomas Reyes | Porto | hemp rope | 23 | €79.64\n2028-02-04 | 45773 | Ade Okafor | Turku | hemp rope | 41 | €14.06\n2028-02-14 | 45807 | Tomas Reyes | Turku | zinc sheets | 25 | €48.53\n2028-02-17 | 45838 | Nadia Rossi | Graz | oak planks | 46 | €33.95\n2028-02-18 | 45846 | Ana Sousa | Graz | hemp rope | 16 | €20.20\n2028-03-01 | 45873 | Ana Sousa | Turku | hemp rope | 26 | €22.10\n2028-03-02 | 45891 | Oskar Lind | Split | steel bolts | 4 | €38.48\n2028-03-02 | 45899 | Ana Sousa | Graz | hemp rope | 8 | €25.00\n2028-03-03 | 45915 | Nadia Rossi | Turku | steel bolts | 22 | €6.20\n2028-03-03 | 45948 | Ana Sousa | Porto | slate tiles | 12 | €45.49\n2028-03-03 | 45949 | Priya Nair | Cork | steel bolts | 8 | €47.15\n2028-03-04 | 45983 | Tomas Reyes | Graz | steel bolts | 26 | €37.59\n2028-03-10 | 45991 | Nadia Rossi | Porto | zinc sheets | 25 | €7.61\n2028-03-10 | 45995 | Ade Okafor | Cork | oak planks | 31 | €98.39\n2028-03-10 | 45996 | Oskar Lind | Split | oak planks | 35 | €95.19\n2028-03-12 | 46020 | Oskar Lind | Cork | hemp rope | 36 | €59.30\n2028-03-12 | 46040 | Nadia Rossi | Cork | slate tiles | 60 | €61.21\n2028-03-14 | 46061 | Ade Okafor | Graz | zinc sheets | 24 | €12.19\n2028-03-18 | 46075 | Oskar Lind | Turku | hemp rope | 32 | €58.43\n2028-03-21 | 46082 | Oskar Lind | Cork | steel bolts | 10 | €90.70\n2028-04-04 | 46099 | Ade Okafor | Graz | zinc sheets | 30 | €30.17\n2028-04-12 | 46133 | Priya Nair | Graz | zinc sheets | 12 | €99.41\n2028-04-13 | 46148 | Ade Okafor | Turku | oak planks | 6 | €53.95\n2028-04-14 | 46186 | Tomas Reyes | Lyon | steel bolts | 20 | €72.91\n2028-04-21 | 46187 | Priya Nair | Lyon | steel bolts | 51 | €12.44\n2028-04-30 | 46198 | Oskar Lind | Split | zinc sheets | 40 | €81.34\n2028-04-30 | 46206 | Oskar Lind | Cork | oak planks | 36 | €82.91\n2028-05-01 | 46226 | Ana Sousa | Turku | zinc sheets | 19 | €29.91\n2028-05-02 | 46240 | Ade Okafor | Graz | slate tiles | 28 | €98.92\n2028-05-04 | 46257 | Tomas Reyes | Graz | oak planks | 40 | €65.06\n2028-05-04 | 46297 | Tomas Reyes | Split | oak planks | 10 | €19.16\n2028-05-05 | 46336 | Ana Souza | Porto | slate tiles | 41 | €74.94\n2028-05-19 | 46343 | Nadia Rossi | Cork | oak planks | 2 | €83.80\n2028-05-19 | 46344 | Ana Sousa | Split | oak planks | 37 | €53.63\n2028-05-22 | 46363 | Tomas Reyes | Cork | slate tiles | 3 | €34.57\n2028-05-22 | 46402 | Nadia Rossi | Lyon | copper wire | 45 | €65.57\n2028-05-29 | 46437 | Ana Sousa | Porto | hemp rope | 16 | €54.27\n2028-05-30 | 46461 | Priya Nair | Lyon | hemp rope | 23 | €11.04\n2028-05-30 | 46501 | Nadia Rossi | Porto | oak planks | 25 | €19.62\n2028-06-08 | 46535 | Oskar Lind | Cork | slate tiles | 14 | €99.19\n2028-06-11 | 46544 | Nadia Rossi | Cork | slate tiles | 48 | €97.15\n2028-06-21 | 46566 | Nadia Rossi | Porto | copper wire | 31 | €81.26\n2028-06-22 | 46576 | Ade Okafor | Lyon | steel bolts | 7 | €8.84\n2028-06-24 | 46578 | Oskar Lind | Split | oak planks | 15 | €71.16\n2028-06-27 | 46609 | Ana Sousa | Porto | hemp rope | 35 | €48.76\n2028-06-27 | 46638 | Ana Sousa | Graz | zinc sheets | 26 | €6.91\n2028-06-29 | 46667 | Priya Nair | Turku | hemp rope | 44 | €25.05\n2028-07-03 | 46706 | Nadia Rossi | Cork | hemp rope | 33 | €20.40\n2028-07-06 | 46710 | Ana Souza | Cork | zinc sheets | 42 | €18.41\n2028-07-13 | 46731 | Nadia Rossi | Porto | oak planks | 15 | €41.94\n2028-07-14 | 46733 | Ana Sousa | Turku | hemp rope | 37 | €66.98\n2028-07-15 | 46773 | Ana Sousa | Graz | oak planks | 42 | €21.53\n2028-07-17 | 46783 | Ana Sousa | Split | copper wire | 49 | €16.90\n2028-07-19 | 46810 | Ana Souza | Lyon | oak planks | 38 | €61.89\n2028-07-23 | 46819 | Ade Okafor | Porto | hemp rope | 50 | €18.12\n2028-07-25 | 46821 | Priya Nair | Graz | oak planks | 47 | €6.57\n2028-07-28 | 46835 | Nadia Rossi | Turku | zinc sheets | 37 | €87.42\n2028-08-01 | 46865 | Ana Sousa | Graz | copper wire | 33 | €41.35\n2028-08-02 | 46901 | Ana Sousa | Porto | steel bolts | 27 | €53.70\n2028-08-03 | 46912 | Ana Souza | Lyon | copper wire | 56 | €13.47\n2028-08-04 | 46947 | Ade Okafor | Cork | steel bolts | 31 | €18.21\n2028-08-05 | 46974 | Ana Sousa | Graz | steel bolts | 45 | €68.96\n2028-08-06 | 46986 | Priya Nair | Lyon | steel bolts | 17 | €9.66\n2028-08-06 | 47023 | Nadia Rossi | Cork | zinc sheets | 6 | €99.48\n2028-08-07 | 47053 | Tomas Reyes | Graz | copper wire | 27 | €49.69\n2028-08-11 | 47062 | Nadia Rossi | Split | steel bolts | 32 | €5.91\n2028-08-28 | 47071 | Nadia Rossi | Lyon | zinc sheets | 46 | €68.44\n2028-08-29 | 47097 | Tomas Reyes | Porto | slate tiles | 22 | €42.99\n2028-08-29 | 47137 | Ade Okafor | Cork | oak planks | 55 | €50.01\n2028-08-31 | 47158 | Priya Nair | Porto | steel bolts | 29 | €7.82\n2028-09-05 | 47165 | Ana Souza | Turku | oak planks | 2 | €13.64\n2028-09-06 | 47179 | Ade Okafor | Turku | zinc sheets | 24 | €17.43\n2028-09-07 | 47185 | Oskar Lind | Cork | copper wire | 48 | €23.33\n2028-09-08 | 47219 | Tomas Reyes | Lyon | copper wire | 33 | €44.33\n2028-09-09 | 47247 | Tomas Reyes | Cork | zinc sheets | 47 | €65.05\n2028-09-09 | 47255 | Ana Sousa | Lyon | copper wire | 23 | €40.22\n2028-09-18 | 47273 | Tomas Reyes | Porto | hemp rope | 25 | €26.11\n2028-09-18 | 47282 | Priya Nair | Porto | slate tiles | 23 | €6.89\n2028-09-21 | 47318 | Ana Souza | Turku | copper wire | 35 | €12.75\n2028-09-22 | 47325 | Nadia Rossi | Cork | copper wire | 15 | €21.54\n2028-09-24 | 47361 | Oskar Lind | Porto | slate tiles | 20 | €65.67\n2028-09-27 | 47382 | Ana Sousa | Split | zinc sheets | 9 | €84.97\n2028-09-27 | 47403 | Ade Okafor | Cork | hemp rope | 53 | €76.16\n2028-09-27 | 47441 | Tomas Reyes | Porto | oak planks | 13 | €52.00\n2028-09-29 | 47460 | Ana Souza | Split | steel bolts | 18 | €70.45\n2028-10-01 | 47472 | Ana Sousa | Graz | slate tiles | 31 | €88.31\n2028-10-01 | 47492 | Nadia Rossi | Graz | slate tiles | 12 | €28.78\n2028-10-03 | 47502 | Ana Souza | Graz | steel bolts | 39 | €74.59\n2028-10-06 | 47538 | Oskar Lind | Porto | copper wire | 14 | €93.94\n2028-10-10 | 47550 | Ana Souza | Split | slate tiles | 54 | €98.48\n2028-10-10 | 47553 | Nadia Rossi | Split | steel bolts | 21 | €86.47\n2028-10-18 | 47562 | Tomas Reyes | Turku | zinc sheets | 55 | €20.44\n2028-10-18 | 47567 | Nadia Rossi | Cork | zinc sheets | 41 | €79.92\n2028-10-23 | 47595 | Priya Nair | Cork | steel bolts | 24 | €25.77\n2028-10-30 | 47607 | Nadia Rossi | Turku | hemp rope | 33 | €93.92\n2028-11-04 | 47641 | Oskar Lind | Graz | oak planks | 44 | €20.33\n2028-11-07 | 47662 | Ana Souza | Lyon | copper wire | 29 | €68.57\n2028-11-08 | 47699 | Oskar Lind | Cork | steel bolts | 19 | €40.12\n2028-11-08 | 47703 | Oskar Lind | Split | zinc sheets | 11 | €98.88\n2028-11-10 | 47708 | Tomas Reyes | Graz | slate tiles | 12 | €8.81\n2028-11-11 | 47716 | Priya Nair | Turku | hemp rope | 17 | €75.49\n2028-11-15 | 47722 | Tomas Reyes | Cork | slate tiles | 32 | €13.75\n2028-11-26 | 47733 | Ana Sousa | Cork | oak planks | 41 | €50.68\n2028-11-29 | 47744 | Ade Okafor | Lyon | hemp rope | 17 | €98.33\n2028-11-30 | 47758 | Ana Sousa | Graz | copper wire | 14 | €72.32\n2028-12-01 | 47774 | Priya Nair | Lyon | zinc sheets | 52 | €8.20\n2028-12-05 | 47776 | Tomas Reyes | Porto | slate tiles | 24 | €46.35\n2028-12-07 | 47791 | Priya Nair | Lyon | oak planks | 45 | €34.05\n2028-12-12 | 47823 | Ana Souza | Turku | hemp rope | 8 | €52.90\n2028-12-14 | 47834 | Nadia Rossi | Lyon | slate tiles | 19 | €76.77\n2028-12-15 | 47860 | Ana Souza | Lyon | hemp rope | 39 | €37.01\n2028-12-19 | 47899 | Priya Nair | Split | slate tiles | 36 | €66.54\n2028-12-28 | 47925 | Ana Sousa | Lyon | copper wire | 53 | €89.60"
+ }
+}
