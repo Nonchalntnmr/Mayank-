@@ -105,6 +105,9 @@ CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, t REAL, data BLOB);
 CREATE TABLE IF NOT EXISTS policies (version INTEGER PRIMARY KEY, t REAL, data TEXT, active INTEGER, note TEXT);
 CREATE TABLE IF NOT EXISTS queue (id TEXT PRIMARY KEY, t REAL, status TEXT, attempts INTEGER, run TEXT,
     started REAL, finished REAL, outcome TEXT, body BLOB);
+CREATE TABLE IF NOT EXISTS turns (id INTEGER PRIMARY KEY AUTOINCREMENT, session TEXT, t REAL, route TEXT, ref TEXT,
+    status TEXT, body BLOB);
+CREATE INDEX IF NOT EXISTS turns_session ON turns(session);
 """
 
 

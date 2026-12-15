@@ -93,8 +93,11 @@ class RunContext:
     """One run's shared state and the gates every agent goes through."""
 
     def __init__(self, kernel: "Kernel", run_id: str, instruction: str, *, allow_models: bool, allow_goals: bool,
-                 authorized: bool, files_root: Path | None, here, workers: int):
+                 authorized: bool, files_root: Path | None, here, workers: int, stop: threading.Event | None = None):
         self.kernel, self.run_id = kernel, run_id
+        # set to stop the run: no agent that has not begun begins, and no model call that has not begun is made; an agent
+        # or a model call already under way finishes (a thread cannot be stopped), and the run ends "cancelled"
+        self.stop = stop or threading.Event()
         self.state: dict = {"instruction": instruction}
         self.lock = threading.Lock()
         self.store, self.bus, self.ci, self.uid = kernel.store, kernel.bus, kernel.ci, kernel.uid
@@ -130,6 +133,8 @@ class RunContext:
 
     # models: permission, the run's allowance, the agent's budget, then ALTER
     def ask(self, agent, prompt: str, arm: str | None) -> tuple[str | None, dict]:
+        if self.stop.is_set():
+            return None, {"error": "cancelled: no model call is made once the run is stopped"}
         name = agent.spec.name
         if "call_model" not in agent.spec.permissions or not self.allow_models:
             return None, {"error": "this run allows no model"}
@@ -360,13 +365,13 @@ class Kernel:
     def run(self, instruction: str, *, mode: str = "do", allow_models: bool = False, allow_goals: bool = False,
             authorized: bool = False, files_root: Path | None = None, here=None, workers: int | None = None,
             only=None, exclude=(), priority: str = "critical", force: dict | None = None, check: bool = False,
-            run_id: str | None = None) -> dict:
+            run_id: str | None = None, stop: threading.Event | None = None) -> dict:
         t0 = time.perf_counter()
         run_id = run_id or "run_" + uuid.uuid4().hex[:12]   # a background job names its run before it starts (kernel/queue.py)
         workers = int(workers or self.policy["workers"])
         self.store.add_run(run_id, instruction, mode)
         ctx = RunContext(self, run_id, instruction, allow_models=allow_models, allow_goals=allow_goals, authorized=authorized,
-                         files_root=Path(files_root).resolve() if files_root else None, here=here, workers=workers)
+                         files_root=Path(files_root).resolve() if files_root else None, here=here, workers=workers, stop=stop)
         ctx.force = force or None   # experiments only: a first route chosen in advance (Recovery is then measured on it)
         ctx.corroborate = bool(check)   # --check: a second, different model for short answers nothing could compute
         ctx.emit("run.start", None, mode=mode, instruction=instruction, models=ctx.allow_models, workers=workers)
@@ -420,6 +425,8 @@ class Kernel:
         from .core import Result
 
         def fn():
+            if ctx.stop.is_set():
+                return Result(False, note="stopped: the run was cancelled before it began")
             if missing:
                 return Result(False, note=f"has no {', '.join(missing)}")
             r = agent.run(ctx)
@@ -460,7 +467,14 @@ class Kernel:
                     "tried": [{k: v for k, v in t.items() if k != "said"} for t in tried], "referee": (ver or {}).get("referee"),
                     "said": ((ans or {}).get("code") or {}).get("said") or rec.get("said", ""), "backend": (ver or {}).get("backend")}
             body["code"] = code
-        status = "failed" if src == "failed" else ("thought" if mode == "think" else "verified" if verified and src not in ("clarify", "declined") else
+        # cancelled only if stopping it left something undone: a stop that came after every agent had finished changes nothing
+        stopped = ctx.stop.is_set() and (bool(skipped) or any(str(r.note or "").startswith("stopped:") for r in results.values()))
+        if stopped:
+            verified = body["verified"] = False
+            if ans is None or src == "failed":
+                ans = {"text": "Not done: cancelled before it finished.", "source": "cancelled"}
+                body["answer"], body["source"], src = ans["text"], "cancelled", "cancelled"
+        status = "cancelled" if stopped else "failed" if src == "failed" else ("thought" if mode == "think" else "verified" if verified and src not in ("clarify", "declined") else
                   "asked" if src == "clarify" else "declined" if src == "declined" else "needs a model" if src == "none" else
                   "not in the files" if (src == "cite" and (ver or {}).get("abstained")) else
                   "tested" if (ver or {}).get("tested") else "checked" if (ver or {}).get("checked") else

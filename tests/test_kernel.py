@@ -580,3 +580,30 @@ def test_an_attempt_the_scheduler_gave_up_on_changes_nothing_afterwards():
     text, meta = core.in_attempt(late, gone)()
     assert ctx.get("answer") is None and text is None and "abandoned" in meta["error"] and models.calls == 0
     assert k.store.events(run="run_z") == []
+
+
+# ------------------------------------------------------------------ stopping a run (mayank cancel, --timeout, Ctrl-C)
+def test_a_stopped_run_begins_nothing_more_and_ends_cancelled_unverified(tmp_path):
+    k = Kernel.open(tmp_path / "home")
+    stop = threading.Event()
+    stop.set()
+    r = k.run("what is 15% of 80", stop=stop)
+    assert (r["status"], r["verified"], r["answer"]) == ("cancelled", False, "Not done: cancelled before it finished.")
+    assert k.store.run(r["run"])["status"] == "cancelled" and k.store.run(r["run"])["verified"] is False
+
+
+def test_a_stop_after_every_agent_finished_changes_nothing(tmp_path):
+    k = Kernel.open(tmp_path / "home")
+    stop = threading.Event()
+    k.bus.subscribe(lambda e: stop.set() if e.get("kind") == "run.done" else None)   # the stop comes too late
+    r = k.run("what is 15% of 80", stop=stop)
+    assert r["status"] == "verified" and r["answer"].strip() == "12"
+
+
+def test_no_model_call_is_made_once_the_run_is_stopped(tmp_path):
+    models = ScriptedModels({"m": (0.9, 10, 0.0)}, lambda prompt: "an answer")
+    k = Kernel(Store(None), seed=1, audit=False, models=models)
+    stop = threading.Event()
+    stop.set()
+    r = k.run("write a short poem about trees", allow_models=True, stop=stop)
+    assert r["status"] == "cancelled" and models.calls == 0

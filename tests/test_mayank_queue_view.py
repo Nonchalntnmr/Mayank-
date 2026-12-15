@@ -30,14 +30,16 @@ def test_a_jobs_words_are_escaped_and_its_run_opens_on_click():
 
 def test_cancel_and_retry_are_offered_only_where_the_queue_allows_them():
     q = fn("kernelQueue")
-    assert 'st === "queued" || st === "interrupted" && !j.interrupted ? `<button type="button" data-qact="cancel"' in q
+    assert 'st === "queued" || (st === "running" || st === "interrupted") && !j.interrupted ? `<button type="button" data-qact="cancel"' in q
     assert 'st === "interrupted" && !j.interrupted || st === "failed" ? `<button type="button" data-qact="retry"' in q
 
 
 def test_cancel_asks_for_a_second_click():
     wire = fn("kernelWire")
     assert 'if (b.dataset.qact === "cancel" && !b.dataset.armed) {' in wire
-    assert 'b.textContent = "cancel? Again to confirm: a cancelled job never runs";' in wire and "4000" in wire
+    assert "b.textContent = `cancel? Again to confirm: ${b.dataset.why}`;" in wire and "4000" in wire
+    q = fn("kernelQueue")
+    assert 'data-why="${st === "running" ? "it stops at its next step" : "a cancelled job never runs"}"' in q
     assert "button[data-armed]" in HTML
 
 

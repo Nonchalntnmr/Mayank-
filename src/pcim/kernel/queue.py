@@ -46,6 +46,7 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -116,16 +117,18 @@ def counts(store) -> dict[str, int]:
 
 
 def cancel(store, jid: str) -> str:
-    """Cancel a queued job. A running one is not stopped partway: what it has started finishes and is kept."""
+    """Cancel a job. A queued one never runs. A running one is marked `cancelling`: its worker stops it before its next
+    step (no agent and no model call that has not begun), and it ends `cancelled`; a model call already under way
+    finishes first, since a thread cannot be stopped."""
     n = _exec(store, "UPDATE queue SET status='cancelled', finished=? WHERE id=? AND status IN ('queued','interrupted')",
-                (time.time(), jid))
+              (time.time(), jid))
     if n:
         return "cancelled"
+    if _exec(store, "UPDATE queue SET status='cancelling' WHERE id=? AND status='running'", (jid,)):
+        return "cancelling: it stops before its next step (a model call already under way finishes first)"
     j = job(store, jid)
     if j is None:
         return "no such job"
-    if j["status"] == "running":
-        return "running: a run in progress cannot be stopped partway; it finishes and its result is kept"
     return f"already {j['status']}"
 
 
@@ -144,6 +147,11 @@ def recover(store) -> list[tuple[str, str]]:
     Put back once; failed the second time; and one that was authorised to act on the world waits for the person,
     since what it did before it stopped is unknown. Its run, if it began, is marked interrupted."""
     out = []
+    for r in store.x(f"SELECT {COLUMNS} FROM queue WHERE status='cancelling'"):   # its worker died while stopping it
+        _exec(store, "UPDATE queue SET status='cancelled', finished=? WHERE id=? AND status='cancelling'", (time.time(), r[0]))
+        if r[4]:
+            _exec(store, "UPDATE runs SET status='cancelled' WHERE id=? AND status='running'", (r[4],))
+        out.append((r[0], "cancelled"))
     for r in store.x(f"SELECT {COLUMNS} FROM queue WHERE status='running'"):
         j = _row(store, r)
         if j.get("yes") or j.get("unreadable"):
@@ -220,7 +228,7 @@ def _claim(store, want: str | None = None, pick=None) -> dict | None:
 
 
 def _end(store, jid: str, status: str, outcome: str) -> bool:
-    return bool(_exec(store, "UPDATE queue SET status=?, outcome=?, finished=? WHERE id=? AND status='running'",
+    return bool(_exec(store, "UPDATE queue SET status=?, outcome=?, finished=? WHERE id=? AND status IN ('running','cancelling')",
                       (status, outcome, time.time(), jid)))
 
 
@@ -233,7 +241,7 @@ def pending(home: Path) -> int:
     try:
         con = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=2)
         try:
-            return int(con.execute("SELECT COUNT(*) FROM queue WHERE status IN ('queued','running')").fetchone()[0])
+            return int(con.execute("SELECT COUNT(*) FROM queue WHERE status IN ('queued','running','cancelling')").fetchone()[0])
         finally:
             con.close()
     except sqlite3.Error:   # no queue table yet (a kernel.db older than this), or a busy moment: nothing to start
@@ -368,15 +376,16 @@ def _same_file(path: Path, ino: int) -> bool:
         return False
 
 
-def _run_job(k, j: dict) -> tuple[str, str]:
+def _run_job(k, j: dict, stop=None) -> tuple[str, str]:
     """One job's run, on a thread of the worker's pool: its status and outcome. A raising run fails alone, its run
     marked failed, its traceback on stderr (queue.crash)."""
     if j.get("unreadable"):
         return "failed", "unreadable: its record does not open with this key"
     try:
         r = k.run(j["text"], mode=j["mode"], allow_models=j["cloud"], authorized=j["yes"],
-                  files_root=Path(j["files"]) if j["files"] else None, workers=j["workers"], check=j["check"], run_id=j["run"])
-        return "done", r["status"]
+                  files_root=Path(j["files"]) if j["files"] else None, workers=j["workers"], check=j["check"], run_id=j["run"],
+                  stop=stop)
+        return ("cancelled" if r["status"] == "cancelled" else "done"), r["status"]
     except Exception as e:
         import traceback
         traceback.print_exc()
@@ -422,6 +431,7 @@ def work(home: Path, *, open_kernel=None, tell=notify, log=None, parallel: int |
             for jid, new in recover(k.store):
                 _log(log, job=jid, status=new, note="interrupted before")
             running: dict = {}
+            stops: dict[str, threading.Event] = {}
 
             def shortest(js):
                 return _shortest_first(k.store, js)
@@ -436,7 +446,8 @@ def work(home: Path, *, open_kernel=None, tell=notify, log=None, parallel: int |
                                 break
                             ran += 1
                             _log(log, job=j["id"], run=j["run"], status="running", attempt=j["attempts"], lane=ln)
-                            running[pool.submit(_run_job, k, j)] = j
+                            stops[j["id"]] = threading.Event()
+                            running[pool.submit(_run_job, k, j, stops[j["id"]])] = j
                     if not running:
                         if not _same_file(db, ino):
                             break
@@ -447,8 +458,12 @@ def work(home: Path, *, open_kernel=None, tell=notify, log=None, parallel: int |
                         continue
                     idle_since = None
                     done, _ = wait(running, timeout=0.25, return_when=FIRST_COMPLETED)   # timed: a new job may arrive meanwhile
+                    for (jid,) in k.store.x("SELECT id FROM queue WHERE status='cancelling'"):   # asked to stop: at its next step
+                        if jid in stops:
+                            stops[jid].set()
                     for f in done:
                         j = running.pop(f)
+                        stops.pop(j["id"], None)
                         status, outcome = f.result()
                         if not _same_file(db, ino):
                             continue   # erased while it ran: nothing more is written, and no one is told

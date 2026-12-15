@@ -105,17 +105,44 @@ def test_a_live_worker_is_seen_through_its_lock_and_a_second_worker_does_nothing
     assert not queue.is_live(home)                                          # the OS let go when the holder died
 
 
-def test_cancel_stops_a_queued_job_and_says_plainly_it_cannot_stop_a_running_one(home):
+def test_cancel_stops_a_queued_job_and_marks_a_running_one_to_stop(home):
     k = Kernel.open(home)
     a = queue.enqueue(k.store, "what is 2 + 2")
     b = queue.enqueue(k.store, "what is 3 + 3")
     assert queue.cancel(k.store, a) == "cancelled"
     queue._claim(k.store)
-    assert queue.cancel(k.store, b).startswith("running: a run in progress cannot be stopped")
+    assert queue.cancel(k.store, b).startswith("cancelling: it stops before its next step")
+    assert queue.job(k.store, b)["status"] == "cancelling"
     assert queue.cancel(k.store, "job_nope") == "no such job"
     assert queue.cancel(k.store, a) == "already cancelled"
-    queue.recover(k.store)
-    assert work(home)[0] == 1 and queue.job(k.store, a)["status"] == "cancelled" and queue.job(k.store, a)["run"] is None
+    assert queue.recover(k.store) == [(b, "cancelled")]                     # its worker died while stopping it: done
+    assert work(home)[0] == 0 and queue.job(k.store, a)["run"] is None and queue.job(k.store, b)["status"] == "cancelled"
+
+
+def test_a_running_job_is_stopped_at_its_next_step_by_the_worker(home):
+    import threading
+    k = Kernel.open(home)
+    jid = queue.enqueue(k.store, "what is 2 + 2", cloud=True)
+    seen = {}
+
+    def open_kernel():
+        kk = Kernel.open(home)
+
+        def run(text, **kw):                                                # a long run that checks its stop at each step
+            seen["stop"] = kw["stop"]
+            for _ in range(200):
+                if kw["stop"].is_set():
+                    return {"status": "cancelled"}
+                time.sleep(0.02)
+            return {"status": "verified"}
+        kk.run = run
+        return kk
+    threading.Timer(0.3, lambda: queue.cancel(Kernel.open(home).store, jid)).start()
+    t0 = time.monotonic()
+    queue.work(home, open_kernel=open_kernel, tell=lambda *a: None)
+    assert time.monotonic() - t0 < 2.0 and seen["stop"].is_set()           # stopped within a step, not after 4 s
+    j = queue.job(k.store, jid)
+    assert (j["status"], j["outcome"]) == ("cancelled", "cancelled")
 
 
 def test_a_job_queued_while_the_worker_finishes_is_not_stranded(home):

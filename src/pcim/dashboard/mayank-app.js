@@ -3650,7 +3650,8 @@ function kernelStory(r, run, rec) {
 // The background queue (`mayank do "..." --background`), from the same read: what is waiting, running and done, each
 // job's own words, the run it became one click away, and cancel or retry where the queue allows them. A job recorded as
 // running with no live worker is said to be interrupted, as `mayank queue` says it.
-const JOB_PLAIN = { queued: "waiting", running: "running", done: "done", failed: "failed", cancelled: "cancelled", interrupted: "waiting for you" };
+const JOB_PLAIN = { queued: "waiting", running: "running", cancelling: "stopping", done: "done", failed: "failed", cancelled: "cancelled",
+  interrupted: "waiting for you" };
 function kernelQueue(r) {
   const jobs = r.jobs || [];
   if (!jobs.length) return "";
@@ -3661,7 +3662,7 @@ function kernelQueue(r) {
     const st = j.interrupted ? "interrupted" : j.status;
     const label = j.interrupted ? "interrupted: it resumes when the worker next starts"
       : st === "done" ? `done: ${j.outcome || ""}` : (st === "failed" || st === "interrupted") && j.outcome ? `${JOB_PLAIN[st]}: ${j.outcome}` : JOB_PLAIN[st] || st;
-    const acts = (st === "queued" || st === "interrupted" && !j.interrupted ? `<button type="button" data-qact="cancel" data-job="${esc(j.id)}">cancel</button>` : "")
+    const acts = (st === "queued" || (st === "running" || st === "interrupted") && !j.interrupted ? `<button type="button" data-qact="cancel" data-job="${esc(j.id)}" data-why="${st === "running" ? "it stops at its next step" : "a cancelled job never runs"}">cancel</button>` : "")
       + (st === "interrupted" && !j.interrupted || st === "failed" ? `<button type="button" data-qact="retry" data-job="${esc(j.id)}">run again</button>` : "");
     h += `<div class="job ${esc(st)}"><span class="dot" aria-hidden="true"></span>`
       + (j.run ? `<button type="button" class="what" data-run="${esc(j.run)}">${esc(trunc(j.unreadable ? "(unreadable)" : j.text || "", 80))}</button>`
@@ -3696,7 +3697,7 @@ function kernelWire(el) {
   el.querySelectorAll("[data-run]").forEach(b => b.onclick = () => { KER.current = b.dataset.run; KER.sig = ""; renderKernel(); });
   el.querySelectorAll("[data-qact]").forEach(b => b.onclick = () => {
     if (b.dataset.qact === "cancel" && !b.dataset.armed) {   // one-way, as btnOnce: a cancelled job never runs, and nothing brings it back
-      b.dataset.armed = "1"; b.textContent = "cancel? Again to confirm: a cancelled job never runs";
+      b.dataset.armed = "1"; b.textContent = `cancel? Again to confirm: ${b.dataset.why}`;
       b._t = setTimeout(() => { delete b.dataset.armed; b.textContent = "cancel"; }, 4000);
       return;
     }
