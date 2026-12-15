@@ -107,6 +107,8 @@ _EXPR = re.compile(r"(?:[\d.()]|\s|[-+*/^%×÷]|sqrt|log10|log2|log|ln|exp|sin|c
 
 def find_expression(text: str) -> str | None:
     t = text.replace("×", "*").replace("÷", "/").replace("^", "**")
+    # thousands separators: "48,833,673" is one number, never "48", "833" and "673" (a list keeps its comma and space)
+    t = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", t)
     t = re.sub(r"(?<=\d)\s*[xX]\s*(?=\d)", " * ", t)
     best = None
     for m in _EXPR.finditer(t):

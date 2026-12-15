@@ -82,3 +82,19 @@ Otherwise it is **not supported**, and the report says which condition failed.
 
 **Estimate**: about 281 model calls, about $1.93 of reported cost (Haiku about $0.004 per call and Sonnet about $0.015,
 from this repo's earlier live runs), and about 9 minutes. It is reported, not promised.
+
+## Deviations (recorded before the full run)
+
+- **The pilot (12 tasks, 2026-12-15) found a defect in the system under test, and it was fixed before the full run.**
+  - The kernel's expression reader split a number at its thousands separators: `48,833,673 × 136,108` was read as
+    `673 * 136`.
+  - Its own check (every number given must be used) caught the misreading. MAYANK vouched for nothing wrong; it
+    marked the right answer from the model "unverified".
+  - The fix is general: a comma between digit groups of exactly three joins them. It is not tuned to any answer, and
+    it has its own tests.
+  - **The full run measures the kernel with that fix.**
+- The frozen set, the grader and the decision are unchanged.
+- The pilot's own numbers stay in `pilot/`, from the kernel before the fix.
+- The pilot also showed the answering model right on 12 of 12, including that exact 8-digit product, with the Claude
+  CLI's tools off (`--tools ""`, so no calculator). If the full run finds fewer than 20 plain errors, the pre-registered
+  rule says so ("not judged: too easy"), and a harder set is a new protocol.
