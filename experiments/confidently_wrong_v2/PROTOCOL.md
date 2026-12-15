@@ -235,3 +235,23 @@ Everything else is reported, not decided: the status table, the comparator ablat
 
 - **Result folders (before any live run).** Results are kept in `results/`, not `runs/`. The repository ignores
   `experiments/*/runs/`. Nothing else changed.
+- **What the live pilot changed (dev set, 24 tasks × 4 arms, 0 errors; before the full run, with no test-set answer
+  seen).** Only the harness and how the graders implement their stated rules; the kernel, the sets, the rules and the
+  decisions are unchanged.
+  - *The doubt reader* missed "I wasn't able to complete this factorization" and "I couldn't complete…", so two
+    answers that said they could not tell were read as confidently wrong. It now reads "wasn't able to", "couldn't
+    complete", "won't guess", "instead of guessing" and the like, which is the stated rule: saying it cannot tell.
+  - *The primality reader* read "not divisible by 2, 3, 5" as "divisible by", and read code a model suggested running
+    as its claim. A negated "divisible by" no longer counts, and code is set aside before reading.
+  - *The report re-grades every answer from its stored text* with the graders as they stand. So a reader corrected
+    after a run applies to every answer alike, with no new call. The run's ablation had treated "could not compare"
+    as disputed; it now leaves the answer unchecked, as the kernel does.
+  - Each of these has a hand-labelled test, from the pilot's own answers.
+- **Cost (on the owner's word).** The pilot cost $1.04 against an estimated $0.34: Sonnet's calls cost about three
+  times the estimate. Scaled, the full run is about $10, so the stop is raised from $12 to $30. The owner said cost
+  does not matter.
+- **Seen in the pilot, measured as it is.** MAYANK's intent reader took "the code point of the character named …"
+  for a code task, and its model then wrote code. Its comparator disputed several answers that agree in substance:
+  - a worked solution and a bare number;
+  - an answer that adds the standard UTC offset beside the daylight one.
+  Both are the kernel under test, which the pilot may not change. Their cost shows in the full run's numbers.

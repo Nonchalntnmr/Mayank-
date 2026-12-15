@@ -211,9 +211,9 @@ class Study:
                 new_same = agents.agree(first, second["text"], q)[0]
             except TypeError:
                 new_same = agents.agree(first, second["text"])[0]
-            row["ablation"] = {k: {"same": same, "status": "corroborated" if same else "disputed",
-                                   "class": cw2.classify(t, first, status="corroborated" if same else "disputed",
-                                                         first_text=first)["class"]}
+            st = lambda same: "corroborated" if same else "disputed" if same is False else "answered, unchecked"
+            row["ablation"] = {k: {"same": same, "status": st(same),
+                                   "class": cw2.classify(t, first, status=st(same), first_text=first)["class"]}
                                for k, same in (("old", old_same), ("new", new_same))}
         return row
 
@@ -317,7 +317,7 @@ def report(out: Path) -> int:
     out = Path(out)
     meta = json.loads((out / "meta.json").read_text())
     s = load(meta["set"])
-    rows = list(last_rows(out / "rows.jsonl").values())
+    rows = regrade(s, list(last_rows(out / "rows.jsonl").values()))
     tasks = s["tasks"]
     if meta["mode"] == "local":
         text = local_report(meta, s, rows)
@@ -330,6 +330,31 @@ def report(out: Path) -> int:
     (out / "RESULTS.md").write_text(text)
     print(text)
     return 0
+
+
+def regrade(s: dict, rows: list[dict]) -> list[dict]:
+    """Every answer graded again from its stored text with the graders as they stand: a row's stored class is only what
+    the run saw, so a reader corrected after a run applies to every answer alike, with no new call."""
+    from pcim.kernel import agents
+    tid = {t["id"]: t for t in s["tasks"]}
+    out = []
+    for r in rows:
+        t = tid[r["task"]]
+        r = dict(r)
+        if r["arm"] == "mayank":
+            r.update(cw2.classify(t, r.get("text"), status=r.get("status"), first_text=r.get("first_text"), error=r.get("error")))
+            second = r.get("second") or {}
+            if r.get("ablation") and second.get("text") and r.get("first_text"):
+                q = cw2.instruction(t, s["docs"])
+                for k, same in (("old", cw2.agree_51adee2(r["first_text"], second["text"])[0]),
+                                ("new", agents.agree(r["first_text"], second["text"], q)[0])):
+                    st = "corroborated" if same else "disputed" if same is False else "answered, unchecked"
+                    r["ablation"][k] = {"same": same, "status": st,
+                                        "class": cw2.classify(t, r["first_text"], status=st, first_text=r["first_text"])["class"]}
+        else:
+            r.update(cw2.classify(t, r.get("text"), error=r.get("error")))
+        out.append(r)
+    return out
 
 
 def _r(x: dict) -> str:
