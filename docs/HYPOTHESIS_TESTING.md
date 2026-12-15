@@ -50,6 +50,17 @@ On MAYANK's home, write the hypothesis and choose **Test a hypothesis** (or `POS
 4. checks each candidate once more for how strong it is and whether another of your notes already answers it.
    Nothing is dropped: a doubtful one is kept as weaker, an answered one is kept and marked.
 
+Each threat has a type: a direct contradiction, one that breaks what the hypothesis rests on, a counterexample, a
+confound, a failed replication, a measurement problem, a scope limit, reverse causation (the effect may drive the
+cause), selection (who or what got into the sample: survivorship, attrition, self-selection), identification (the
+design cannot isolate the effect, even with no particular confound named) or a rival interpretation (the same result
+fits another account as well).
+
+**Addressed, not removed.** In interpretive work a note often answers an objection without being able to remove it:
+an argument against it, a reading of the evidence that favours the hypothesis. Such a threat is marked *addressed,
+still standing*, with your note beside it. It stays among the live threats (after an open one of the same strength),
+and a watch still raises it; only a note that fully removes a threat mutes it. Not yet measured.
+
 The panel lists the strong and moderate threats first, then the weaker ones, then the ones your notes answer, each
 with the note, the assumption it attacks and why. The field gathers those notes. A test takes about a minute and, on
 Claude Haiku, about two cents for a few dozen notes.

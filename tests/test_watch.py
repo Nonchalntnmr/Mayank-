@@ -42,3 +42,20 @@ def test_a_watch_detects_remembers_and_alerts_only_on_what_is_unanswered():
     assert live["alert"] and live["answered_by"] is None                     # an id no kept note has is not an answer
     assert [a["note"] for a in st["alerts"]] == ["a2"] and len(st["known"]) == 5 and st["checked"] == 3
     assert st["calls"] == 1 + 1 + 2 + 2 and abs(st["cost_usd"] - (0.01 + 0.001 + 2 * 0.003)) < 1e-9
+
+
+def test_a_note_that_responds_without_removing_a_threat_marks_it_addressed_and_it_still_alerts():
+    class Responds(Model):
+        def __call__(self, system, user):
+            if system == W.ANSWERED_SYSTEM:
+                self.calls.append(system)
+                return json.dumps({"answered_by": None, "addressed_by": "k2", "why": "argues noon is representative"}), 0.002
+            return super().__call__(system, user)
+    m = Responds(threats={"t1"}, answers={})
+    st = W.start("Street trees cool blocks by 2 C", KEPT, m, EMB)
+    v = W.check(st, {"id": "t1", "text": "Shade at 3 pm differs from noon"}, m, EMB)
+    assert v["alert"] and v["answered_by"] is None and v["addressed_by"] == "k2"      # never muted
+    assert v["addressed_text"].startswith("Canopy from noon") and v["answered_why"] == "argues noon is representative"
+    assert "rival interpretation" in W.DETECT_SYSTEM and "addressed_by" in W.ANSWERED_SYSTEM
+    v2 = W.check(st, {"id": "t2", "text": "x"}, Model(threats={"t2"}, answers={"t2": ["k2"]}), EMB)
+    assert v2["alert"] and v2["answered_by"] is None                                    # an id is a string, nothing else

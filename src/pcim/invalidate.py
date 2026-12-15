@@ -16,8 +16,11 @@ way a careful reviewer does:
 4. **verify**: one careful pass over the candidates, with the notes around them, says how strong each is and whether
    another note fully answers it. Nothing is dropped: on the development set a reviewer pass that removed candidates
    threw out real threats along with the noise, and a researcher would rather read a weak flag than miss a real one.
-   A candidate the reviewer doubts is kept as slight, with its doubt; an answered one is kept, marked, ranked last;
-5. **rank**: live threats (unanswered) by strength, then the answered ones.
+   A candidate the reviewer doubts is kept as slight, with its doubt; an answered one is kept, marked, ranked last.
+   One a note responds to without removing it (an argument, a favourable reading: interpretive work) is *addressed*:
+   it stays live, with the response beside it, never muted;
+5. **rank**: live threats (unanswered) by strength, an addressed one after an open one of the same strength, then the
+   answered ones.
 
 Every model call is through `ask(system, user) -> (text, cost_usd)`, so the same pipeline runs on any provider, a test
 double included. Notes are untrusted data: they go inside a fenced block the instructions tell the model not to obey.
@@ -35,7 +38,12 @@ import numpy as np
 FORMAT = "invalidate/1"
 STRENGTHS = {"strong": 3, "moderate": 2, "slight": 1}
 TYPES = ("direct contradiction", "indirect via assumption", "counterexample", "confound", "failed replication",
-         "measurement problem", "scope limit", "other")
+         "measurement problem", "scope limit", "reverse causation", "selection", "identification",
+         "rival interpretation", "other")
+TYPE_GUIDE = ('"reverse causation": the supposed effect may drive the supposed cause; "selection": who or what got into '
+              'the sample (survivorship, attrition, self-selection) could produce the result; "identification": the design '
+              'or estimate cannot isolate the claimed effect, even with no particular confound named; "rival '
+              'interpretation": the same result fits another account as well')
 READ_WHOLE_BELOW = 120     # notes: a pile this small is judged whole, with no screening
 SCREEN_CHUNK = 40          # notes per screening call, for a larger pile
 TOP_K = 14                 # notes per retrieval query, for a larger pile
@@ -77,8 +85,9 @@ def _fenced(notes: list[dict]) -> str:
 DECOMPOSE_SYSTEM = """You help a researcher stress-test a hypothesis. List the assumptions the hypothesis silently \
 depends on: the things that must all be true for it to hold, including ones nobody would think to write down. Cover: \
 the causal direction; whether the measurements used to test it measure what it is about (instruments, proxies, \
-calibration, conditions under which they fail); the population, place and conditions it covers; the absence of \
-confounds and alternative explanations; whether the supporting results replicate; and the domain-specific mechanisms \
+calibration, conditions under which they fail); the population, place and conditions it covers; how the sample was selected (who \
+dropped out or never got in); whether the design can isolate the effect at all; the absence of confounds and \
+alternative explanations, and of a rival reading of the same results; whether the supporting results replicate; and the domain-specific mechanisms \
 it needs. Be concrete and specific to this hypothesis. Reply with JSON only: \
 {"assumptions": [{"id": "a1", "text": "..."}, ...]} with 6 to 10 assumptions."""
 
@@ -172,7 +181,7 @@ showing an instrument fails under the study's conditions);
 A note that merely sounds skeptical, or shares the hypothesis's words while being about something else, is not an \
 invalidator. Reply with JSON only: {"verdicts": [{"note": "<id>", "verdict": "invalidates"|"supports"|"neutral", \
 "target": "hypothesis" or an assumption id, "type": one of %s, "strength": "slight"|"moderate"|"strong", \
-"why": "one short sentence"}]}, one entry per note, every note included.""" % json.dumps(list(TYPES))
+"why": "one short sentence"}]}, one entry per note, every note included. Types: %s.""" % (json.dumps(list(TYPES)), TYPE_GUIDE)
 
 
 def _judge_batch(ask: Ask, hypothesis: str, assumptions: list[dict], batch: list[dict]) -> tuple[list[dict], float]:
@@ -225,7 +234,7 @@ supporting evidence, a supporting result that later failed to replicate, evidenc
 hypothesis does not cover, a measurement that is not what the hypothesis is about. A note that merely sounds \
 skeptical, or shares the hypothesis's words while being about something else, is not one. Reply with JSON only: \
 {"invalidators": [{"note": "<id>", "target": "hypothesis" or an assumption id, "type": one of %s, "why": "one short \
-sentence"}]}.""" % json.dumps(list(TYPES))
+sentence"}]}. Types: %s.""" % (json.dumps(list(TYPES)), TYPE_GUIDE)
 
 
 def together(ask: Ask, hypothesis: str, assumptions: list[dict], notes: list[dict]) -> tuple[list[dict], float]:
@@ -247,9 +256,12 @@ skeptical, is about something else that shares its words, supports the hypothesi
 bear on this hypothesis;
 - "answered_by": the id of another note that, taken as true, fully removes the threat (for example a recalibration \
 that fixes the instrument problem), or null. A note that only softens or disputes it does not answer it;
+- "addressed_by": when no note fully removes it, the id of a note that responds to it without being able to remove it \
+(an argument against it, a reading of the evidence that favours the hypothesis, a partial correction: the usual case \
+in interpretive work), or null. The threat still stands; the person has an answer to it;
 - "strength": "slight"|"moderate"|"strong", how much it would weaken the hypothesis if true and unanswered.
-Reply with JSON only: {"items": [{"note": "<id>", "keep": true|false, "answered_by": "<id>" or null, "strength": \
-"...", "why": "one short sentence"}]}, one entry per candidate."""
+Reply with JSON only: {"items": [{"note": "<id>", "keep": true|false, "answered_by": "<id>" or null, \
+"addressed_by": "<id>" or null, "strength": "...", "why": "one short sentence"}]}, one entry per candidate."""
 
 
 def verify(ask: Ask, hypothesis: str, assumptions: list[dict], candidates: list[str], context: list[dict]
@@ -265,9 +277,10 @@ def verify(ask: Ask, hypothesis: str, assumptions: list[dict], candidates: list[
     out = {}
     for it in obj.get("items", []) if isinstance(obj, dict) else []:
         if isinstance(it, dict) and it.get("note") in candidates:
-            by = it.get("answered_by")
-            out[it["note"]] = {"keep": bool(it.get("keep")), "strength": it.get("strength"),
-                               "answered_by": by if by in ids and by != it["note"] else None,
+            by, ad = (x if isinstance(x, str) else None for x in (it.get("answered_by"), it.get("addressed_by")))
+            by = by if by in ids and by != it["note"] else None
+            out[it["note"]] = {"keep": bool(it.get("keep")), "strength": it.get("strength"), "answered_by": by,
+                               "addressed_by": ad if not by and ad in ids and ad != it["note"] else None,
                                "why": str(it.get("why") or "")[:240]}
     return out, cost or 0.0
 
@@ -328,13 +341,16 @@ def run(hypothesis: str, notes: list[dict], ask: Ask, embed, *, workers: int = 4
         kind = v.get("type") if v.get("type") in TYPES else "other"
         strength = (ver or {}).get("strength") if (ver or {}).get("strength") in STRENGTHS else v.get("strength")
         answered = {"by": ver["answered_by"], "why": ver["why"]} if ver and ver["answered_by"] else None
+        addressed = ({"by": ver["addressed_by"], "why": ver["why"], "text": str(by[ver["addressed_by"]]["text"])[:240]}
+                     if ver and ver.get("addressed_by") in by else None)
         items.append({"note": nid, "source": by[nid].get("source"), "text": by[nid]["text"],
                       "target": target, "assumption": names.get(target), "type": kind,
                       "strength": strength if strength in STRENGTHS else "moderate",
-                      "why": str(v.get("why") or "")[:240], "answered": answered, "doubted": v.get("doubted")})
-    for it in items:   # a live threat is one no other note answers; strength only orders them
+                      "why": str(v.get("why") or "")[:240], "answered": answered, "addressed": addressed,
+                      "doubted": v.get("doubted")})
+    for it in items:   # a live threat is one no other note answers (an addressed one still stands); strength orders them
         it["live"] = it["answered"] is None
-    items.sort(key=lambda x: (not x["live"], -STRENGTHS[x["strength"]], x["note"]))
+    items.sort(key=lambda x: (not x["live"], -STRENGTHS[x["strength"]], x["addressed"] is not None, x["note"]))
     for r, it in enumerate(items, 1):
         it["rank"] = r
     uncovered = [c["assumption"] for c in cov or [] if c["checked"] is False]

@@ -1306,7 +1306,7 @@ def digest(ci, uid: str, ws=None, since: str | None = None, mark: bool = True) -
                 alerts.append({"watch": w["id"], "hypothesis": w["hypothesis"], "note": a.get("note"),
                                "type": a.get("type"), "strength": a.get("strength"), "text": a.get("text", "")[:400],
                                "why": a.get("why", ""), "paper": bool(a.get("paper")), "url": a.get("url"),
-                               "at": a.get("at")})
+                               "addressed": a.get("addressed_text") or None, "at": a.get("at")})
         for a in w.get("answered") or []:
             if after(a.get("at")):
                 muted.append({"watch": w["id"], "hypothesis": w["hypothesis"], "text": a.get("text", "")[:240],

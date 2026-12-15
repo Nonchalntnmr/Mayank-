@@ -995,11 +995,18 @@ def _print_retractions(r: dict, verbose: bool = False) -> None:
 def _print_threat(it: dict) -> None:
     what = {"direct contradiction": "contradicts it", "indirect via assumption": "breaks what it rests on",
             "counterexample": "a counterexample", "confound": "another explanation", "failed replication": "did not replicate",
-            "measurement problem": "measures something else", "scope limit": "outside its scope"}.get(it["type"], "a problem")
+            "measurement problem": "measures something else", "scope limit": "outside its scope",
+            "reverse causation": "the arrow may run backwards", "selection": "the sample may make it",
+            "identification": "the design can't isolate it", "rival interpretation": "another reading fits"
+            }.get(it["type"], "a problem")
     on = f" [{it['target']}]" if it.get("target") and it["target"] != "hypothesis" else ""
     print(terminal_safe(f"  - {it['strength']:8} {what}{on}: {it['text'][:220]}"))
     if it.get("why"):
         print(terminal_safe(f"             why: {it['why'][:220]}"))
+    ad = it.get("addressed")     # a test's {"by", "text", …}, a digest's text, or a watch alert's addressed_by
+    said = (ad.get("text") if isinstance(ad, dict) else ad) or it.get("addressed_text") or ""
+    if ad or it.get("addressed_by"):
+        print(terminal_safe("             addressed, still standing" + (f": your note says “{said[:160]}”" if said else "")))
 
 
 def cmd_research(argv: list[str]) -> int:
