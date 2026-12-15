@@ -147,7 +147,7 @@ def page_texts(path: Path) -> list[str]:
 
 
 def read(path: Path) -> dict:
-    """{"passages", "problem", "cut"}: problem is "" when text came out, else one of: no reader, encrypted,
+    """{"passages", "problem", "cut", "dois"}: problem is "" when text came out, else one of: no reader, encrypted,
     no text (a scan, or images only), unreadable. cut: passages past MAX_PASSAGES that were left out."""
     try:
         pages = page_texts(path)
@@ -157,6 +157,8 @@ def read(path: Path) -> dict:
         return {"passages": [], "problem": "encrypted" if str(e) == "encrypted" else "unreadable", "cut": 0}
     except Exception:  # noqa: BLE001 — a malformed PDF is the file's problem; report it, never crash
         return {"passages": [], "problem": "unreadable", "cut": 0}
+    from .retractions import extract_dois
+    dois = sorted(extract_dois("\n".join(pages)))[:2000]       # the paper's own and its reference list's
     lines = _clean_pages(pages)
     raw = _cut_references("\n\n".join("\n".join(p) for p in lines))[:MAX_CHARS]
     low = raw.lower()
@@ -164,9 +166,9 @@ def read(path: Path) -> dict:
     text = " ".join(_join(block.split("\n"), vocab, low) for block in raw.split("\n\n"))
     text = " ".join(text.split())
     if len(re.findall(r"[^\W\d_]{3,}", text)) < 20:
-        return {"passages": [], "problem": "no text", "cut": 0}
+        return {"passages": [], "problem": "no text", "cut": 0, "dois": dois}
     parts = _cut(text)
-    return {"passages": parts[:MAX_PASSAGES], "problem": "", "cut": max(0, len(parts) - MAX_PASSAGES)}
+    return {"passages": parts[:MAX_PASSAGES], "problem": "", "cut": max(0, len(parts) - MAX_PASSAGES), "dois": dois}
 
 
 def passages(path: Path) -> tuple[list[str], str]:

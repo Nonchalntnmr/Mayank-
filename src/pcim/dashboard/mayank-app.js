@@ -4993,6 +4993,8 @@ async function watchesCheck() {
   WATCH.checking = true; WATCH.last = Date.now();
   try {
     const r = await api("/v1/mayank/watches/check", { method: "POST" });
+    const rt = (r.retractions && r.retractions.alerts) || [];
+    if (rt.length) toast(`A paper your notes cite has a new notice (${RETRACT_WORD[rt[0].status] || rt[0].status}): “${trunc(rt[0].title || rt[0].doi, 70)}”. Open “watching” to see which notes cite it.`, 12000);
     if (r.alerts.length) toast(`${r.alerts.length} new ${r.alerts.every(a => a.paper) ? "paper" : "record"}${r.alerts.length === 1 ? "" : "s"} could break a hypothesis you are watching: “${trunc(r.alerts[0].hypothesis, 60)}”. Open “watching” to read ${r.alerts.length === 1 ? "it" : "them"}.`, 9000);
   } catch (_) { /* a watch that cannot run now runs at the next check */ }
   WATCH.checking = false; watchesChip();
@@ -5005,6 +5007,23 @@ function fbButtons(wid, a) {
   return `<span class="fb" role="group" aria-label="rate this alert">${FEEDBACK.map(([v, label]) =>
     `<button class="fbb${cur === v ? " on" : ""}" data-fb="${v}" data-w="${esc(wid)}" data-n="${esc(a.note)}" aria-pressed="${cur === v}">${label}</button>`).join("")}</span>`;
 }
+// Is a paper your notes cite still standing? Retractions, expressions of concern and corrections, from Crossref
+// (only the DOIs your notes cite go there, after you turn it on). Shown at the top of the watching panel.
+const RETRACT_WORD = { retracted: "retracted", concern: "expression of concern", corrected: "corrected" };
+async function retractBlock() {
+  const el = $("#retract");
+  if (!el) return;
+  let k;
+  try { k = await api("/v1/mayank/retractions"); } catch (_) { return; }
+  const papers = k.papers.map(p => `<li class="live"><div class="bt"><b>${esc(RETRACT_WORD[p.status] || p.status)}</b><span class="st ${p.status === "retracted" ? "strong" : "moderate"}">${esc((p.notices[0] || {}).date || "")}</span></div><div class="bn">${esc(trunc(p.title || p.doi, 200))}</div><a class="rec" href="https://doi.org/${encodeURIComponent(p.doi).replace(/%2F/g, "/")}" target="_blank" rel="noopener noreferrer">${esc(p.doi)}</a></li>`).join("");
+  el.innerHTML = k.on
+    ? `<p class="rec">Papers your notes cite: ${k.checked} checked with Crossref${k.last ? ` (${esc(when(k.last))})` : ""}. ${k.papers.length ? "These have a notice:" : "None retracted or corrected."}</p>${papers ? `<ol class="threats">${papers}</ol>` : ""}<button id="retract-check">check them now</button> <button id="retract-off">stop checking</button>`
+    : `<p class="rec">Is a paper your notes cite retracted or corrected? MAYANK can check the DOIs your notes and PDFs cite with Crossref, about once a day. Only the DOIs go there.</p><button id="retract-on">check the papers my notes cite</button>`;
+  const go = async (b, fn) => { b.disabled = true; try { await fn(); } catch (err) { toast(err.message, 6000); } retractBlock(); };
+  if ($("#retract-on")) $("#retract-on").onclick = e => go(e.target, async () => { await api("/v1/mayank/retractions", { method: "POST", body: { on: true } }); await api("/v1/mayank/retractions/check?force=true", { method: "POST" }); });
+  if ($("#retract-check")) $("#retract-check").onclick = e => go(e.target, () => api("/v1/mayank/retractions/check?force=true", { method: "POST" }));
+  if ($("#retract-off")) $("#retract-off").onclick = e => go(e.target, () => api("/v1/mayank/retractions", { method: "POST", body: { on: false } }));
+}
 function showWatches() {
   if (HOME.open) homeOpen(false);
   const rows = WATCH.list.map(w => `<li><h4>${esc(w.hypothesis)}</h4><p class="rec">since ${esc(when(w.created))} · ${w.checked} new record${w.checked === 1 ? "" : "s"} checked · ${esc(w.model || "")}`
@@ -5013,7 +5032,8 @@ function showWatches() {
     + (w.alerts.length ? `<ol class="threats">${w.alerts.slice().reverse().map(a => `<li class="live"><div class="bt"><b>${a.paper ? "a new paper · " : ""}${esc(BREAK_TYPE[a.type] || a.type)}</b><span class="st ${esc(a.strength)}">${esc(a.strength)}</span></div><div class="bn">${esc(trunc(demoless(a.text), 260))}${a.source && a.source !== "user" ? ` <span class="src">${esc(demoless(a.source))}</span>` : ""}</div><div class="bw">${esc(a.why)}</div>${a.url && /^https:\/\//.test(a.url) ? `<a class="rec" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">read the paper</a> · ` : ""}<span class="rec">${esc(when(a.at))}</span>${STATIC ? "" : fbButtons(w.id, a)}</li>`).join("")}</ol>` : `<p class="rec">Nothing new could break it yet.</p>`)
     + (w.papers && w.papers.on ? `<button data-papers-off="${esc(w.id)}">stop watching papers</button> ` : `<button data-papers="${esc(w.id)}">also watch new papers</button> `)
     + `<button data-stop="${esc(w.id)}">stop watching</button></li>`).join("");
-  breaksPanel(`<span class="caps">watching</span><h3>Your hypotheses, under watch</h3><p class="rec">Every record you add is checked against each one as MAYANK finds it.</p><ol class="watches">${rows}</ol>`);
+  breaksPanel(`<span class="caps">watching</span><h3>Your hypotheses, under watch</h3><p class="rec">Every record you add is checked against each one as MAYANK finds it.</p>${STATIC ? "" : `<div id="retract"></div>`}<ol class="watches">${rows}</ol>`);
+  if (!STATIC) retractBlock();
   $("#breaks").querySelectorAll("button[data-papers], button[data-papers-off]").forEach(b => b.onclick = async () => {
     const id = b.dataset.papers || b.dataset.papersOff, on = !!b.dataset.papers;
     b.disabled = true; b.textContent = on ? "writing the searches…" : "stopping…";

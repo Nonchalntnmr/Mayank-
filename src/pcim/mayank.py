@@ -1051,12 +1051,16 @@ def _vault_notes(ws, uid: str, vendor: str) -> tuple[list[dict], str | None]:
     (`alter permissions vault on --provider …`); else none, and why. Private notes and excluded folders are never
     read (vault.Vault). A section's id carries a hash of its words, so an edited section is a new note to a watch."""
     from . import thirdeye
-    from .vault import Vault
     s = thirdeye.settings(ws, uid)
     if not s["vault"] or not s["vault_path"]:
         return [], None
     if vendor not in set(s["vault_vendors"]):
         return [], thirdeye.vault_not_for([vendor], s["vault_vendors"])
+    return _vault_sections(s)
+
+
+def _vault_sections(s: dict) -> tuple[list[dict], str | None]:
+    from .vault import Vault
     try:
         v = Vault(s["vault_path"], exclude=s["vault_exclude"])
     except OSError as e:
@@ -1068,6 +1072,129 @@ def _vault_notes(ws, uid: str, vendor: str) -> tuple[list[dict], str | None]:
         head = sec["heading"] if sec["heading"] != sec["note"] else ""
         out.append({"id": f"vault:{h}", "text": f"{head}: {text}" if head else text, "source": f"vault: {sec['note']}"})
     return out, None
+
+
+# ------------------------------------------------------------------------------------- is it still standing?
+RETRACT_STATE = "research_retractions"
+RETRACT_EVERY_HOURS = 20       # notices do not change by the minute; a check at most about once a day
+
+
+def _retract_doc(ci, uid: str) -> dict:
+    loaded = ci.store.load_policy_state(uid, RETRACT_STATE)
+    return json.loads(loaded[1]) if loaded else {"format": "retractions/1", "on": False, "last": None, "known": {},
+                                                 "alerted": {}}
+
+
+def _save_retract(ci, uid: str, doc: dict) -> None:
+    ci.store.update_policy_state(uid, RETRACT_STATE, lambda _cur: json.dumps(doc, separators=(",", ":")).encode(),
+                                 note="retraction watch")
+
+
+def citations(ci, uid: str, ws=None) -> dict[str, list[dict]]:
+    """Every DOI the person's notes cite, and where: kept records, vault sections (when the vault is on; never a
+    private note), and PDFs added with `alter research add` (reference lists included). Read on this computer."""
+    from . import retractions as R
+    from .types import utcnow
+    out: dict[str, list[dict]] = {}
+
+    def add(doi: str, where: dict) -> None:
+        out.setdefault(doi, [])
+        if where not in out[doi]:
+            out[doi].append(where)
+
+    for i in ci.memory.current(uid, utcnow()):
+        for d in R.extract_dois(i.content):
+            add(d, {"note": i.id, "source": i.source, "text": i.content[:200]})
+    if ws is not None:
+        from . import thirdeye
+        st = thirdeye.settings(ws, uid)
+        if st["vault"] and st["vault_path"]:
+            for sec in _vault_sections(st)[0]:
+                for d in R.extract_dois(sec["text"]):
+                    add(d, {"note": sec["id"], "source": sec["source"], "text": sec["text"][:200]})
+    loaded = ci.store.load_policy_state(uid, "research_sources")
+    for meta in (json.loads(loaded[1]) if loaded else {}).values():
+        for d in meta.get("dois") or []:
+            add(d, {"pdf": meta.get("name", "")})
+    return out
+
+
+def retractions_on(ci, uid: str, on: bool = True) -> dict:
+    """Turn the retraction check on or off. On: the DOIs your notes cite (and nothing else) go to Crossref."""
+    doc = _retract_doc(ci, uid)
+    doc["on"] = bool(on)
+    _save_retract(ci, uid, doc)
+    ci.audit.append(uid, "mayank.retractions", on=bool(on))
+    return {"on": doc["on"]}
+
+
+def _leans_on(ci, uid: str, hyp: str, note_ids: set[str], notes: list[dict]) -> bool:
+    """Does this hypothesis rest on any of these notes: is one of them among the RELATED notes nearest to it?"""
+    from . import watch as W
+    if not note_ids or not notes:
+        return False
+    hv = W._vec(ci.embedder.embed, [hyp])[0]
+    nv = W._vec(ci.embedder.embed, [n["text"] for n in notes])
+    k = min(W.RELATED, max(5, len(notes) // 10))
+    near = {notes[int(i)]["id"] for i in np.argsort(-(nv @ hv))[:k]}
+    return bool(near & note_ids)
+
+
+def retractions_check(ci, uid: str, ws=None, get=None, force: bool = False) -> dict:
+    """Check every DOI the notes cite (at most about once a day unless `force`). A retraction, an expression of
+    concern or a correction is alerted once (again only if it gets worse), with the notes and PDFs that cite the
+    paper and the watched hypotheses that rest on those notes."""
+    from . import retractions as R
+    from .types import utcnow
+    doc = _retract_doc(ci, uid)
+    if not doc["on"]:
+        return {"on": False, "alerts": [], "checked": 0}
+    now = utcnow()
+    if not force and doc.get("last"):
+        import datetime as dt
+        try:
+            if now - dt.datetime.fromisoformat(doc["last"]) < dt.timedelta(hours=RETRACT_EVERY_HOURS):
+                return {"on": True, "alerts": [], "checked": 0, "skipped": "checked recently", "last": doc["last"]}
+        except ValueError:
+            pass
+    cites = citations(ci, uid, ws)
+    try:
+        found = R.check(cites, get=get) if get else R.check(cites)
+    except (OSError, ValueError):
+        return {"on": True, "alerts": [], "checked": 0, "problem": "Crossref could not be reached; the next check tries again"}
+    notes = [{"id": i.id, "text": i.content} for i in ci.memory.current(uid, now)]
+    if ws is not None:
+        from . import thirdeye
+        st = thirdeye.settings(ws, uid)
+        if st["vault"] and st["vault_path"]:
+            notes += [{"id": x["id"], "text": x["text"]} for x in _vault_sections(st)[0]]
+    hyps = [w for w in _watches(ci, uid)["watches"].values() if not w.get("stopped")]
+    alerts = []
+    for doi, v in sorted(found.items()):
+        prev = doc["alerted"].get(doi)
+        doc["known"][doi] = {**v, "first_seen": (doc["known"].get(doi) or {}).get("first_seen") or now.isoformat()}
+        if prev and R.RANK[prev] >= R.RANK[v["status"]]:
+            continue
+        where = cites.get(doi, [])
+        ids = {x["note"] for x in where if "note" in x}
+        affected = [{"watch": w["id"], "hypothesis": w["hypothesis"]} for w in hyps
+                    if _leans_on(ci, uid, w["hypothesis"], ids, notes)]
+        alerts.append({"doi": doi, **v, "cited_by": where, "watches": affected, "at": now.isoformat()})
+        doc["alerted"][doi] = v["status"]
+    doc["last"] = now.isoformat()
+    doc["checked"] = len(cites)
+    _save_retract(ci, uid, doc)
+    ci.audit.append(uid, "mayank.retractions.check", dois=len(cites), found=len(found), alerts=len(alerts))
+    return {"on": True, "checked": len(cites), "found": len(found), "alerts": alerts}
+
+
+def retractions(ci, uid: str) -> dict:
+    """What is known, with no network call: every cited paper with a notice, worst first."""
+    from . import retractions as R
+    doc = _retract_doc(ci, uid)
+    known = sorted(doc["known"].items(), key=lambda kv: (-R.RANK[kv[1]["status"]], kv[0]))
+    return {"on": doc["on"], "last": doc.get("last"), "checked": doc.get("checked", 0),
+            "papers": [{"doi": d, **v} for d, v in known]}
 
 
 def _governed(ci, uid: str, provider: str, model: str | None, project_id: str | None = None, ws=None):
@@ -1135,7 +1262,8 @@ def watch_start(ci, uid: str, hypothesis: str, provider: str = "claude-cli", mod
     return w
 
 
-def watch_check(ci, uid: str, watch_id: str | None = None, limit: int = 50, ws=None, paper_get=None) -> dict:
+def watch_check(ci, uid: str, watch_id: str | None = None, limit: int = 50, ws=None, paper_get=None,
+                retract_get=None) -> dict:
     """Check every record added since a watch last looked (all watches, or one), oldest first, at most `limit` a
     watch per call. A record that could break the hypothesis and that no kept record answers is an alert."""
     from . import watch as W
@@ -1176,6 +1304,8 @@ def watch_check(ci, uid: str, watch_id: str | None = None, limit: int = 50, ws=N
         out["checked"] += len(new)
         out["papers"] = out.get("papers", 0) + n_papers
         out["watches"].append({"id": wid, "new": len(new), "pending": max(0, len([n for n in notes if n["id"] not in seen]) - limit)})
+    if not watch_id:            # the papers the notes cite, at most about once a day (off until the person turns it on)
+        out["retractions"] = retractions_check(ci, uid, ws=ws, get=retract_get)
     return out
 
 
