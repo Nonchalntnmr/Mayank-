@@ -192,9 +192,13 @@ def main() -> int:
     else:
         from run import asker  # noqa: E402  (the invalidation experiment's)
         ask = asker(a.model, ledger)
-    rows = []
+    partial = Path(a.out).with_suffix(".partial.json")
+    rows = json.loads(partial.read_text()) if partial.exists() else []     # resume: OpenAlex allows ~100 searches a day
+    done = {(r["repeat"], r["case"]) for r in rows}
     for r in range(a.repeat):
         for c in cases:
+            if (r, c["id"]) in done:
+                continue
             row = run_case(c, ask, embed, cache)
             row["repeat"] = r
             rows.append(row)
@@ -207,7 +211,7 @@ def main() -> int:
                   f"+{len(row['plain']['other_alerts'])}", flush=True)
     out = {"model": "mock" if a.mock else a.model, "embedder": name, "window_days": WINDOW_DAYS,
            "per_query": P.PER_QUERY, "per_check": P.PER_CHECK, "repeat": a.repeat,
-           "cost_usd": round(sum(ledger), 4), "rows": rows}
+           "cost_usd": round(sum(r["mayank"]["cost_usd"] + r["plain"]["cost_usd"] for r in rows), 4), "rows": rows}
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(out, indent=1))
     n = len(rows)
