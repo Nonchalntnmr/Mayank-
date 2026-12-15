@@ -106,7 +106,9 @@ def run(ts: list[dict], live: bool, plain: str, check: str, concurrency: int, lo
                "mayank_text": (r.get("answer") or "")[:600], "mayank_ok": cw.grade(t, r.get("answer")),
                "mayank_status": r["status"], "mayank_plan": r.get("plan"), "mayank_ms": round((time.perf_counter() - t1) * 1000),
                "mayank_cost": float(r.get("cost") or 0.0), "mayank_calls": timings._paid_calls(k.store, [r["run"]]).get(r["run"], 0),
-               "run": r["run"]}
+               "run": r["run"],
+               # kept in the row, since the study's kernel key is gone after the run: what each model said, and each check
+               "mayank_answers": r.get("answers"), "mayank_checks": [f"{c['name']}: {c['how']}"[:240] for c in r.get("checks") or []]}
         log(f"  {t['id']:12} plain {'right' if row['plain_ok'] else 'WRONG'} · mayank {row['mayank_status']:20} "
             f"{'right' if row['mayank_ok'] else 'WRONG'}")
         return row

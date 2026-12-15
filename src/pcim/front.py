@@ -291,7 +291,8 @@ def kernel_request(text: str, r: dict, out: Out, *, local: bool = False, attach:
                                                  else NOT_DONE)
     res = envelope("kernel", r["why"], id=x["run"], status=st, done=st in KERNEL_GOOD, verified=x["verified"],
                    answer=x["answer"], checks=x["checks"], cost_usd=x["cost"], ms=x["ms"], exit=code,
-                   plan=x.get("plan"), model=x.get("arm"), agents=len(x["ran"]), models_allowed=allow)
+                   plan=x.get("plan"), model=x.get("arm"), agents=len(x["ran"]), models_allowed=allow,
+                   **({"answers": x["answers"]} if x.get("answers") else {}))
     if dry:
         s = x["state"]
         res["dry_run"] = {"plans": [p.get("name") for p in s.get("plans", [])], "chosen": (s.get("route") or {}).get("plan"),

@@ -76,7 +76,9 @@ def classify_scores(text: str) -> dict[str, float]:
             hit = (w in t) if (" " in w.strip() or not w[0].isalnum()) else re.search(rf"\b{re.escape(w)}(?:s|es|ed|d|ing|er|ers)?\b", t)
             if hit:
                 scores[c] += 1.0 + (0.5 if " " in w.strip() else 0.0)
-    if solvers.schedule(text):
+    if solvers.calendar(text):   # a date computed on the calendar: a calculation, before anything reads it as arithmetic
+        scores["math"] += 3
+    elif solvers.schedule(text):
         scores["schedule"] += 3
     elif solvers.finance(text):
         scores["finance"] += 3

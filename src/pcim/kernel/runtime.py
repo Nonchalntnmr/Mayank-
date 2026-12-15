@@ -448,6 +448,14 @@ class Kernel:
         ans = rec.get("answer") if better else s.get("answer")
         ver = rec.get("verification") if better else s.get("verification")
         verified = bool(ver and ver.get("ok"))
+        answers = None
+        second = (ver or {}).get("second")
+        if (ver or {}).get("disputed") and isinstance(second, dict) and second.get("text") and (ans or {}).get("text"):
+            # two models disagree: the person sees both, each by name, and that neither is checked, never one of them alone
+            first_by = (s.get("route") or {}).get("arm") or (ans or {}).get("arm") or "the first model"
+            answers = [{"by": first_by, "text": ans["text"]}, {"by": second.get("arm") or "a second model", "text": second["text"]}]
+            ans = {**ans, "text": "Two models disagree, and neither answer is checked:\n"
+                   + "\n".join(f"- {a['by']}: {' '.join(str(a['text']).split())[:400]}" for a in answers)}
         ran = [n for n, r in results.items() if r.attempts > 0]
         failed = {n: r.note for n, r in results.items() if not r.ok and r.attempts > 0}
         skipped = [n for n, r in results.items() if r.attempts == 0]
@@ -455,7 +463,7 @@ class Kernel:
         route = s.get("route") or {}
         body = {"instruction": s["instruction"], "answer": (ans or {}).get("text"), "source": (ans or {}).get("source"),
                 "plan": route.get("plan"), "arm": route.get("arm"), "verified": verified,
-                "checks": (ver or {}).get("checks", []), "coalition": choice.selected, "failed": failed}
+                "checks": (ver or {}).get("checks", []), "coalition": choice.selected, "failed": failed, "answers": answers}
         src = (ans or {}).get("source")
         if ans is None and failed:
             ans = {"text": "Not done: the run failed before it could act (" + "; ".join(f"{n}: {w}" for n, w in failed.items())[:300] + ").", "source": "failed"}
@@ -493,6 +501,6 @@ class Kernel:
             except Exception:
                 pass
         return {"run": ctx.run_id, "mode": mode, "status": status, "cls": ctx.cls, "plan": route.get("plan"), "arm": route.get("arm"),
-                "answer": (ans or {}).get("text"), "source": (ans or {}).get("source"), "verified": verified,
+                "answer": (ans or {}).get("text"), "source": (ans or {}).get("source"), "verified": verified, "answers": answers,
                 "checks": (ver or {}).get("checks", []), "code": code, "coalition": choice.selected, "trace": choice.trace, "ran": ran,
                 "failed": failed, "skipped": skipped, "ms": round(ms, 1), "cost": cost, "state": s}
