@@ -79,6 +79,15 @@ The panel lists the strong and moderate threats first, then the weaker ones, the
 with the note, the assumption it attacks and why. The field gathers those notes. A test takes about a minute and, on
 Claude Haiku, about two cents for a few dozen notes.
 
+**A short list first.** Threats that attack the same assumption in the same way with nearly the same reason are one
+argument (`invalidate.condense`, by the local embedder, no model call), shown once with how many notes and how many
+distinct files back it: many passages of one document count as one source. The terminal and the panel show every
+strong argument and the five best-backed moderate ones; the rest are counted, and `alter research test … --all` or
+the panel's "show all" lists every threat. Nothing is removed from the report. On the recorded development runs this
+made the list 37% shorter with 44% fewer decoys, but 13 of 69 planted threats that had their own line moved into a
+group or behind "show all" (`experiments/condense/README.md`, in-sample). With the lexical embedder (`--no-semantic`
+installs) threats rarely group, so every moderate one is shown.
+
 **What it is and is not good at, measured.** On the development scenarios
 (`experiments/invalidate/results/dev-v3-haiku.json`), the full list held 96 to 98% of the planted threats, every one
 that works through a hidden assumption, but also more than half of the decoys. Cut to the length of a well-prompted

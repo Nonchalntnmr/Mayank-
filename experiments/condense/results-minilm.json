@@ -1,0 +1,338 @@
+{
+ "embedder": "st:sentence-transformers/all-MiniLM-L6-v2",
+ "band": [
+  0.1,
+  0.5
+ ],
+ "show_moderate": 5,
+ "same_argument": 0.9,
+ "dev": {
+  "rows": [
+   {
+    "scenario": "d01",
+    "size": "native",
+    "planted": 8,
+    "found": 7,
+    "before_seen": 6,
+    "after_lead": 5,
+    "after_member": 6,
+    "before_len": 19,
+    "after_len": 12,
+    "groups": 26,
+    "decoys_before": 2,
+    "decoys_after_lead": 1
+   },
+   {
+    "scenario": "d01",
+    "size": 400,
+    "planted": 8,
+    "found": 8,
+    "before_seen": 6,
+    "after_lead": 4,
+    "after_member": 6,
+    "before_len": 16,
+    "after_len": 9,
+    "groups": 31,
+    "decoys_before": 1,
+    "decoys_after_lead": 1
+   },
+   {
+    "scenario": "d02",
+    "size": "native",
+    "planted": 8,
+    "found": 8,
+    "before_seen": 4,
+    "after_lead": 4,
+    "after_member": 6,
+    "before_len": 12,
+    "after_len": 7,
+    "groups": 23,
+    "decoys_before": 3,
+    "decoys_after_lead": 1
+   },
+   {
+    "scenario": "d02",
+    "size": 400,
+    "planted": 8,
+    "found": 8,
+    "before_seen": 6,
+    "after_lead": 5,
+    "after_member": 5,
+    "before_len": 12,
+    "after_len": 7,
+    "groups": 26,
+    "decoys_before": 2,
+    "decoys_after_lead": 0
+   },
+   {
+    "scenario": "d03",
+    "size": "native",
+    "planted": 7,
+    "found": 6,
+    "before_seen": 5,
+    "after_lead": 4,
+    "after_member": 5,
+    "before_len": 11,
+    "after_len": 7,
+    "groups": 23,
+    "decoys_before": 1,
+    "decoys_after_lead": 1
+   },
+   {
+    "scenario": "d03",
+    "size": 400,
+    "planted": 7,
+    "found": 6,
+    "before_seen": 5,
+    "after_lead": 4,
+    "after_member": 5,
+    "before_len": 14,
+    "after_len": 8,
+    "groups": 28,
+    "decoys_before": 1,
+    "decoys_after_lead": 1
+   },
+   {
+    "scenario": "d04",
+    "size": "native",
+    "planted": 8,
+    "found": 8,
+    "before_seen": 6,
+    "after_lead": 6,
+    "after_member": 6,
+    "before_len": 11,
+    "after_len": 8,
+    "groups": 21,
+    "decoys_before": 1,
+    "decoys_after_lead": 0
+   },
+   {
+    "scenario": "d04",
+    "size": 400,
+    "planted": 8,
+    "found": 8,
+    "before_seen": 6,
+    "after_lead": 3,
+    "after_member": 5,
+    "before_len": 12,
+    "after_len": 8,
+    "groups": 22,
+    "decoys_before": 1,
+    "decoys_after_lead": 1
+   },
+   {
+    "scenario": "d05",
+    "size": "native",
+    "planted": 7,
+    "found": 7,
+    "before_seen": 6,
+    "after_lead": 6,
+    "after_member": 6,
+    "before_len": 14,
+    "after_len": 10,
+    "groups": 20,
+    "decoys_before": 2,
+    "decoys_after_lead": 1
+   },
+   {
+    "scenario": "d05",
+    "size": 400,
+    "planted": 7,
+    "found": 7,
+    "before_seen": 7,
+    "after_lead": 6,
+    "after_member": 7,
+    "before_len": 18,
+    "after_len": 10,
+    "groups": 19,
+    "decoys_before": 3,
+    "decoys_after_lead": 2
+   },
+   {
+    "scenario": "d06",
+    "size": "native",
+    "planted": 7,
+    "found": 7,
+    "before_seen": 6,
+    "after_lead": 4,
+    "after_member": 4,
+    "before_len": 15,
+    "after_len": 10,
+    "groups": 31,
+    "decoys_before": 1,
+    "decoys_after_lead": 1
+   },
+   {
+    "scenario": "d06",
+    "size": 400,
+    "planted": 7,
+    "found": 7,
+    "before_seen": 6,
+    "after_lead": 5,
+    "after_member": 5,
+    "before_len": 15,
+    "after_len": 10,
+    "groups": 29,
+    "decoys_before": 0,
+    "decoys_after_lead": 0
+   }
+  ],
+  "total": {
+   "planted": 90,
+   "found": 87,
+   "before_seen": 69,
+   "after_lead": 56,
+   "after_member": 66,
+   "before_len": 169,
+   "after_len": 106,
+   "decoys_before": 18,
+   "decoys_after_lead": 10
+  }
+ },
+ "kroger": {
+  "live": 151,
+  "before_len": 76,
+  "groups": 49,
+  "after_len": 8,
+  "rest": {
+   "groups": 41,
+   "notes": 89
+  },
+  "default_view": [
+   {
+    "rank": 1,
+    "strength": "strong",
+    "type": "rival interpretation",
+    "against": "a5",
+    "notes": 21,
+    "sources": [
+     "dor-2024-12-10-opinion.txt",
+     "ftc-v-kroger-complaint-2024-02-26.pdf"
+    ],
+    "lead": {
+     "file": "ftc-v-kroger-complaint-2024-02-26.pdf",
+     "paragraph": 34,
+     "passage": "56. The proposed acquisition is presumptively illegal in overlapping local markets surrounding more than 1500 Kroger and Albertsons supermarkets within the above referenced geographic areas. The proposed acquisition is presumed likely to create or enhance market power\u2014and is presumptively illegal\u2014in each of these local geographic markets because the merger increases the HHI by more than 100 points",
+     "why": "Alleges presumptive illegality across more than 1500 local markets, still unlawful in most even under a broader market definition, so no bounded remedy package would clearly suffice."
+    }
+   },
+   {
+    "rank": 2,
+    "strength": "strong",
+    "type": "counterexample",
+    "against": "a5",
+    "notes": 2,
+    "sources": [
+     "dor-2024-12-10-opinion.txt"
+    ],
+    "lead": {
+     "file": "dor-2024-12-10-opinion.txt",
+     "paragraph": 115,
+     "passage": "PX7006 \u00b6 153. This number goes up to 716 large format stores markets if it is assumed that the divested stores lose thirty percent of their sales. Id. \u00b6 154. Dr. Hill's market concentration analysis found that, even assuming a perfectly successful divestiture, there are 230 large format store markets that would still be presumptively unlawful under the 2023 Merger Guidelines and for which the CMCR",
+     "why": "Even a perfectly successful divestiture leaves hundreds to over a thousand markets presumptively unlawful, and the number rises when divested stores lose sales or close, so no remedy package in the record cures the competitive harm."
+    }
+   },
+   {
+    "rank": 3,
+    "strength": "strong",
+    "type": "direct contradiction",
+    "against": "a5",
+    "notes": 1,
+    "sources": [
+     "dor-2024-12-10-opinion.txt"
+    ],
+    "lead": {
+     "file": "dor-2024-12-10-opinion.txt",
+     "paragraph": 134,
+     "passage": "While many markets remain presumptively anticompetitive assuming the divestiture functions perfectly, a relatively small loss of sales or closure of stores short of a failure would still significantly increase the number of presumptively unlawful markets. It is unlikely that the proposed divestiture would sufficiently mitigate the anticompetitive effects of the merger. Case 3:24-cv-00347-AN Docume",
+     "why": "The court finds that even a perfectly functioning divestiture leaves many markets presumptively anticompetitive, so the regulators' objections were not surmountable by the remedy package."
+    }
+   },
+   {
+    "rank": 4,
+    "strength": "moderate",
+    "type": "rival interpretation",
+    "against": "a5",
+    "notes": 14,
+    "sources": [
+     "dor-2024-12-10-opinion.txt",
+     "ftc-v-kroger-complaint-2024-02-26.pdf"
+    ],
+    "lead": {
+     "file": "dor-2024-12-10-opinion.txt",
+     "paragraph": 153,
+     "passage": "Conclusion Based on the limited evidence presented, the Court tentatively finds that the proposed union grocery labor market, including the CBA areas geographic market, is a plausible, relevant market for antitrust purposes. It represents a submarket of the larger pool of retail labor that has industry recognition and offers distinct compensation and benefits based on the CBA negotiated in each st",
+     "why": "The court finds the union grocery labor market plausible as a relevant market, so the objection may rest on a market theory rather than on remedy inadequacy, though the finding is preliminary and lacks economic analysis."
+    }
+   },
+   {
+    "rank": 5,
+    "strength": "moderate",
+    "type": "indirect via assumption",
+    "against": "a9",
+    "notes": 6,
+    "sources": [
+     "dor-2024-12-10-opinion.txt",
+     "ftc-v-kroger-complaint-2024-02-26.pdf"
+    ],
+    "lead": {
+     "file": "ftc-v-kroger-complaint-2024-02-26.pdf",
+     "paragraph": 8,
+     "passage": "There are major execution risks associated with Defendants\u2019 proposed divestiture, and the American public\u2014not Defendants\u2014would bear the costs of any failure. 12. On February 26, 2024, the Commission found reason to believe that the proposed acquisition may substantially lessen competition in violation of Section 7 of the Clayton Act, 15 U.S.C. \u00a7 18, and Section 5 of the FTC Act, 15 U.S.C. \u00a7 45, an",
+     "why": "Asserts major execution risks in the proposed divestiture, which challenges whether divested assets would preserve competition as regulators assessed it."
+    }
+   },
+   {
+    "rank": 6,
+    "strength": "moderate",
+    "type": "rival interpretation",
+    "against": "a1",
+    "notes": 6,
+    "sources": [
+     "dor-2024-12-10-opinion.txt",
+     "ftc-v-kroger-complaint-2024-02-26.pdf"
+    ],
+    "lead": {
+     "file": "dor-2024-12-10-opinion.txt",
+     "paragraph": 169,
+     "passage": "Whole Foods Mkt, 548 F.3d at 1035. When a plaintiff establishes a likelihood of success on the merits there is a presumption in favor of granting a preliminary injunction; however, the court must still weigh the public and private equities in the case. Cardinal Health, Inc., 12 F. Supp. 2d at 66. \"The principal public equity weighing in favor of issuance of preliminary Case 3:24-cv-00347-AN Docume",
+     "why": "Holds that plaintiffs showed a likelihood of success on the merits, so the regulators' substantive objections are an independent, sufficient explanation for the deal's failure."
+    }
+   },
+   {
+    "rank": 7,
+    "strength": "moderate",
+    "type": "indirect via assumption",
+    "against": "a9",
+    "notes": 6,
+    "sources": [
+     "dor-2024-12-10-opinion.txt",
+     "ftc-v-kroger-complaint-2024-02-26.pdf"
+    ],
+    "lead": {
+     "file": "dor-2024-12-10-opinion.txt",
+     "paragraph": 130,
+     "passage": "Independence of the Divestiture Buyer C&S would remain interdependent with the merged firm for many years as a result of the TSA. The scope of the TSA is broad in both services and time. This poses a significant issue for the success of the divestiture, as \"'curative divestitures' must be made to a new competitor that is 'in fact ... a willing, independent competitor capable of effective productio",
+     "why": "A broad, long TSA and Kroger's ongoing role in C&S pricing mean the divestiture buyer would not be a willing, independent competitor, so the remedy would not restore competition."
+    }
+   },
+   {
+    "rank": 8,
+    "strength": "moderate",
+    "type": "rival interpretation",
+    "against": "a5",
+    "notes": 6,
+    "sources": [
+     "dor-2024-12-10-opinion.txt",
+     "ftc-v-kroger-complaint-2024-02-26.pdf"
+    ],
+    "lead": {
+     "file": "dor-2024-12-10-opinion.txt",
+     "paragraph": 103,
+     "passage": "Id. \u00b6 201. Plaintiffs' finance and economics expert witness Aaron Yeater analyzed defendants' efficiencies claims. Mr. Yeater found that defendants had not demonstrated that all of efficiencies were verifiable or merger-specific and concluded that only of the cost efficiencies identified by Mr. Gokhale were cognizable. PX7000 \u00b6\u00b6 37-43; PX7011 \u00b6\u00b6 8-12. Mr. Yeater found, and separate testimony suppo",
+     "why": "Plaintiffs' expert finds most claimed efficiencies unverifiable or not merger-specific, so efficiencies cannot offset the substantive harm that divestitures would need to address."
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,332 @@
+{
+ "embedder": "hashing-512",
+ "band": [
+  0.2,
+  0.8
+ ],
+ "show_moderate": 5,
+ "same_argument": 0.9,
+ "dev": {
+  "rows": [
+   {
+    "scenario": "d01",
+    "size": "native",
+    "planted": 8,
+    "found": 7,
+    "before_seen": 6,
+    "after_lead": 6,
+    "after_member": 6,
+    "before_len": 19,
+    "after_len": 13,
+    "groups": 32,
+    "decoys_before": 2,
+    "decoys_after_lead": 2
+   },
+   {
+    "scenario": "d01",
+    "size": 400,
+    "planted": 8,
+    "found": 8,
+    "before_seen": 6,
+    "after_lead": 4,
+    "after_member": 4,
+    "before_len": 16,
+    "after_len": 10,
+    "groups": 40,
+    "decoys_before": 1,
+    "decoys_after_lead": 1
+   },
+   {
+    "scenario": "d02",
+    "size": "native",
+    "planted": 8,
+    "found": 8,
+    "before_seen": 4,
+    "after_lead": 3,
+    "after_member": 3,
+    "before_len": 12,
+    "after_len": 7,
+    "groups": 34,
+    "decoys_before": 3,
+    "decoys_after_lead": 2
+   },
+   {
+    "scenario": "d02",
+    "size": 400,
+    "planted": 8,
+    "found": 8,
+    "before_seen": 6,
+    "after_lead": 4,
+    "after_member": 4,
+    "before_len": 12,
+    "after_len": 7,
+    "groups": 36,
+    "decoys_before": 2,
+    "decoys_after_lead": 1
+   },
+   {
+    "scenario": "d03",
+    "size": "native",
+    "planted": 7,
+    "found": 6,
+    "before_seen": 5,
+    "after_lead": 4,
+    "after_member": 4,
+    "before_len": 11,
+    "after_len": 7,
+    "groups": 28,
+    "decoys_before": 1,
+    "decoys_after_lead": 1
+   },
+   {
+    "scenario": "d03",
+    "size": 400,
+    "planted": 7,
+    "found": 6,
+    "before_seen": 5,
+    "after_lead": 4,
+    "after_member": 4,
+    "before_len": 14,
+    "after_len": 8,
+    "groups": 33,
+    "decoys_before": 1,
+    "decoys_after_lead": 1
+   },
+   {
+    "scenario": "d04",
+    "size": "native",
+    "planted": 8,
+    "found": 8,
+    "before_seen": 6,
+    "after_lead": 5,
+    "after_member": 5,
+    "before_len": 11,
+    "after_len": 8,
+    "groups": 26,
+    "decoys_before": 1,
+    "decoys_after_lead": 1
+   },
+   {
+    "scenario": "d04",
+    "size": 400,
+    "planted": 8,
+    "found": 8,
+    "before_seen": 6,
+    "after_lead": 4,
+    "after_member": 4,
+    "before_len": 12,
+    "after_len": 8,
+    "groups": 28,
+    "decoys_before": 1,
+    "decoys_after_lead": 0
+   },
+   {
+    "scenario": "d05",
+    "size": "native",
+    "planted": 7,
+    "found": 7,
+    "before_seen": 6,
+    "after_lead": 6,
+    "after_member": 6,
+    "before_len": 14,
+    "after_len": 10,
+    "groups": 28,
+    "decoys_before": 2,
+    "decoys_after_lead": 1
+   },
+   {
+    "scenario": "d05",
+    "size": 400,
+    "planted": 7,
+    "found": 7,
+    "before_seen": 7,
+    "after_lead": 7,
+    "after_member": 7,
+    "before_len": 18,
+    "after_len": 12,
+    "groups": 30,
+    "decoys_before": 3,
+    "decoys_after_lead": 2
+   },
+   {
+    "scenario": "d06",
+    "size": "native",
+    "planted": 7,
+    "found": 7,
+    "before_seen": 6,
+    "after_lead": 5,
+    "after_member": 5,
+    "before_len": 15,
+    "after_len": 10,
+    "groups": 41,
+    "decoys_before": 1,
+    "decoys_after_lead": 0
+   },
+   {
+    "scenario": "d06",
+    "size": 400,
+    "planted": 7,
+    "found": 7,
+    "before_seen": 6,
+    "after_lead": 5,
+    "after_member": 5,
+    "before_len": 15,
+    "after_len": 10,
+    "groups": 38,
+    "decoys_before": 0,
+    "decoys_after_lead": 0
+   }
+  ],
+  "total": {
+   "planted": 90,
+   "found": 87,
+   "before_seen": 69,
+   "after_lead": 57,
+   "after_member": 57,
+   "before_len": 169,
+   "after_len": 110,
+   "decoys_before": 18,
+   "decoys_after_lead": 12
+  }
+ },
+ "kroger": {
+  "live": 151,
+  "before_len": 76,
+  "groups": 151,
+  "after_len": 8,
+  "rest": {
+   "groups": 143,
+   "notes": 143
+  },
+  "default_view": [
+   {
+    "rank": 1,
+    "strength": "strong",
+    "type": "rival interpretation",
+    "against": "a5",
+    "notes": 1,
+    "sources": [
+     "ftc-v-kroger-complaint-2024-02-26.pdf"
+    ],
+    "lead": {
+     "file": "ftc-v-kroger-complaint-2024-02-26.pdf",
+     "paragraph": 34,
+     "passage": "56. The proposed acquisition is presumptively illegal in overlapping local markets surrounding more than 1500 Kroger and Albertsons supermarkets within the above referenced geographic areas. The proposed acquisition is presumed likely to create or enhance market power\u2014and is presumptively illegal\u2014in each of these local geographic markets because the merger increases the HHI by more than 100 points",
+     "why": "Alleges presumptive illegality across more than 1500 local markets, still unlawful in most even under a broader market definition, so no bounded remedy package would clearly suffice."
+    }
+   },
+   {
+    "rank": 2,
+    "strength": "strong",
+    "type": "direct contradiction",
+    "against": "a5",
+    "notes": 1,
+    "sources": [
+     "dor-2024-12-10-opinion.txt"
+    ],
+    "lead": {
+     "file": "dor-2024-12-10-opinion.txt",
+     "paragraph": 134,
+     "passage": "While many markets remain presumptively anticompetitive assuming the divestiture functions perfectly, a relatively small loss of sales or closure of stores short of a failure would still significantly increase the number of presumptively unlawful markets. It is unlikely that the proposed divestiture would sufficiently mitigate the anticompetitive effects of the merger. Case 3:24-cv-00347-AN Docume",
+     "why": "The court finds that even a perfectly functioning divestiture leaves many markets presumptively anticompetitive, so the regulators' objections were not surmountable by the remedy package."
+    }
+   },
+   {
+    "rank": 3,
+    "strength": "strong",
+    "type": "counterexample",
+    "against": "a5",
+    "notes": 1,
+    "sources": [
+     "dor-2024-12-10-opinion.txt"
+    ],
+    "lead": {
+     "file": "dor-2024-12-10-opinion.txt",
+     "paragraph": 115,
+     "passage": "PX7006 \u00b6 153. This number goes up to 716 large format stores markets if it is assumed that the divested stores lose thirty percent of their sales. Id. \u00b6 154. Dr. Hill's market concentration analysis found that, even assuming a perfectly successful divestiture, there are 230 large format store markets that would still be presumptively unlawful under the 2023 Merger Guidelines and for which the CMCR",
+     "why": "Even a perfectly successful divestiture leaves hundreds to over a thousand markets presumptively unlawful, and the number rises when divested stores lose sales or close, so no remedy package in the record cures the competitive harm."
+    }
+   },
+   {
+    "rank": 4,
+    "strength": "moderate",
+    "type": "scope limit",
+    "against": "a9",
+    "notes": 1,
+    "sources": [
+     "dor-2024-12-10-opinion.txt"
+    ],
+    "lead": {
+     "file": "dor-2024-12-10-opinion.txt",
+     "paragraph": 15,
+     "passage": "Id. at 993:19- 994:6 (McGowan). Those stores were rebannered to become Grand Union stores. As of the date of the preliminary injunction hearing, C&S operated either twenty-three or twenty-five retail stores, split between the Piggly Wiggly and Grand Union banners. Tr. 990:18-24 (McGowan); 1173:24-25 (Winn). Within its grocery retail business, C&S operates one pharmacy and no fuel centers. Id. at 1",
+     "why": "C&S operated only about 23 to 25 stores, while the amended divestiture required 579, so its scale to absorb the package is doubtful."
+    }
+   },
+   {
+    "rank": 5,
+    "strength": "moderate",
+    "type": "rival interpretation",
+    "against": "a5",
+    "notes": 1,
+    "sources": [
+     "dor-2024-12-10-opinion.txt"
+    ],
+    "lead": {
+     "file": "dor-2024-12-10-opinion.txt",
+     "paragraph": 153,
+     "passage": "Conclusion Based on the limited evidence presented, the Court tentatively finds that the proposed union grocery labor market, including the CBA areas geographic market, is a plausible, relevant market for antitrust purposes. It represents a submarket of the larger pool of retail labor that has industry recognition and offers distinct compensation and benefits based on the CBA negotiated in each st",
+     "why": "The court finds the union grocery labor market plausible as a relevant market, so the objection may rest on a market theory rather than on remedy inadequacy, though the finding is preliminary and lacks economic analysis."
+    }
+   },
+   {
+    "rank": 6,
+    "strength": "moderate",
+    "type": "rival interpretation",
+    "against": "a5",
+    "notes": 1,
+    "sources": [
+     "dor-2024-12-10-opinion.txt"
+    ],
+    "lead": {
+     "file": "dor-2024-12-10-opinion.txt",
+     "paragraph": 116,
+     "passage": "If fifty percent of divested stores close, that number rises to 860 smarkets. PX7006 \u00b6\u00b6 157-58. Plaintiffs note that a fifty percent store closure rate corresponds roughly to the closure rate of stores divested as part of the Case 3:24-cv-00347-AN Document 521 Filed 12/10/24 Page 46 of 71 merger of Albertsons and Safeway. Id. \u00b6 158. For the supermarkets market, 1,310 markets are presumptively unla",
+     "why": "Presumptively unlawful markets remain even assuming a perfectly functioning divestiture, so the regulators' objection was substantive and not curable by the remedy Kroger was required to offer."
+    }
+   },
+   {
+    "rank": 7,
+    "strength": "moderate",
+    "type": "other",
+    "against": "a5",
+    "notes": 1,
+    "sources": [
+     "dor-2024-12-10-opinion.txt"
+    ],
+    "lead": {
+     "file": "dor-2024-12-10-opinion.txt",
+     "paragraph": 108,
+     "passage": "This price investment is particularly significant because defendants intend for it to help bring Albertsons' prices, which tend to be higher, into line with Kroger's pricing scheme. Tr. 1611:13-15 (McMullen). Defendants have also stated that they intend to spend $1.3 billion on improving acquired Albertsons stores and warehouses and another $1 billion Case 3:24-cv-00347-AN Document 521 Filed 12/10",
+     "why": "The $1 billion price investment and other promised spending were admitted to carry no legal or contractual obligation, so they cannot serve as an enforceable remedy that would have cured the harm."
+    }
+   },
+   {
+    "rank": 8,
+    "strength": "moderate",
+    "type": "rival interpretation",
+    "against": "a5",
+    "notes": 1,
+    "sources": [
+     "dor-2024-12-10-opinion.txt"
+    ],
+    "lead": {
+     "file": "dor-2024-12-10-opinion.txt",
+     "paragraph": 159,
+     "passage": "Nor does it have economic analysis of whether the merged firm will have an incentive to reduce wages and benefits. Plaintiffs' theory of lessened competition is that union grocery workers would lose Case 3:24-cv-00347-AN Document 521 Filed 12/10/24 Page 64 of 71 leverage and bargaining power in the face of a single merged firm. In particular, they highlight the significance of the ability of union",
+     "why": "Describes plaintiffs' theory that a merged firm would erode union leverage in bargaining, an account of harm that goes beyond divestiture-curable concentration and fits the objection being substantive."
+    }
+   }
+  ]
+ }
+}
