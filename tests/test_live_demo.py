@@ -75,3 +75,31 @@ def test_the_budget_refuses_calls_once_spent():
     rows = [json.loads(x) for x in log.read_text().splitlines()]       # written as the calls happened
     assert [r.get("total_usd") for r in rows] == [0.2, 0.4, 0.4] and rows[-1]["refused"]
     assert all(r["step"] == "4 live test" for r in rows)
+
+
+def test_a_web_page_whose_markup_changed_but_not_its_words_is_accepted():
+    """Web pages change their markup between visits (tokens, scripts); their words are what the pack checks."""
+    pack = load("kroger_albertsons_pack")
+    for m in (m for m in pack.MANIFEST if m["as"] == "html"):
+        assert m.get("text_sha256"), f"{m['file']} has no text hash"
+    import hashlib
+    page = b"<html><head><script>t=1</script></head><body><p>Judge blocks the merger.</p></body></html>"
+    other = page.replace(b"t=1", b"t=2")
+    m = {"file": "p.html", "as": "html", "use": "later", "url": "x", "side": "s", "what": "w",
+         "sha256": hashlib.sha256(page).hexdigest(),
+         "text_sha256": hashlib.sha256(pack.html_text(page).encode()).hexdigest()}
+    saved = pack.MANIFEST
+    try:
+        pack.MANIFEST = [m]
+        for body, how in ((page, "bytes"), (other, "words")):
+            import tempfile, pathlib
+            d = pathlib.Path(tempfile.mkdtemp())
+            (d / "cache").mkdir()
+            (d / "cache" / "p.html").write_bytes(body)
+            got = pack.build(d / "out", d / "cache")["documents"][0]
+            assert got["verified_by"].startswith(how)
+        (d / "cache" / "p.html").write_bytes(page.replace(b"blocks", b"approves"))
+        with pytest.raises(SystemExit, match="sha256"):
+            pack.build(d / "out2", d / "cache")
+    finally:
+        pack.MANIFEST = saved

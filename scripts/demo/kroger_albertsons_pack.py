@@ -50,6 +50,8 @@ MANIFEST = [
     {"file": "wa-ag-release-judge-blocks.html", "use": "later", "as": "html",
      "url": "https://www.atg.wa.gov/news/news-releases/judge-blocks-kroger-albertsons-merger-following-ag-ferguson-challenge",
      "sha256": "09648637121e7c8c6e07319f9f997ad4cc8f0d2afcfcc6cdc0b3daa75835cfc4",
+     # a web page's markup changes from visit to visit (tokens, scripts) while its words do not: the words are checked
+     "text_sha256": "6b8d71be4d3cc42bcd0c19dec43c31d44e3a09476ca5dedea84228a4e7de17a6",
      "what": "Washington Attorney General news release on the King County Superior Court ruling, 2024-12-10",
      "side": "regulator"},
 ]
@@ -98,7 +100,9 @@ def build(dest: Path, cache: Path | None = None) -> dict:
         src = (cache / m["file"]) if cache and (cache / m["file"]).exists() else None
         data = src.read_bytes() if src else fetch(m["url"])
         h = hashlib.sha256(data).hexdigest()
-        if h != m["sha256"]:
+        th = hashlib.sha256(html_text(data).encode()).hexdigest() if m["as"] == "html" else None
+        same_words = bool(th and m.get("text_sha256") and th == m["text_sha256"])
+        if h != m["sha256"] and not same_words:
             raise SystemExit(f"{m['file']}: sha256 {h} is not the manifest's {m['sha256']} (the document changed; "
                              "re-check it before using it)")
         (raw_dir / m["file"]).write_bytes(data)
@@ -120,7 +124,8 @@ def build(dest: Path, cache: Path | None = None) -> dict:
         else:
             name = m["file"].rsplit(".", 1)[0] + ".txt"
             (target / name).write_text(html_text(data), encoding="utf-8")
-        out.append({**m, "stored_as": f"{target.name}/{name}", "from_cache": bool(src)})
+        out.append({**m, "stored_as": f"{target.name}/{name}", "from_cache": bool(src),
+                    "verified_by": "bytes" if h == m["sha256"] else "words (the page's markup changed, its text did not)"})
     return {"retrieved": RETRIEVED, "user_agent": UA, "documents": out, "refused": REFUSED}
 
 
