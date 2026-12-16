@@ -4359,7 +4359,7 @@ function staticChrome() {
   const L = STATIC.links;
   if (!L) return;
   $("#brandlinks").innerHTML = `<button type="button" id="storybtn" title="a narrated story, under three minutes">▶ demo</button>`
-    + [["why", "why"], ["install", "install"], ["source", "source"]].filter(([k]) => L[k])
+    + [["check", "retraction check"], ["why", "why"], ["install", "install"], ["source", "source"]].filter(([k]) => L[k])
         .map(([k, label]) => `<a href="${esc(L[k])}"${outward(L[k])}>${label}</a>`).join("");
   $("#storybtn").onclick = () => startStory();
   if (localGet("mayank.demoSeen", "") !== "yes" && !["#demo", "#try"].includes(location.hash)) $("#storybtn").classList.add("invite");   // once: the glow says where to start

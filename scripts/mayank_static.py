@@ -63,6 +63,7 @@ SITE_DIR = REPO / "scripts" / "mayank_site"          # the page around the demo,
 SITE_URL = "https://mayank-site-orcin.vercel.app"    # where the site is published: link previews need absolute URLs
 SOURCE_URL = "https://github.com/Nonchalntnmr/Mayank-"
 LINKS = {
+    "check": "/check.html",
     "why": "/why.html",
     "install": f"{SOURCE_URL}/blob/main/docs/release/INSTALL.md",
     "source": SOURCE_URL,

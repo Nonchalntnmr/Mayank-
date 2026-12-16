@@ -53,7 +53,7 @@ def test_a_shared_link_shows_a_large_image_and_says_it_is_a_demonstration(site):
 def test_the_page_links_out_to_why_install_and_source(site):
     page = (site / "index.html").read_text()
     config = json.loads(re.search(r"window\.MAYANK_STATIC = (\{.*?\});</script>", page).group(1))
-    assert config["links"] == {"why": "/why.html",
+    assert config["links"] == {"check": "/check.html", "why": "/why.html",
                                "install": "https://github.com/Nonchalntnmr/Mayank-/blob/main/docs/release/INSTALL.md",
                                "source": "https://github.com/Nonchalntnmr/Mayank-"}
 
