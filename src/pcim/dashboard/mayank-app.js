@@ -3672,6 +3672,20 @@ function kernelQueue(r) {
   }
   return h + `</div>`;
 }
+// Time by plan (kernel/timings.py, `mayank timings`): each plan's p50, p95 and p99 by nearest rank, and the model calls
+// it spends per verified answer, over the latest 500 finished runs. A plan with few runs says so.
+const fmtMs = ms => ms == null ? "–" : ms < 1000 ? `${Math.round(ms)} ms` : ms < 60000 ? `${(ms / 1000).toFixed(1)} s`
+  : `${Math.floor(Math.round(ms / 1000) / 60)} min ${Math.round(ms / 1000) % 60} s`;
+function kernelTimings(r) {
+  const t = r.timings || {}, plans = t.plans || [];
+  if (!plans.length) return "";
+  return `<div class="timings"><span class="caps">time by plan</span> <span class="note">over your latest ${t.runs} runs · p50 / p95 / p99</span>`
+    + `<table><thead><tr><th>plan</th><th>runs</th><th>p50</th><th>p95</th><th>p99</th><th>verified</th><th>model calls per verified</th></tr></thead><tbody>`
+    + plans.map(p => `<tr${p.few ? ' class="few" title="few runs: p95 and p99 are near the slowest"' : ""}><td>${esc(p.plan)}</td>`
+      + `<td>${p.n}</td><td>${fmtMs(p.p50)}</td><td>${fmtMs(p.p95)}</td><td>${fmtMs(p.p99)}</td><td>${p.verified}/${p.n}</td>`
+      + `<td>${p.calls_per_verified == null ? "none verified" : p.calls_per_verified}</td></tr>`).join("")
+    + `</tbody></table>${t.unreadable ? `<div class="note">${t.unreadable} run(s) could not be opened and are not counted.</div>` : ""}</div>`;
+}
 async function queueAct(job, action) {
   try {
     const r = await api(`/v1/mayank/queue/${encodeURIComponent(job)}/${action}`, { method: "POST" });
@@ -3696,7 +3710,7 @@ function kernelWire(el) {
 function renderKernel() {
   const r = KER.data, el = $("#kernel");
   const run = KER.runs.get(KER.current) || null;
-  const sig = `${KER.cursor}|${KER.current}|${(r.runs || []).length}|${r.worker}|${(r.jobs || []).map(j => j.id + j.status + j.interrupted).join()}`;
+  const sig = `${KER.cursor}|${KER.current}|${(r.runs || []).length}|${(r.timings || {}).runs}|${r.worker}|${(r.jobs || []).map(j => j.id + j.status + j.interrupted).join()}`;
   if (sig === KER.sig) return;                        // nothing new: leave focus and scroll where they are
   KER.sig = sig;
   const keep = el.scrollTop;
@@ -3741,6 +3755,7 @@ function renderKernel() {
     h += `<div class="note">learned · policy ${r.policy ? "v" + r.policy : "default"} · ${r.forecasts} forecast${r.forecasts === 1 ? "" : "s"} scored`
       + (r.brier != null ? ` (Brier ${(+r.brier).toFixed(3)})` : "") + (arms ? ` · models: ${arms}` : "") + `</div>`;
   }
+  h += kernelTimings(r);
   h += `<div class="note">Every light here is an event in kernel.db, written by <span class="mono">mayank</span>. Run one: <span class="mono">mayank do "what is 15% of 80"</span></div>`;
   el.innerHTML = h;
   el.scrollTop = keep;

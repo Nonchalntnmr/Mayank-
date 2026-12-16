@@ -107,7 +107,14 @@ def snapshot(home: Path | None, since: int = 0) -> dict:
     pairs = s.forecasts()
     return {"available": True, "agents": agents, "runs": s.runs(12), "events": events, "cursor": events[-1]["id"] if events else top,
             "arms": s.arms(), "forecasts": len(pairs), "brier": decide.brier(pairs), "policy": s.policy()[0],
-            "queue": {st: n for st, n in s.x("SELECT status, COUNT(*) FROM queue GROUP BY status")}, **background(home, s)}
+            "queue": {st: n for st, n in s.x("SELECT status, COUNT(*) FROM queue GROUP BY status")}, **background(home, s),
+            "timings": _timings(s)}
+
+
+def _timings(s: Store) -> dict:
+    """Each plan's time and model calls per verified answer (kernel/timings.py), over the latest 500 runs."""
+    from . import timings
+    return timings.plan_timings(s)
 
 
 def background(home: Path, s: Store) -> dict:

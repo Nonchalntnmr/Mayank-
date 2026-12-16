@@ -24,6 +24,7 @@ mayank simulate "what if canopy is not the cause"   # Monte Carlo over the plans
 mayank runs ; mayank show RUN          # every decision of a run, in order
 mayank do "summarise this folder" --files ~/notes --cloud --background   # queued; returns at once, a notification when it ends
 mayank queue ; mayank queue show JOB   # background jobs, and one job's result; cancel JOB, retry JOB, resume
+mayank timings                         # each plan's p50/p95/p99 and model calls per verified answer, from your runs
 mayank do "who painted the mona lisa" --cloud --check   # a second, different model asked separately: corroborated or disputed
 mayank learn                           # refit the kernel's policy on held-out outcomes; --rollback N
 mayank learn --improve                 # bounded self-improvement: try policy changes, keep only a strict improvement
@@ -286,6 +287,21 @@ With a folder (`mayank do --cloud --files PATH "question"`), a question about it
 A time budget bounds the search. On the default policy it raised the activation cost from 0.03 to 0.08, which cut agents per run from 11.4 to 10.7 at 600/600 and 98/98. Fixtures only: it tunes efficiency on synthetic tasks.
 
 Model calls share a pool of three (`model_concurrency`). A twelve-part instruction waits its turn instead of starting twelve model processes.
+
+## Time by plan
+
+`mayank timings` (and the top lines of `mayank status`, and a table in the agents panel at the architect's depth)
+gives, for each plan, over your latest 500 finished runs (`kernel/timings.py`):
+
+- **p50, p95, p99** of the runs' own times, by nearest rank: each is a time some run took, never an interpolation.
+  A plan with fewer than 20 runs is marked: its p95 and p99 are then little more than its slowest run.
+- **verified**: runs whose status is verified, not merely `ok` (a declined run's checks can pass).
+- **model calls per verified answer** and **dollars per verified answer**, with every run of the plan counted, so a
+  failure's calls count against it. Calls answered from the cache or by a call already in flight asked no model and
+  are not counted. With nothing verified there is no ratio: it says "none verified".
+
+Runs still running or interrupted, and `think` runs, are left out; a run whose record does not open is named, not
+guessed.
 
 ## Background runs
 
