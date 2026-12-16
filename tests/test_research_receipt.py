@@ -115,6 +115,11 @@ def test_the_receipt_labels_quotes_judgments_and_what_left(tmp_path):
     assert "[source]" in page and "[model]" in page and "## What left this computer" in page
     assert "lead@lab.example.org" not in page and "lead@lab.example.org" not in json.dumps(r)
     assert "south-facing walls" in page and "no wind measurement" in page
+    # the short view: one argument per group, the live one shown, its lead quoted; the full list still follows
+    (arg,) = r["arguments"]
+    assert arg["shown"] and arg["against"] == "a2" and arg["lead"]["file"] == "trees.md" and arg["kind"] == "model"
+    assert "## What could break it, in short (1 of 1 arguments from 1 standing threats" in page
+    assert page.index("in short") < page.index("## What could break it (")
 
 
 def test_notes_without_consent_are_withheld_and_say_so(tmp_path):

@@ -129,6 +129,11 @@ def build(ci, uid: str, rep: dict, *, started: str, finished: str | None = None,
                       "checked": c.get("checked"), "gap": _clean(c.get("gap")),
                       "evidence": c.get("evidence") or []} for c in rep.get("coverage") or []],
         "threats": threats,
+        "arguments": [{"kind": "model", "rank": g.get("rank"), "strength": g.get("strength"), "type": g.get("type"),
+                       "against": g.get("target"), "why": _clean(g.get("why")), "shown": bool(g.get("shown")),
+                       "addressed": bool(g.get("addressed")), "lead": where(g["lead"]),
+                       "notes": len(g.get("notes") or []), "sources": len(g.get("sources") or [])}
+                      for g in rep.get("groups") or []],
         "retractions": ({"kind": "external", "source": "Crossref (Retraction Watch data)", **retractions}
                         if retractions is not None else None),
         "left_the_computer": egress,
@@ -178,6 +183,22 @@ def markdown(r: dict) -> str:
         L.append(f"- **{a['id']}** {a['text']}{grade}")
     live = [t for t in r["threats"] if t["live"]]
     answered = [t for t in r["threats"] if not t["live"]]
+    args = r.get("arguments") or []
+    if args:                       # the short view first: threats making the same argument grouped, as the CLI shows
+        passage = {t["note"]: t["passage"] for t in r["threats"]}
+        shown = [g for g in args if g["shown"]]
+        rest = [g for g in args if not g["shown"]]
+        L += ["", f"## What could break it, in short ({len(shown)} of {len(args)} arguments from {len(live)} standing "
+                  "threats; every one is listed after)", ""]
+        for g in shown:
+            also = f" · {g['notes']} notes from {g['sources']} file{'s' if g['sources'] != 1 else ''}" if g["notes"] > 1 else ""
+            L += [f"{g['rank']}. **{g['strength']} · {g['type']} · against {g['against']}**"
+                  + (" · addressed, still standing" if g["addressed"] else "") + also,
+                  f"   - **[source]** {_loc(g['lead'])}: “{_clean(passage.get(g['lead']['note'], ''), 500)}”",
+                  f"   - **[model]** {g['why']}"]
+        if rest:
+            L.append(f"\n{len(rest)} more argument(s), {sum(g['notes'] for g in rest)} note(s): below, and with "
+                     "`alter research test … --all`.")
     L += ["", f"## What could break it ({len(live)} standing, {len(answered)} answered by other notes)", ""]
     for n, t in enumerate(live + answered, 1):
         m = t["model"]
