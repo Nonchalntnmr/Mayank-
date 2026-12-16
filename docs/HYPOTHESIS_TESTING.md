@@ -24,6 +24,15 @@ you have allowed, and nothing is saved by a test.
 From the terminal: `alter research test "…"`, `alter research watch "…"`, `alter research check`,
 `alter research watches`, `alter research papers WATCH on|off`.
 
+## A receipt of a test
+
+`alter research test "…" --receipt run.md` (or `run.json`) writes what the run did, line by line, each line labelled
+by kind: **source** (quoted verbatim from a stored note, with its file and that file's sha256), **model** (the model's
+judgment: an assumption list, a threat's reason and strength, a coverage grade; never evidence by itself),
+**assumption**, **computed** (counts, cost, hashes, times) and **external** (Crossref). It says what left the computer
+and to whom, from the egress audit entries written during that run, and whether the audit chain verifies. It makes
+no model call. `experiments/demo/` keeps the receipt of a live run on public court and agency documents.
+
 ## Which model reads them
 
 By default the Claude Code login on this computer (`claude-cli`, Claude Haiku), so a researcher with Claude Code
