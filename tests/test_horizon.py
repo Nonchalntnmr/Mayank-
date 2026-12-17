@@ -556,3 +556,71 @@ def test_waiting_shows_a_real_clock():
     assert "waiting for opus · 4 s" in text
     app.submit("/model haiku")
     assert app.jobs.get_nowait() == ("model", "haiku")
+
+
+# ------------------------------------------------------------------ ambition, objective, learning
+def test_an_ambition_is_told_from_a_question_by_plain_rules_that_say_why():
+    from pcim.horizon.objective import is_ambition
+    for text in ("I want to start a weekend bakery", "help me plan my thesis", "build a landing page for my shop",
+                 "Let's organise the trip to Lisbon"):
+        assert is_ambition(text)[0], text
+    for text in ("why are eigenvalues real?", "what is a cottage food law", "How do I bake bread", "explain PCA"):
+        ok, why = is_ambition(text)
+        assert not ok and why, text
+
+
+def test_an_objective_event_carries_only_the_compilers_record():
+    from pcim.horizon.objective import event
+    rec = {"id": "plan_1", "status": "needs_answers", "text": "start a bakery", "served_by": "m", "interaction": "int_1",
+           "spec": {"goal": "Start a bakery", "interpretations": [{"goal": "a shop", "p": 0.5}, {"goal": "delivery", "p": 0.4}],
+                    "outcomes": [{"id": "o1", "kind": "deliverable", "text": "a plan", "by": "ci"},
+                                 {"id": "o2", "kind": "external_action", "text": "register", "by": "you"}],
+                    "success_criteria": ["covers licensing"], "levels": [["s1"], ["s2"]],
+                    "steps": [{"id": "s1", "action": "check rules", "depends_on": [], "serves": ["o1"]},
+                              {"id": "s2", "action": "price it", "depends_on": ["s1"], "serves": ["o1"]}],
+                    "missing_permissions": [], "unsupported": ["CI cannot register a business"]},
+           "gate": {"decision": "clarify", "questions": ["Which city?"], "reasons": ["two readings are close"],
+                    "auto_resolved": [], "yours_to_do": ["register"]}}
+    ev = event(rec)
+    assert ev["status_words"] == "needs your answer" and ev["questions"] == ["Which city?"]
+    assert [s["level"] for s in ev["steps"]] == [1, 2] and ev["steps"][1]["after"] == ["s1"]
+    assert ev["outcomes"][1]["by"] == "yours to do" and len(ev["readings"]) == 2
+    n = Nucleus(60)
+    n.load(FIELD)
+    n.apply({"kind": "intent", "ambition": True})
+    assert n.form_target == 0.0                     # an ambition keeps the person at the centre
+    n.apply({"kind": "objective", **ev})
+    for _ in range(60):
+        n.step(0.05)
+    labels = n.draw(Canvas(60, 30))
+    assert {"s1", "s2"} <= {t for _, _, t, _ in labels} and n.state in ("objective", "idle")
+    app = tui.App(130, 44)
+    app.on_event({"kind": "intent", "text": "start a bakery", "seq": 1, "origin": "terminal", "ambition": True})
+    app.on_event({"kind": "objective", **ev, "seq": 2})
+    text = " ".join("".join(t for t, _ in ln) for ln in app.content(120))
+    assert "O B J E C T I V E" in text and "Which city?" in text and "/answer" in text and "D O N E   W H E N" in text
+
+
+def test_feedback_moves_a_real_posterior_and_says_so(store):
+    ci, _ = store
+    rt = Runtime(ci, "ana")
+    t = rt.ask("Are the eigenvalues of a symmetric matrix real?")
+    seen = []
+    rt.bus.listen(seen.append)
+    ev = rt.learn(t.answer["interaction_id"], True)
+    assert seen[-1]["kind"] == "learned" and ev["reward"] == 1.0
+    if ev["before"] is not None:   # this answer carried context features: the belief moved, by Bayes, not by us
+        assert ev["after"]["n"] == ev["before"]["n"] + 1 and ev["after"]["sd"] <= ev["before"]["sd"] + 1e-9
+    rows = tui.belief_plot({"mean": 0.4, "sd": 0.3}, {"mean": 0.6, "sd": 0.2}, 40, 4)
+    assert len(rows) == 5
+
+
+def test_the_routing_choice_is_shown_as_the_constrained_choice_it_was(store):
+    ci, _ = store
+    rt = Runtime(ci, "ana")
+    seen = []
+    rt.bus.listen(seen.append)
+    rt.ask("Are the eigenvalues of a symmetric matrix real?")
+    orch = next(e for e in seen if e["kind"] == "orchestrate")
+    assert orch["space"]["considered"] and any(c["outcome"].startswith("chosen") for c in orch["space"]["considered"])
+    assert "preference" in orch["for_you"]

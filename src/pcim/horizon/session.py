@@ -3,9 +3,15 @@ rules in mayank-session.js), so a question asked in the cockpit reads the same i
 from __future__ import annotations
 
 
+OBJ_KEYS = ("plan", "status", "status_words", "error", "goal", "request", "readings", "outcomes", "criteria", "steps",
+            "assumed", "questions", "reasons", "yours", "missing", "unsupported", "served_by", "interaction", "parent",
+            "seconds", "cost_usd")
+
+
 def blank() -> dict:
     return {"origin": None, "question": "", "words": [], "hits": [], "about": 0, "plan": None, "checks": [],
-            "answer": None, "claims": [], "errors": [], "done": False, "seq": 0, "halted": None}
+            "answer": None, "claims": [], "errors": [], "done": False, "seq": 0, "halted": None, "ambition": False,
+            "objective": None, "learned": None}
 
 
 class Session:
@@ -25,6 +31,7 @@ class Session:
             t.update(origin=ev.get("origin"), question=ev.get("text", ""), words=ev.get("words", []), seq=ev.get("seq", 0))
             import time
             t["_t0"] = time.monotonic()   # this window's clock, for "waiting · 4 s"; not part of the shared turn
+            t["ambition"] = bool(ev.get("ambition"))
         elif k == "retrieve":
             t["hits"] = ev.get("hits", [])
             t["about"] = ev.get("about", 0)
@@ -32,7 +39,7 @@ class Session:
             if ev.get("purpose"):
                 t["checks"].append({"by": ev.get("chosen"), "purpose": ev.get("purpose"), "done": False})
             else:
-                t["plan"] = {x: ev.get(x) for x in ("chosen", "fallbacks", "mode", "tier", "refused", "why")}
+                t["plan"] = {x: ev.get(x) for x in ("chosen", "fallbacks", "mode", "tier", "refused", "why", "for_you", "space")}
                 if ev.get("pinned"):
                     t["plan"]["pinned"] = ev["pinned"]
         elif k == "answer":
@@ -54,6 +61,10 @@ class Session:
             i = ev.get("i")
             if isinstance(i, int) and 0 <= i < len(t["claims"]):
                 t["claims"][i]["correction"] = {x: ev.get(x) for x in ("by", "why", "text")}
+        elif k == "objective":
+            t["objective"] = {x: ev.get(x) for x in OBJ_KEYS}
+        elif k == "learned":
+            t["learned"] = {x: ev.get(x) for x in ("interaction", "worked", "corrected", "reward", "before", "after", "what")}
         elif k == "error":
             t["errors"].append(ev.get("text", ""))
         elif k == "complete":

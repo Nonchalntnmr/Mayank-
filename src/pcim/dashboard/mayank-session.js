@@ -11,18 +11,24 @@ export const WORD = { pending: "checking", sourced: "near your records", unsuppo
 const COLOUR = { pending: "var(--ink3)", sourced: "var(--ink)", unsupported: "var(--ink3)", agreed: "var(--cyan)",
                  disputed: "var(--rose)", contested: "var(--rose)", computed: "var(--ink)" };
 
+const OBJ_KEYS = ["plan", "status", "status_words", "error", "goal", "request", "readings", "outcomes", "criteria", "steps",
+                  "assumed", "questions", "reasons", "yours", "missing", "unsupported", "served_by", "interaction", "parent",
+                  "seconds", "cost_usd"];
+
 export function blank() {
   return { origin: null, question: "", words: [], hits: [], about: 0, plan: null, checks: [], answer: null, claims: [],
-           errors: [], done: false, seq: 0, halted: null };
+           errors: [], done: false, seq: 0, halted: null, ambition: false, objective: null, learned: null };
 }
 
 export function reduce(t, ev) {
   const k = ev.kind;
-  if (k === "intent") { t = blank(); Object.assign(t, { origin: ev.origin, question: ev.text || "", words: ev.words || [], seq: ev.seq || 0 }); }
+  if (k === "intent") { t = blank(); Object.assign(t, { origin: ev.origin, question: ev.text || "", words: ev.words || [], seq: ev.seq || 0,
+                                                         ambition: !!ev.ambition }); }
   else if (k === "retrieve") { t.hits = ev.hits || []; t.about = ev.about || 0; }
   else if (k === "orchestrate") {
     if (ev.purpose) t.checks.push({ by: ev.chosen, purpose: ev.purpose, done: false });
-    else { t.plan = { chosen: ev.chosen, fallbacks: ev.fallbacks || [], mode: ev.mode, tier: ev.tier, refused: ev.refused, why: ev.why ?? null };
+    else { t.plan = { chosen: ev.chosen, fallbacks: ev.fallbacks || [], mode: ev.mode, tier: ev.tier, refused: ev.refused, why: ev.why ?? null,
+                   for_you: ev.for_you ?? null, space: ev.space ?? null };
            if (ev.pinned) t.plan.pinned = ev.pinned; }
   }
   else if (k === "answer") t.answer = { interaction: ev.interaction, text: ev.text, served_by: ev.served_by, cost_usd: ev.cost_usd,
@@ -35,6 +41,8 @@ export function reduce(t, ev) {
              c.method = ev.method || c.method; c.history.push({ state: c.state, by: ev.method || "" }); }
   }
   else if (k === "correction") { const c = t.claims[ev.i]; if (c) c.correction = { by: ev.by, why: ev.why, text: ev.text }; }
+  else if (k === "objective") { t.objective = {}; for (const x of OBJ_KEYS) t.objective[x] = ev[x] ?? null; }
+  else if (k === "learned") { t.learned = {}; for (const x of ["interaction", "worked", "corrected", "reward", "before", "after", "what"]) t.learned[x] = ev[x] ?? null; }
   else if (k === "error") t.errors.push(ev.text || "");
   else if (k === "complete") { if (ev.purpose === "check") t.checks.forEach(c => { c.done = true; }); else t.done = true; }
   else if (k === "halt") t.halted = true;

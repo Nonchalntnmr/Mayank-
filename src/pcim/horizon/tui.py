@@ -20,7 +20,10 @@ Commands
     /m TEXT        search your records (also: /memory)          /claims    the claims of the last answer
     /check         put the claims to a second model (one model call)
     /home          what needs you now                 /cockpit   open the spatial view, signed in
-    /why           the last answer's receipt: route and why, model, cost, records sent, checks
+    /why           the last answer's receipt: route and why, model, cost, records sent, checks, how the model was chosen
+    /plan TEXT     make TEXT an objective (an ambition, said plainly, becomes one without it) · /ask TEXT: a question
+    /answer TEXT   answer the objective's questions, in your words     /approve   approve the objective
+    /yes /no       did that answer work? (/fixed: it did, after you corrected it) MAYANK learns from it
     /plain         the classic session (goals in a project folder, approvals, steering)
     /halt /resume  the stop-all switch (the same one the page uses)
     /forget        delete this session's log          /lite      motion off or on
@@ -122,6 +125,10 @@ class App:
             self.sel, self.scroll = 0, 0
         if k == "complete" and ev.get("origin") == "terminal" and ev.get("purpose") != "check":
             self.busy = False
+        if k == "learned":
+            self.scroll = 10 ** 6   # the lesson is the newest thing: show it (draw clamps to the end)
+        if k == "objective":
+            self.scroll = 0
         if k == "halt":
             self.toast("execution halted (from the " + str(ev.get("origin")) + ")", P.amber)
         if k == "resume":
@@ -285,6 +292,35 @@ class App:
                 self.quit = True
             elif cmd == "plain":
                 self.leave, self.quit = "plain", True
+            elif cmd in ("plan", "ask"):
+                if not arg:
+                    self.toast(f"/{cmd} and what you want", P.ink3)
+                elif self.busy:
+                    self.toast("still working on the last one", P.ink3)
+                else:
+                    self.busy = True
+                    self.jobs.put(("objective" if cmd == "plan" else "question", arg))
+            elif cmd == "answer":
+                o = self.session.turn.get("objective")
+                if not o or not o.get("plan"):
+                    self.toast("no objective is waiting for an answer", P.ink3)
+                elif not arg:
+                    self.toast("/answer and your answer, in your words", P.ink3)
+                else:
+                    self.busy = True
+                    self.jobs.put(("answer_objective", (o["plan"], o.get("request") or self.session.turn["question"], arg)))
+            elif cmd == "approve":
+                o = self.session.turn.get("objective")
+                if not o or not o.get("plan"):
+                    self.toast("no objective to approve", P.ink3)
+                else:
+                    self.jobs.put(("approve", o["plan"]))
+            elif cmd in ("yes", "no", "fixed"):
+                a = self.session.turn.get("answer")
+                if not a or not a.get("interaction") or str(a.get("served_by", "")).startswith("kernel"):
+                    self.toast("nothing to say that about yet: an answer from a model first", P.ink3)
+                else:
+                    self.jobs.put(("learn", (a["interaction"], cmd != "no", cmd == "fixed")))
             elif cmd == "why":
                 if self.session.turn["answer"]:
                     self._go("why")
@@ -534,11 +570,22 @@ class App:
         out += blocks.wrap([(t["question"], (P.ink3, False, False)), (origin, (P.ink3, False, False))], w, indent="  ", first="› ")
         out.append([])
         steps = []
+        fy = (t["plan"] or {}).get("for_you") or {}
+        if fy.get("mode") or fy.get("preference"):
+            bits = []
+            if fy.get("mode") and fy.get("mode") != "plan":
+                bits.append(f"{fy['mode']} mode" + (f" ({fy['why']})" if fy.get("why") and fy.get("source") != "default" else ""))
+            if fy.get("preference"):
+                bits.append(f"{fy['preference']} routing")
+            if bits:
+                steps.append("for you: " + " · ".join(bits))
         if t["hits"] or t["plan"] or t["answer"]:
             about = t["about"]
             steps.append(f"{about} of your records are about this" if about else "none of your records is about this")
         if t["plan"] and t["plan"].get("mode") == "kernel" and t["plan"].get("chosen") == "kernel":
             steps.append(t["plan"].get("why") or "sent to the kernel")
+        elif t["plan"] and t["plan"].get("mode") == "plan":
+            steps.append(t["plan"].get("why") or "compiled into an objective")
         elif t["plan"]:
             p = t["plan"]
             if p.get("refused"):
@@ -557,7 +604,7 @@ class App:
             if a.get("status"):
                 bits.append(a["status"])
             steps = [s for s in steps if not s.startswith("routed to")] + [" · ".join(b for b in bits if b)]
-        if not t["done"] and not a:
+        if not t["done"] and not a and not t.get("objective"):
             waited = time.monotonic() - t.get("_t0", time.monotonic())
             who = (t["plan"] or {}).get("chosen")
             steps.append(f"waiting for {who.split(':')[-1] if who else 'the model'} · {waited:.0f} s" if t["plan"]
@@ -566,6 +613,8 @@ class App:
             out += blocks.wrap([(s, (P.ink3, False, False))], w, indent="  ", first="  ")
         for e in t["errors"]:
             out += blocks.wrap([(e, (P.amber, False, False))], w, indent="  ", first="  ")
+        if t.get("objective"):
+            out += self._objective(t["objective"], w)
         for c in (a or {}).get("checks") or []:
             mark = "✓" if c.get("ok") else "✕"
             out += blocks.wrap([(f"{mark} {c.get('name')}: {c.get('how')}", (P.ink2 if c.get("ok") else P.amber, False, False))],
@@ -598,6 +647,82 @@ class App:
                                        w, indent="      ", first="      ")
             for ch in t["checks"]:
                 out.append([(f"  second model {ch['by']}: {'done' if ch['done'] else 'checking…'}", (P.ink3, False, False))])
+        if t.get("learned"):
+            out += [[]] + self._learned(t["learned"], w)
+        elif a and t["done"] and not str(a.get("served_by", "")).startswith("kernel"):
+            out += [[], [("  did it work?  /yes  ·  /no  ·  /fixed   (MAYANK learns from it)", (P.ink3, False, False))]]
+        return out
+
+    def _objective(self, o: dict, w: int) -> list[list]:
+        """An ambition as an objective: the compiler's record, in the order a person reads it."""
+        out: list[list] = [[]]
+        if o.get("error"):
+            return out + blocks.wrap([(o["error"], (P.amber, False, False))], w)
+        st = o.get("status")
+        colour = P.amber if st in ("needs_answers", "blocked") else (P.cyan if st == "approved" else P.ink3)
+        out.append([("O B J E C T I V E", (P.ink3, False, False)), ("   " + (o.get("status_words") or ""), (colour, False, False))])
+        out += blocks.wrap([(o.get("goal") or "", (P.ink, True, False))], w)
+        rd = [r for r in o.get("readings") or [] if r.get("goal")]
+        if len(rd) > 1:
+            out += [[], self._label("readings")]
+            for r in rd:
+                p = r.get("p")
+                bar = "█" * int(round((p or 0) * 20)) if isinstance(p, (int, float)) else ""
+                out += blocks.wrap([(f"{bar:<20} ", (P.copper, False, False)),
+                                    (f"{p:.2f}  " if isinstance(p, (int, float)) else "?     ", (P.ink3, False, False)),
+                                    (r["goal"], (P.ink2, False, False))], w, indent=" " * 28, first="  ")
+        if o.get("outcomes"):
+            out += [[], self._label("you will have")]
+            for x in o["outcomes"]:
+                tag = (x.get("by") or "") + ("  · restored from your words" if x.get("restored") else "")
+                out += blocks.wrap([(x.get("text") or "", (P.ink, False, False)), (f"   {tag}", (P.ink3, False, False))], w,
+                                   indent="    ", first="  ◇ ")
+        if o.get("criteria"):
+            out += [[], self._label("done when")]
+            for c in o["criteria"]:
+                out += blocks.wrap([(c, (P.ink2, False, False))], w, indent="    ", first="  · ")
+        if o.get("steps"):
+            out += [[], self._label("the way there")]
+            for st_ in sorted(o["steps"], key=lambda z: (z.get("level") or 1)):
+                after = f"  after {', '.join(st_['after'])}" if st_.get("after") else ""
+                out += blocks.wrap([(f"{st_.get('id')} ", (P.copper, False, False)), (st_.get("text") or "", (P.ink2, False, False)),
+                                    (after, (P.ink3, False, False))], w, indent="      ", first=f"  {st_.get('level') or 1}  ")
+        if o.get("assumed"):
+            out += [[], self._label("assumed, not asked")]
+            for a_ in o["assumed"]:
+                out += blocks.wrap([(a_, (P.ink3, False, False))], w, indent="    ", first="  · ")
+        for title, key, col in (("needs from you", "questions", P.amber), ("yours to do", "yours", P.ink2),
+                                ("the folder does not allow", "missing", P.amber), ("MAYANK cannot", "unsupported", P.ink3)):
+            if o.get(key):
+                out += [[], self._label(title)]
+                for q in o[key]:
+                    out += blocks.wrap([(q, (col, False, False))], w, indent="    ", first="  ? " if key == "questions" else "  · ")
+        cost = o.get("cost_usd")
+        foot = " · ".join(x for x in (f"compiled by {o['served_by']}" if o.get("served_by") else None,
+                                       f"{o['seconds']:.1f} s" if isinstance(o.get("seconds"), (int, float)) else None,
+                                       f"${cost:.4f}" if isinstance(cost, (int, float)) else None, o.get("plan")) if x)
+        out += [[], [("  " + foot, (P.ink3, False, False))]]
+        nxt = ("/answer and your answer" if st == "needs_answers" else "/approve when it reads right" if st in ("ready", "awaiting_approval")
+               else "approved: in a project folder, /plain then ci execute " + str(o.get("plan")) if st == "approved" else "")
+        if nxt:
+            out.append([("  " + nxt, (P.copper, False, False))])
+        return out
+
+    def _learned(self, ln: dict, w: int) -> list[list]:
+        """The person's verdict, and MAYANK's belief about it before and after: the posterior predictive of
+        ALTER's Bayesian linear policy for this answer's context (policy/learned.py), drawn as two curves."""
+        out = [self._label("learned from you")]
+        verdict = "it worked" + (", after your correction" if ln.get("corrected") else "") if ln.get("worked") else "it did not work"
+        out += blocks.wrap([(f"you said {verdict}", (P.ink, False, False)),
+                            (f" · reward {ln['reward']:.2f}" if isinstance(ln.get("reward"), (int, float)) else "", (P.ink3, False, False))], w)
+        b, a = ln.get("before"), ln.get("after")
+        if not (b and a):
+            return out + blocks.wrap([("this answer carried no context to learn about, so no belief moved", (P.ink3, False, False))], w)
+        out += blocks.wrap([(f"belief in {ln.get('what')}", (P.ink3, False, False))], w)
+        out.append([(f"  before {b['mean']:.2f} ± {b['sd']:.2f}", (P.violet, False, False)),
+                    ("   →   ", (P.ink3, False, False)), (f"after {a['mean']:.2f} ± {a['sd']:.2f}", (P.plat, True, False)),
+                    (f"   ({a['n']} lesson{'s' if a['n'] != 1 else ''} from you so far)", (P.ink3, False, False))])
+        out += belief_plot(b, a, min(w, 64), 5)
         return out
 
     def view_claim(self, w: int) -> list[list]:
@@ -671,6 +796,17 @@ class App:
             for c in t["claims"]:
                 counts[c["state"]] = counts.get(c["state"], 0) + 1
             out += [[], self._label("claims"), [("  " + " · ".join(f"{n} {WORD[k]}" for k, n in counts.items()), (P.ink2, False, False))]]
+        sp = p.get("space") or {}
+        if sp.get("considered"):
+            out += [[], self._label("how the model was chosen")]
+            out += blocks.wrap([(f"the request needed a {sp.get('requirement')} model; each model was kept or ruled out by "
+                                 "your grants, its size and availability, then ranked by your routing preference",
+                                 (P.ink3, False, False))], w)
+            for c in sp["considered"]:
+                oc = c.get("outcome") or ""
+                col = P.plat if oc.startswith("chosen") else (P.ink2 if oc.startswith(("fallback", "kept", "ranked")) else P.ink3)
+                out += blocks.wrap([(f"{c.get('model')}", (col, oc.startswith("chosen"), False)), (f"  {oc}", (P.ink3, False, False))],
+                                   w, indent="      ", first="  · ")
         return out
 
     def view_memory(self, w: int) -> list[list]:
@@ -718,8 +854,38 @@ class App:
         return out
 
 
+def belief_plot(before: dict, after: dict, w: int, h: int) -> list[list]:
+    """Two normal curves on one axis (reward 0..1, the policy's scale): before in violet, after in platinum. Each
+    is the posterior predictive the policy holds; nothing is drawn that it does not."""
+    import math as _m
+    cv = Canvas(max(10, w - 4), h)
+    W, H = cv.w, cv.h
+
+    def curve(d, rgb, inten):
+        mu, sd = float(d["mean"]), max(float(d["sd"]), 1e-3)
+        xs = [i / (W - 1) for i in range(W)]
+        ys = [_m.exp(-0.5 * ((x - mu) / sd) ** 2) for x in xs]
+        top = max(ys) or 1.0
+        for i, y in enumerate(ys):
+            py = (H - 1) - (y / top) * (H - 2)
+            cv.points([i], [py], rgb, inten)
+    curve(before, P.violet, 0.7)
+    curve(after, P.plat, 1.0)
+    for i in range(W):
+        cv.points([i], [H - 1], P.line, 0.6)
+    rows: list[list] = [[] for _ in range(h)]
+    grid = [[(" ", None)] * cv.cols for _ in range(h)]
+    for r, c, ch, rgb in cv.cells(P.bg):
+        grid[r][c] = (ch, rgb)
+    for r in range(h):
+        rows[r] = [("  ", (P.ink3, False, False))] + [(ch, (rgb or P.bg, False, False)) for ch, rgb in grid[r]]
+    rows.append([("  0", (P.ink3, False, False)), (" " * max(1, cv.cols - 4), (P.ink3, False, False)), ("1", (P.ink3, False, False))])
+    return rows
+
+
 COMMANDS = {"q", "quit", "exit", "m", "memory", "search", "s", "home", "claims", "check", "cockpit", "halt", "resume",
-            "forget", "lite", "help", "keys", "model", "plain", "why"}
+            "forget", "lite", "help", "keys", "model", "plain", "why", "plan", "ask", "answer", "approve", "yes", "no",
+            "fixed"}
 
 
 # ---------------------------------------------------------------------- the worker: everything slow lives here
@@ -765,10 +931,17 @@ def worker(app: App, events: "queue.Queue", open_runtime) -> None:
                 except Exception:
                     here = None
                 r = {"route": "ask", "why": f"you pinned {app.pinned}"} if app.pinned else front.route(arg, here)
+                if r["route"] != "kernel":
+                    from .objective import is_ambition
+                    amb, why = is_ambition(arg)
+                    if amb:
+                        r = {"route": "objective", "why": why}
                 k = kernel_box.get("k") if r["route"] == "kernel" else None
                 if r["route"] == "kernel" and k is None:
                     k = kernel_box["k"] = _open_kernel()
-                if r["route"] == "kernel" and k is not None:
+                if r["route"] == "objective":
+                    rt.objective(arg, pinned=app.pinned)
+                elif r["route"] == "kernel" and k is not None:
                     app.stop_event = threading.Event()
                     rt.kernel_run(arg, k, why=r["why"], stop=app.stop_event, sid=app.sid)
                     app.stop_event = None
@@ -779,6 +952,23 @@ def worker(app: App, events: "queue.Queue", open_runtime) -> None:
                     t = rt.ask(arg, pinned=app.pinned)
                     _save_turn(kernel_box, app.sid, "ask", t)
                 events.put(("field", rt.field()))
+            elif job == "objective":
+                rt.objective(arg, pinned=app.pinned)
+            elif job == "question":
+                t = rt.ask(arg, pinned=app.pinned)
+                _save_turn(kernel_box, app.sid, "ask", t)
+            elif job == "answer_objective":
+                plan_id, request, answers = arg
+                rt.objective(request, answers_to=plan_id, answers=answers, pinned=app.pinned)
+            elif job == "approve":
+                rec = rt.approve_objective(arg)
+                events.put(("toast", "approved. In a project folder ALTER works on it as a goal (writes still need "
+                            f"your approval): /plain, then ci execute {rec['id']}"))
+            elif job == "learn":
+                inter, worked, fixed = arg
+                ev = rt.learn(inter, worked, corrected=fixed)
+                if ev.get("before") is None:
+                    events.put(("toast", "recorded. This answer carried no context to learn about, so no belief moved"))
             elif job == "model":
                 if not arg:
                     ms = [m["key"] for m in rt.models()]

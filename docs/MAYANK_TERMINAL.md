@@ -23,7 +23,10 @@ Inside the terminal view:
 | `/cockpit` | open the page |
 | `/model haiku` | answer with that model from now on (faster and cheaper than what routing may pick) |
 | `/model auto` | let routing choose again; `/model` alone lists the models you may use |
-| `/why` | the last answer's receipt: where it was routed and why, the model, cost, records sent, every check |
+| `/why` | the last answer's receipt: where it was routed and why, the model, cost, records sent, every check, and every model routing considered |
+| `/plan TEXT` · `/ask TEXT` | make it an objective, or a question (said plainly, an ambition becomes an objective without it) |
+| `/answer TEXT` · `/approve` | answer the objective's questions in your words; approve it |
+| `/yes` · `/no` · `/fixed` | did the answer work? MAYANK learns from it, and shows how its belief moved |
 | `/plain` | hand over to the classic session (goals in a project folder, approvals, steering) |
 | `ctrl-c` | stop a running kernel run at its next step; quit when idle |
 | `?` | list the keys |
@@ -44,6 +47,41 @@ front door's. A request typed into the view goes where the front door would send
 
 Every turn is kept sealed in kernel.db (`front.add_turn`), so `mayank history` and `mayank resume` see it. Home also says
 what the kernel holds: jobs running or waiting in the background, and answers in the last day it did not vouch for.
+
+## Ambition, not instructions
+
+The person says what they want; MAYANK does the rest of the asking. Three things in the view carry that, each built on
+machinery ALTER already had:
+
+**An ambition becomes an objective.** A sentence that wants something ("I want to start a weekend bakery delivery
+service in my neighbourhood") is told from a question by plain rules that say why (`horizon/objective.py`
+`is_ambition`; `/plan` and `/ask` override them). It goes to ALTER's intent compiler: one routed model call in plan mode,
+checked by code, with every action the person asked for kept as an outcome. The view shows the objective in the order a
+person reads it: the goal; the readings of the sentence with their probabilities when it can mean more than one thing;
+what they will have and whether MAYANK can do it or it is theirs to do; when it is done (the success criteria); the way
+there, in dependency levels; what was assumed; what MAYANK needs from them. `/answer` gives it their words and it is
+compiled again as a revision; `/approve` records the decision. Nothing runs from the view: in a project folder the
+approved objective runs through ALTER's governed agent, writes and test runs still needing approval.
+
+In the nucleus the person stays at the centre: the body does not dissolve for an ambition. The objective unfolds around
+the figure, its steps on rings outward from the chest (one ring per dependency level, joined where one step waits on
+another), the outcomes outermost; each reading of the sentence is a branch from the head as long as its probability,
+amber while MAYANK must ask which was meant (intent divergence, from the compiler's own `interpretations`). Positions
+are layout; what is drawn is the record.
+
+**MAYANK understands the person first.** Before an answer, one line says what shaped it: the mode the request was taken
+in and why (a skill the person is growing is taught rather than done for them) and how they asked models to be chosen.
+It is read from their settings and growth record (`Runtime.for_you`).
+
+**Every answer can teach it.** `/yes`, `/no` or `/fixed` goes through ALTER's own outcome path (`record_outcome`). That
+updates, in closed form, the Bayesian linear policy that chooses which of the person's records go with a request, under a
+token budget and a privacy cost (policy/learned.py: the knapsack of the objective in docs/03). The view draws the belief
+before and after, the posterior predictive for this answer's context as two curves, with the numbers. One lesson moves it
+a little (on the live run: 0.60 ± 0.34 to 0.64 ± 0.33); it is shown exactly as it moved.
+
+**The model was chosen under constraints.** `/why` lists every model routing considered and what kept or ruled each out
+(a vendor the person has not granted, a context window too small, unavailable, a test double), then the chosen one and its
+fallbacks. Model selection stays beneath the surface and is one key away.
 
 ## One design system
 
