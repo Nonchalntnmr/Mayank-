@@ -45,7 +45,7 @@
     alter permissions [vault on [--path P] [--provider P …] | vault off | vault topic "name in the vault" …
                        | github on|off | memory on|off
                        | provider claude-cli|anthropic|openai|… on|off
-                       | autonomy grant [--actions N] [--minutes M] | autonomy revoke]
+                       | autonomy grant [--actions N] [--minutes M] [--risk low|medium] | autonomy revoke]
     alter vault search "…" | eval [FILE] | download
                                            notes marked `private: true` and the vault.exclude folders are
                                            never read, by this or by anything else in ALTER
@@ -1552,6 +1552,8 @@ def cmd_permissions(argv: list[str]) -> int:
         ap.add_argument("action", choices=["grant", "revoke"])
         ap.add_argument("--actions", type=int, default=30)
         ap.add_argument("--minutes", type=int, default=60)
+        ap.add_argument("--risk", choices=["low", "medium"],
+                        help="calibrated: only actions at or below this risk run without asking (high always asks)")
         a = ap.parse_args(argv[1:])
         if a.action == "revoke":
             n = sum(ws.revoke(uid, x["id"]) for x in ws.active_auths(uid, here.project_id, "autonomous"))
@@ -1560,14 +1562,16 @@ def cmd_permissions(argv: list[str]) -> int:
             return 0
         try:
             aid = ws.grant_autonomy(uid, here.project_id, ["write_file", "run_tests"], max_actions=a.actions,
-                                    max_seconds=a.minutes * 60, ttl_minutes=a.minutes)
+                                    max_seconds=a.minutes * 60, ttl_minutes=a.minutes, risk_ceiling=a.risk)
         except WorkspaceError as e:
             print(f"alter: {e}", file=sys.stderr)
             return 2
         ws.set_mode(uid, "autonomous")
-        print(f"Autonomy {aid}: in {here.root} only, ALTER may write files and run the tests without asking, up to "
-              f"{a.actions} actions within {a.minutes} minutes. Everything else still asks. Stop at once: alter halt. "
-              "Undo: alter permissions autonomy revoke.")
+        scope = (f"only {a.risk}-risk writes and test runs{' and below' if a.risk == 'medium' else ''} go ahead without "
+                 "asking" if a.risk else "writes and test runs go ahead without asking")
+        print(f"Autonomy {aid}: in {here.root} only, {scope}, up to {a.actions} actions within {a.minutes} minutes. "
+              "High-risk actions (build, CI and dependency files, scripts, removing most of a file, test config) "
+              "always ask. Stop at once: alter halt. Undo: alter permissions autonomy revoke.")
         return 0
     if argv:
         print(__doc__.split("alter permissions", 1)[1].split("alter vault", 1)[0].strip(), file=sys.stderr)

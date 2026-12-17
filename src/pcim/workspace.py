@@ -315,7 +315,8 @@ class Workspace:
         return aid
 
     def grant_autonomy(self, user_id: str, project_id: str, tools: list[str], max_actions: int = 10,
-                       max_seconds: int = 900, ttl_minutes: int = 60) -> str:
+                       max_seconds: int = 900, ttl_minutes: int = 60, risk_ceiling: str | None = None) -> str:
+        """`risk_ceiling` ("low" or "medium", risk.py): actions above it still ask; high risk always asks."""
         self._row(user_id, project_id)
         bad = set(tools) - set(EXECUTABLE_TOOLS)
         if bad or not tools:
@@ -324,11 +325,16 @@ class Workspace:
             raise WorkspaceError("authorize a workspace for this project first")
         if not (1 <= max_actions <= 200 and 1 <= max_seconds <= 86400 and 1 <= ttl_minutes <= 7 * 24 * 60):
             raise WorkspaceError("limits out of range")
+        if risk_ceiling is not None and risk_ceiling not in ("low", "medium"):
+            raise WorkspaceError("risk ceiling is low or medium (high risk always asks)")
         spec = {"tools": sorted(set(tools)), "max_actions": int(max_actions), "max_seconds": int(max_seconds)}
+        if risk_ceiling:
+            spec["risk_ceiling"] = risk_ceiling
         aid = self._insert_auth(user_id, project_id, "autonomous", spec,
                                 utcnow() + dt.timedelta(minutes=ttl_minutes))
         self.audit.append(user_id, "autonomy.grant", project=project_id, auth=aid, tools=spec["tools"],
-                          max_actions=max_actions, max_seconds=max_seconds, ttl_minutes=ttl_minutes)
+                          max_actions=max_actions, max_seconds=max_seconds, ttl_minutes=ttl_minutes,
+                          risk_ceiling=risk_ceiling)
         return aid
 
     def revoke(self, user_id: str, auth_id: str, audit: bool = True) -> bool:

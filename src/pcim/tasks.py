@@ -153,6 +153,7 @@ class TaskQueue:
                 self.audit.append(user_id, "task.duplicate", task=dup[0]["id"], project=project_id)
                 return dup[0]["id"], "", False
         tid, now = new_id("task"), utcnow().isoformat()
+        d = None
         try:
             validate_args(tool, args)
             d = self.gov.decide(user_id, project_id, tool, args)
@@ -169,7 +170,8 @@ class TaskQueue:
              self._seal(user_id, project_id, args, tid, "args")),
         )
         self.audit.append(user_id, "task.propose", task=tid, project=project_id, tool=tool[:40], status=status,
-                          requested_by=requested_by[:40], authorization=aid)
+                          requested_by=requested_by[:40], authorization=aid,
+                          risk=((getattr(d, "risk", None) or {}).get("level")))
         return tid, status, True
 
     def approve(self, user_id: str, task_id: str) -> Task:

@@ -359,6 +359,8 @@ class Runtime:
                              done=list(done or []), retry=list(retry or []), cancel=cancel)
             rec = res["plan"]
             pend = (rec.get("contract_state") or {}).get("pending") or []
+            if not pend and res.get("outcome") == "failed":   # the project's agent session still waits on an earlier
+                pend = [t.id for t in agent.queue.list(self.uid, here.project_id, status="awaiting_approval", limit=10)]
             ev = ob.event(rec)
             ev.update(running=False, run_status=res.get("outcome"), run_words=ob.RUN_WORDS.get(res.get("outcome"), res.get("outcome")),
                       pending=ob.pending_detail(agent.queue, self.uid, pend), project=here.name,
@@ -379,8 +381,11 @@ class Runtime:
         """The person's answer to one action the run waits on, then the run carries on: resolved under the plan's
         lock (as `ci approve` does), so the step is never judged while the turn it resumes is still running."""
         from .. import plan_exec as px
-        with px.plan_lock(self.ci, plan_id):
+        owner = px.plan_for_task(self.ci, self.uid, task_id) or plan_id   # an action an earlier run left waiting is
+        with px.plan_lock(self.ci, owner):                                 # answered under that run's lock
             self._agent().resolve(self.uid, task_id, bool(approve), reason or "")
+        if owner != plan_id:
+            self.run_objective(owner, here)   # let the earlier run record what happened, then carry on with this one
         return self.run_objective(plan_id, here)
 
     # ------------------------------------------------------------------ learning from the person
