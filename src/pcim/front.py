@@ -66,7 +66,7 @@ ALTER = {"init", "setup", "goals", "goal", "say", "pause", "approve", "deny", "u
 CI = {"models", "weekly", "skills", "scorecard", "challenge", "route", "twin", "mesh", "audit", "halt", "outcome",
       "practice", "mode", "prefer"}
 FRONT = {"ask", "run", "plan", "execute", "analyze", "amplify", "learn", "doctor", "history", "resume", "cancel", "config",
-         "update", "restart", "logs", "help", "version", "voice", "call", "tasks", "devices", "cockpit"}
+         "update", "restart", "logs", "help", "version", "voice", "call", "tasks", "devices", "cockpit", "discover"}
 COMMANDS = KERNEL | ALTER | CI | FRONT
 RESEARCH = {"add", "allow", "rate", "report", "retractions", "digest", "test", "watch", "check", "watches", "papers"}
 KERNEL_GOOD = {"verified", "corroborated", "tested", "checked", "grounded", "thought", "answered, unchecked"}
@@ -546,6 +546,58 @@ def cmd_analyze(argv: list[str]) -> int:
     out.note(f"→ goal: {r['why']}")
     return out.result(goal_request(objective, r, out, ci=ci, uid=uid, here=here, timeout=timeout,
                                    background=bool(f.get("--background")), dry=bool(f.get("--dry-run")), read_only=True))
+
+
+def cmd_discover(argv: list[str]) -> int:
+    """What MAYANK can do for you that you have not used, each on evidence from your own store (pcim.discover).
+    `--json` for scripts; `no ID` never shows that one again. Reads only; nothing is sent anywhere."""
+    from . import discover as dsc
+    from . import terminal as T
+    import contextlib
+    import io
+    err = io.StringIO()
+    try:
+        with contextlib.redirect_stderr(err):
+            ci, uid = T._open()
+    except SystemExit:
+        print("mayank discover: no ALTER identity here (alter setup creates one)", file=sys.stderr)
+        return USAGE
+    if argv[:1] == ["no"]:
+        if len(argv) != 2:
+            print("usage: mayank discover no ID", file=sys.stderr)
+            return USAGE
+        try:
+            dsc.dismiss(ci, uid, argv[1])
+        except ValueError as e:
+            print(f"mayank discover: {e}", file=sys.stderr)
+            return USAGE
+        print(f"{argv[1]}: not shown again.")
+        return 0
+    here = None
+    try:
+        from .terminal import _here
+        here = _here(ci, uid)
+    except Exception:
+        here = None
+    from .horizon.runtime import Runtime
+    r = Runtime(ci, uid, origin="terminal").discover(here=here)
+    if "--json" in argv:
+        print(json.dumps(r, indent=1))
+        return 0
+    fs = r["findings"]
+    if not fs:
+        print("Nothing to suggest: you already use what your store shows would help, or there is not enough of your "
+              "own evidence yet.")
+    for i, f in enumerate(fs, 1):
+        print(f"{i}. {f['name']}  [{f['id']}]")
+        print(f"   {f['does']}")
+        print(f"   why you: {f['evidence']}")
+        if f.get("first"):
+            print(f"   first: {f['first']}")
+        print(f"   try: {f['command']}" + ("   (in mayank's view)" if f["command"].startswith("/") else ""))
+        print(f"   it will not: {f['wont']}")
+    print(f"Read from your store in {r['ms']:.0f} ms; nothing was sent anywhere. `mayank discover no ID` hides one.")
+    return 0
 
 
 def cmd_history(argv: list[str]) -> int:
@@ -1047,7 +1099,7 @@ def _main(argv: list[str]) -> int:
                 return USAGE
             return P.call_me(rest[1:])
         return {"voice": P.voice, "tasks": P.tasks, "devices": P.devices}[head](rest)
-    table = {"analyze": cmd_analyze, "history": cmd_history, "cancel": cmd_cancel, "resume": cmd_resume,
+    table = {"analyze": cmd_analyze, "history": cmd_history, "discover": cmd_discover, "cancel": cmd_cancel, "resume": cmd_resume,
              "config": cmd_config, "logs": cmd_logs, "restart": cmd_restart, "doctor": cmd_doctor, "update": cmd_update}
     if head in table:
         return table[head](rest)

@@ -57,6 +57,8 @@ mayank analyze [PATH] ["focus"] a read-only goal: the project's architectural we
 mayank research …               your notes against a hypothesis (`alter research`: test, watch, papers, retractions)
 mayank amplify "idea"           amplify mode: your thinking first, then where it holds and where it does not
 mayank learn "subject"          learn mode; `mayank learn` alone still refits the kernel's policy
+mayank discover [--json]        what MAYANK can do for you that you have not used, on evidence from your own store
+                                (`no ID` hides one for good); the view's `/discover` shows the same
 mayank status · doctor · models · memory · history · config · weekly · timings · queue
 mayank resume [ID] · cancel ID  a goal (goal_…) or a background job (job_…); `resume` alone reopens your last session
 mayank start · stop · restart · logs     ALTER's local server (the dashboard), and the logs

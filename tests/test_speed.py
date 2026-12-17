@@ -298,6 +298,14 @@ def test_a_stream_that_errs_or_hangs_fails_like_the_plain_call():
     assert e.value.kind == "timeout" and hung.killed
 
 
+def test_a_stream_without_a_result_reports_only_what_the_cli_said_in_words():
+    init = json.dumps({"type": "system", "subtype": "init", "cwd": "/tmp/x", "model": "opus", "session_id": "s"})
+    with streaming(lambda t: None), pytest.raises(ClaudeCLIError) as e:
+        _adapter(_Proc([init, _delta("half an ans"), "Error: credit balance is too low"], rc=1), {}).generate(
+            RenderedPrompt(system="s", user="u"))
+    assert "credit balance is too low" in str(e.value) and "session_id" not in str(e.value)
+
+
 def test_agent_steps_never_stream():
     calls = []
 
