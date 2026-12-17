@@ -1,0 +1,423 @@
+"""MAYANK's terminal (pcim/horizon): one runtime, two windows.
+
+The design tokens are the website's own; the session log is shared and sealed; each step of a question is an
+event emitted when it is true; claims are checked against the person's records and agreement between models is
+never called evidence; the terminal and the page rebuild a turn by the same rules; nothing on screen moves
+without an event. No network, no model call (the mock provider is ALTER's offline test double)."""
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+
+from pcim.api import create_app
+from pcim.engine import PersonalCI
+from pcim.horizon import blocks, bus, design, verify
+from pcim.horizon.braille import Canvas
+from pcim.horizon.nucleus import Nucleus, HALF_LIFE_DAYS
+from pcim.horizon.runtime import Runtime
+from pcim.horizon.screen import Screen, color_depth, rgb256
+from pcim.horizon.session import Session
+from pcim.horizon import tui
+
+REPO = Path(__file__).resolve().parents[1]
+DASH = REPO / "src" / "pcim" / "dashboard"
+
+
+@pytest.fixture
+def store(tmp_path):
+    ci = PersonalCI(tmp_path / "data", seed=0)
+    token = ci.onboard("ana", "", ("mock",))["api_token"]
+    for t in ("Eigenvalues of a symmetric matrix are real",
+              "The spectral theorem says a real symmetric matrix is orthogonally diagonalizable",
+              "Canopy cover cools streets at night in Austin",
+              "Heat study uses monthly Landsat data"):
+        ci.remember("ana", t, "fact")
+    return ci, token
+
+
+# ------------------------------------------------------------------ design: the website's tokens, not new ones
+def test_every_css_token_is_the_pages_own():
+    page = (DASH / "mayank.html").read_text()
+    for name, value in design.CSS.items():
+        assert re.search(rf"--{name}:\s*{re.escape(value)};", page), f"--{name} is not {value} on the page"
+    for name, alpha in (("ink2", design.INK2_ALPHA), ("ink3", design.INK3_ALPHA), ("line", design.LINE_ALPHA)):
+        assert re.search(rf"--{name}:\s*rgba\(239, 232, 219, {alpha:.2f}\);", page)
+    assert "letter-spacing: 0.56em" in page and design.WORDMARK == " ".join("MAYANK")
+
+
+def test_every_shader_colour_is_the_renderers_own():
+    gl = (DASH / "mayank-gl.js").read_text()
+    names = {"plat": "PLAT", "cyan_gl": "CYAN", "violet": "VIOLET", "amber": "AMBER"}
+    for key, shader in names.items():
+        r, g, b = design.GL[key]
+        assert f"{shader} = vec3({r:.2f}, {g:.2f}, {b:.2f})" in gl, f"{shader} changed on the page"
+
+
+def test_no_green_hacker_palette():
+    for name, rgb in vars(design.Palette).items():
+        if isinstance(rgb, tuple) and len(rgb) == 3:
+            r, g, b = rgb
+            assert not (g > r + 40 and g > b + 40), f"{name} is green"
+
+
+# ------------------------------------------------------------------ the session log
+def test_the_session_is_shared_across_processes_and_sealed(store, tmp_path):
+    ci, _ = store
+    bus.Bus(ci, "ana", "terminal").emit("intent", text="are eigenvalues real?", words=["eigenvalue"])
+    other = PersonalCI(tmp_path / "data", seed=0)          # a second process on the same store
+    got = bus.since(other, "ana", 0)
+    assert [e["kind"] for e in got["events"]] == ["intent"] and got["events"][0]["origin"] == "terminal"
+    bus.Bus(other, "ana", "cockpit").emit("halt")
+    assert [e["origin"] for e in bus.since(ci, "ana", 0)["events"]] == ["terminal", "cockpit"]
+    raw = ci.store._db.execute("SELECT state_ct FROM policy_states WHERE name=?", (bus.STATE,)).fetchone()[0]
+    assert b"eigenvalues" not in bytes(raw)                 # sealed with the person's key, like every record
+
+
+def test_unknown_events_are_refused_and_the_ring_is_bounded(store):
+    ci, _ = store
+    b = bus.Bus(ci, "ana", "terminal")
+    with pytest.raises(ValueError):
+        b.emit("sparkle")
+    for i in range(bus.RING + 5):
+        b.emit("error", text=str(i))
+    got = bus.since(ci, "ana", 0, bus.RING)
+    assert got["kept"] == bus.RING and got["cursor"] == bus.RING + 5 and got["events"][0]["text"] == "5"
+
+
+def test_forget_deletes_the_log_and_says_so_in_the_audit(store):
+    ci, _ = store
+    bus.Bus(ci, "ana", "terminal").emit("intent", text="x")
+    assert bus.forget(ci, "ana") == 1
+    assert bus.since(ci, "ana", 0)["events"] == []
+    assert any(e["event"] == "mayank.session.forget" for e in ci.store.query(
+        "SELECT event FROM audit WHERE user_id='ana'"))
+
+
+# ------------------------------------------------------------------ the runtime
+def test_a_question_emits_each_step_in_order_and_only_when_true(store):
+    ci, _ = store
+    rt = Runtime(ci, "ana")
+    seen = []
+    rt.bus.listen(seen.append)
+    t = rt.ask("Are the eigenvalues of a symmetric matrix real?")
+    kinds = [e["kind"] for e in seen]
+    assert kinds[:4] == ["intent", "retrieve", "orchestrate", "answer"] and kinds[-1] == "complete"
+    assert t.error is None and t.answer["served_by"].startswith("mock")
+    assert seen[3]["test_double"] is True                   # the mock is labelled, never passed off as a model
+    ret = seen[1]
+    assert ret["about"] >= 1 and all(set(h) >= {"id", "score", "about"} for h in ret["hits"])
+    assert set(seen[3]["sent"]) == set(t.answer["sent"])
+
+
+def test_claims_are_sourced_only_by_a_record_and_say_which(store):
+    ci, _ = store
+    rt = Runtime(ci, "ana")
+    records = list(rt.entities().values())
+    out = verify.match(ci, ["Eigenvalues of a symmetric matrix are real numbers always",
+                            "Quantum chromodynamics explains the colour of gluons in jets"], records)
+    assert out[0]["state"] == "sourced" and "Eigenvalues" in out[0]["evidence"][0]["label"]
+    assert out[1]["state"] == "unsupported" and out[1]["evidence"] == []
+    assert "not checked" not in verify.uncertainty(out[0]) and "model's statement alone" in verify.uncertainty(out[1])
+
+
+def test_a_claim_resting_on_a_contradicted_memory_is_contested(store):
+    ci, _ = store
+    rt = Runtime(ci, "ana")
+    recs = [dict(e, meta=dict(e["meta"], conflict=True)) for e in rt.entities().values() if "Canopy" in e["label"]]
+    out = verify.match(ci, ["Canopy cover cools streets at night in Austin by a lot"], recs)
+    assert out[0]["state"] == "contested"
+
+
+def test_model_agreement_is_never_reported_as_evidence():
+    claims = [{"i": 0, "text": "a", "state": "unsupported", "evidence": [], "history": []},
+              {"i": 1, "text": "b", "state": "sourced", "evidence": [{"relevance": 0.9}], "history": []}]
+    changed = verify.parse_check('{"claims": [{"n": 1, "dispute": false}, {"n": 2, "dispute": true, "why": "w", '
+                                 '"correction": "c"}]}', claims, "other:model")
+    assert [c["state"] for c in changed] == ["agreed", "disputed"]
+    assert "not evidence" in verify.uncertainty(claims[0])
+    assert claims[1]["correction"] == {"by": "other:model", "why": "w", "text": "c"} and claims[1]["text"] == "b"
+    assert verify.parse_check("not json", claims, "x") == []
+
+
+def test_check_refuses_honestly_without_a_second_model(store):
+    ci, _ = store
+    rt = Runtime(ci, "ana")
+    rt.ask("Are the eigenvalues of a symmetric matrix real?")
+    s = Session()
+    for e in bus.since(ci, "ana", 0)["events"]:
+        s.apply(e)
+    if s.turn_for_check() is None:
+        pytest.skip("the mock answer had no claims")
+    r = rt.check(s.turn)
+    assert r["ok"] is False and "no second model" in r["why"] and "nothing was sent" in r["why"]
+
+
+def test_home_shows_only_records_and_names_what_it_could_not_read(store):
+    ci, _ = store
+    h = Runtime(ci, "ana").home()
+    assert set(h) >= {"goals", "waiting", "due", "recent", "unread", "halted"}
+    assert all(r["kind"] in ("memory", "note", "decision", "knowledge") for r in h["recent"])
+    assert isinstance(h["unread"], list)
+
+
+def test_halt_from_one_window_is_seen_by_the_other(store):
+    ci, token = store
+    rt = Runtime(ci, "ana")
+    rt.halt()
+    assert rt.halted() and bus.since(ci, "ana", 0)["events"][-1]["kind"] == "halt"
+    rt.resume()
+    assert not rt.halted()
+
+
+def test_since_last_counts_actions_without_text(store):
+    ci, _ = store
+    rt = Runtime(ci, "ana")
+    assert rt.since_last() is None
+    rt.mark_seen()
+    ci.remember("ana", "A new fact arrives", "fact")
+    s = rt.since_last()
+    assert s["events"] >= 1 and all(isinstance(n, int) for _, n in s["by"])
+
+
+# ------------------------------------------------------------------ the page is the same session
+def test_a_question_asked_on_the_page_reaches_the_terminal(store):
+    ci, token = store
+    c = TestClient(create_app(ci))
+    h = {"Authorization": f"Bearer {token}"}
+    r = c.post("/v1/mayank/ask", json={"question": "Are eigenvalues of a symmetric matrix real?"}, headers=h)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert {"interaction_id", "text", "served_by", "sent", "claims"} <= set(body)
+    got = c.get("/v1/mayank/session?after=0", headers=h).json()
+    assert got["events"][0]["kind"] == "intent" and got["events"][0]["origin"] == "cockpit"
+    s = Session()
+    for e in bus.since(ci, "ana", 0)["events"]:      # what the terminal's poller reads
+        s.apply(e)
+    assert s.turn["origin"] == "cockpit" and s.turn["answer"]["interaction"] == body["interaction_id"]
+    assert c.post("/v1/mayank/session/check", headers=h).status_code in (200, 409)
+    assert c.delete("/v1/mayank/session", headers=h).json()["deleted_versions"] == 1
+    assert c.get("/v1/mayank/session").status_code == 401
+
+
+def test_an_empty_question_is_refused_before_anything_is_recorded(store):
+    ci, token = store
+    with pytest.raises(ValueError):
+        Runtime(ci, "ana").ask("   ")
+    assert bus.since(ci, "ana", 0)["events"] == []
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_the_page_rebuilds_a_turn_by_the_terminals_rules(store, tmp_path):
+    ci, _ = store
+    rt = Runtime(ci, "ana")
+    rt.ask("Are the eigenvalues of a symmetric matrix real?")
+    rt.bus.emit("correction", i=0, by="other:m", why="w", text="c")
+    evs = bus.since(ci, "ana", 0)["events"]
+    s = Session()
+    for e in evs:
+        s.apply(e)
+    js = tmp_path / "run.mjs"
+    shutil.copyfile(DASH / "mayank-session.js", tmp_path / "session.mjs")
+    js.write_text("import { reduce, blank } from './session.mjs';\nimport fs from 'fs';\n"
+                  "let t = blank(); for (const e of JSON.parse(fs.readFileSync(process.argv[2]))) t = reduce(t, e);\n"
+                  "console.log(JSON.stringify(t));\n")
+    (tmp_path / "ev.json").write_text(json.dumps(evs))
+    r = subprocess.run(["node", str(js), str(tmp_path / "ev.json")], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    page = json.loads(r.stdout)
+    py = json.loads(json.dumps(s.turn))
+    for k in ("origin", "question", "words", "about", "plan", "answer", "errors", "done"):
+        assert page[k] == py[k], k
+    assert [(c["text"], c["state"], c.get("correction")) for c in page["claims"]] == \
+           [(c["text"], c["state"], c.get("correction")) for c in py["claims"]]
+
+
+# ------------------------------------------------------------------ intelligence objects
+MD = """# Result
+
+A **symmetric** matrix $A = A^T$ has real eigenvalues; see [the proof](https://example.org/p).
+
+- one item with `code`
+- two
+
+$$\\lambda = \\frac{x^T A x}{x^T x}$$
+
+| model | ms |
+|---|---|
+| a | 12 |
+| b | 30 |
+| c | -4 |
+
+```python
+x = 1
+```
+"""
+
+
+def test_no_raw_markdown_reaches_the_screen():
+    lines = blocks.render(blocks.parse(MD), 60)
+    text = "\n".join("".join(t for t, _ in ln) for ln in lines)
+    assert "**" not in text and "`" not in text and "$$" not in text and "|---" not in text and "# " not in text
+    assert "R E S U L T" in text and "λ" in text and "Aᵀ" in text and "[1] https://example.org/p" in text
+    assert all(blocks.width("".join(t for t, _ in ln)) <= 60 for ln in lines)
+
+
+def test_bars_come_only_from_a_numeric_column():
+    rows = blocks._table([["model", "ms"], ["a", "12"], ["b", "30"], ["c", "-4"]], 60, [])
+    bars = ["".join(t for t, _ in r) for r in rows[2:]]
+    assert bars[1].count("█") > bars[0].count("█") and "█" in bars[2]
+    assert all("█" not in "".join(t for t, _ in r) for r in blocks._table([["k", "v"], ["a", "x"], ["b", "y"]], 60, []))
+
+
+def test_tex_becomes_unicode():
+    assert blocks.tex(r"\alpha^2 + \sum_{i} x_i \le \sqrt{n}") == "α² + ∑ᵢ xᵢ ≤ √n"
+    assert blocks.tex(r"\mathbb{R}^n") == "ℝⁿ"
+
+
+# ------------------------------------------------------------------ the nucleus moves only with events
+FIELD = {"entities": [{"id": f"e{i}", "kind": "memory", "xyz": [np.cos(i), np.sin(i), 0.1 * i % 1], "weight": 0.2 + 0.1 * i,
+                       "t": None, "meta": {"conflict": i == 3}} for i in range(8)],
+         "links": [{"a": "e1", "b": "e2", "rel": "contradicts"}]}
+
+
+def test_without_events_the_nucleus_stays_at_rest():
+    n = Nucleus(120)
+    n.load(FIELD)
+    for _ in range(400):
+        n.step(0.05)
+    assert n.state == "idle" and not n.branches and not n.claims and float(n.lit.max()) < 1e-6
+
+
+def test_each_state_follows_its_event():
+    n = Nucleus(120)
+    n.load(FIELD)
+    n.apply({"kind": "intent"})
+    assert n.state == "intent"
+    n.apply({"kind": "retrieve", "hits": [{"id": "e2", "score": 0.9, "about": True}, {"id": "e5", "score": 0.3, "about": False}]})
+    assert n.state == "retrieve" and n.lit_target[2] == 1.0 and 0 < n.lit_target[5] < 0.5
+    n.apply({"kind": "orchestrate", "chosen": "a:m1", "fallbacks": ["b:m2"]})
+    assert [b["name"] for b in n.branches] == ["a:m1", "b:m2"]
+    n.apply({"kind": "answer", "served_by": "a:m1", "sent": ["e4"]})
+    assert n.branches[0]["served"] and not n.branches[1]["served"] and n.lit_target[4] >= 0.9
+    n.apply({"kind": "claims", "claims": ["x", "y"]})
+    n.apply({"kind": "verify", "i": 1, "state": "contested", "evidence": ["e3"]})
+    n.apply({"kind": "contradiction", "i": 1, "evidence": ["e3"]})
+    assert n.state == "contradiction" and n.claims[1]["evidence"] == [3]
+    n.apply({"kind": "complete"})
+    for _ in range(80):
+        n.step(0.05)
+    assert n.state == "idle" and n.focus < 0.05
+
+
+def test_brightness_is_weight_faded_by_a_stated_half_life():
+    import datetime as dt
+    now = dt.datetime.now(dt.timezone.utc)
+    f = {"entities": [{"id": "new", "kind": "memory", "xyz": [0, 0, 0], "weight": 1.0, "t": now.isoformat(), "meta": {}},
+                      {"id": "old", "kind": "memory", "xyz": [0, 0, 0], "weight": 1.0,
+                       "t": (now - dt.timedelta(days=HALF_LIFE_DAYS)).isoformat(), "meta": {}}], "links": []}
+    n = Nucleus(0)
+    n.load(f)
+    assert n.base[0] > n.base[1] and HALF_LIFE_DAYS == 30.0
+
+
+def test_reduced_motion_does_not_spin():
+    n = Nucleus(60, reduced=True)
+    n.load(FIELD)
+    a = n.angle
+    for _ in range(50):
+        n.step(0.1)
+    assert n.angle == a
+
+
+def test_braille_light_adds_and_stays_in_bounds():
+    cv = Canvas(4, 2)
+    cv.points([0, 1, 100, -3], [0, 0, 0, 0], (200, 100, 50), [1.0, 0.5, 1.0, 1.0])
+    cells = list(cv.cells())
+    assert len(cells) == 1 and cells[0][2] == chr(0x2800 | 0x01 | 0x08)
+
+
+# ------------------------------------------------------------------ the terminal
+def test_the_composer_works_before_the_runtime_has_opened():
+    app = tui.App(100, 30)
+    app.draw()
+    text = tui.plain(app.screen)
+    assert "M A Y A N K" in text and "ask anything" in text and "reading your records" in text
+    for ch in "hello":
+        app.key(ch)
+    app.key("left"), app.key("backspace")
+    assert app.buf == "helo" and app.cur == 3
+    app.key("enter")
+    assert app.jobs.get_nowait() == ("ask", "helo") and app.busy
+
+
+def test_commands_queue_work_and_never_fake_it():
+    app = tui.App(100, 30)
+    app.submit("/m canopy")
+    assert app.jobs.get_nowait() == ("search", "canopy")
+    app.submit("/check")
+    assert app.jobs.empty() and "nothing to check" in app.notice[0]
+    app.submit("/halt")
+    assert app.jobs.get_nowait() == ("halt", None)
+    app.submit("/nope now")
+    assert "no command" in app.notice[0]
+
+
+def test_an_answer_renders_as_objects_with_claim_states(store):
+    ci, _ = store
+    rt = Runtime(ci, "ana")
+    app = tui.App(130, 40)
+    app.runtime = rt
+    app.on_field(rt.field())
+    rt.bus.listen(app.on_event)
+    rt.ask("Are the eigenvalues of a symmetric matrix real?")
+    app.draw()
+    text = " ".join("".join(t for t, _ in ln) for ln in app.content(200))
+    assert "answered by mock:mock-agent" in text and "a test double, not a model" in text
+    if app.session.turn["claims"]:
+        assert "C L A I M S" in text and ("●" in text or "○" in text)
+        app.key("tab"), app.key("enter")
+        app.draw()
+        text = " ".join("".join(t for t, _ in ln) for ln in app.content(200))
+        assert "M E T H O D" in text and "R E C E I P T" in text
+
+
+def test_layout_fits_small_wide_and_tiny_terminals():
+    for cols, rows in ((60, 20), (200, 60), (40, 12), (320, 90)):
+        app = tui.App(cols, rows)
+        app.draw()
+        assert len(app.screen.cells) == rows and all(len(r) == cols for r in app.screen.cells)
+    assert tui.App(40, 12).layout()[0] is None
+
+
+def test_the_second_frame_writes_only_what_changed():
+    app = tui.App(100, 30, structure_n=0)
+    app.draw()
+    first = app.screen.frame()
+    app.draw()
+    assert len(app.screen.frame()) < 0.05 * len(first)
+
+
+def test_keys_and_paste_parse():
+    assert tui.parse_keys("a\x1b[A\x1b[5~\r\x7f\x03") == ["a", "up", "pgup", "enter", "backspace", "ctrl-c"]
+    assert tui.parse_keys("\x1b[200~two\nlines\x1b[201~") == ["paste:two\nlines"]
+    assert tui.parse_keys("\x1b") == ["esc"]
+
+
+def test_colour_depth_follows_the_terminal():
+    assert color_depth({"COLORTERM": "truecolor"}) == 24
+    assert color_depth({"TERM": "xterm-256color"}) == 256
+    assert color_depth({"NO_COLOR": "1", "COLORTERM": "truecolor"}) == 0
+    assert rgb256(5, 4, 3) == 16 and 16 <= rgb256(*design.P.copper) <= 255
+    s = Screen(10, 2, depth=0)
+    s.put(0, 0, "hi", (255, 0, 0))
+    assert "38;" not in s.frame()
+
+
+def test_the_mayank_command_offers_the_terminal_and_the_cockpit():
+    from pcim.kernel import cli
+    assert "mayank cockpit" in cli.__doc__ and "mayank session" in cli.__doc__

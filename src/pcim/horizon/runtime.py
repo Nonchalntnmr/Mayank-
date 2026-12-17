@@ -1,0 +1,298 @@
+"""The cognitive runtime behind both windows: one question, from intent to verified claims, as events.
+
+Nothing here draws. It reads and acts through the objects the rest of ALTER uses (the field, search,
+routing, ask, the audit chain), so the terminal and the page see the same records, the same routing and
+the same governance. Each step emits one session event (bus.py) the moment it is true; a window draws
+from those events, so the screen shows what the runtime did, not an animation of it.
+
+The steps of a question, in order:
+
+    intent      the subject words of the question (content_words, as MAYANK's search uses)
+    retrieve    mayank.search: the store's embedder plus word match; which records are about it
+    orchestrate ci.route: the model that will answer and its fallbacks; no model called yet
+    answer      mayank.ask: the routed call, with the records that were sent
+    claims      the answer's checkable sentences
+    verify      each claim against your records (verify.match)
+    complete
+
+`check` is separate and costs one model call: the claims go to a second, different model.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import threading
+import time
+from dataclasses import dataclass, field as dc_field
+
+from . import verify
+from .bus import Bus
+
+
+@dataclass
+class Turn:
+    """One question and what happened to it."""
+    question: str
+    started: float = dc_field(default_factory=time.monotonic)
+    words: list = dc_field(default_factory=list)
+    hits: list = dc_field(default_factory=list)
+    plan: dict | None = None
+    answer: dict | None = None
+    claims: list = dc_field(default_factory=list)
+    error: str | None = None
+    done: bool = False
+    first_answer_s: float | None = None
+    check: dict | None = None
+    raised: BaseException | None = None
+
+
+class Runtime:
+    def __init__(self, ci, uid: str, origin: str = "terminal", *, ws=None, queue=None, ledger=None, runs=None):
+        """`ws`, `queue`, `ledger`, `runs`: the server passes its own, so the page and the API share one set."""
+        self.ci, self.uid = ci, uid
+        self.bus = Bus(ci, uid, origin)
+        from ..exchange import ClaimLedger
+        from ..governor import Governor
+        from ..tasks import TaskQueue
+        from ..workspace import Workspace
+        self.ws = ws or Workspace(ci)
+        self.ledger = ledger or ClaimLedger(self.ws)
+        self.queue = queue or TaskQueue(self.ws, Governor(self.ws), claims=self.ledger)
+        self._runs = runs
+        self._field = None
+        self._field_lock = threading.Lock()
+        self.turns: list[Turn] = []
+
+    # ------------------------------------------------------------------ the field
+    def field_kw(self) -> dict:
+        if self._runs is None:
+            try:
+                from ..run_service import RunService
+                self._runs = RunService(self.ci)
+            except Exception:
+                self._runs = False
+        return {"ws": self.ws, "queue": self.queue, "ledger": self.ledger, "runs": self._runs or None}
+
+    def field(self) -> dict:
+        from .. import mayank
+        with self._field_lock:
+            self._field = mayank.field(self.ci, self.uid, **self.field_kw())
+            return self._field
+
+    def entities(self) -> dict[str, dict]:
+        f = self._field or self.field()
+        return {e["id"]: e for e in f["entities"]}
+
+    def search(self, q: str, k: int = 24) -> dict:
+        from .. import mayank
+        return mayank.search(self.ci, self.uid, q, k=k, **self.field_kw())
+
+    # ------------------------------------------------------------------ a question
+    def ask(self, question: str, first: dict | None = None, raise_errors: bool = False) -> Turn:
+        """Run one question through every step, emitting as each becomes true. Blocking: a window runs it
+        on a worker thread so drawing and typing never wait for it. `first` is Amplify Mode's own answer
+        (mayank.ask). `raise_errors`: the API wants the failure itself (to answer 409/502), after the
+        session has recorded it."""
+        from .. import mayank
+        from ..engine import RoutingError
+        t = Turn(question=" ".join(str(question or "").split())[:4000])
+        if not t.question:
+            raise ValueError("the question is empty")
+        self.turns.append(t)
+        try:
+            t.words = sorted(mayank.content_words(t.question))[:12]
+            self.bus.emit("intent", text=t.question, words=t.words)
+
+            res = self.search(t.question, k=24)
+            ents = self.entities()
+            t.hits = [r for r in res["results"] if r["id"] in ents]
+            self.bus.emit("retrieve", hits=[{"id": r["id"], "score": r["score"], "about": r["about"],
+                                             "kind": ents[r["id"]]["kind"], "label": ents[r["id"]]["label"][:120]}
+                                            for r in t.hits[:16]],
+                          about=sum(1 for r in t.hits if r["about"]), embedder=res.get("embedder"))
+
+            md = self.ci.resolve_mode(self.uid, t.question)
+            plan = self.ci.route(self.uid, t.question, mode=md.mode)
+            t.plan = {"chosen": plan.chosen.key if plan.chosen else None,
+                      "fallbacks": [c.key for c in plan.candidates[1:]], "mode": md.mode,
+                      "tier": plan.requirement.tier_name, "refused": plan.refused}
+            self.bus.emit("orchestrate", **t.plan)
+
+            try:
+                a = mayank.ask(self.ci, self.uid, t.question, first=first)
+            except RoutingError as e:
+                t.raised = e
+                raise
+            t.answer = a
+            t.first_answer_s = round(time.monotonic() - t.started, 3)
+            self.bus.emit("answer", interaction=a["interaction_id"], text=a["text"], served_by=a["served_by"],
+                          cost_usd=a.get("cost_usd"), sent=a["sent"], test_double=a["test_double"],
+                          withheld=a["withheld"], seconds=t.first_answer_s)
+
+            texts = verify.split_claims(a["text"])
+            t.claims = [{"i": i, "text": c, "state": "pending", "evidence": [], "history": []}
+                        for i, c in enumerate(texts)]
+            self.bus.emit("claims", interaction=a["interaction_id"], claims=[c["text"] for c in t.claims])
+            if texts:
+                ids = list(dict.fromkeys(list(a["sent"]) + [r["id"] for r in t.hits if r["about"]]))
+                ents = self.entities() if any(i not in ents for i in ids) else ents
+                records = [ents[i] for i in ids if i in ents]
+                t.claims = verify.match(self.ci, texts, records)
+                for c in t.claims:
+                    self.bus.emit("verify", interaction=a["interaction_id"], i=c["i"], state=c["state"],
+                                  evidence=[e["id"] for e in c["evidence"]], evidence_detail=c["evidence"],
+                                  method=c["method"])
+                    if c["state"] == "contested":
+                        self.bus.emit("contradiction", interaction=a["interaction_id"], i=c["i"],
+                                      evidence=[e["id"] for e in c["evidence"] if e["conflict"]])
+        except Exception as e:   # one failed step ends the turn with its reason, never the window
+            t.error = f"{type(e).__name__}: {e}"[:300]
+            t.raised = e
+            self.bus.emit("error", text=t.error)
+        finally:
+            t.done = True
+            self.bus.emit("complete", seconds=round(time.monotonic() - t.started, 3), ok=t.error is None)
+        if raise_errors and t.raised is not None:
+            raise t.raised
+        return t
+
+    def check(self, turn: dict) -> dict:
+        """Put a turn's claims to a second, different model (one model call). `turn` is the session's turn
+        (session.Session.turn), so a question asked in either window can be checked from either. Agreement
+        is recorded as agreement, a dispute as a correction beside the claim."""
+        from ..engine import RoutingError
+        answer, claims = turn.get("answer"), [dict(c, history=list(c.get("history") or [])) for c in turn.get("claims") or []]
+        if not answer or not claims:
+            return {"ok": False, "why": "no claims to check"}
+        first = answer.get("served_by")
+        prompt = verify.check_prompt(turn.get("question") or "", claims)
+        plan = self.ci.route(self.uid, prompt)
+        second = next((c.key for c in plan.candidates if c.key != first), None)
+        if second is None:
+            why = f"no second model is available besides {first}; nothing was sent"
+            self.bus.emit("error", text=why)
+            return {"ok": False, "why": why}
+        self.bus.emit("orchestrate", chosen=second, fallbacks=[], mode="check", tier=plan.requirement.tier_name,
+                      refused=None, purpose="second model for the claims")
+        try:
+            r = self.ci.ask_routed(self.uid, prompt, pinned=second)
+        except (RoutingError, Exception) as e:
+            why = f"{type(e).__name__}: {e}"[:300]
+            self.bus.emit("error", text=why)
+            self.bus.emit("complete", seconds=0, ok=False, purpose="check")
+            return {"ok": False, "why": why}
+        changed = verify.parse_check(r.text, claims, second)
+        for c in changed:
+            self.bus.emit("verify", interaction=answer.get("interaction"), i=c["i"], state=c["state"],
+                          evidence=[e["id"] for e in c.get("evidence") or []], evidence_detail=c.get("evidence") or [],
+                          method=f"second model {second}")
+            if c["state"] == "disputed":
+                self.bus.emit("correction", interaction=answer.get("interaction"), i=c["i"], **c["correction"])
+                self.bus.emit("contradiction", interaction=answer.get("interaction"), i=c["i"], evidence=[], by=second)
+        out = {"ok": bool(changed), "by": second, "interaction": r.interaction_id, "changed": len(changed),
+               "disputed": sum(c["state"] == "disputed" for c in changed),
+               "why": None if changed else "the second model's reply could not be read as verdicts; nothing changed"}
+        if not changed:
+            self.bus.emit("error", text=out["why"])
+        self.bus.emit("complete", seconds=0, ok=bool(changed), purpose="check")
+        return out
+
+    # ------------------------------------------------------------------ controls shared with the page
+    def halt(self) -> dict:
+        r = self.queue.halt(self.uid)
+        self.bus.emit("halt")
+        return r
+
+    def resume(self) -> dict:
+        self.ws.set_halted(self.uid, False)
+        self.bus.emit("resume")
+        return {"halted": False}
+
+    def halted(self) -> bool:
+        return self.ws.is_halted(self.uid)
+
+    # ------------------------------------------------------------------ what matters now
+    def home(self) -> dict:
+        """What the person has authorised ALTER to hold that needs them now. Every line is a record; a source
+        that cannot be read is skipped and named, never filled in."""
+        out: dict = {"goals": [], "waiting": [], "due": [], "watches": None, "recent": [], "running": [],
+                     "unread": [], "halted": False}
+
+        def guard(name, fn):
+            try:
+                fn()
+            except Exception as e:
+                out["unread"].append(f"{name} ({type(e).__name__})")
+
+        def goals():
+            from ..goals import ACTIVE, GoalStore
+            for g in GoalStore(self.ci).list(self.uid, limit=30):
+                if g.status in ACTIVE:
+                    out["goals"].append({"id": g.id, "status": g.status, "text": g.objective[:140]})
+
+        def waiting():
+            for task in self.queue.list(self.uid, status="awaiting_approval", limit=20):
+                out["waiting"].append({"id": task.id, "text": f"{task.tool} · {task.reason or ''}"[:140]})
+
+        def due():
+            from .. import beliefs
+            for b in beliefs.due(self.ci, self.uid)["due"][:5]:
+                out["due"].append({"id": b.get("id"), "text": str(b.get("text") or b.get("claim") or "")[:140],
+                                   "by": b.get("resolve_by")})
+
+        def watches():
+            from .. import mayank
+            d = mayank.digest(self.ci, self.uid, ws=self.ws, mark=False)
+            out["watches"] = {"headline": d.get("headline"), "alerts": len(d.get("alerts") or []),
+                              "unrated": d.get("unrated", 0)}
+
+        def recent():
+            f = self.field()
+            now = dt.datetime.now(dt.timezone.utc)
+            fresh = []
+            for e in f["entities"]:
+                if e["kind"] in ("memory", "note", "decision", "knowledge") and e["t"]:
+                    try:
+                        age = (now - dt.datetime.fromisoformat(e["t"])).total_seconds()
+                    except ValueError:
+                        continue
+                    if age < 7 * 86400:
+                        fresh.append((age, e))
+            out["recent"] = [{"id": e["id"], "kind": e["kind"], "text": e["label"][:140], "age_s": int(a)}
+                             for a, e in sorted(fresh, key=lambda x: x[0])[:4]]
+            out["running"] = [{"id": e["id"], "kind": e["kind"], "text": e["label"][:140], "status": e["status"]}
+                              for e in f["entities"] if e["kind"] in ("run",) and e["status"] in ("running", "active")][:4]
+
+        guard("goals", goals)
+        guard("approvals", waiting)
+        guard("beliefs", due)
+        guard("watches", watches)
+        guard("records", recent)
+        guard("halt", lambda: out.update(halted=self.halted()))
+        guard("since", lambda: out.update(since=self.since_last()))
+        return out
+
+    SEEN = "mayank.terminal"
+
+    def since_last(self) -> dict | None:
+        """What the audit chain recorded since this window last closed, counted by event (no text)."""
+        import json
+        from .. import mayank
+        loaded = self.ci.store.load_policy_state(self.uid, self.SEEN)
+        if not loaded:
+            return None
+        doc = json.loads(loaded[1])
+        last = int(doc.get("audit_seq", 0))
+        rows = self.ci.store.query("SELECT event, COUNT(*) AS n FROM audit WHERE user_id=? AND seq>? GROUP BY event "
+                                   "ORDER BY n DESC", (self.uid, last))
+        now = mayank.audit_seq(self.ci, self.uid)
+        return {"at": doc.get("at"), "events": now - last, "by": [(r["event"], r["n"]) for r in rows[:6]]}
+
+    def mark_seen(self) -> None:
+        import json
+        from .. import mayank
+        doc = {"audit_seq": mayank.audit_seq(self.ci, self.uid), "at": dt.datetime.now(dt.timezone.utc).isoformat()}
+        self.ci.store.update_policy_state(self.uid, self.SEEN, lambda cur: json.dumps(doc).encode(), note="MAYANK last seen")
+
+    def audit_since(self, cursor: int) -> dict:
+        from .. import mayank
+        return mayank.events(self.ci, self.uid, cursor, wait=0)

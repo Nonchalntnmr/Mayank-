@@ -1,0 +1,969 @@
+"""`mayank`: entering MAYANK from a terminal.
+
+The screen is the website's room: the near-black field, the spaced wordmark, the nucleus of your records,
+and one line to write in. The composer takes keys from the first frame; the nucleus fills in when your
+records have been read; a question's steps appear as the runtime completes them (runtime.py), never on a
+timer. Everything shown is a record or an event, and says which.
+
+Keys
+    enter          ask (or run a /command)            tab        move between the composer and the list
+    ↑ ↓            history in the composer; selection in a list           enter on a list: open it
+    esc            back                                pgup pgdn  scroll
+    ctrl-c         quit (twice while a question runs)  ctrl-l     repaint
+
+Commands
+    /m TEXT        search your records (also: /memory)          /claims    the claims of the last answer
+    /check         put the claims to a second model (one model call)
+    /home          what needs you now                 /cockpit   open the spatial view, signed in
+    /halt /resume  the stop-all switch (the same one the page uses)
+    /forget        delete this session's log          /lite      motion off or on
+    /quit
+"""
+from __future__ import annotations
+
+import os
+import queue
+import select
+import signal
+import sys
+import threading
+import time
+
+from . import blocks
+from .braille import Canvas
+from .design import P, WORDMARK
+from .nucleus import Nucleus, STATE_LABEL, CLAIM_COLOUR
+from .screen import Screen, color_depth
+from .session import Session
+
+GLYPH = {"pending": "·", "sourced": "●", "unsupported": "○", "agreed": "◐", "disputed": "✕", "contested": "◆"}
+WORD = {"pending": "checking", "sourced": "near your records", "unsupported": "unsupported", "agreed": "models agree",
+        "disputed": "disputed", "contested": "contested"}
+KIND_WORD = {"memory": "memory", "project": "project", "goal": "goal", "task": "action", "run": "run", "agent": "agent",
+             "claim": "claim", "hypothesis": "hypothesis", "skill": "skill", "plan": "plan", "exchange": "request",
+             "decision": "decision", "note": "note", "model": "model", "knowledge": "knowledge", "commit": "commit"}
+
+
+def caps(s: str) -> str:
+    return " ".join(s.upper())
+
+
+def ago(seconds: float) -> str:
+    s = int(seconds)
+    if s < 90:
+        return f"{s}s ago"
+    if s < 5400:
+        return f"{s // 60}m ago"
+    if s < 172800:
+        return f"{s // 3600}h ago"
+    return f"{s // 86400}d ago"
+
+
+class App:
+    """All state and drawing; no I/O. `run` (below) feeds it keys, events and time."""
+
+    def __init__(self, cols: int = 100, rows: int = 32, *, depth: int = 24, lite: bool = False, reduced: bool = False,
+                 paint_bg: bool = True, structure_n: int | None = None):
+        self.screen = Screen(cols, rows, depth=depth, paint_bg=paint_bg)
+        self.lite, self.reduced = lite, reduced
+        self.nucleus = Nucleus(structure_n if structure_n is not None else (200 if lite else 320), reduced=reduced or lite)
+        self.session = Session()
+        self.runtime = None
+        self.boot_error: str | None = None
+        self.field_info: dict | None = None
+        self.home: dict | None = None
+        self.mode = "home"
+        self.back: list[str] = []
+        self.focus = "composer"
+        self.buf, self.cur = "", 0
+        self.hist: list[str] = []
+        self.hist_i: int | None = None
+        self.sel = 0
+        self.scroll = 0
+        self.content_h = 0
+        self.notice: tuple[str, tuple, float] | None = None
+        self.search: dict | None = None
+        self.entity: dict | None = None
+        self.busy = False
+        self.pending: list[str] = []
+        self.quit = False
+        self.ctrl_c_at = 0.0
+        self.jobs: "queue.Queue" = queue.Queue()   # work for the worker thread
+        self.frame_ms: list[float] = []
+        self.started = time.monotonic()
+        self.first_frame_s: float | None = None
+        self.composer_ready_s: float | None = None
+
+    # ------------------------------------------------------------------ inputs from the runtime
+    def on_event(self, ev: dict) -> None:
+        if ev.get("kind") in ("execute",):
+            self.nucleus.apply(ev)
+            return
+        self.session.apply(ev)
+        self.nucleus.apply(ev)
+        k = ev.get("kind")
+        if k == "intent" and self.mode not in ("answer",):
+            self._go("answer")
+            self.sel, self.scroll = 0, 0
+        if k == "complete" and ev.get("origin") == "terminal" and ev.get("purpose") != "check":
+            self.busy = False
+        if k == "halt":
+            self.toast("execution halted (from the " + str(ev.get("origin")) + ")", P.amber)
+        if k == "resume":
+            self.toast("execution resumed (from the " + str(ev.get("origin")) + ")", P.cyan)
+
+    def on_field(self, f: dict) -> None:
+        self.nucleus.load(f)
+        self.field_info = {"n": len(f.get("entities", [])), "links": len(f.get("links", [])), "embedder": f.get("embedder"),
+                           "demo": f.get("demo", 0), "errors": [s["name"] for s in f.get("sources", []) if s.get("error")]}
+
+    def toast(self, text: str, colour=None, secs: float = 4.0) -> None:
+        self.notice = (text, colour or P.ink2, time.monotonic() + secs)
+
+    # ------------------------------------------------------------------ keys
+    def _go(self, mode: str) -> None:
+        if mode != self.mode:
+            self.back.append(self.mode)
+            self.back = self.back[-12:]
+            self.mode = mode
+        self.scroll = 0
+
+    def _back(self) -> None:
+        if self.focus == "list":
+            self.focus = "composer"
+            self.nucleus.selected_claim = None
+            return
+        if self.back:
+            self.mode = self.back.pop()
+        else:
+            self.mode = "home"
+        self.scroll = 0
+        self.nucleus.selected_entity = None
+
+    def list_len(self) -> int:
+        if self.mode in ("answer", "claim"):
+            return len(self.session.turn["claims"])
+        if self.mode in ("memory", "entity") and self.search:
+            return len(self.search["rows"])
+        return 0
+
+    def key(self, k: str) -> None:
+        if k == "ctrl-c":
+            now = time.monotonic()
+            if self.busy and now - self.ctrl_c_at > 2.0:
+                self.ctrl_c_at = now
+                self.toast("a question is running; ctrl-c again quits (the model call finishes on its own)", P.amber)
+                return
+            self.quit = True
+            return
+        if k == "ctrl-d" and not self.buf:
+            self.quit = True
+            return
+        if k == "ctrl-l":
+            self.screen.prev = None
+            return
+        if k == "esc":
+            self._back()
+            return
+        if k == "tab":
+            if self.focus == "composer" and self.list_len():
+                self.focus = "list"
+                self.sel = min(self.sel, self.list_len() - 1)
+                self._select()
+            else:
+                self.focus = "composer"
+                self.nucleus.selected_claim = None
+            return
+        if k in ("pgup", "pgdn"):
+            step = max(1, self.content_h - 2)
+            self.scroll = max(0, self.scroll + (step if k == "pgdn" else -step))
+            return
+        if self.focus == "list":
+            n = self.list_len()
+            if k in ("up", "down") and n:
+                self.sel = (self.sel + (1 if k == "down" else -1)) % n
+                self._select()
+                return
+            if k == "enter" and n:
+                self._open_selected()
+                return
+            if k not in ("left", "right", "home", "end", "backspace") and len(k) == 1:
+                self.focus = "composer"   # typing goes back to the composer
+            else:
+                return
+        self._edit(k)
+
+    def _edit(self, k: str) -> None:
+        b, c = self.buf, self.cur
+        if k == "enter":
+            text = b.strip()
+            self.buf, self.cur, self.hist_i = "", 0, None
+            if text:
+                if not self.hist or self.hist[-1] != text:
+                    self.hist.append(text)
+                self.submit(text)
+            return
+        if k == "backspace":
+            if c:
+                self.buf, self.cur = b[: c - 1] + b[c:], c - 1
+        elif k == "delete":
+            self.buf = b[:c] + b[c + 1:]
+        elif k == "left":
+            self.cur = max(0, c - 1)
+        elif k == "right":
+            self.cur = min(len(b), c + 1)
+        elif k in ("home", "ctrl-a"):
+            self.cur = 0
+        elif k in ("end", "ctrl-e"):
+            self.cur = len(b)
+        elif k == "ctrl-u":
+            self.buf, self.cur = b[c:], 0
+        elif k == "ctrl-w":
+            j = c
+            while j and b[j - 1] == " ":
+                j -= 1
+            while j and b[j - 1] != " ":
+                j -= 1
+            self.buf, self.cur = b[:j] + b[c:], j
+        elif k in ("up", "down"):
+            if not self.hist:
+                return
+            if self.hist_i is None:
+                self.hist_i = len(self.hist)
+            self.hist_i = max(0, min(len(self.hist), self.hist_i + (-1 if k == "up" else 1)))
+            self.buf = self.hist[self.hist_i] if self.hist_i < len(self.hist) else ""
+            self.cur = len(self.buf)
+        elif k.startswith("paste:"):
+            t = " ".join(k[6:].split())
+            self.buf, self.cur = b[:c] + t + b[c:], c + len(t)
+        elif len(k) == 1 and k.isprintable():
+            self.buf, self.cur = b[:c] + k + b[c:], c + 1
+
+    def _select(self) -> None:
+        if self.mode in ("answer", "claim"):
+            self.nucleus.selected_claim = self.sel
+        elif self.mode in ("memory", "entity") and self.search and self.search["rows"]:
+            self.nucleus.selected_entity = self.search["rows"][self.sel]["id"]
+
+    def _open_selected(self) -> None:
+        if self.mode in ("answer", "claim"):
+            self._go("claim")
+        elif self.mode in ("memory", "entity") and self.search and self.search["rows"]:
+            row = self.search["rows"][self.sel]
+            self.entity = row
+            self._go("entity")
+
+    # ------------------------------------------------------------------ commands
+    def submit(self, text: str) -> None:
+        if text in ("?", "/help", "/keys"):
+            self._go("help")
+            return
+        if text.startswith("/"):
+            cmd, _, arg = text[1:].partition(" ")
+            cmd, arg = cmd.lower(), arg.strip()
+            if cmd in ("q", "quit", "exit"):
+                self.quit = True
+            elif cmd in ("m", "memory", "search", "s") or (cmd and not arg and cmd not in COMMANDS):
+                q = arg if cmd in ("m", "memory", "search", "s") else text[1:]
+                if not q:
+                    self.toast("/m and what to look for, e.g. /m eigenvalues", P.ink3)
+                    return
+                self.jobs.put(("search", q))
+                self.toast(f"searching your records for “{q}”", P.ink3, 2.0)
+            elif cmd == "home":
+                self._go("home")
+                self.jobs.put(("home", None))
+            elif cmd == "claims":
+                if self.session.turn["claims"]:
+                    self._go("answer")
+                    self.focus = "list"
+                    self._select()
+                else:
+                    self.toast("no claims yet: ask something first", P.ink3)
+            elif cmd == "check":
+                if self.session.turn_for_check() is None:
+                    self.toast("nothing to check yet", P.ink3)
+                else:
+                    self.jobs.put(("check", None))
+                    self.toast("asking a second, different model about each claim (one model call)", P.cyan)
+            elif cmd == "cockpit":
+                self.jobs.put(("cockpit", None))
+                self.toast("opening the spatial view in your browser, signed in", P.ink3)
+            elif cmd == "halt":
+                self.jobs.put(("halt", None))
+            elif cmd == "resume":
+                self.jobs.put(("resume", None))
+            elif cmd == "forget":
+                self.jobs.put(("forget", None))
+            elif cmd == "lite":
+                self.lite = not self.lite
+                self.nucleus.reduced = self.lite or self.reduced
+                self.toast("motion off" if self.lite else "motion on", P.ink3)
+            else:
+                self.toast(f"no command /{cmd}; ? lists them", P.ink3)
+            return
+        if self.runtime is None and self.boot_error:
+            self.toast(self.boot_error, P.amber, 8.0)
+            return
+        if self.busy:
+            self.pending.append(text)
+            self.toast("still answering; your question is next", P.ink3)
+            return
+        self.busy = True
+        self.jobs.put(("ask", text))
+
+    # ------------------------------------------------------------------ drawing
+    def layout(self):
+        W, H = self.screen.cols, self.screen.rows
+        top, bottom = 3, H - 3
+        if W < 46 or H < 14:
+            return None, (2, top, W - 4, bottom - top)
+        if W >= 104:
+            nw = int(W * 0.46)
+            return (1, top, nw, bottom - top), (nw + 3, top, W - nw - 6, bottom - top)
+        nh = max(7, int((bottom - top) * 0.42))
+        return (1, top, W - 2, nh), (3, top + nh + 1, W - 6, bottom - top - nh - 1)
+
+    def draw(self) -> Screen:
+        t0 = time.perf_counter()
+        s = self.screen
+        s.clear()
+        W = s.cols
+        s.put(1, 3, WORDMARK, P.ink)
+        label = STATE_LABEL.get(self.nucleus.state, "")
+        if self.runtime and self.runtime_halted():
+            label = "halted"
+        if self.busy and not label:
+            label = "working"
+        if label:
+            text = caps(label)
+            s.put(1, W - 3 - len(text), text, P.amber if label in ("contradiction", "halted") else P.ink3)
+        nuc, content = self.layout()
+        if nuc:
+            x, y, w, h = nuc
+            cv = Canvas(w, h)
+            labels = self.nucleus.draw(cv)
+            for r, c, ch, rgb in cv.cells(P.bg):
+                s.put(y + r, x + c, ch, rgb)
+            for r, c, text, rgb in labels:
+                if 0 <= r < h:
+                    s.put(y + r, max(x, min(x + w - len(text), x + c - len(text) // 2)), text, rgb)
+            if self.nucleus.state == "loading" or not self.nucleus.ids:
+                msg = "reading your records" if self.runtime is None and not self.boot_error else (
+                    "no records yet" if self.field_info is not None else "")
+                if msg:
+                    s.put(y + h // 2, x + max(0, (w - len(msg)) // 2), msg, P.ink3)
+        cx, cy, cw_, ch_ = content
+        lines = self.content(max(20, cw_))
+        self.content_h = ch_
+        self.scroll = max(0, min(self.scroll, max(0, len(lines) - ch_)))
+        for i, ln in enumerate(lines[self.scroll: self.scroll + ch_]):
+            s.spans(cy + i, cx, ln, limit=cx + cw_)
+        if len(lines) > ch_:
+            frac = self.scroll / max(1, len(lines) - ch_)
+            s.put(cy + int(frac * (ch_ - 1)), cx + cw_ + 1, "│", P.line)
+        self.draw_composer()
+        if self.first_frame_s is None:
+            self.first_frame_s = time.monotonic() - self.started
+        self.frame_ms.append((time.perf_counter() - t0) * 1000)
+        self.frame_ms = self.frame_ms[-120:]
+        return s
+
+    def runtime_halted(self) -> bool:
+        return bool(self.home and self.home.get("halted")) or bool(self.session.turn.get("halted"))
+
+    def draw_composer(self) -> None:
+        s = self.screen
+        W, H = s.cols, s.rows
+        row = H - 2
+        prompt = "›"
+        col = s.put(row, 3, prompt, P.copper if self.focus == "composer" else P.ink3)
+        col += 1
+        room = W - col - 3
+        b, c = self.buf, self.cur
+        start = max(0, c - room + 1)
+        view = b[start:start + room]
+        if not b and self.focus == "composer":
+            ph = "ask anything  ·  /m searches your records  ·  ? keys"
+            s.put(row, col, ph[:room], P.ink3)
+            s.put(row, col, ph[:1], P.ink3, ul=True)
+        else:
+            s.put(row, col, view, P.ink)
+            if self.focus == "composer":
+                cc = col + (c - start)
+                ch = b[c] if c < len(b) else " "
+                s.put(row, cc, ch, P.bg if s.depth == 24 else None, ul=True)
+                s.cells[row][cc] = (ch, P.ink, True, True)
+        now = time.monotonic()
+        if self.notice and self.notice[2] > now:
+            s.put(H - 1, 5, self.notice[0][: W - 8], self.notice[1])
+        else:
+            self.notice = None
+            hint = self.hint()
+            if hint:
+                s.put(H - 1, 5, hint[: W - 8], P.ink3)
+        if self.composer_ready_s is None:
+            self.composer_ready_s = time.monotonic() - self.started
+
+    def hint(self) -> str:
+        if self.focus == "list":
+            return "↑↓ select  ·  enter open  ·  esc back"
+        if self.mode == "answer" and self.session.turn["claims"]:
+            return "tab claims  ·  /check asks a second model (one call)  ·  esc home"
+        if self.mode in ("memory",):
+            return "tab results  ·  esc back"
+        if self.mode in ("claim", "entity", "help"):
+            return "esc back"
+        return ""
+
+    # ------------------------------------------------------------------ content
+    def content(self, w: int) -> list[list]:
+        fn = getattr(self, "view_" + self.mode, self.view_home)
+        return fn(w)
+
+    def _label(self, text: str) -> list:
+        return [(caps(text), (P.ink3, False, False))]
+
+    def view_help(self, w: int) -> list[list]:
+        out = [self._label("keys"), []]
+        doc = __doc__.split("Keys", 1)[1]
+        for ln in doc.strip("\n").split("\n"):
+            if ln.strip() == "Commands":
+                out += [[], self._label("commands"), []]
+                continue
+            out.append([(ln.strip()[: w], (P.ink2, False, False))])
+        out += [[], self._label("what you see"), []]
+        out += blocks.wrap([("Each point is one of your records, placed by the meaning of its text (the store's embedder, "
+                             "projected to three dimensions): near means similar. Brightness at rest is the record's weight, "
+                             f"faded by age with a {int(self.nucleus_half_life())}-day half-life; during a question it is "
+                             "the record's measured relevance. Violet shells carry no record: they are structure. Amber "
+                             "is a contradiction. Branches above are the models routing chose; nodes below are the "
+                             "answer's claims, joined to the records they rest on.", (P.ink2, False, False))], w)
+        return out
+
+    @staticmethod
+    def nucleus_half_life() -> float:
+        from .nucleus import HALF_LIFE_DAYS
+        return HALF_LIFE_DAYS
+
+    def view_home(self, w: int) -> list[list]:
+        out: list[list] = []
+        if self.boot_error:
+            out += blocks.wrap([(self.boot_error, (P.amber, False, False))], w)
+            return out
+        h = self.home
+        if h is None:
+            return [[("reading what needs you…", (P.ink3, False, False))]] if self.runtime else []
+
+        def section(title, rows, colour=P.ink2):
+            if not rows:
+                return
+            out.append(self._label(title))
+            for text in rows:
+                out.extend(blocks.wrap([(text, (colour, False, False))], w, indent="  ", first="  "))
+            out.append([])
+
+        if h.get("halted"):
+            section("halted", ["Execution is stopped. /resume to continue."], P.amber)
+        section("objectives", [f"{g['text']}  · {g['status'].replace('_', ' ')}" for g in h["goals"]])
+        section("waiting for you", [x["text"] for x in h["waiting"]])
+        section("due to resolve", [f"{b['text']}  · by {b['by']}" for b in h["due"]])
+        wv = h.get("watches")
+        if wv and (wv.get("alerts") or wv.get("unrated")):
+            section("watches", [wv.get("headline") or f"{wv['alerts']} new alert(s)"])
+        section("running", [f"{x['text']}  · {x['status']}" for x in h["running"]])
+        section("new this week", [f"{KIND_WORD.get(x['kind'], x['kind'])} · {x['text']}  · {ago(x['age_s'])}" for x in h["recent"]])
+        since = h.get("since")
+        if since and since.get("events"):
+            by = ", ".join(f"{n} {ev}" for ev, n in since["by"][:4])
+            section("since you were last here", [f"{since['events']} recorded actions: {by}"], P.ink3)
+        if not out:
+            out += [[("Nothing is waiting on you.", (P.ink2, False, False))], []]
+        if self.field_info:
+            fi = self.field_info
+            emb = str(fi["embedder"] or "").split("/")[-1]
+            line = f"{fi['n']} records · {fi['links']} relations · placed by {emb}"
+            if fi.get("demo"):
+                line += f" · {fi['demo']} marked demo"
+            out.append([(line, (P.ink3, False, False))])
+            if fi.get("errors"):
+                out.append([("could not read: " + ", ".join(fi["errors"]), (P.ink3, False, False))])
+        if h.get("unread"):
+            out.append([("not shown (unreadable): " + ", ".join(h["unread"]), (P.ink3, False, False))])
+        return out
+
+    def view_answer(self, w: int) -> list[list]:
+        t = self.session.turn
+        out: list[list] = []
+        if not t["question"]:
+            return self.view_home(w)
+        origin = "" if t["origin"] in (None, "terminal") else f"  · asked in the {t['origin']}"
+        out += blocks.wrap([(t["question"], (P.ink3, False, False)), (origin, (P.ink3, False, False))], w, indent="  ", first="› ")
+        out.append([])
+        steps = []
+        if t["hits"] or t["plan"] or t["answer"]:
+            about = t["about"]
+            steps.append(f"{about} of your records are about this" if about else "none of your records is about this")
+        if t["plan"]:
+            p = t["plan"]
+            if p.get("refused"):
+                steps.append(f"routing refused: {p['refused']}")
+            else:
+                fb = f" (then {', '.join(x.split(':')[-1] for x in p['fallbacks'][:2])})" if p.get("fallbacks") else ""
+                steps.append(f"routed to {p['chosen']}{fb}")
+        a = t["answer"]
+        if a:
+            cost = a.get("cost_usd")
+            bits = [f"answered by {a['served_by']}", f"in {a['seconds']:.1f} s" if a.get("seconds") is not None else None,
+                    f"${cost:.4f}" if isinstance(cost, (int, float)) and cost else None,
+                    f"{len(a.get('sent') or [])} record(s) sent"]
+            if a.get("test_double"):
+                bits.append("a test double, not a model")
+            steps = [s for s in steps if not s.startswith("routed to")] + [" · ".join(b for b in bits if b)]
+        if not t["done"] and not a:
+            steps.append("waiting for the model…" if t["plan"] else "reading your records…")
+        for s in steps:
+            out += blocks.wrap([(s, (P.ink3, False, False))], w, indent="  ", first="  ")
+        for e in t["errors"]:
+            out += blocks.wrap([(e, (P.amber, False, False))], w, indent="  ", first="  ")
+        if a:
+            out.append([])
+            out += blocks.render(blocks.parse(a.get("text") or ""), w)
+        if t["claims"]:
+            out += [[], self._label("claims")]
+            counts = {}
+            for c in t["claims"]:
+                counts[c["state"]] = counts.get(c["state"], 0) + 1
+            out.append([("  " + "  ·  ".join(f"{n} {WORD[k]}" for k, n in counts.items()), (P.ink3, False, False))])
+            for c in t["claims"]:
+                sel = self.focus == "list" and self.sel == c["i"] and self.mode == "answer"
+                g = GLYPH.get(c["state"], "·")
+                col = CLAIM_COLOUR.get(c["state"], P.ink3)
+                tcol = P.ink if sel else P.ink2
+                first = ("▸ " if sel else "  ") + g + " "
+                lines = blocks.wrap([(c["text"], (tcol, False, False))], w, indent="    ", first=first)
+                lines[0][0] = (first[:2], (P.copper, False, False))
+                lines[0].insert(1, (g + " ", (col, False, False)))
+                agreed_by = [h["by"] for h in c.get("history", []) if str(h.get("by", "")).startswith("second model")]
+                if agreed_by and c["state"] not in ("disputed",):
+                    lines[-1].append(("  ◐ not disputed by a second model", (P.cyan, False, False)))
+                out += lines
+                if c.get("correction"):
+                    out += blocks.wrap([(f"correction ({c['correction']['by']}): ", (P.amber, False, False)),
+                                        (c["correction"].get("text") or c["correction"].get("why") or "", (P.ink2, False, False))],
+                                       w, indent="      ", first="      ")
+            for ch in t["checks"]:
+                out.append([(f"  second model {ch['by']}: {'done' if ch['done'] else 'checking…'}", (P.ink3, False, False))])
+        return out
+
+    def view_claim(self, w: int) -> list[list]:
+        t = self.session.turn
+        if not t["claims"]:
+            return self.view_answer(w)
+        c = t["claims"][min(self.sel, len(t["claims"]) - 1)]
+        from .verify import uncertainty
+        col = CLAIM_COLOUR.get(c["state"], P.ink3)
+        out = [self._label(f"claim {c['i'] + 1} of {len(t['claims'])}"), []]
+        out += blocks.wrap([(c["text"], (P.ink, False, False))], w)
+        out += [[], [(GLYPH.get(c["state"], "·") + " " + WORD[c["state"]], (col, True, False))]]
+        out += blocks.wrap([(uncertainty(c), (P.ink2, False, False))], w)
+        out += [[], self._label("method")]
+        out += blocks.wrap([(c.get("method") or "not checked yet", (P.ink2, False, False))], w)
+        ev = c.get("evidence") or []
+        out += [[], self._label("evidence")]
+        if not ev:
+            out.append([("none of your records", (P.ink3, False, False))])
+        for e in ev:
+            mark = "  ◆ contested  " if e.get("conflict") else ""
+            out += blocks.wrap([(f"{KIND_WORD.get(e.get('kind'), e.get('kind'))} · ", (P.ink3, False, False)),
+                                (e.get("label", ""), (P.ink, False, False)), (mark, (P.amber, False, False))], w,
+                               indent="    ", first="  ")
+            sim = e.get("similarity")
+            why = (f"similarity {sim:.2f}" if sim is not None else f"relevance {e.get('relevance', 0):.2f}") + \
+                  (f" · shares {', '.join(e['shared'])}" if e.get("shared") else "")
+            out.append([("    " + why, (P.ink3, False, False))])
+        if c.get("correction"):
+            k = c["correction"]
+            out += [[], self._label("correction")]
+            out += blocks.wrap([(f"from {k['by']}: ", (P.amber, False, False)), (k.get("text") or "", (P.ink, False, False))], w)
+            if k.get("why"):
+                out += blocks.wrap([("why: " + k["why"], (P.ink2, False, False))], w)
+            out += blocks.wrap([("The original claim is kept above; nothing was overwritten.", (P.ink3, False, False))], w)
+        if c.get("history"):
+            out += [[], self._label("history")]
+            for hh in c["history"]:
+                out += blocks.wrap([(f"{WORD.get(hh['state'], hh['state'])} · {hh.get('by', '')}", (P.ink3, False, False))], w,
+                                   indent="    ", first="  ")
+        a = t["answer"] or {}
+        out += [[], self._label("receipt")]
+        for line in (f"interaction {a.get('interaction')}", f"answered by {a.get('served_by')}",
+                     f"cost ${a.get('cost_usd') or 0:.4f}", f"records sent with the question: {len(a.get('sent') or [])}",
+                     f"withheld by egress rules: {a.get('withheld') or 0}"):
+            out.append([("  " + line, (P.ink3, False, False))])
+        return out
+
+    def view_memory(self, w: int) -> list[list]:
+        sr = self.search
+        if not sr:
+            return [[("searching…", (P.ink3, False, False))]]
+        out = [self._label("your records"), []]
+        out += blocks.wrap([(f"“{sr['query']}”", (P.ink, False, False)),
+                            (f"  · {sum(r['about'] for r in sr['rows'])} about it · nearest by {sr.get('embedder')}",
+                             (P.ink3, False, False))], w)
+        out.append([])
+        if not sr["rows"]:
+            out.append([("nothing found", (P.ink3, False, False))])
+        for i, r in enumerate(sr["rows"]):
+            sel = self.focus == "list" and self.sel == i
+            mark = "▸ " if sel else "  "
+            colour = P.ink if r["about"] else P.ink3
+            line = [(mark, (P.copper, False, False)), (f"{KIND_WORD.get(r['kind'], r['kind']):<9}", (P.ink3, False, False)),
+                    (r["label"][: max(10, w - 20)], (colour, sel, False))]
+            out.append(line)
+        return out
+
+    def view_entity(self, w: int) -> list[list]:
+        e = self.entity
+        if not e:
+            return self.view_memory(w)
+        out = [self._label(KIND_WORD.get(e["kind"], e["kind"])), []]
+        out += blocks.wrap([(e["label"], (P.ink, False, False))], w)
+        meta = " · ".join(x for x in (e.get("status"), e.get("t", "")[:10] if e.get("t") else None,
+                                      f"source {e['source']}" if e.get("source") else None,
+                                      "demo" if e.get("demo") else None) if x)
+        if meta:
+            out.append([(meta, (P.ink3, False, False))])
+        if e.get("text") and e["text"] != e["label"]:
+            out.append([])
+            out += blocks.wrap([(e["text"], (P.ink2, False, False))], w)
+        if e.get("links"):
+            out += [[], self._label("relations")]
+            for rel, other in e["links"][:12]:
+                out += blocks.wrap([(rel.replace("_", " ") + " ", (P.ink3, False, False)), (other, (P.ink2, False, False))], w,
+                                   indent="    ", first="  ")
+        if e.get("score") is not None:
+            out += [[], [(f"relevance to “{self.search['query']}”: {e['score']:.3f}"
+                          + (f" · shares {', '.join(e['shared'])}" if e.get("shared") else ""), (P.ink3, False, False))]]
+        return out
+
+
+COMMANDS = {"q", "quit", "exit", "m", "memory", "search", "s", "home", "claims", "check", "cockpit", "halt", "resume",
+            "forget", "lite", "help", "keys"}
+
+
+# ---------------------------------------------------------------------- the worker: everything slow lives here
+def worker(app: App, events: "queue.Queue", open_runtime) -> None:
+    """Opens the runtime, then runs jobs (questions, searches, checks) one at a time. Each result comes back
+    as an event on `events`; nothing here touches the screen."""
+    try:
+        rt = open_runtime()
+    except SystemExit as e:
+        events.put(("boot_error", str(e) if str(e) not in ("2", "1") else
+                    "No ALTER identity here. Run `alter setup` first (it creates one), then `mayank` again."))
+        return
+    except Exception as e:
+        events.put(("boot_error", f"MAYANK could not open your store: {type(e).__name__}: {e}"[:300]))
+        return
+    events.put(("runtime", rt))
+    rt.bus.listen(lambda ev: events.put(("event", ev)))
+    try:
+        events.put(("field", rt.field()))
+    except Exception as e:
+        events.put(("toast", f"your records could not be read: {type(e).__name__}"))
+    try:
+        events.put(("home", rt.home()))
+    except Exception as e:
+        events.put(("toast", f"home could not be read: {type(e).__name__}"))
+    while True:
+        job, arg = app.jobs.get()
+        if job == "stop":
+            return
+        try:
+            if job == "ask":
+                rt.ask(arg)
+                events.put(("field", rt.field()))
+            elif job == "search":
+                res = rt.search(arg, k=24)
+                ents = rt.entities()
+                rows = []
+                for r in res["results"]:
+                    e = ents.get(r["id"])
+                    if e:
+                        links = [(ln["rel"], ents[ln["b"]]["label"] if ln["a"] == e["id"] else ents[ln["a"]]["label"])
+                                 for ln in (rt._field or {}).get("links", [])
+                                 if e["id"] in (ln["a"], ln["b"]) and ln["a"] in ents and ln["b"] in ents]
+                        rows.append({**e, "score": r["score"], "about": r["about"], "shared": r.get("shared", []), "links": links})
+                events.put(("search", {"query": arg, "rows": rows, "embedder": res.get("embedder")}))
+                rt.bus.emit("retrieve", hits=[{"id": r["id"], "score": r["score"], "about": r["about"], "kind": r["kind"],
+                                               "label": r["label"][:120]} for r in rows[:16]],
+                            about=sum(r["about"] for r in rows), embedder=res.get("embedder"), purpose="search")
+            elif job == "check":
+                turn = app.session.turn_for_check()
+                if turn:
+                    r = rt.check(turn)
+                    if not r.get("ok"):
+                        events.put(("toast", r.get("why") or "the check did not run"))
+                    else:
+                        events.put(("toast", f"{r['by']} disputed {r['disputed']} of {r['changed']} claims"
+                                    if r.get("disputed") else f"{r['by']} disputed none of the claims (agreement, not evidence)"))
+            elif job == "home":
+                events.put(("home", rt.home()))
+            elif job == "halt":
+                rt.halt()
+                events.put(("home", rt.home()))
+            elif job == "resume":
+                rt.resume()
+                events.put(("home", rt.home()))
+            elif job == "forget":
+                from . import bus
+                n = bus.forget(rt.ci, rt.uid)
+                events.put(("toast", f"session log deleted ({n} stored version{'s' if n != 1 else ''})"))
+            elif job == "cockpit":
+                events.put(("toast", cockpit(open_browser=True)))
+        except Exception as e:
+            events.put(("toast", f"{job} failed: {type(e).__name__}: {e}"[:200]))
+            if job == "ask":
+                events.put(("idle", None))
+
+
+def poller(rt_box: dict, events: "queue.Queue", stop: threading.Event) -> None:
+    """Reads what other windows wrote to the session, and the audit chain, so the nucleus moves with real
+    activity anywhere in ALTER (a goal running in the background, a question asked in the cockpit)."""
+    from . import bus
+    sess_cursor = audit_cursor = None
+    while not stop.wait(0.7):
+        rt = rt_box.get("rt")
+        if rt is None:
+            continue
+        try:
+            if sess_cursor is None:
+                sess_cursor = bus.since(rt.ci, rt.uid, 0, 1)["cursor"]
+            got = bus.since(rt.ci, rt.uid, sess_cursor)
+            for ev in got["events"]:
+                if ev.get("origin") != rt.bus.origin:
+                    events.put(("event", ev))
+            sess_cursor = got["cursor"]
+            from .. import mayank
+            if audit_cursor is None:
+                audit_cursor = mayank.audit_seq(rt.ci, rt.uid)
+            a = rt.audit_since(audit_cursor)
+            for e in a["events"]:
+                events.put(("event", {"kind": "execute", "event": e["event"], "refs": e["refs"]}))
+            audit_cursor = a["cursor"]
+        except Exception:
+            continue
+
+
+def cockpit(open_browser: bool = True, port: int | None = None) -> str:
+    """`mayank cockpit` from inside the terminal view: its output becomes one line on the screen."""
+    import io
+    from contextlib import redirect_stderr, redirect_stdout
+    from types import SimpleNamespace
+    from ..kernel import cli as kcli
+    buf = io.StringIO()
+    with redirect_stdout(buf), redirect_stderr(buf):
+        rc = kcli.cmd_cockpit(SimpleNamespace(port=port or kcli.PORT, show=not open_browser))
+    lines = [ln for ln in buf.getvalue().splitlines() if ln.strip() and "#code=" not in ln]
+    return (lines[-1] if lines else ("opened" if rc == 0 else "the cockpit did not open"))[:200]
+
+
+# ---------------------------------------------------------------------- the terminal
+_KEYS = {"\x1b[A": "up", "\x1b[B": "down", "\x1b[C": "right", "\x1b[D": "left", "\x1bOA": "up", "\x1bOB": "down",
+         "\x1bOC": "right", "\x1bOD": "left", "\x1b[H": "home", "\x1b[F": "end", "\x1b[1~": "home", "\x1b[4~": "end",
+         "\x1b[3~": "delete", "\x1b[5~": "pgup", "\x1b[6~": "pgdn", "\x1b[Z": "tab"}
+_CTRL = {"\r": "enter", "\n": "enter", "\t": "tab", "\x7f": "backspace", "\x08": "backspace", "\x03": "ctrl-c",
+         "\x04": "ctrl-d", "\x01": "ctrl-a", "\x05": "ctrl-e", "\x15": "ctrl-u", "\x17": "ctrl-w", "\x0c": "ctrl-l"}
+
+
+def html(screen: Screen, font_px: int = 15) -> str:
+    """The screen as a standalone HTML page in the page's colours (for captures and side-by-side checks)."""
+    import html as h
+    rows = []
+    for row in screen.cells:
+        parts, cur, buf = [], None, []
+        for ch, fg, bold, ul in row:
+            if ch == "":
+                continue
+            st = (fg, bold, ul)
+            if st != cur and buf:
+                parts.append((cur, "".join(buf)))
+                buf = []
+            cur = st
+            buf.append(ch)
+        if buf:
+            parts.append((cur, "".join(buf)))
+        out = []
+        for (fg, bold, ul), text in parts:
+            css = f"color:rgb{tuple(fg)};" if fg else ""
+            css += "font-weight:600;" if bold else ""
+            css += "text-decoration:underline;" if ul else ""
+            esc = "".join(f'<i style="display:inline-block;width:1ch;font-style:normal">{c}</i>' if "\u2800" <= c <= "\u28ff"
+                          else h.escape(c) for c in text)
+            out.append(f'<span style="{css}">{esc}</span>' if css else esc)
+        rows.append("".join(out))
+    bg = "rgb%s" % (P.bg,)
+    return (f'<!doctype html><meta charset="utf-8"><body style="margin:0;background:{bg}">'
+            f'<pre style="margin:0;padding:18px 22px;font:{font_px}px/1.25 \'SF Mono\',Menlo,monospace;color:rgb{P.ink2};'
+            f'background:{bg}">' + "\n".join(rows) + "</pre></body>")
+
+
+def plain(screen: Screen) -> str:
+    """The screen as text (for captures and tests)."""
+    return "\n".join("".join(c[0] for c in row).rstrip() for row in screen.cells)
+
+
+def parse_keys(data: str) -> list[str]:
+    out, i = [], 0
+    while i < len(data):
+        if data.startswith("\x1b[200~", i):
+            j = data.find("\x1b[201~", i)
+            j = len(data) if j < 0 else j
+            out.append("paste:" + data[i + 6:j])
+            i = j + 6
+            continue
+        if data[i] == "\x1b":
+            for seq, name in _KEYS.items():
+                if data.startswith(seq, i):
+                    out.append(name)
+                    i += len(seq)
+                    break
+            else:
+                if i + 1 < len(data) and data[i + 1] == "[":   # an unknown CSI: skip it whole
+                    j = i + 2
+                    while j < len(data) and not ("@" <= data[j] <= "~"):
+                        j += 1
+                    i = j + 1
+                else:
+                    out.append("esc")
+                    i += 1
+            continue
+        ch = data[i]
+        out.append(_CTRL.get(ch, ch))
+        i += 1
+    return out
+
+
+def open_runtime():
+    from ..terminal import _open
+    from .runtime import Runtime
+    import contextlib
+    import io
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err):
+        try:
+            ci, uid = _open()
+        except SystemExit:
+            msg = " ".join(err.getvalue().split())
+            raise SystemExit(msg or "No ALTER identity here. Run `alter setup` first.") from None
+    return Runtime(ci, uid, origin="terminal")
+
+
+def run(lite: bool | None = None, fps: float | None = None, open_rt=open_runtime) -> int:
+    import termios
+    import tty
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        print("mayank: the terminal view needs an interactive terminal (try `mayank status`).", file=sys.stderr)
+        return 2
+    env = os.environ
+    reduced = env.get("MAYANK_REDUCED_MOTION", "") not in ("", "0") or env.get("REDUCE_MOTION", "") not in ("", "0")
+    lite = bool(lite) or env.get("MAYANK_LITE", "") not in ("", "0")
+    size = os.get_terminal_size()
+    depth = color_depth()
+    app = App(size.columns, size.lines, depth=depth, lite=lite, reduced=reduced,
+              paint_bg=env.get("MAYANK_BG", "1") != "0")
+    target = fps or (6.0 if lite else 24.0)
+    events: "queue.Queue" = queue.Queue()
+    stop = threading.Event()
+    rt_box: dict = {}
+    threading.Thread(target=worker, args=(app, events, open_rt), daemon=True, name="mayank-worker").start()
+    threading.Thread(target=poller, args=(rt_box, events, stop), daemon=True, name="mayank-poller").start()
+    fd = sys.stdin.fileno()
+    old = termios.tcgetattr(fd)
+    out = sys.stdout
+    resized = {"v": False}
+
+    def on_winch(*_):
+        resized["v"] = True
+
+    prev_winch = signal.signal(signal.SIGWINCH, on_winch)
+    try:
+        tty.setraw(fd)
+        out.write("\x1b[?1049h\x1b[?25l\x1b[?2004h")
+        out.flush()
+        last = time.monotonic()
+        idle_since = time.monotonic()
+        while not app.quit:
+            if resized["v"]:
+                resized["v"] = False
+                sz = os.get_terminal_size()
+                app.screen.resize(sz.columns, sz.lines)
+            busy = app.busy or app.nucleus.state not in ("idle",) or app.nucleus.arrive < 1.0
+            quiet = time.monotonic() - idle_since > 45 and not busy
+            rate = target if busy else (target / 2 if not quiet else 4.0)
+            if app.lite or app.reduced:
+                rate = min(rate, 6.0)
+            r, _, _ = select.select([fd], [], [], 1.0 / rate)
+            if r:
+                data = os.read(fd, 4096).decode("utf-8", "replace")
+                if data == "\x1b":   # a lone escape may be the start of a sequence: wait a moment
+                    r2, _, _ = select.select([fd], [], [], 0.03)
+                    if r2:
+                        data += os.read(fd, 4096).decode("utf-8", "replace")
+                for k in parse_keys(data):
+                    app.key(k)
+                idle_since = time.monotonic()
+            while True:
+                try:
+                    kind, val = events.get_nowait()
+                except queue.Empty:
+                    break
+                idle_since = time.monotonic()
+                if kind == "runtime":
+                    app.runtime = val
+                    rt_box["rt"] = val
+                elif kind == "boot_error":
+                    app.boot_error = val
+                    app.nucleus.set_state("idle")
+                elif kind == "field":
+                    app.on_field(val)
+                elif kind == "home":
+                    app.home = val
+                elif kind == "search":
+                    app.search = val
+                    app.sel = 0
+                    app._go("memory")
+                elif kind == "event":
+                    app.on_event(val)
+                elif kind == "toast":
+                    app.toast(val, P.ink2, 6.0)
+                elif kind == "idle":
+                    app.busy = False
+            if not app.busy and app.pending:
+                app.busy = True
+                app.jobs.put(("ask", app.pending.pop(0)))
+            now = time.monotonic()
+            app.nucleus.step(now - last)
+            last = now
+            app.draw()
+            frame = app.screen.frame()
+            if frame:
+                out.write(frame)
+                out.flush()
+            if len(app.frame_ms) >= 30 and not app.lite:   # adapt: a slow machine gets fewer structure points
+                avg = sum(app.frame_ms[-30:]) / 30
+                if avg > 1000.0 / target * 0.6 and len(app.nucleus.struct) > 120:
+                    app.nucleus.set_structure(int(len(app.nucleus.struct) * 0.7))
+                    app.frame_ms.clear()
+    finally:
+        stop.set()
+        app.jobs.put(("stop", None))
+        termios.tcsetattr(fd, termios.TCSADRAIN, old)
+        signal.signal(signal.SIGWINCH, prev_winch)
+        out.write("\x1b[0m\x1b[?2004l\x1b[?25h\x1b[?1049l")
+        out.flush()
+        if app.runtime is not None:
+            try:
+                app.runtime.mark_seen()
+            except Exception:
+                pass
+    return 0

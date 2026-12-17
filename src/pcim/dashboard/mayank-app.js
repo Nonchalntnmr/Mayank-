@@ -5,6 +5,7 @@ import { FORMS, ENTITY_FORMS, linkFade, sampleBody, loadBody, assignParents, sub
 import { generatorFor, difficultyFor, check as checkAnswer, ANSWER_HINT } from "/static/mayank-learn.js";
 import { POSES, blendPose, handJoints, BONES, toWorld, roomLines, TOUR } from "/static/mayank-xr.js";
 import { CameraHands, formGoal, FORM_CONTROL, TUNE } from "/static/mayank-hands.js";
+import { startSession } from "/static/mayank-session.js";
 
 const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -4144,7 +4145,7 @@ async function start() {
   if (!STATIC) { const last = localGet("mayank.form", "human"); if (FORMS.includes(last)) S.form = last; }   // where they left off
   setForm(S.form, { frame: false });
   const f = frameFor(S.form); R.camera.theta = 0.9; R.camera.radius = 5.2; R.camera.phi = 1.3; R.camera.frame(f[0], f[1], f[2], f[3], 3800);
-  if (STATIC) { replayLoop(); staticChrome(); } else { setLive(true, "live"); liveLoop(); watchesChip().then(watchesCheck); $("#watchbtn").onclick = showWatches; }
+  if (STATIC) { replayLoop(); staticChrome(); } else { setLive(true, "live"); liveLoop(); startSession({ api, S, R, $ }); watchesChip().then(watchesCheck); $("#watchbtn").onclick = showWatches; }
   fpsT = performance.now(); frames = 0;   // the first second is setup, not drawing
   window.__mayank.ready = true;
   homeWire();

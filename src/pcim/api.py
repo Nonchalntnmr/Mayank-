@@ -769,10 +769,44 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
                 pass  # already resolved that way
         return rec
 
+    def session_runtime(uid: str):
+        from .horizon.runtime import Runtime
+        return Runtime(ci, uid, origin="cockpit", ws=ws, queue=queue, ledger=ledger, runs=runs_or_none())
+
     @app.post("/v1/mayank/ask")
     def mayank_ask(body: MayankAskIn, uid: str = Depends(user)):
+        # Through the session runtime the terminal uses (horizon/runtime.py): the same answer as mayank.ask, plus its
+        # claims checked against the person's records, and every step on the shared session log, so the terminal shows
+        # a question asked here as it happens.
         first = body.first.model_dump() if body.first else None
-        return guard(mayank.ask, ci, uid, body.question, first=first)  # 409 when routing refuses, with its reason
+
+        def run():
+            t = session_runtime(uid).ask(body.question, first=first, raise_errors=True)
+            return {**(t.answer or {}), "claims": t.claims}
+        return guard(run)  # 409 when routing refuses, with its reason
+
+    @app.get("/v1/mayank/session")
+    def mayank_session(after: int = 0, wait: float = 0.0, uid: str = Depends(user)):
+        from .horizon import bus
+        return bus.wait_since(ci, uid, after, wait)
+
+    @app.post("/v1/mayank/session/check")
+    def mayank_session_check(uid: str = Depends(user)):
+        """The current turn's claims to a second, different model (one model call), from either window."""
+        from .horizon import bus
+        from .horizon.session import Session
+        sess = Session()
+        for ev in bus.since(ci, uid, 0, bus.RING)["events"]:
+            sess.apply(ev)
+        turn = sess.turn_for_check()
+        if turn is None:
+            raise HTTPException(409, "nothing to check: the session has no answered question with claims")
+        return guard(session_runtime(uid).check, turn)
+
+    @app.delete("/v1/mayank/session")
+    def mayank_session_forget(uid: str = Depends(user)):
+        from .horizon import bus
+        return {"deleted_versions": bus.forget(ci, uid)}
 
     @app.post("/v1/mayank/invalidate")
     def mayank_invalidate(body: MayankInvalidateIn, uid: str = Depends(user)):
