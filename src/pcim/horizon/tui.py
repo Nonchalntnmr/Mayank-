@@ -30,6 +30,8 @@ Commands
     /autonomy low  in this project, low-risk writes and test runs go ahead without asking (medium: those too); high
                    risk always asks · /autonomy off · /autonomy: what is granted   /undo [TASK]: undo a write
     /yes /no       did that answer work? (/fixed: it did, after you corrected it) MAYANK learns from it
+    /discover      what MAYANK can do for you that you have not used, each on evidence from your own store, with
+                   the exact command · enter on one puts it in the composer · /discover no N: never show it again
     /plain         the classic session (goals in a project folder, approvals, steering)
     /halt /resume  the stop-all switch (the same one the page uses)
     /forget        delete this session's log          /lite      motion off or on
@@ -119,6 +121,7 @@ class App:
         self.run_started: float | None = None
         self.first_frame_s: float | None = None
         self.composer_ready_s: float | None = None
+        self.discovered: dict | None = None         # discover.run: what MAYANK can do for you that you have not used
 
     # ------------------------------------------------------------------ inputs from the runtime
     def on_event(self, ev: dict) -> None:
@@ -185,6 +188,8 @@ class App:
             return len(self.session.turn["claims"])
         if self.mode in ("memory", "entity") and self.search:
             return len(self.search["rows"])
+        if self.mode == "discover" and self.discovered:
+            return len(self.discovered["findings"])
         return 0
 
     def key(self, k: str) -> None:
@@ -291,6 +296,16 @@ class App:
             self.nucleus.selected_entity = self.search["rows"][self.sel]["id"]
 
     def _open_selected(self) -> None:
+        if self.mode == "discover" and self.discovered and self.discovered["findings"]:
+            f = self.discovered["findings"][min(self.sel, len(self.discovered["findings"]) - 1)]
+            self.focus = "composer"
+            if f.get("prefill"):   # one of this view's commands: in the composer, for you to edit and send
+                self.buf, self.cur = f["prefill"], len(f["prefill"])
+            elif f["command"].startswith("/"):
+                self.toast(f"{f['command']}", P.copper, 10.0)
+            else:
+                self.toast(f"in your shell: {f['command']}", P.copper, 10.0)
+            return
         if self.mode in ("answer", "claim"):
             self._go("claim")
         elif self.mode in ("memory", "entity") and self.search and self.search["rows"]:
@@ -346,6 +361,19 @@ class App:
                     self.jobs.put(("autonomy", a_))
             elif cmd == "undo":
                 self.jobs.put(("undo", arg.strip() or None))
+            elif cmd == "discover":
+                a_ = arg.split()
+                if a_[:1] == ["no"]:
+                    fs = (self.discovered or {}).get("findings") or []
+                    i = int(a_[1]) - 1 if len(a_) > 1 and a_[1].isdigit() else (self.sel if self.mode == "discover" else -1)
+                    if not 0 <= i < len(fs):
+                        self.toast("/discover no N, where N is the suggestion's number", P.ink3)
+                    else:
+                        self.jobs.put(("dismiss", fs[i]["id"]))
+                else:
+                    self._go("discover")
+                    self.sel = 0
+                    self.jobs.put(("discover", None))
             elif cmd in ("yes", "no", "fixed"):
                 a = self.session.turn.get("answer")
                 if not a or not a.get("interaction") or str(a.get("served_by", "")).startswith("kernel"):
@@ -548,6 +576,8 @@ class App:
             return "tab claims  ·  /check asks a second model (one call)  ·  esc home"
         if self.mode in ("memory",):
             return "tab results  ·  esc back"
+        if self.mode == "discover":
+            return "tab suggestions  ·  enter: its command in the composer  ·  /discover no N  ·  esc back"
         if self.mode in ("claim", "entity", "help", "why", "show"):
             return "esc back"
         return ""
@@ -614,6 +644,10 @@ class App:
             by = ", ".join(f"{n} {ev}" for ev, n in since["by"][:4])
             section("since you were last here", [f"{since['events']} recorded actions: {by}"], P.ink3)
         section("the kernel", self.extra_home, P.ink2)
+        fs = (self.discovered or {}).get("findings") or []
+        if fs:
+            section("you could also", [f"{f['name']}: {f['evidence']}" for f in fs[:2]]
+                    + ([f"{len(fs) - 2} more · /discover"] if len(fs) > 2 else ["/discover shows how"]), P.ink2)
         if not out:
             out += [[("Nothing is waiting on you.", (P.ink2, False, False))], []]
         if self.field_info:
@@ -866,6 +900,41 @@ class App:
         out += belief_plot(b, a, min(w, 64), 5)
         return out
 
+    def view_discover(self, w: int) -> list[list]:
+        """What MAYANK can do for you that you have not used: only on evidence from your own store (discover.py)."""
+        out = [self._label("what mayank can do for you"), []]
+        d = self.discovered
+        if d is None:
+            return out + [[("reading your store…", (P.ink3, False, False))]]
+        fs = d["findings"]
+        if not fs:
+            out += blocks.wrap([("Nothing to suggest: either you already use what your store shows would help, or "
+                                 "there is not enough of your own evidence yet. Suggestions appear only on evidence.",
+                                 (P.ink2, False, False))], w)
+        for i, f in enumerate(fs):
+            sel = self.focus == "list" and self.sel == i
+            out.append([(("▸ " if sel else "  ") + f"{i + 1}. ", (P.copper, False, False)),
+                        (f["name"], (P.ink, True, False))])
+            out += blocks.wrap([(f["does"], (P.ink2, False, False))], w, indent="     ", first="     ")
+            out += blocks.wrap([("why you: ", (P.ink3, False, False)), (f["evidence"], (P.cyan, False, False))], w,
+                               indent="     ", first="     ")
+            if f.get("first"):
+                out += blocks.wrap([("first: ", (P.ink3, False, False)), (f["first"], (P.amber, False, False))], w,
+                                   indent="     ", first="     ")
+            out += blocks.wrap([("try: ", (P.ink3, False, False)), (f["command"], (P.copper, False, False))], w,
+                               indent="     ", first="     ")
+            out += blocks.wrap([("it will not: ", (P.ink3, False, False)), (f["wont"], (P.ink3, False, False))], w,
+                               indent="     ", first="     ")
+            out.append([])
+        foot = (f"Read from your store on this computer in {d['ms']:.0f} ms (the newest {d['read']['recent']} requests' "
+                "text, counts for the rest); nothing was sent anywhere. Strongest evidence first.")
+        if d.get("dismissed"):
+            foot += f" You said no to {len(d['dismissed'])}."
+        if d.get("failed"):
+            foot += " Could not read: " + ", ".join(d["failed"]) + "."
+        out += blocks.wrap([(foot, (P.ink3, False, False))], w)
+        return out
+
     def view_claim(self, w: int) -> list[list]:
         t = self.session.turn
         if not t["claims"]:
@@ -1068,7 +1137,7 @@ def belief_plot(before: dict, after: dict, w: int, h: int) -> list[list]:
 
 COMMANDS = {"q", "quit", "exit", "m", "memory", "search", "s", "home", "claims", "check", "cockpit", "halt", "resume",
             "forget", "lite", "help", "keys", "model", "plain", "why", "plan", "ask", "answer", "approve", "yes", "no",
-            "fixed", "run", "allow", "deny", "done", "retry", "stop", "show", "autonomy", "undo"}
+            "fixed", "run", "allow", "deny", "done", "retry", "stop", "show", "autonomy", "undo", "discover"}
 
 
 # ---------------------------------------------------------------------- the worker: everything slow lives here
@@ -1101,6 +1170,10 @@ def worker(app: App, events: "queue.Queue", open_runtime) -> None:
     except Exception:
         kernel_box["k"] = None
     threading.Thread(target=_warm, args=(rt, events), daemon=True, name="mayank-warm").start()
+    try:
+        events.put(("discover", rt.discover(here=_here_of(rt))))
+    except Exception:
+        pass
     while True:
         job, arg = app.jobs.get()
         if job == "stop":
@@ -1175,6 +1248,13 @@ def worker(app: App, events: "queue.Queue", open_runtime) -> None:
                 events.put(("home", rt.home()))
             elif job == "undo":
                 events.put(("toast", undo_write(rt, arg)))
+            elif job == "discover":
+                events.put(("discover", rt.discover(here=_here_of(rt))))
+            elif job == "dismiss":
+                from .. import discover as dsc
+                dsc.dismiss(rt.ci, rt.uid, arg)
+                events.put(("toast", "not shown again (/discover lists the rest)"))
+                events.put(("discover", rt.discover(here=_here_of(rt))))
             elif job == "show":
                 try:
                     t = rt.queue.get(rt.uid, arg)
@@ -1244,6 +1324,14 @@ def worker(app: App, events: "queue.Queue", open_runtime) -> None:
         except Exception as e:
             events.put(("toast", f"{job} failed: {e}"[:220] if isinstance(e, ValueError) else f"{job} failed: {type(e).__name__}: {e}"[:220]))
             events.put(("idle", None))   # whatever failed, the composer is free again
+        if job in REDISCOVER:   # what you just did may be what a suggestion offered: read them again (milliseconds)
+            try:
+                events.put(("discover", rt.discover(here=_here_of(rt))))
+            except Exception:
+                pass
+
+
+REDISCOVER = ("autonomy", "undo", "halt", "resume", "learn", "check", "objective", "approve", "ask")
 
 
 def _warm(rt, events: "queue.Queue") -> None:
@@ -1570,6 +1658,9 @@ def run(lite: bool | None = None, fps: float | None = None, open_rt=open_runtime
                     app.home = val
                 elif kind == "home_extra":
                     app.extra_home = val
+                elif kind == "discover":
+                    app.discovered = val
+                    app.sel = min(app.sel, max(0, len(val["findings"]) - 1))
                 elif kind == "search":
                     app.search = val
                     app.sel = 0

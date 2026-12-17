@@ -236,6 +236,35 @@ Home shows only what is recorded and needs the person:
 
 A source that cannot be read is named, never filled in. When nothing is waiting, home says "Nothing is waiting on you." and nothing else.
 
+## What MAYANK can do for you (discovery)
+
+Most of what MAYANK can do is invisible until someone says it exists. `/discover` (and `mayank discover`) reads your
+store and names a capability only on evidence of your own, with its numbers: what MAYANK would do, the exact command,
+and what it will not do. Home shows the two strongest under "you could also". Enter on one puts its command in the
+composer for you to edit and send; nothing is sent for you. `/discover no N` hides one for good (sealed, and recorded
+in the audit chain as `discover.dismiss`). It only reads, on this computer: counts from plain columns, the session
+log, the text of the newest 150 model requests, and for the retraction check the DOIs in your notes. Nothing is
+called and nothing leaves the computer. A capability is never offered once your store shows it used (the audit
+chain, your settings, or for `/check` the session log).
+
+| capability | shown when your store holds | command |
+|---|---|---|
+| Calculations, computed here | 2+ recent model requests the kernel's solvers compute exactly (with what they cost) | type the calculation |
+| Ambitions become objectives | 2+ recent requests that asked for something to be done, answered as questions | `/plan …` |
+| Let low-risk work go ahead | 3+ low-risk actions approved by hand in this project in 30 days | `/autonomy low` |
+| Undo any write | writes MAYANK made on its own under autonomy, none undone | `/undo` |
+| One switch stops everything | an active autonomy grant or a running goal, never halted | `/halt` |
+| Teach it what helps you | 5+ answers that carried records to learn about, none rated | `/yes` `/no` `/fixed` |
+| A second model on every claim | 2+ recent claims resting on nothing in your records, and a second model to ask | `/check` |
+| Answers from your own notes | 3+ recent questions that found nothing of yours, and no notes or vault | `mayank research add PATH` |
+| Test a claim against your notes | 10+ notes and no claim tested | `mayank research "…"` |
+| Keep watching a claim | a claim tested and none watched | `mayank research watch "…"` |
+| Know if a paper you cite is retracted | DOIs cited in your notes, and the check off | `mayank research retractions on` |
+
+Strongest evidence first: a suggestion's strength is its count over the threshold in the table. On the demo store
+of the live runs it read in 11–12 ms and offered two: undo (three writes had gone ahead under `/autonomy low`) and
+teaching it what helps (five answers carried records, none rated).
+
 ## Measured
 
 All numbers were taken on 2026-12-17 on this machine: macOS 27.2, arm64, Python 3.14.

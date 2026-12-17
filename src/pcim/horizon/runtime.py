@@ -512,6 +512,15 @@ class Runtime:
         self.bus.emit("complete", seconds=0, ok=bool(changed), purpose="check")
         return out
 
+    def discover(self, here=None) -> dict:
+        """What MAYANK can do for this person that they have not used, on evidence from their store (discover.py)."""
+        from .. import discover as dsc
+        try:
+            n = len(self.models())
+        except Exception:
+            n = None
+        return dsc.run(self.ci, self.uid, here=here, models=n)
+
     def models(self) -> list[dict]:
         """The chat models this person may use now: authorized vendor and available (registry.entries)."""
         from ..registry import availability, entries
