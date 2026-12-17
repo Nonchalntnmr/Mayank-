@@ -28,6 +28,20 @@ from . import verify
 from .bus import Bus
 
 
+def space(plan) -> dict:
+    """The routing decision as the constrained choice it is: every model considered, what ruled each out
+    (vendor not granted, too small, unavailable, a test double), and for the feasible ones their tier and
+    estimated cost, the chosen one first. From the plan routing made; nothing estimated here."""
+    try:
+        feas = [{"model": c.key, "tier": c.as_dict().get("tier"), "cost": c.est_cost_usd, "meets": c.meets}
+                for c in plan.candidates]
+        return {"feasible": feas[:8], "considered": [{"model": c.get("model"), "outcome": str(c.get("outcome"))[:120]}
+                                                     for c in (plan.considered or [])][:14],
+                "requirement": plan.requirement.tier_name}
+    except Exception:
+        return {}
+
+
 @dataclass
 class Turn:
     """One question and what happened to it."""
@@ -114,7 +128,8 @@ class Runtime:
             plan = self.ci.route(self.uid, t.question, mode=md.mode, pinned=pinned)
             t.plan = {"chosen": plan.chosen.key if plan.chosen else None,
                       "fallbacks": [c.key for c in plan.candidates[1:]], "mode": md.mode,
-                      "tier": plan.requirement.tier_name, "refused": plan.refused}
+                      "tier": plan.requirement.tier_name, "refused": plan.refused,
+                      "for_you": self.for_you(md), "space": space(plan)}
             if pinned:
                 t.plan["pinned"] = pinned
             self.bus.emit("orchestrate", **t.plan)
@@ -249,6 +264,102 @@ class Runtime:
             t.done = True
             self.bus.emit("complete", seconds=round(time.monotonic() - t.started, 3), ok=t.error is None)
         return t
+
+    # ------------------------------------------------------------------ the person first
+    def for_you(self, md=None) -> dict:
+        """What MAYANK knows about the person that shapes this request, before it is interpreted: the mode the
+        request is taken in and why (a skill they are growing is taught, not done for them), and how they asked
+        models to be chosen. Read from their settings and growth record; nothing inferred here."""
+        out = {}
+        if md is not None:
+            out.update(mode=getattr(md, "mode", None), why=getattr(md, "why", None), source=getattr(md, "source", None))
+        try:
+            out["preference"] = self.ci.get_routing_preference(self.uid)
+        except Exception:
+            pass
+        return out
+
+    # ------------------------------------------------------------------ an ambition
+    def objective(self, text: str, *, answers_to: str | None = None, answers: str | None = None,
+                  pinned: str | None = None) -> dict:
+        """An ambition compiled into an objective (intent_compiler: one routed model call in plan mode, then code
+        checks it). `answers_to` + `answers`: the person answered the objective's questions; it is compiled again
+        with their answers, as a revision of the first."""
+        from .. import intent_compiler as ic
+        from .. import mayank
+        from . import objective as ob
+        started = time.monotonic()
+        t = Turn(question=" ".join(str(text or "").split())[:4000])
+        if not t.question:
+            raise ValueError("nothing to plan")
+        self.turns.append(t)
+        rec = None
+        try:
+            t.words = sorted(mayank.content_words(t.question))[:12]
+            self.bus.emit("intent", text=t.question if not answers else f"{t.question} — {answers}", words=t.words,
+                          ambition=True)
+            md = self.ci.resolve_mode(self.uid, t.question, "plan")
+            plan = self.ci.route(self.uid, t.question, mode="plan", pinned=pinned)
+            t.plan = {"chosen": plan.chosen.key if plan.chosen else None, "fallbacks": [c.key for c in plan.candidates[1:]],
+                      "mode": "plan", "tier": plan.requirement.tier_name, "refused": plan.refused,
+                      "why": "an ambition, not a question: compiled into an objective first; nothing runs yet",
+                      "for_you": self.for_you(md), "space": space(plan)}
+            self.bus.emit("orchestrate", **t.plan)
+            rec = (ic.answer(self.ci, self.uid, answers_to, answers, **({"pinned": pinned} if pinned else {}))
+                   if answers_to else ic.compile_intent(self.ci, self.uid, t.question, **({"pinned": pinned} if pinned else {})))
+            ev = ob.event(rec)
+            ev["seconds"] = round(time.monotonic() - started, 3)
+            try:   # the compile call's cost lives on its interaction
+                inter = self.ci.store.get_interaction(rec["interaction"], with_payload=False) or {}
+                ev["cost_usd"] = inter.get("cost_usd")
+            except Exception:
+                ev["cost_usd"] = None
+            self.bus.emit("objective", **ev)
+        except Exception as e:
+            t.error = f"{type(e).__name__}: {e}"[:300]
+            self.bus.emit("error", text=t.error)
+        finally:
+            t.done = True
+            self.bus.emit("complete", seconds=round(time.monotonic() - started, 3), ok=t.error is None)
+        return rec or {}
+
+    def approve_objective(self, plan_id: str) -> dict:
+        from .. import intent_compiler as ic
+        from . import objective as ob
+        rec = ic.approve(self.ci, self.uid, plan_id)
+        self.bus.emit("objective", **ob.event(rec))
+        return rec
+
+    # ------------------------------------------------------------------ learning from the person
+    def predictive(self, x) -> dict | None:
+        """MAYANK's current belief about how well context like `x` serves this person: the Bayesian linear
+        policy's posterior predictive (mean and standard deviation, reward in [0, 1]). policy/learned.py."""
+        import numpy as np
+        try:
+            pol = self.ci.learner.policy_for(self.uid)
+            x = np.asarray(x, dtype=float)
+            mu = pol.mean()
+            cov = np.linalg.inv(pol.P)
+            m = float(x @ mu)
+            v = float(x @ cov @ x) + float(pol.prior.noise_var)
+            return {"mean": round(m, 4), "sd": round(max(v, 0.0) ** 0.5, 4), "n": int(pol.n_updates)}
+        except Exception:
+            return None
+
+    def learn(self, interaction: str, worked: bool, corrected: bool = False) -> dict:
+        """The person says whether an answer worked. It goes through ALTER's own outcome path (record_outcome:
+        the strongest feedback signal), which updates the posterior in closed form; this reports the belief before
+        and after, so the update is seen, not asserted."""
+        rec = self.ci.store.get_interaction(interaction, with_payload=False) or {}
+        x = rec.get("x_vector")
+        before = self.predictive(x) if x is not None else None
+        out = self.ci.record_outcome(self.uid, interaction, bool(worked), corrected=bool(corrected))
+        after = self.predictive(x) if x is not None else None
+        ev = {"interaction": interaction, "worked": bool(worked), "corrected": bool(corrected),
+              "reward": out.get("reward"), "before": before, "after": after,
+              "what": "how well the context MAYANK chose for you serves answers like this one"}
+        self.bus.emit("learned", **ev)
+        return ev
 
     def check(self, turn: dict) -> dict:
         """Put a turn's claims to a second, different model (one model call). `turn` is the session's turn

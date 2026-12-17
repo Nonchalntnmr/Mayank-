@@ -17,6 +17,8 @@ An event is a fact about the runtime, never an animation cue invented for the sc
     contradiction a claim's support is itself contested (a conflicting memory, or a model disputes it)
     correction    a correction to a claim was recorded, beside the original (never over it)
     execute       an action ALTER took (from the audit chain: a tool call, a goal step)
+    objective     an ambition compiled into an objective: goal, readings, outcomes, criteria, steps, questions
+    learned       the person said whether an answer worked; what MAYANK's belief was before and after
     complete      the work for one question is finished
     halt, resume  the stop-all switch, from either window
     error         a step failed; what failed and why, in one line
@@ -32,7 +34,7 @@ import threading
 STATE = "mayank.session"
 RING = 400
 KINDS = ("intent", "retrieve", "orchestrate", "answer", "claims", "verify", "contradiction", "correction",
-         "execute", "complete", "halt", "resume", "error")
+         "execute", "complete", "halt", "resume", "error", "objective", "learned")
 TEXT_MAX = 1200
 _local = threading.Lock()
 

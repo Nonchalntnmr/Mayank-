@@ -20,8 +20,13 @@ records flow out of the body to their places by meaning, each with its own small
 work is complete. The body's points carry no record: membrane, nerve fibre, brain and atmosphere, coloured as
 the page's shader colours them; a travelling band of light down the body is a real event in flight.
 
+An ambition keeps the person at the centre: the body stays, and the objective the intent compiler made of it unfolds
+around the figure. Its steps stand on rings outward from the chest, one ring per dependency level, joined where one
+step waits on another; the outcomes stand outermost; when the sentence can be read more than one way, each reading
+is a branch from the head, as long as its probability, amber while MAYANK must ask which was meant.
+
 States follow the session events (bus.py): idle, intent, retrieve, orchestrate, answer, verify,
-contradiction, execute, complete. A state with no event never shows.
+contradiction, execute, complete, objective. A state with no event never shows.
 """
 from __future__ import annotations
 
@@ -38,7 +43,7 @@ IDLE_SPIN = 0.07            # radians per second at rest
 STATE_LABEL = {
     "idle": "", "loading": "reading your records", "intent": "intent", "retrieve": "retrieving",
     "orchestrate": "routing", "answer": "answering", "verify": "verifying", "contradiction": "contradiction",
-    "execute": "executing", "complete": "", "halted": "halted", "error": "",
+    "execute": "executing", "complete": "", "halted": "halted", "error": "", "objective": "objective",
 }
 CLAIM_COLOUR = {"pending": P.ink3, "sourced": P.plat, "unsupported": P.ink3, "agreed": P.cyan,
                 "disputed": P.amber, "contested": P.amber, "computed": P.ink}
@@ -155,6 +160,8 @@ class Nucleus:
         self.anchor = np.zeros((0, 3))
         self.waves: list[list] = []   # [start time, strength]: real events in flight, as a band down the body
         self.spin = 0.0
+        self.objective: dict | None = None   # the compiled objective drawn around the body
+        self.grow = 0.0                      # how far it has unfolded (0..1), driven from its event
 
     def set_structure(self, n: int) -> None:
         self.struct = structure(n)
@@ -210,7 +217,8 @@ class Nucleus:
         if k in ("intent", "answer", "verify", "contradiction", "execute", "halt"):
             self.waves = (self.waves + [[self.t, 1.0 if k in ("answer", "contradiction") else 0.6]])[-6:]
         if k == "intent":
-            self.form_target = 1.0
+            self.form_target = 0.0 if ev.get("ambition") else 1.0   # an ambition keeps the person at the centre
+            self.objective = None
             self.set_state("intent")
             self.lit_target[:] = 0
             self.branches, self.claims, self.selected_claim = [], [], None
@@ -264,6 +272,11 @@ class Nucleus:
                     self.set_state("verify")
         elif k == "contradiction":
             self.set_state("contradiction")
+        elif k == "objective":
+            self.objective = ev
+            self.grow = 0.0 if not self.reduced else 1.0
+            self.form_target = 0.0
+            self.set_state("objective")
         elif k == "execute":
             for r in ev.get("refs", []):
                 if r in self.index:
@@ -300,6 +313,8 @@ class Nucleus:
         self.form = self.form_target if self.reduced else _ease(self.form, self.form_target, dt_s, 2.2)
         self.angle = sway * (1 - self.form) + self.spin * self.form
         self.waves = [w for w in self.waves if self.t - w[0] < 2.2]
+        if self.objective is not None:
+            self.grow = min(1.0, self.grow + dt_s / (0.01 if self.reduced else 1.8))
         self.focus = _ease(self.focus, self.focus_target, dt_s, 3.0)
         self.arrive = min(1.0, self.arrive + dt_s / (0.01 if self.reduced else 1.6))
         if len(self.lit):
@@ -317,6 +332,8 @@ class Nucleus:
         self.paths = [p for p in self.paths if p[1] > 0]
         if self.state in ("complete", "execute", "error") and self.t - self.state_since > 2.5:
             self.set_state("idle")
+        if self.objective is not None and not self.pin_meaning:
+            self.form_target = 0.0
 
     # ------------------------------------------------------------------ drawing
     def _rot(self, v: np.ndarray):
@@ -384,6 +401,74 @@ class Nucleus:
         if self.lit.max(initial=0) > 0.05:
             inten *= 0.7
         cv.points(x, y, col, inten)
+
+    def _draw_objective(self, cv: Canvas, w: int, h: int, aspect: float) -> list:
+        """The objective around the person: steps on rings by dependency level, outcomes outermost, readings
+        from the head. Positions are layout, not data; what is drawn (each step, each dependency, each reading
+        and its probability) is the compiler's record."""
+        o = self.objective
+        labels: list = []
+        g = self.grow * self.grow * (3 - 2 * self.grow)
+        cx_, cy_, _, _ = self._project(np.array([[0.0, 0.42, 0.0]]), w, h, aspect)   # the chest
+        hx_, hy_, _, _ = self._project(np.array([[0.0, 0.86, 0.0]]), w, h, aspect)   # the head
+        cx, cy, hx, hy = float(cx_[0]), float(cy_[0]), float(hx_[0]), float(hy_[0])
+        steps = o.get("steps") or []
+        levels = max([s.get("level") or 1 for s in steps] or [1])
+        ring0, ring = min(w, h) * 0.20, min(w, h) * 0.30 / max(1, levels)
+        pos: dict = {}
+        by_level: dict = {}
+        for s in steps:
+            by_level.setdefault(s.get("level") or 1, []).append(s)
+        for L, row in by_level.items():
+            r = (ring0 + ring * L) * g
+            for i, s in enumerate(row):
+                side = 1 if i % 2 == 0 else -1                     # alternate sides: the person stays in the middle
+                k = i // 2
+                n_side = (len(row) + (1 if side == 1 else 0)) // 2 or 1
+                ang = -0.9 + 1.8 * ((k + 0.5) / n_side)            # spread over ±0.9 rad on each side
+                px = cx + side * math.cos(ang) * r * 1.25
+                py = cy + math.sin(ang) * r
+                pos[s.get("id")] = (px, py)
+        for s in steps:   # each step waits on the ones before it; a first step starts from the person
+            a = pos.get(s.get("id"))
+            if not a:
+                continue
+            deps = [pos[d] for d in s.get("after") or [] if d in pos]
+            for b in deps or [(cx, cy)]:
+                crosses = (b[0] - cx) * (a[0] - cx) < 0   # a dependency across the body stays quiet behind the person
+                cv.line(b[0], b[1], a[0], a[1], P.copper if deps else P.fibre, (0.22 if crosses else 0.5) * g,
+                        dash=3 if crosses else (0 if deps else 2))
+        for s in steps:
+            a = pos.get(s.get("id"))
+            if a:
+                cv.points([a[0] + dx for dx in (-1, 0, 1) for _ in range(3)], [a[1] + dy for _ in range(3) for dy in (-1, 0, 1)],
+                          P.plat, 0.95 * g)
+                if self.grow >= 1.0:
+                    labels.append((int(a[1] // 4), int(a[0] // 2) + 2, str(s.get("id") or ""), P.ink3))
+        outs = o.get("outcomes") or []
+        R = (ring0 + ring * (levels + 1)) * g
+        for i, x in enumerate(outs):   # what the person will have: the outermost ring, over the head
+            ang = -math.pi / 2 + (i - (len(outs) - 1) / 2) * 0.35
+            px, py = cx + math.cos(ang) * R * 1.25, cy + math.sin(ang) * R
+            for s in steps:
+                if x.get("id") in (s.get("serves") or []) and s.get("id") in pos:
+                    q = pos[s["id"]]
+                    cv.line(q[0], q[1], px, py, P.plat, 0.35 * g, dash=3)
+            yours = "yours" in str(x.get("by") or "")
+            ring_pts = np.linspace(0, 2 * math.pi, 18)
+            cv.points(px + np.cos(ring_pts) * 2.2, py + np.sin(ring_pts) * 2.0, P.ink if not yours else P.copper, 0.9 * g)
+        rd = [r for r in o.get("readings") or [] if isinstance(r.get("p"), (int, float))]
+        if len(rd) > 1:   # intent divergence: one branch per reading, as long as its probability
+            asks = o.get("status") == "needs_answers"
+            for i, r in enumerate(rd):
+                ang = -math.pi / 2 + (i - (len(rd) - 1) / 2) * 0.5
+                ln_ = min(w, h) * 0.22 * float(r["p"]) * g
+                cv.line(hx, hy, hx + math.cos(ang) * ln_ * 1.25, hy + math.sin(ang) * ln_,
+                        P.amber if asks else P.violet, 0.8, dash=0 if i == 0 else 2)
+        if o.get("status") == "needs_answers":   # MAYANK is waiting on the person: a quiet ring at the head
+            ring_pts = np.linspace(0, 2 * math.pi, 26)
+            cv.points(hx + np.cos(ring_pts) * 6, hy + np.sin(ring_pts) * 5, P.amber, 0.85)
+        return labels
 
     def draw(self, cv: Canvas) -> list[tuple[int, int, str, tuple]]:
         """Draw onto the canvas; return text labels (row, col, text, rgb) to place over it."""
@@ -453,6 +538,8 @@ class Nucleus:
             cv.points([bx, bx + 1, bx, bx + 1], [by, by, by + 1, by + 1], c, 1.0)
             if b["grow"] >= 1.0:
                 labels.append((int(by // 4) - 1, int(bx // 2), b["name"].split(":")[-1][:18], c))
+        if self.objective is not None:
+            labels += self._draw_objective(cv, w, h, aspect)
         # claims: nodes on an arc below; evidence pathways to the records they rest on
         nc = len(self.claims)
         for k, c in enumerate(self.claims):
