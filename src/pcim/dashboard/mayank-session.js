@@ -22,7 +22,8 @@ export function reduce(t, ev) {
   else if (k === "retrieve") { t.hits = ev.hits || []; t.about = ev.about || 0; }
   else if (k === "orchestrate") {
     if (ev.purpose) t.checks.push({ by: ev.chosen, purpose: ev.purpose, done: false });
-    else t.plan = { chosen: ev.chosen, fallbacks: ev.fallbacks || [], mode: ev.mode, tier: ev.tier, refused: ev.refused };
+    else { t.plan = { chosen: ev.chosen, fallbacks: ev.fallbacks || [], mode: ev.mode, tier: ev.tier, refused: ev.refused };
+           if (ev.pinned) t.plan.pinned = ev.pinned; }
   }
   else if (k === "answer") t.answer = { interaction: ev.interaction, text: ev.text, served_by: ev.served_by, cost_usd: ev.cost_usd,
                                         sent: ev.sent || [], test_double: ev.test_double, withheld: ev.withheld, seconds: ev.seconds };

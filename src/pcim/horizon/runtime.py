@@ -87,7 +87,7 @@ class Runtime:
         return mayank.search(self.ci, self.uid, q, k=k, **self.field_kw())
 
     # ------------------------------------------------------------------ a question
-    def ask(self, question: str, first: dict | None = None, raise_errors: bool = False) -> Turn:
+    def ask(self, question: str, first: dict | None = None, raise_errors: bool = False, pinned: str | None = None) -> Turn:
         """Run one question through every step, emitting as each becomes true. Blocking: a window runs it
         on a worker thread so drawing and typing never wait for it. `first` is Amplify Mode's own answer
         (mayank.ask). `raise_errors`: the API wants the failure itself (to answer 409/502), after the
@@ -111,14 +111,16 @@ class Runtime:
                           about=sum(1 for r in t.hits if r["about"]), embedder=res.get("embedder"))
 
             md = self.ci.resolve_mode(self.uid, t.question)
-            plan = self.ci.route(self.uid, t.question, mode=md.mode)
+            plan = self.ci.route(self.uid, t.question, mode=md.mode, pinned=pinned)
             t.plan = {"chosen": plan.chosen.key if plan.chosen else None,
                       "fallbacks": [c.key for c in plan.candidates[1:]], "mode": md.mode,
                       "tier": plan.requirement.tier_name, "refused": plan.refused}
+            if pinned:
+                t.plan["pinned"] = pinned
             self.bus.emit("orchestrate", **t.plan)
 
             try:
-                a = mayank.ask(self.ci, self.uid, t.question, first=first)
+                a = mayank.ask(self.ci, self.uid, t.question, first=first, **({"pinned": pinned} if pinned else {}))
             except RoutingError as e:
                 t.raised = e
                 raise
@@ -195,6 +197,30 @@ class Runtime:
             self.bus.emit("error", text=out["why"])
         self.bus.emit("complete", seconds=0, ok=bool(changed), purpose="check")
         return out
+
+    def models(self) -> list[dict]:
+        """The chat models this person may use now: authorized vendor and available (registry.entries)."""
+        from ..registry import availability, entries
+        allowed = self.ci.authorized_vendors(self.uid)
+        out = []
+        for e in entries():
+            if not ({"chat", "ask"} & set(e.capabilities)) or not e.model:
+                continue
+            ok, why = availability(e)
+            if e.vendor in allowed and ok:
+                out.append({"key": e.key, "model": e.model, "label": e.label})
+        return out
+
+    def resolve_model(self, name: str) -> str | None:
+        """A model the person named (`haiku`, `claude-cli:haiku`) as a key they may use, or None."""
+        name = name.strip().lower()
+        ms = self.models()
+        for m in ms:
+            if m["key"].lower() == name:
+                return m["key"]
+        hits = [m["key"] for m in ms if m["key"].lower().endswith(":" + name) or m["model"].lower() == name
+                or name in m["model"].lower()]
+        return hits[0] if hits else None
 
     # ------------------------------------------------------------------ controls shared with the page
     def halt(self) -> dict:

@@ -21,7 +21,11 @@ Inside the terminal view:
 | `/forget` | delete the session log |
 | `/lite` | turn motion off or on |
 | `/cockpit` | open the page |
+| `/model haiku` | answer with that model from now on (faster and cheaper than what routing may pick) |
+| `/model auto` | let routing choose again; `/model` alone lists the models you may use |
 | `?` | list the keys |
+
+While a model works, the screen says which and for how long ("waiting for opus · 4 s"), from this window's own clock.
 
 ## One design system
 
@@ -67,13 +71,27 @@ The two directions work like this:
 - **Page to terminal.** `POST /v1/mayank/ask` now goes through the same runtime. Its response is a superset of the old one, plus `claims`. The terminal polls the log and shows "asked in the cockpit".
 - **Shared controls.** `POST /v1/mayank/session/check` checks the current turn from either window. `DELETE /v1/mayank/session` deletes the log. Halt and resume use the switch the page's halt route already uses.
 
+## Two forms: the body and the field
+
+At rest the records stand in the page's own body: the same 26,000 points the page ships
+(`dashboard/mayank-body-26000.bin.gz`), coloured as its shader colours them. The membrane is drawn as a luminous outline,
+the nerve fibre is restrained cyan, the brain glows from copper to platinum, and the atmosphere is faint violet. Each
+record stands in its region, from the page's `mayank.REGIONS`: memories and hypotheses in the head, projects, goals and
+plans in the torso, runs, agents and tasks in the arms, and claims and evidence in the legs.
+
+When a question arrives (`intent`), the records leave the body for their places by meaning, each on its own small delay.
+They return about six seconds after the work is complete. A search, an open record or a claim keeps the field form while it
+is on screen. A band of light runs down the body for a real event in flight (an answer, a verdict, a contradiction, an
+action); in reduced motion it is a still glow.
+
 ## What the nucleus shows
 
 Every visual property has one meaning, written in `horizon/nucleus.py`:
 
 | property | meaning |
 |---|---|
-| position | where the record sits in the field: its text embedded by the store's embedder and projected to 3D. These are the coordinates the page uses. Near means similar. |
+| position (field form) | where the record sits in the field: its text embedded by the store's embedder and projected to 3D. These are the coordinates the page uses. Near means similar. |
+| position (body form) | the record's region of the body, by its kind, as on the page |
 | brightness at rest | the record's weight in the field (a memory's confidence, lowered once superseded), faded by age with a stated 30-day half-life |
 | brightness during a question | the record's measured relevance to the question (the search score) |
 | links | recorded relations (supersedes, contradicts, derived from); contradictions are amber |

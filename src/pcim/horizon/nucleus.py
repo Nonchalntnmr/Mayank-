@@ -13,6 +13,13 @@ What each visual property means (and nothing else):
     violet       the structure: orbital shells that carry no record. They give the nucleus its form, as
                  the page's dim violet structure does, and are never read as data.
 
+Two forms, as on the page. At rest the records stand in the page's own body (the same 26,000 points it ships,
+dashboard/mayank-body-26000.bin.gz): each record in its region (memories in the head, projects in the torso,
+runs and agents in the arms, claims and evidence in the legs: mayank.REGIONS). When a question arrives the
+records flow out of the body to their places by meaning, each with its own small delay, and flow back once the
+work is complete. The body's points carry no record: membrane, nerve fibre, brain and atmosphere, coloured as
+the page's shader colours them; a travelling band of light down the body is a real event in flight.
+
 States follow the session events (bus.py): idle, intent, retrieve, orchestrate, answer, verify,
 contradiction, execute, complete. A state with no event never shows.
 """
@@ -72,8 +79,49 @@ def structure(n: int, seed: int = 7) -> np.ndarray:
     return np.concatenate([shell] + rings, 0) if n else np.zeros((0, 3))
 
 
+BODY_REGIONS = ("torso", "head", "legs", "arms")   # the page's region codes (mayank-forms.js, packBody)
+_BODY = None
+
+
+def body_points():
+    """The page's body: positions, normals, layer (0 membrane, 1 neural, 2 field, 3 atmosphere, 4 brain), region
+    code, brain depth. None when the file is missing or unreadable (the nucleus then keeps its shells)."""
+    global _BODY
+    if _BODY is not None:
+        return _BODY or None
+    try:
+        import gzip
+        from importlib import resources
+        raw = gzip.decompress((resources.files("pcim") / "dashboard" / "mayank-body-26000.bin.gz").read_bytes())
+        head = np.frombuffer(raw, dtype=np.uint32, count=2)
+        n = int(head[1])
+        if int(head[0]) != 0x3144424D or len(raw) != 8 + n * 58:
+            raise ValueError("not a MAYANK body file")
+        o = 8
+        pos = np.frombuffer(raw, np.float32, n * 3, o).reshape(n, 3).astype(np.float64)
+        o += n * 12
+        normal = np.frombuffer(raw, np.float32, n * 3, o).reshape(n, 3).astype(np.float64)
+        o += n * 12
+        info = np.frombuffer(raw, np.float32, n * 4, o).reshape(n, 4)
+        o += n * 16 + n * 16
+        layer = np.frombuffer(raw, np.uint8, n, o).copy()
+        region = np.frombuffer(raw, np.uint8, n, o + n).copy()
+        order = np.random.default_rng(11).permutation(n)   # a fixed order, so a smaller canvas takes a fair sample
+        _BODY = {"pos": pos, "normal": normal, "layer": layer, "region": region, "depth": info[:, 1].astype(np.float64),
+                 "order": order}
+    except Exception:
+        _BODY = False
+        return None
+    return _BODY
+
+
+def _hash01(s: str) -> float:
+    import hashlib
+    return int(hashlib.sha1(s.encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
+
+
 class Nucleus:
-    def __init__(self, structure_n: int = 320, reduced: bool = False):
+    def __init__(self, structure_n: int = 320, reduced: bool = False, body: bool = True):
         self.reduced = reduced
         self.set_structure(structure_n)
         self.ids: list[str] = []
@@ -99,6 +147,14 @@ class Nucleus:
         self.selected_entity: str | None = None
         self.paths: list[list] = []   # [entity index, life 0..1] for execute pulses
         self.t = 0.0
+        self.body = body_points() if body else None
+        self.form = 0.0               # 0 the body, 1 the records by meaning
+        self.form_target = 0.0
+        self.pin_meaning = False      # a window showing records by meaning (search, a claim) holds that form
+        self.delay = np.zeros(0)
+        self.anchor = np.zeros((0, 3))
+        self.waves: list[list] = []   # [start time, strength]: real events in flight, as a band down the body
+        self.spin = 0.0
 
     def set_structure(self, n: int) -> None:
         self.struct = structure(n)
@@ -123,10 +179,26 @@ class Nucleus:
         self.pulse = np.zeros(n)
         self.links = [(self.index[ln["a"]], self.index[ln["b"]], ln["rel"]) for ln in field.get("links", [])
                       if ln["a"] in self.index and ln["b"] in self.index][:600]
+        self.delay = np.array([0.35 * _hash01(i) for i in self.ids])
+        self.anchor = self._anchors(ents)
         if not old:
             self.arrive = 0.0
         if self.state == "loading":
             self.set_state("idle")
+
+    def _anchors(self, ents: list[dict]) -> np.ndarray:
+        """Each record's place in the body: a point of its region (the page's mayank.REGIONS), a little inside."""
+        b = self.body
+        if b is None or not ents:
+            return self.home.copy()
+        inner = b["layer"] <= 1
+        out = np.zeros((len(ents), 3))
+        for k, e in enumerate(ents):
+            code = BODY_REGIONS.index(e.get("region")) if e.get("region") in BODY_REGIONS else 0
+            pool = np.nonzero(inner & (b["region"] == code))[0]
+            j = pool[int(_hash01(e["id"]) * (len(pool) - 1))] if len(pool) else 0
+            out[k] = b["pos"][j] - b["normal"][j] * 0.03
+        return out
 
     def set_state(self, s: str) -> None:
         if s != self.state:
@@ -135,12 +207,16 @@ class Nucleus:
     # ------------------------------------------------------------------ events
     def apply(self, ev: dict) -> None:
         k = ev.get("kind")
+        if k in ("intent", "answer", "verify", "contradiction", "execute", "halt"):
+            self.waves = (self.waves + [[self.t, 1.0 if k in ("answer", "contradiction") else 0.6]])[-6:]
         if k == "intent":
+            self.form_target = 1.0
             self.set_state("intent")
             self.lit_target[:] = 0
             self.branches, self.claims, self.selected_claim = [], [], None
             self.focus_target = 0.55
         elif k == "retrieve":
+            self.form_target = 1.0
             self.set_state("retrieve")
             hits = [h for h in ev.get("hits", []) if h["id"] in self.index]
             top = max((h["score"] for h in hits), default=1.0) or 1.0
@@ -213,7 +289,17 @@ class Nucleus:
         dt_s = min(dt_s, 0.25)
         self.t += dt_s
         spin = 0.0 if self.reduced else IDLE_SPIN * (0.55 if self.state in ("verify", "contradiction") else 1.0)
-        self.angle += spin * dt_s
+        self.spin = (self.spin + spin * dt_s + math.pi) % (2 * math.pi) - math.pi
+        sway = 0.0 if self.reduced else 0.22 * math.sin(self.t * 0.11)
+        if self.pin_meaning:
+            self.form_target = 1.0
+        elif self.state in ("idle", "error", "halted") and self.t - self.state_since > 6.0:
+            self.form_target = 0.0
+        if self.body is None:
+            self.form_target = 1.0
+        self.form = self.form_target if self.reduced else _ease(self.form, self.form_target, dt_s, 2.2)
+        self.angle = sway * (1 - self.form) + self.spin * self.form
+        self.waves = [w for w in self.waves if self.t - w[0] < 2.2]
         self.focus = _ease(self.focus, self.focus_target, dt_s, 3.0)
         self.arrive = min(1.0, self.arrive + dt_s / (0.01 if self.reduced else 1.6))
         if len(self.lit):
@@ -233,18 +319,71 @@ class Nucleus:
             self.set_state("idle")
 
     # ------------------------------------------------------------------ drawing
-    def _project(self, pts: np.ndarray, w: int, h: int, aspect: float):
+    def _rot(self, v: np.ndarray):
         a = self.angle
         ca, sa = math.cos(a), math.sin(a)
-        tilt = 0.32
+        tilt = 0.06 + 0.26 * self.form          # the body is seen from the front; the field from a little above
         ct, st = math.cos(tilt), math.sin(tilt)
-        x = pts[:, 0] * ca + pts[:, 2] * sa
-        z = -pts[:, 0] * sa + pts[:, 2] * ca
-        y = pts[:, 1] * ct - z * st
-        z = pts[:, 1] * st + z * ct
+        x = v[:, 0] * ca + v[:, 2] * sa
+        z = -v[:, 0] * sa + v[:, 2] * ca
+        y = v[:, 1] * ct - z * st
+        z = v[:, 1] * st + z * ct
+        return x, y, z
+
+    def _project(self, pts: np.ndarray, w: int, h: int, aspect: float):
+        x, y, z = self._rot(pts)
         persp = 3.6 / (3.6 + z)
-        scale = min(w / 2.0, h / 2.0 * aspect) * 0.62
+        scale = min(w / 2.0, h / 2.0 * aspect) * (0.92 - 0.30 * self.form)
         return w / 2 + x * persp * scale, h / 2 - y * persp * scale / aspect, z, persp
+
+    def _draw_body(self, cv: Canvas, w: int, h: int, aspect: float, breathe: float) -> None:
+        b = self.body
+        budget = int(max(500, min(7000, w * h * 0.30)))   # a fair sample sized to the canvas
+        idx = b["order"][:budget]
+        nor = b["normal"][idx]
+        _, _, nz = self._rot(nor)
+        rim = np.clip(1.0 - np.abs(nz), 0.0, 1.0)
+        # the page's luminous outline: the membrane is drawn where it turns away from the eye, and only thinly
+        # where it faces it, so the inside of the body stays dark and the records read first
+        thin = (idx * 2654435761) % 1000
+        L = b["layer"][idx]
+        keep = ((L == 0) & ((rim > 0.62) | (thin < 90))) | ((L == 4) & (thin < 300)) | ((L != 0) & (L != 4))
+        idx, rim = idx[keep], rim[keep]
+        pos, lay = b["pos"][idx], b["layer"][idx]
+        pos = pos * (1.0 + breathe * 1.4)
+        x, y, z, persp = self._project(pos, w, h, aspect)
+        fade = 1.0 - self.form
+        wave = np.zeros(len(idx))
+        for t0, strength in self.waves:   # a real event in flight: a band of light from the head down
+            age = self.t - t0
+            if self.reduced:
+                wave += strength * (1 - age / 2.2) * 0.5
+            else:
+                wave += strength * (1 - age / 2.2) * np.exp(-((pos[:, 1] - (0.95 - age * 0.9)) / 0.09) ** 2)
+        col = np.empty((len(idx), 3), dtype=np.float32)
+        inten = np.empty(len(idx), dtype=np.float32)
+        copper, plat = np.array(P.copper, np.float32), np.array(P.plat, np.float32)
+        m = lay == 0
+        col[m] = copper + (plat - copper) * np.clip(rim[m] * 0.40 + 0.02, 0, 0.45)[:, None]
+        inten[m] = (0.08 + 0.70 * rim[m] ** 3)
+        m = lay == 1
+        col[m] = P.fibre
+        inten[m] = 0.30
+        m = lay == 2
+        col[m] = copper * 0.8
+        inten[m] = 0.14
+        m = lay == 3
+        col[m] = P.violet
+        inten[m] = 0.16
+        m = lay == 4
+        core = np.clip(b["depth"][idx][m], 0, 1)
+        col[m] = np.array((242, 168, 102), np.float32) + (plat - np.array((242, 168, 102), np.float32)) * (0.25 + 0.5 * core)[:, None]
+        inten[m] = 0.32 + 0.30 * core
+        col = col + (plat - col) * np.clip(wave, 0, 1)[:, None] * 0.8
+        inten = np.clip((inten + wave * 0.55) * (0.6 + 0.4 * persp) * fade, 0, 1)
+        if self.lit.max(initial=0) > 0.05:
+            inten *= 0.7
+        cv.points(x, y, col, inten)
 
     def draw(self, cv: Canvas) -> list[tuple[int, int, str, tuple]]:
         """Draw onto the canvas; return text labels (row, col, text, rgb) to place over it."""
@@ -253,8 +392,11 @@ class Nucleus:
         aspect = 1.0   # braille dots are near square (2 wide x 4 tall in a 1:2 cell)
         labels = []
         breathe = 0.0 if self.reduced else 0.012 * math.sin(self.t * 0.9)
-        # structure
-        if len(self.struct):
+        # the body: the page's points, coloured as its shader colours them, fading as the records leave it
+        if self.body is not None and self.form < 0.98:
+            self._draw_body(cv, w, h, aspect, breathe)
+        # structure: the shells of the field, fading in as the records arrive by meaning
+        if len(self.struct) and self.form > 0.02:
             step = max(1, int(math.ceil(len(self.struct) / max(40, w * h / 30))))   # keep the shells sparse on a small canvas
             seed = self.struct_seed[::step]
             s = self.struct[::step] * (1.0 + breathe)
@@ -263,13 +405,15 @@ class Nucleus:
             sx, sy, sz, _ = self._project(s, w, h, aspect)
             depth = np.clip(0.55 - sz * 0.25, 0.15, 0.8)
             dim = 0.20 if self.state in ("intent", "retrieve", "verify", "contradiction") else 0.30
-            cv.points(sx, sy, P.violet, depth * dim)
+            cv.points(sx, sy, P.violet, depth * dim * self.form)
         if not len(self.ids):
             return labels
         # entities
-        pts = self.home.copy()
+        f = np.clip((self.form - self.delay) / 0.65, 0.0, 1.0)
+        f = f * f * (3 - 2 * f)                      # each record leaves (and returns) on its own small delay
+        pts = self.anchor + (self.home - self.anchor) * f[:, None]
         if self.arrive < 1.0 and len(self.struct):
-            src = self.struct[np.arange(len(pts)) % len(self.struct)]
+            src = self.struct[np.arange(len(pts)) % len(self.struct)] if self.body is None else self.anchor * 1.6
             e = 1 - (1 - self.arrive) ** 3
             pts = src + (pts - src) * e
         if self.focus > 0.001:

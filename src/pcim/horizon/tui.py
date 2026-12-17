@@ -17,6 +17,8 @@ Commands
     /home          what needs you now                 /cockpit   open the spatial view, signed in
     /halt /resume  the stop-all switch (the same one the page uses)
     /forget        delete this session's log          /lite      motion off or on
+    /model NAME    answer with this model from now on (e.g. /model haiku: faster, cheaper)
+    /model auto    let routing choose again           /model     the models you may use
     /quit
 """
 from __future__ import annotations
@@ -91,6 +93,7 @@ class App:
         self.jobs: "queue.Queue" = queue.Queue()   # work for the worker thread
         self.frame_ms: list[float] = []
         self.started = time.monotonic()
+        self.pinned: str | None = None
         self.first_frame_s: float | None = None
         self.composer_ready_s: float | None = None
 
@@ -295,6 +298,8 @@ class App:
                 self.jobs.put(("resume", None))
             elif cmd == "forget":
                 self.jobs.put(("forget", None))
+            elif cmd == "model":
+                self.jobs.put(("model", arg))
             elif cmd == "lite":
                 self.lite = not self.lite
                 self.nucleus.reduced = self.lite or self.reduced
@@ -335,9 +340,12 @@ class App:
             label = "halted"
         if self.busy and not label:
             label = "working"
+        if self.pinned and not label:
+            label = self.pinned.split(":")[-1]
         if label:
             text = caps(label)
             s.put(1, W - 3 - len(text), text, P.amber if label in ("contradiction", "halted") else P.ink3)
+        self.nucleus.pin_meaning = self.mode in ("memory", "entity", "claim") or (self.focus == "list" and self.mode == "answer")
         nuc, content = self.layout()
         if nuc:
             x, y, w, h = nuc
@@ -510,7 +518,7 @@ class App:
                 steps.append(f"routing refused: {p['refused']}")
             else:
                 fb = f" (then {', '.join(x.split(':')[-1] for x in p['fallbacks'][:2])})" if p.get("fallbacks") else ""
-                steps.append(f"routed to {p['chosen']}{fb}")
+                steps.append(f"pinned to {p['chosen']} (/model auto undoes it)" if p.get("pinned") else f"routed to {p['chosen']}{fb}")
         a = t["answer"]
         if a:
             cost = a.get("cost_usd")
@@ -521,7 +529,10 @@ class App:
                 bits.append("a test double, not a model")
             steps = [s for s in steps if not s.startswith("routed to")] + [" · ".join(b for b in bits if b)]
         if not t["done"] and not a:
-            steps.append("waiting for the model…" if t["plan"] else "reading your records…")
+            waited = time.monotonic() - t.get("_t0", time.monotonic())
+            who = (t["plan"] or {}).get("chosen")
+            steps.append(f"waiting for {who.split(':')[-1] if who else 'the model'} · {waited:.0f} s" if t["plan"]
+                         else f"reading your records · {waited:.1f} s")
         for s in steps:
             out += blocks.wrap([(s, (P.ink3, False, False))], w, indent="  ", first="  ")
         for e in t["errors"]:
@@ -648,7 +659,7 @@ class App:
 
 
 COMMANDS = {"q", "quit", "exit", "m", "memory", "search", "s", "home", "claims", "check", "cockpit", "halt", "resume",
-            "forget", "lite", "help", "keys"}
+            "forget", "lite", "help", "keys", "model"}
 
 
 # ---------------------------------------------------------------------- the worker: everything slow lives here
@@ -680,8 +691,23 @@ def worker(app: App, events: "queue.Queue", open_runtime) -> None:
             return
         try:
             if job == "ask":
-                rt.ask(arg)
+                rt.ask(arg, pinned=app.pinned)
                 events.put(("field", rt.field()))
+            elif job == "model":
+                if not arg:
+                    ms = [m["key"] for m in rt.models()]
+                    events.put(("toast", (f"pinned: {app.pinned} · " if app.pinned else "routing chooses · ")
+                                + ("you may use: " + ", ".join(ms) if ms else "no model is authorized and available")))
+                elif arg.lower() in ("auto", "off", "route", "routing"):
+                    app.pinned = None
+                    events.put(("toast", "routing chooses the model again"))
+                else:
+                    key = rt.resolve_model(arg)
+                    if key:
+                        app.pinned = key
+                        events.put(("toast", f"answering with {key} from now on (/model auto undoes it)"))
+                    else:
+                        events.put(("toast", f"no model you may use is called {arg}; /model lists them"))
             elif job == "search":
                 res = rt.search(arg, k=24)
                 ents = rt.entities()

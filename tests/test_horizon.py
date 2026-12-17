@@ -421,3 +421,73 @@ def test_colour_depth_follows_the_terminal():
 def test_the_mayank_command_offers_the_terminal_and_the_cockpit():
     from pcim.kernel import cli
     assert "mayank cockpit" in cli.__doc__ and "mayank session" in cli.__doc__
+
+
+# ------------------------------------------------------------------ the body, the morph, the clock, the model
+def test_the_body_is_the_pages_own_points_and_records_stand_in_their_regions():
+    from pcim.horizon.nucleus import body_points, BODY_REGIONS
+    b = body_points()
+    assert b is not None and len(b["pos"]) == 26000 and set(np.unique(b["layer"])) <= {0, 1, 2, 3, 4}
+    n = Nucleus(60)
+    f = {"entities": [{"id": "m", "kind": "memory", "region": "head", "xyz": [0.9, 0.9, 0.9], "weight": 1, "t": None, "meta": {}},
+                      {"id": "c", "kind": "claim", "region": "legs", "xyz": [-0.9, 0.9, 0.9], "weight": 1, "t": None, "meta": {}}],
+         "links": []}
+    n.load(f)
+    assert n.anchor[0][1] > 0.6 and n.anchor[1][1] < 0.2   # the head (0.67..0.93) is up, the legs (-0.97..0.15) down
+    assert BODY_REGIONS == ("torso", "head", "legs", "arms")
+
+
+def test_a_question_moves_the_records_out_of_the_body_and_they_return_when_done():
+    n = Nucleus(60)
+    n.load(FIELD)
+    assert n.form == 0.0
+    n.apply({"kind": "intent"})
+    for _ in range(60):
+        n.step(0.05)
+    assert n.form > 0.95
+    n.apply({"kind": "complete"})
+    for _ in range(300):
+        n.step(0.05)
+    assert n.state == "idle" and n.form < 0.05
+    n.pin_meaning = True
+    for _ in range(60):
+        n.step(0.05)
+    assert n.form > 0.95
+
+
+def test_a_wave_runs_down_the_body_only_for_an_event():
+    n = Nucleus(60)
+    n.load(FIELD)
+    for _ in range(100):
+        n.step(0.05)
+    assert n.waves == []
+    n.apply({"kind": "answer", "served_by": "x", "sent": []})
+    assert len(n.waves) == 1
+    for _ in range(60):
+        n.step(0.05)
+    assert n.waves == []
+
+
+def test_a_pinned_model_is_asked_and_says_so(store):
+    ci, _ = store
+    rt = Runtime(ci, "ana")
+    keys = [m["key"] for m in rt.models()]
+    assert keys, "the mock test double should be usable"
+    key = rt.resolve_model(keys[0].split(":")[-1])
+    assert key == keys[0] and rt.resolve_model("no-such-model-anywhere") is None
+    seen = []
+    rt.bus.listen(seen.append)
+    t = rt.ask("Are the eigenvalues of a symmetric matrix real?", pinned=key)
+    orch = next(e for e in seen if e["kind"] == "orchestrate")
+    assert orch["pinned"] == key and orch["chosen"] == key and t.answer["served_by"] == key
+
+
+def test_waiting_shows_a_real_clock():
+    app = tui.App(130, 40)
+    app.on_event({"kind": "intent", "text": "q", "seq": 1, "origin": "terminal"})
+    app.on_event({"kind": "orchestrate", "chosen": "claude-cli:opus", "fallbacks": [], "seq": 2})
+    app.session.turn["_t0"] -= 4.2
+    text = " ".join("".join(t for t, _ in ln) for ln in app.content(120))
+    assert "waiting for opus · 4 s" in text
+    app.submit("/model haiku")
+    assert app.jobs.get_nowait() == ("model", "haiku")
