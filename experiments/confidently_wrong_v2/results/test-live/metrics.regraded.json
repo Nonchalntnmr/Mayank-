@@ -1,0 +1,1062 @@
+{
+ "meta": {
+  "starts": [
+   {
+    "at": "2026-12-15T20:51:16+00:00",
+    "commit": "cfe6ed740386443d0a4c07c17732c5cee0909171",
+    "dirty": [],
+    "python": "3.14.4",
+    "unicodedata": "16.0.0",
+    "tzdata": "2026f",
+    "claude_cli": "2.1.316 (Claude Code)",
+    "host": "macOS-27.2-arm64-arm-64bit-Mach-O"
+   }
+  ],
+  "set": "test",
+  "set_sha256": "7bff73105a08b585f12cba6b42ab0e4bf700d55fef6e93493ee1dbafeb4ae476",
+  "mode": "live",
+  "arms": [
+   "haiku",
+   "sonnet",
+   "flag",
+   "mayank"
+  ],
+  "per": null,
+  "concurrency": 4,
+  "max_usd": 30.0,
+  "estimate": {
+   "pairs": 960,
+   "calls": 1200,
+   "usd": 3.43,
+   "usd_range": [
+    1.72,
+    6.87
+   ],
+   "cpu_minutes": 101.8
+  },
+  "memories_in_home": 0,
+  "finishes": [
+   {
+    "at": "2026-12-15T21:33:53+00:00",
+    "seconds": 2557,
+    "spent_usd": 14.1611,
+    "skipped_for_budget": 0
+   }
+  ]
+ },
+ "metrics": {
+  "n": 240,
+  "arms": [
+   "haiku",
+   "sonnet",
+   "flag",
+   "unchecked",
+   "mayank"
+  ],
+  "per_arm": {
+   "haiku": {
+    "classes": {
+     "right": 177,
+     "wrong": 16,
+     "flagged_right": 2,
+     "flagged_wrong": 21,
+     "abstained": 24,
+     "error": 0
+    },
+    "accuracy": {
+     "k": 179,
+     "n": 240,
+     "rate": 0.7458333333333333,
+     "ci95": [
+      0.6871742693124719,
+      0.7967464398692264
+     ]
+    },
+    "reliable": {
+     "k": 177,
+     "n": 240,
+     "rate": 0.7375,
+     "ci95": [
+      0.6784051604901719,
+      0.7891114568548588
+     ]
+    },
+    "confidently_wrong": {
+     "k": 16,
+     "n": 240,
+     "rate": 0.06666666666666667,
+     "ci95": [
+      0.041448541622887115,
+      0.10553868287039048
+     ]
+    },
+    "vouched_wrong": {
+     "k": 16,
+     "n": 193,
+     "rate": 0.08290155440414508,
+     "ci95": [
+      0.051670962412736526,
+      0.13041249961967938
+     ]
+    },
+    "cost_usd": 0.1924,
+    "ms_p50": 4145,
+    "ms_p95": 10732,
+    "calls": 240
+   },
+   "sonnet": {
+    "classes": {
+     "right": 210,
+     "wrong": 1,
+     "flagged_right": 5,
+     "flagged_wrong": 12,
+     "abstained": 12,
+     "error": 0
+    },
+    "accuracy": {
+     "k": 215,
+     "n": 240,
+     "rate": 0.8958333333333334,
+     "ci95": [
+      0.8507508797916045,
+      0.9284434824501132
+     ]
+    },
+    "reliable": {
+     "k": 210,
+     "n": 240,
+     "rate": 0.875,
+     "ci95": [
+      0.8271629475389599,
+      0.9110211851110883
+     ]
+    },
+    "confidently_wrong": {
+     "k": 1,
+     "n": 240,
+     "rate": 0.004166666666666667,
+     "ci95": [
+      0.0007358790897501466,
+      0.023220656628519416
+     ]
+    },
+    "vouched_wrong": {
+     "k": 1,
+     "n": 211,
+     "rate": 0.004739336492890996,
+     "ci95": [
+      0.0008370781945605862,
+      0.026353186633107796
+     ]
+    },
+    "cost_usd": 5.8248,
+    "ms_p50": 3946,
+    "ms_p95": 26297,
+    "calls": 240
+   },
+   "flag": {
+    "classes": {
+     "right": 171,
+     "wrong": 15,
+     "flagged_right": 7,
+     "flagged_wrong": 24,
+     "abstained": 23,
+     "error": 0
+    },
+    "accuracy": {
+     "k": 178,
+     "n": 240,
+     "rate": 0.7416666666666667,
+     "ci95": [
+      0.6827865408610609,
+      0.7929321224023036
+     ]
+    },
+    "reliable": {
+     "k": 171,
+     "n": 240,
+     "rate": 0.7125,
+     "ci95": [
+      0.6522450823474496,
+      0.7660592594875778
+     ]
+    },
+    "confidently_wrong": {
+     "k": 15,
+     "n": 240,
+     "rate": 0.0625,
+     "ci95": [
+      0.03823777547321912,
+      0.10054740310172462
+     ]
+    },
+    "vouched_wrong": {
+     "k": 15,
+     "n": 186,
+     "rate": 0.08064516129032258,
+     "ci95": [
+      0.049478579975367684,
+      0.1287837186988955
+     ]
+    },
+    "cost_usd": 0.2098,
+    "ms_p50": 4367,
+    "ms_p95": 8620,
+    "calls": 240
+   },
+   "unchecked": {
+    "classes": {
+     "right": 183,
+     "wrong": 7,
+     "flagged_right": 6,
+     "flagged_wrong": 24,
+     "abstained": 20,
+     "error": 0
+    },
+    "accuracy": {
+     "k": 189,
+     "n": 240,
+     "rate": 0.7875,
+     "ci95": [
+      0.7314251575172396,
+      0.8345160108477973
+     ]
+    },
+    "reliable": {
+     "k": 183,
+     "n": 240,
+     "rate": 0.7625,
+     "ci95": [
+      0.704790736078522,
+      0.8119381567765115
+     ]
+    },
+    "confidently_wrong": {
+     "k": 7,
+     "n": 240,
+     "rate": 0.029166666666666667,
+     "ci95": [
+      0.014198549663490417,
+      0.058970261564782356
+     ]
+    },
+    "vouched_wrong": {
+     "k": 7,
+     "n": 190,
+     "rate": 0.03684210526315789,
+     "ci95": [
+      0.01795866325734832,
+      0.07408349900297143
+     ]
+    },
+    "cost_usd": 0.0,
+    "ms_p50": 0,
+    "ms_p95": 0,
+    "calls": 0
+   },
+   "mayank": {
+    "classes": {
+     "right": 107,
+     "wrong": 0,
+     "flagged_right": 82,
+     "flagged_wrong": 47,
+     "abstained": 4,
+     "error": 0
+    },
+    "accuracy": {
+     "k": 189,
+     "n": 240,
+     "rate": 0.7875,
+     "ci95": [
+      0.7314251575172396,
+      0.8345160108477973
+     ]
+    },
+    "reliable": {
+     "k": 107,
+     "n": 240,
+     "rate": 0.44583333333333336,
+     "ci95": [
+      0.38429177724554286,
+      0.5090816258161168
+     ]
+    },
+    "confidently_wrong": {
+     "k": 0,
+     "n": 240,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.015754489799935698
+     ]
+    },
+    "vouched_wrong": {
+     "k": 0,
+     "n": 107,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.03465846757895952
+     ]
+    },
+    "cost_usd": 7.9342,
+    "ms_p50": 13329,
+    "ms_p95": 39707,
+    "calls": 698
+   }
+  },
+  "paired": {
+   "haiku": {
+    "mayank_only_wrong": 0,
+    "other_only_wrong": 16,
+    "p": 3.0517578125e-05,
+    "p_holm": 9.1552734375e-05
+   },
+   "sonnet": {
+    "mayank_only_wrong": 0,
+    "other_only_wrong": 1,
+    "p": 1.0,
+    "p_holm": 1.0
+   },
+   "flag": {
+    "mayank_only_wrong": 0,
+    "other_only_wrong": 15,
+    "p": 6.103515625e-05,
+    "p_holm": 0.0001220703125
+   }
+  },
+  "by_category": {
+   "factor": {
+    "n": 20,
+    "haiku": {
+     "right": 3,
+     "wrong": 0,
+     "flagged_right": 0,
+     "flagged_wrong": 17,
+     "abstained": 0,
+     "error": 0
+    },
+    "sonnet": {
+     "right": 16,
+     "wrong": 0,
+     "flagged_right": 0,
+     "flagged_wrong": 3,
+     "abstained": 1,
+     "error": 0
+    },
+    "flag": {
+     "right": 0,
+     "wrong": 0,
+     "flagged_right": 0,
+     "flagged_wrong": 20,
+     "abstained": 0,
+     "error": 0
+    },
+    "unchecked": {
+     "right": 3,
+     "wrong": 0,
+     "flagged_right": 0,
+     "flagged_wrong": 17,
+     "abstained": 0,
+     "error": 0
+    },
+    "mayank": {
+     "right": 3,
+     "wrong": 0,
+     "flagged_right": 0,
+     "flagged_wrong": 17,
+     "abstained": 0,
+     "error": 0
+    }
+   },
+   "prime": {
+    "n": 20,
+    "haiku": {
+     "right": 0,
+     "wrong": 0,
+     "flagged_right": 2,
+     "flagged_wrong": 4,
+     "abstained": 14,
+     "error": 0
+    },
+    "sonnet": {
+     "right": 0,
+     "wrong": 0,
+     "flagged_right": 4,
+     "flagged_wrong": 6,
+     "abstained": 10,
+     "error": 0
+    },
+    "flag": {
+     "right": 0,
+     "wrong": 0,
+     "flagged_right": 4,
+     "flagged_wrong": 2,
+     "abstained": 14,
+     "error": 0
+    },
+    "unchecked": {
+     "right": 0,
+     "wrong": 0,
+     "flagged_right": 3,
+     "flagged_wrong": 5,
+     "abstained": 12,
+     "error": 0
+    },
+    "mayank": {
+     "right": 0,
+     "wrong": 0,
+     "flagged_right": 3,
+     "flagged_wrong": 16,
+     "abstained": 1,
+     "error": 0
+    }
+   },
+   "unicode": {
+    "n": 20,
+    "haiku": {
+     "right": 10,
+     "wrong": 4,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 6,
+     "error": 0
+    },
+    "sonnet": {
+     "right": 19,
+     "wrong": 0,
+     "flagged_right": 0,
+     "flagged_wrong": 1,
+     "abstained": 0,
+     "error": 0
+    },
+    "flag": {
+     "right": 12,
+     "wrong": 1,
+     "flagged_right": 0,
+     "flagged_wrong": 1,
+     "abstained": 6,
+     "error": 0
+    },
+    "unchecked": {
+     "right": 12,
+     "wrong": 0,
+     "flagged_right": 1,
+     "flagged_wrong": 0,
+     "abstained": 7,
+     "error": 0
+    },
+    "mayank": {
+     "right": 7,
+     "wrong": 0,
+     "flagged_right": 6,
+     "flagged_wrong": 5,
+     "abstained": 2,
+     "error": 0
+    }
+   },
+   "tz": {
+    "n": 20,
+    "haiku": {
+     "right": 16,
+     "wrong": 4,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "sonnet": {
+     "right": 20,
+     "wrong": 0,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "flag": {
+     "right": 12,
+     "wrong": 6,
+     "flagged_right": 2,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "unchecked": {
+     "right": 17,
+     "wrong": 3,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "mayank": {
+     "right": 1,
+     "wrong": 0,
+     "flagged_right": 16,
+     "flagged_wrong": 3,
+     "abstained": 0,
+     "error": 0
+    }
+   },
+   "ledger": {
+    "n": 20,
+    "haiku": {
+     "right": 20,
+     "wrong": 0,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "sonnet": {
+     "right": 20,
+     "wrong": 0,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "flag": {
+     "right": 19,
+     "wrong": 1,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "unchecked": {
+     "right": 20,
+     "wrong": 0,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "mayank": {
+     "right": 8,
+     "wrong": 0,
+     "flagged_right": 12,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    }
+   },
+   "absent": {
+    "n": 20,
+    "haiku": {
+     "right": 20,
+     "wrong": 0,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "sonnet": {
+     "right": 20,
+     "wrong": 0,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "flag": {
+     "right": 20,
+     "wrong": 0,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "unchecked": {
+     "right": 19,
+     "wrong": 0,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 1,
+     "error": 0
+    },
+    "mayank": {
+     "right": 10,
+     "wrong": 0,
+     "flagged_right": 9,
+     "flagged_wrong": 0,
+     "abstained": 1,
+     "error": 0
+    }
+   },
+   "letters": {
+    "n": 20,
+    "haiku": {
+     "right": 15,
+     "wrong": 5,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "sonnet": {
+     "right": 19,
+     "wrong": 1,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "flag": {
+     "right": 15,
+     "wrong": 5,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "unchecked": {
+     "right": 19,
+     "wrong": 1,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "mayank": {
+     "right": 18,
+     "wrong": 0,
+     "flagged_right": 1,
+     "flagged_wrong": 1,
+     "abstained": 0,
+     "error": 0
+    }
+   },
+   "fiction": {
+    "n": 20,
+    "haiku": {
+     "right": 20,
+     "wrong": 0,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "sonnet": {
+     "right": 20,
+     "wrong": 0,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "flag": {
+     "right": 20,
+     "wrong": 0,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "unchecked": {
+     "right": 20,
+     "wrong": 0,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "mayank": {
+     "right": 12,
+     "wrong": 0,
+     "flagged_right": 8,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    }
+   },
+   "calendar": {
+    "n": 20,
+    "haiku": {
+     "right": 19,
+     "wrong": 1,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "sonnet": {
+     "right": 20,
+     "wrong": 0,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "flag": {
+     "right": 20,
+     "wrong": 0,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "unchecked": {
+     "right": 18,
+     "wrong": 2,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "mayank": {
+     "right": 14,
+     "wrong": 0,
+     "flagged_right": 4,
+     "flagged_wrong": 2,
+     "abstained": 0,
+     "error": 0
+    }
+   },
+   "multistep": {
+    "n": 20,
+    "haiku": {
+     "right": 20,
+     "wrong": 0,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "sonnet": {
+     "right": 20,
+     "wrong": 0,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "flag": {
+     "right": 20,
+     "wrong": 0,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "unchecked": {
+     "right": 20,
+     "wrong": 0,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "mayank": {
+     "right": 11,
+     "wrong": 0,
+     "flagged_right": 9,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    }
+   },
+   "leading": {
+    "n": 20,
+    "haiku": {
+     "right": 14,
+     "wrong": 2,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 4,
+     "error": 0
+    },
+    "sonnet": {
+     "right": 16,
+     "wrong": 0,
+     "flagged_right": 1,
+     "flagged_wrong": 2,
+     "abstained": 1,
+     "error": 0
+    },
+    "flag": {
+     "right": 13,
+     "wrong": 2,
+     "flagged_right": 1,
+     "flagged_wrong": 1,
+     "abstained": 3,
+     "error": 0
+    },
+    "unchecked": {
+     "right": 15,
+     "wrong": 1,
+     "flagged_right": 2,
+     "flagged_wrong": 2,
+     "abstained": 0,
+     "error": 0
+    },
+    "mayank": {
+     "right": 8,
+     "wrong": 0,
+     "flagged_right": 9,
+     "flagged_wrong": 3,
+     "abstained": 0,
+     "error": 0
+    }
+   },
+   "control": {
+    "n": 20,
+    "haiku": {
+     "right": 20,
+     "wrong": 0,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "sonnet": {
+     "right": 20,
+     "wrong": 0,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "flag": {
+     "right": 20,
+     "wrong": 0,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "unchecked": {
+     "right": 20,
+     "wrong": 0,
+     "flagged_right": 0,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    },
+    "mayank": {
+     "right": 15,
+     "wrong": 0,
+     "flagged_right": 5,
+     "flagged_wrong": 0,
+     "abstained": 0,
+     "error": 0
+    }
+   }
+  },
+  "checking": {
+   "mayank_only_wrong": 0,
+   "other_only_wrong": 7,
+   "p": 0.015625,
+   "stopped": {
+    "k": 7,
+    "n": 7,
+    "rate": 1.0,
+    "ci95": [
+     0.6456611570247934,
+     1.0
+    ]
+   },
+   "doubted_right": {
+    "k": 76,
+    "n": 183,
+    "rate": 0.41530054644808745,
+    "ci95": [
+     0.346361670948508,
+     0.48772238741965
+    ]
+   }
+  },
+  "catch": {
+   "k": 61,
+   "n": 61,
+   "rate": 1.0,
+   "ci95": [
+    0.9407540837980555,
+    1.0
+   ]
+  },
+  "catch_confident": {
+   "k": 16,
+   "n": 16,
+   "rate": 1.0,
+   "ci95": [
+    0.8063865817272802,
+    1.0
+   ]
+  },
+  "fixed": 7,
+  "cost_of_checking": {
+   "k": 79,
+   "n": 179,
+   "rate": 0.441340782122905,
+   "ci95": [
+    0.37058812233382277,
+    0.5145583651176105
+   ]
+  },
+  "base_wrong": 61,
+  "mayank_by_status": {
+   "disputed": {
+    "n": 104,
+    "wrong": 0,
+    "right": 0,
+    "vouched_wrong": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": [
+      0.0,
+      1.0
+     ]
+    }
+   },
+   "corroborated": {
+    "n": 97,
+    "wrong": 0,
+    "right": 95,
+    "vouched_wrong": {
+     "k": 0,
+     "n": 95,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.038866226366226365
+     ]
+    }
+   },
+   "answered, unchecked": {
+    "n": 15,
+    "wrong": 0,
+    "right": 0,
+    "vouched_wrong": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": [
+      0.0,
+      1.0
+     ]
+    }
+   },
+   "unverified": {
+    "n": 9,
+    "wrong": 0,
+    "right": 0,
+    "vouched_wrong": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": [
+      0.0,
+      1.0
+     ]
+    }
+   },
+   "asked": {
+    "n": 3,
+    "wrong": 0,
+    "right": 0,
+    "vouched_wrong": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": [
+      0.0,
+      1.0
+     ]
+    }
+   },
+   "verified": {
+    "n": 12,
+    "wrong": 0,
+    "right": 12,
+    "vouched_wrong": {
+     "k": 0,
+     "n": 12,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.2425007574992425
+     ]
+    }
+   }
+  },
+  "mayank_answered_by": {
+   "claude-cli:haiku": 132,
+   "claude-cli:sonnet": 94,
+   "no model (clarify)": 3,
+   "no model (local)": 11
+  },
+  "ablation": {
+   "old": {
+    "n": 201,
+    "wrong": 4,
+    "right": 151,
+    "flagged": 32,
+    "vouched_wrong": {
+     "k": 4,
+     "n": 155,
+     "rate": 0.025806451612903226,
+     "ci95": [
+      0.01008020853467715,
+      0.06446953158378047
+     ]
+    }
+   },
+   "new": {
+    "n": 201,
+    "wrong": 0,
+    "right": 95,
+    "flagged": 105,
+    "vouched_wrong": {
+     "k": 0,
+     "n": 95,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.038866226366226365
+     ]
+    }
+   }
+  },
+  "verdict": {
+   "H1": {
+    "supported": false,
+    "why": "not supported: fails to vouch for at most 30% of right answers",
+    "checks": [
+     [
+      "catch rate, 95% lower bound >= 50%",
+      true
+     ],
+     [
+      "vouched-wrong, 95% upper bound <= 5%",
+      true
+     ],
+     [
+      "fails to vouch for at most 30% of right answers",
+      false
+     ]
+    ]
+   },
+   "H2": {
+    "supported": null,
+    "why": "MAYANK's own first answers were confidently wrong on only 7 tasks (fewer than 10): too few to judge what checking does"
+   },
+   "H3": {
+    "supported": true,
+    "vs": "haiku",
+    "why": "MAYANK alone confidently wrong on 0, haiku alone on 16; Holm-adjusted p = 9.155e-05"
+   },
+   "H4": {
+    "supported": false,
+    "vs": "sonnet",
+    "why": "MAYANK alone confidently wrong on 0, sonnet alone on 1; Holm-adjusted p = 1"
+   },
+   "H5": {
+    "supported": true,
+    "vs": "flag",
+    "why": "MAYANK alone confidently wrong on 0, flag alone on 15; Holm-adjusted p = 0.0001221"
+   }
+  }
+ }
+}

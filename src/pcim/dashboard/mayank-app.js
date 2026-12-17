@@ -3603,6 +3603,10 @@ function kernelEvent(e) {
     else if (st === "skip") a.state = "skip";
     run.agents.set(e.agent, a);
   } else if (e.kind === "model.call") run.calls++;
+  else if (e.kind === "model.start") run.asking = d.arm || "a model";   // a model is being asked now (the terminal's core shows the same)
+  else if (e.kind === "memory.used") run.memory = (d.items || []).length;
+  else if (e.kind === "answer.ready") { run.answer = d.text || ""; run.asking = null; }   // the answer, before its check ends
+  else if (e.kind === "verify.result") { run.label = d.label; run.evidence = !!d.evidence; run.asking = null; }
   else if (e.kind === "code.run") (run.code = run.code || []).push({ agent: e.agent, ...d });   // each confined run of written code
   else if (e.kind === "run.done") { run.status = d.status; run.ms = d.ms; run.plan = d.plan; }
   if (!KER.current) KER.current = e.run;
@@ -3638,7 +3642,14 @@ function kernelStory(r, run, rec) {
     h += `<div class="instr">${esc(x.instruction || (run && run.instruction) || "")}</div>`;
     h += steps.length ? `<ol class="story">${steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : `<div class="note">Working on it…</div>`;
     h += `<div class="outcome">${esc(status === "running" ? "Still working." : status[0].toUpperCase() + status.slice(1) + ".")}</div>`;
-    if (x.answer) h += `<div class="ans">${esc(x.answer)}</div>`;
+    const ans = x.answer || (run && run.answer);
+    if (ans) h += `<div class="ans">${esc(ans)}</div>`;
+    const label = x.status || (run && run.label);   // evidence and agreement are never drawn as the same thing
+    if (run && run.label && !x.status) h += `<div class="note">${run.evidence ? "✓ checked by evidence: " + esc(run.label)
+      : run.label === "corroborated" ? "≈ two models agree: agreement, not evidence" : run.label === "disputed" ? "⚠ two models disagree"
+      : esc(run.label)}</div>`;
+    else if (run && run.answer && !label) h += `<div class="note">checking…</div>`;
+    if (run && run.asking && !ans) h += `<div class="note">asking ${esc(run.asking)}…</div>`;
     const n = x.agents || (run ? [...run.agents.values()].filter(a => a.start != null).length : 0), ms = x.ms ?? (run && run.ms);
     h += `<div class="note">${n} of its twenty agents took part${ms != null ? `, in ${(+ms).toFixed(0)} ms` : ""}.`
       + ` <button type="button" id="kernel-agents">show the twenty agents</button></div>`;
@@ -3653,7 +3664,8 @@ function kernelStory(r, run, rec) {
 // The background queue (`mayank do "..." --background`), from the same read: what is waiting, running and done, each
 // job's own words, the run it became one click away, and cancel or retry where the queue allows them. A job recorded as
 // running with no live worker is said to be interrupted, as `mayank queue` says it.
-const JOB_PLAIN = { queued: "waiting", running: "running", done: "done", failed: "failed", cancelled: "cancelled", interrupted: "waiting for you" };
+const JOB_PLAIN = { queued: "waiting", running: "running", cancelling: "stopping", done: "done", failed: "failed", cancelled: "cancelled",
+  interrupted: "waiting for you" };
 function kernelQueue(r) {
   const jobs = r.jobs || [];
   if (!jobs.length) return "";
@@ -3664,7 +3676,7 @@ function kernelQueue(r) {
     const st = j.interrupted ? "interrupted" : j.status;
     const label = j.interrupted ? "interrupted: it resumes when the worker next starts"
       : st === "done" ? `done: ${j.outcome || ""}` : (st === "failed" || st === "interrupted") && j.outcome ? `${JOB_PLAIN[st]}: ${j.outcome}` : JOB_PLAIN[st] || st;
-    const acts = (st === "queued" || st === "interrupted" && !j.interrupted ? `<button type="button" data-qact="cancel" data-job="${esc(j.id)}">cancel</button>` : "")
+    const acts = (st === "queued" || (st === "running" || st === "interrupted") && !j.interrupted ? `<button type="button" data-qact="cancel" data-job="${esc(j.id)}" data-why="${st === "running" ? "it stops at its next step" : "a cancelled job never runs"}">cancel</button>` : "")
       + (st === "interrupted" && !j.interrupted || st === "failed" ? `<button type="button" data-qact="retry" data-job="${esc(j.id)}">run again</button>` : "");
     h += `<div class="job ${esc(st)}"><span class="dot" aria-hidden="true"></span>`
       + (j.run ? `<button type="button" class="what" data-run="${esc(j.run)}">${esc(trunc(j.unreadable ? "(unreadable)" : j.text || "", 80))}</button>`
@@ -3699,7 +3711,7 @@ function kernelWire(el) {
   el.querySelectorAll("[data-run]").forEach(b => b.onclick = () => { KER.current = b.dataset.run; KER.sig = ""; renderKernel(); });
   el.querySelectorAll("[data-qact]").forEach(b => b.onclick = () => {
     if (b.dataset.qact === "cancel" && !b.dataset.armed) {   // one-way, as btnOnce: a cancelled job never runs, and nothing brings it back
-      b.dataset.armed = "1"; b.textContent = "cancel? Again to confirm: a cancelled job never runs";
+      b.dataset.armed = "1"; b.textContent = `cancel? Again to confirm: ${b.dataset.why}`;
       b._t = setTimeout(() => { delete b.dataset.armed; b.textContent = "cancel"; }, 4000);
       return;
     }
@@ -3893,7 +3905,8 @@ const EVENT_PLAIN = {
   "task.expired": "a task's approval ran out", "task.duplicate": "left out a repeated task", "task.not_started": "a task did not start",
   "task.tests_interrupted": "a test run was interrupted", "task.blocked_at_execution": "a task was stopped before it ran",
   "run.start": "started a run", "run.done": "finished a run", "run.update": "a run moved on",
-  "model.call": "asked a model", "model.error": "a model call failed",
+  "model.call": "asked a model", "model.start": "began asking a model", "model.error": "a model call failed",
+  "memory.used": "drew on your memory",
   "memory.write": "remembered something", "memory.correct": "corrected a memory", "memory.delete": "deleted a memory",
   "memory.retract": "withdrew a memory", "memory.pin": "pinned a memory", "memory.restore": "restored a memory",
   "memory.reembed": "read a memory's meaning again", "memory.reaffirm": "reaffirmed a memory", "memory.confirm": "confirmed a memory",
@@ -4149,8 +4162,10 @@ async function start() {
   fpsT = performance.now(); frames = 0;   // the first second is setup, not drawing
   window.__mayank.ready = true;
   homeWire();
-  if (!["#demo", "#try", "#test"].includes(location.hash)) homeOpen(true);
-  if (HOME.pending) { const p = HOME.pending; HOME.pending = null; if (HOME.open) homeRun(p.intent, p.text); }   // pressed before the field was ready   // a link straight into the story, the turn or a test skips it
+  const toAgents = params.get("view") === "agents" && !STATIC;   // `mayank cockpit`: straight onto the runs the terminal makes
+  if (!["#demo", "#try", "#test"].includes(location.hash) && !toAgents) homeOpen(true);   // a link straight into the story, the turn or a test skips it
+  if (toAgents) setTimeout(toggleKernel, 300);
+  if (HOME.pending) { const p = HOME.pending; HOME.pending = null; if (HOME.open) homeRun(p.intent, p.text); }   // pressed before the field was ready
   if (location.hash === "#test" && STATIC && STATIC.invalidate) testHypothesis(RECORDED_EXAMPLE, { typed: false });   // the recorded test
   natCheck();
   if (!field.entities.length) toast("This store has no records yet. Seed demonstration data with scripts/mayank_demo.py, or start working with ALTER.", 9000);

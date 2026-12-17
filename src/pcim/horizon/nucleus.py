@@ -41,7 +41,7 @@ STATE_LABEL = {
     "execute": "executing", "complete": "", "halted": "halted", "error": "",
 }
 CLAIM_COLOUR = {"pending": P.ink3, "sourced": P.plat, "unsupported": P.ink3, "agreed": P.cyan,
-                "disputed": P.amber, "contested": P.amber}
+                "disputed": P.amber, "contested": P.amber, "computed": P.ink}
 
 
 def _ease(cur: float, target: float, dt_s: float, rate: float) -> float:

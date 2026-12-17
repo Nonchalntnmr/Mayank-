@@ -580,3 +580,40 @@ def test_an_attempt_the_scheduler_gave_up_on_changes_nothing_afterwards():
     text, meta = core.in_attempt(late, gone)()
     assert ctx.get("answer") is None and text is None and "abandoned" in meta["error"] and models.calls == 0
     assert k.store.events(run="run_z") == []
+
+
+# ------------------------------------------------------------------ stopping a run (mayank cancel, --timeout, Ctrl-C)
+def test_a_stopped_run_begins_nothing_more_and_ends_cancelled_unverified(tmp_path):
+    k = Kernel.open(tmp_path / "home")
+    stop = threading.Event()
+    stop.set()
+    r = k.run("what is 15% of 80", stop=stop)
+    assert (r["status"], r["verified"], r["answer"]) == ("cancelled", False, "Not done: cancelled before it finished.")
+    assert k.store.run(r["run"])["status"] == "cancelled" and k.store.run(r["run"])["verified"] is False
+
+
+def test_a_stop_after_every_agent_finished_changes_nothing(tmp_path):
+    k = Kernel.open(tmp_path / "home")
+    stop = threading.Event()
+    k.bus.subscribe(lambda e: stop.set() if e.get("kind") == "run.done" else None)   # the stop comes too late
+    r = k.run("what is 15% of 80", stop=stop)
+    assert r["status"] == "verified" and r["answer"].strip() == "12"
+
+
+def test_no_model_call_is_made_once_the_run_is_stopped(tmp_path):
+    models = ScriptedModels({"m": (0.9, 10, 0.0)}, lambda prompt: "an answer")
+    k = Kernel(Store(None), seed=1, audit=False, models=models)
+    stop = threading.Event()
+    stop.set()
+    r = k.run("write a short poem about trees", allow_models=True, stop=stop)
+    assert r["status"] == "cancelled" and models.calls == 0
+
+
+def test_a_number_written_with_thousands_separators_is_one_number():
+    """Found by the confidently-wrong pilot: "48,833,673 × 136,108" was read as 673 * 136 (the check that every number
+    given is used caught it, so nothing wrong was vouched for)."""
+    s = solvers.solve("What is 48,833,673 × 136,108? Give the exact number.")
+    assert s.value == 48833673 * 136108 and s.data["expression"] == "48833673 * 136108"
+    assert solvers.find_expression("What is 1,234,567 + 2,000?") == "1234567 + 2000"
+    assert solvers.solve("What is the exact sum of 5,492,168, 9,607,516, 3,000,001?").value == 5492168 + 9607516 + 3000001
+    assert solvers.find_expression("compute 1,2 + 3") != "12 + 3"                     # not a thousands group: kept apart

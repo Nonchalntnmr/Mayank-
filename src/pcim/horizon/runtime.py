@@ -157,6 +157,99 @@ class Runtime:
             raise t.raised
         return t
 
+    def kernel_run(self, question: str, kernel, *, why: str = "", stop=None, sid: str | None = None) -> Turn:
+        """A request the front door routes to the kernel (a calculation its solvers recognise, or one function to
+        write): the kernel's twenty agents run it, computing here and checking a second way where they can. Its own
+        events become session events, so the core moves with the run; `stop` ends the run at its next step."""
+        import uuid
+        t = Turn(question=" ".join(str(question or "").split())[:4000])
+        if not t.question:
+            raise ValueError("the request is empty")
+        self.turns.append(t)
+        rid = "run_" + uuid.uuid4().hex[:12]
+        seen = {"label": None, "evidence": False, "checks": [], "second": None, "arms": []}
+
+        def on(e):
+            if e.get("run") != rid:
+                return
+            kind, data = e.get("kind"), e.get("data") or {}
+            if kind in ("model.start",) and data.get("arm") and data["arm"] not in seen["arms"]:
+                seen["arms"].append(data["arm"])
+                self.bus.emit("orchestrate", chosen=data["arm"], fallbacks=[], mode="kernel", tier=None, refused=None,
+                              purpose="a model in the kernel's run")
+            elif kind == "verify.result":
+                seen.update(label=data.get("label"), evidence=bool(data.get("evidence")),
+                            checks=data.get("checks") or [], second=data.get("second"))
+            elif kind in ("code.run", "part.done"):
+                self.bus.emit("execute", event=kind, refs=[])
+        unsub = kernel.bus.subscribe(on)
+        try:
+            from .. import mayank
+            t.words = sorted(mayank.content_words(t.question))[:12]
+            self.bus.emit("intent", text=t.question, words=t.words)
+            try:
+                res = self.search(t.question, k=24)
+                ents = self.entities()
+                t.hits = [r for r in res["results"] if r["id"] in ents]
+                self.bus.emit("retrieve", hits=[{"id": r["id"], "score": r["score"], "about": r["about"],
+                                                 "kind": ents[r["id"]]["kind"], "label": ents[r["id"]]["label"][:120]}
+                                                for r in t.hits[:16]], about=sum(1 for r in t.hits if r["about"]),
+                              embedder=res.get("embedder"))
+            except Exception:   # the field is unreadable: the kernel still runs
+                t.hits = []
+            allow = kernel.models is not None and bool(kernel.models.arms())
+            t.plan = {"chosen": "kernel", "fallbacks": [], "mode": "kernel", "tier": None, "refused": None, "why": why}
+            self.bus.emit("orchestrate", **t.plan)
+            x = kernel.run(t.question, allow_models=allow, check=allow, run_id=rid, stop=stop)
+            served = x.get("arm") or "kernel, no model"
+            t.answer = {"interaction_id": x["run"], "text": x.get("answer") or "", "served_by": served, "test_double": False,
+                        "cost_usd": x.get("cost"), "sent": [], "withheld": 0}
+            t.first_answer_s = round(time.monotonic() - t.started, 3)
+            self.bus.emit("answer", interaction=x["run"], text=t.answer["text"], served_by=served, cost_usd=x.get("cost"),
+                          sent=[], test_double=False, withheld=0, seconds=t.first_answer_s, status=x.get("status"),
+                          checks=x.get("checks") or [], answers=x.get("answers"))
+            text = t.answer["text"]
+            claims = verify.split_claims(text) or ([" ".join(text.split())[:300]] if text.strip() else [])
+            t.claims = [{"i": i, "text": c, "state": "pending", "evidence": [], "history": []} for i, c in enumerate(claims)]
+            self.bus.emit("claims", interaction=x["run"], claims=[c["text"] for c in t.claims])
+            computed = bool(x.get("verified")) and seen["evidence"] and not x.get("arm")
+            checks = "; ".join(f"{c.get('name')}: {c.get('how')}" for c in (x.get("checks") or []) if c.get("ok"))
+            if computed:
+                for c in t.claims:
+                    c.update(state="computed", method=f"computed by the kernel and checked a second way ({checks})",
+                             history=[{"state": "computed", "by": "kernel"}])
+            else:
+                ids = [r["id"] for r in t.hits if r["about"]]
+                ents = self.entities()
+                t.claims = verify.match(self.ci, [c["text"] for c in t.claims], [ents[i] for i in ids if i in ents])
+                if seen["label"] == "disputed":
+                    for c in t.claims:
+                        c["state"] = "disputed"
+                        c["history"].append({"state": "disputed", "by": "two models in the kernel's run"})
+            for c in t.claims:
+                self.bus.emit("verify", interaction=x["run"], i=c["i"], state=c["state"],
+                              evidence=[e["id"] for e in c.get("evidence") or []], evidence_detail=c.get("evidence") or [],
+                              method=c.get("method") or "")
+                if c["state"] == "disputed":
+                    alt = x.get("answers") or []
+                    self.bus.emit("correction", interaction=x["run"], i=c["i"], by="the other model in the run",
+                                  why="two models gave different answers", text=" / ".join(str(a)[:200] for a in alt[:2]))
+                    self.bus.emit("contradiction", interaction=x["run"], i=c["i"], evidence=[])
+            if sid:
+                try:
+                    from ..front import add_turn
+                    add_turn(kernel.store, sid, "kernel", x["run"], x.get("status"), t.question, text)
+                except Exception:
+                    pass
+        except Exception as e:
+            t.error = f"{type(e).__name__}: {e}"[:300]
+            self.bus.emit("error", text=t.error)
+        finally:
+            unsub()
+            t.done = True
+            self.bus.emit("complete", seconds=round(time.monotonic() - t.started, 3), ok=t.error is None)
+        return t
+
     def check(self, turn: dict) -> dict:
         """Put a turn's claims to a second, different model (one model call). `turn` is the session's turn
         (session.Session.turn), so a question asked in either window can be checked from either. Agreement

@@ -4,7 +4,7 @@
 
 ```
 mayank                 the terminal view (--lite: no motion)
-mayank cockpit         the spatial view: ALTER's page at /mayank, signed in with a one-time code
+mayank cockpit         the spatial view: ALTER's page at /mayank, signed in with a one-time code (--agents: the kernel's runs)
 mayank session         what the shared session log holds; `mayank session forget` deletes it
 ```
 
@@ -23,9 +23,27 @@ Inside the terminal view:
 | `/cockpit` | open the page |
 | `/model haiku` | answer with that model from now on (faster and cheaper than what routing may pick) |
 | `/model auto` | let routing choose again; `/model` alone lists the models you may use |
+| `/why` | the last answer's receipt: where it was routed and why, the model, cost, records sent, every check |
+| `/plain` | hand over to the classic session (goals in a project folder, approvals, steering) |
+| `ctrl-c` | stop a running kernel run at its next step; quit when idle |
 | `?` | list the keys |
 
 While a model works, the screen says which and for how long ("waiting for opus · 4 s"), from this window's own clock.
+
+## One front door, one view
+
+`mayank` is one command (`src/pcim/front.py`, docs/MAYANK_CLI.md). With no arguments, at a real terminal, it opens this
+view; everything else (`mayank "…"`, `ask`, `plan`, `execute`, `research`, `update`, the phone line, `--json`) is the
+front door's. A request typed into the view goes where the front door would send it (`front.route`, no model call):
+
+| route | when | what happens in the view |
+|---|---|---|
+| kernel | a calculation MAYANK's solvers recognise, or one function to write | the kernel's agents run it (`Runtime.kernel_run`); a calculation is computed here and checked a second, independent way, with no model; its claims are **computed and checked**; ctrl-c stops it |
+| ask | any other question | answered from your cited memory and notes through ALTER's governed ask (one model call); its claims are checked against your records |
+| goal | inside a project folder ALTER may work in | answered as a question here, and the view says how to have MAYANK work on it instead (`/plain`, or `mayank execute "…"`) |
+
+Every turn is kept sealed in kernel.db (`front.add_turn`), so `mayank history` and `mayank resume` see it. Home also says
+what the kernel holds: jobs running or waiting in the background, and answers in the last day it did not vouch for.
 
 ## One design system
 
@@ -113,6 +131,7 @@ Each state says how the claim was checked:
 | agreed | | A second, different model did not dispute it. This is agreement, not evidence, and it is never shown as "verified". |
 | disputed | | A second model disputed it. Its reason and correction appear beside the claim. |
 | contested | | A record the claim rests on contradicts another of your memories. |
+| computed | **computed and checked** | The kernel computed it here and checked it a second, independent way (for example, recomputed with exact fractions); no model was asked. The only state backed by an independent method. |
 
 If no second model is available, `/check` says so and sends nothing.
 

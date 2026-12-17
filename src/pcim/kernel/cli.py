@@ -1,7 +1,5 @@
 """`mayank`: MAYANK from the terminal.
 
-  mayank                       enter MAYANK: your records as a living nucleus, one line to ask in, answers as
-                               structured objects whose claims are checked against your records (--lite: no motion)
   mayank cockpit               the same session in the spatial view (the page, full-resolution particles), signed in
   mayank session [--json]      what the session log holds now · mayank session forget deletes it
   mayank start                 start ALTER's server for the dashboard (127.0.0.1:8765), if it is not running
@@ -462,7 +460,6 @@ def cmd_benchmark(args) -> int:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="mayank", description=__doc__.split("\n\n")[0])
     ap.add_argument("--no-alter", action="store_true", help="do not use ALTER's identity, memory or models")
-    ap.add_argument("--lite", action="store_true", help="the terminal view without motion (low power, slow links)")
     sub = ap.add_subparsers(dest="cmd")
     p = sub.add_parser("cockpit")
     p.add_argument("--port", type=int, default=PORT)
@@ -517,9 +514,6 @@ def main(argv=None) -> int:
             queue.ensure_worker(home())
         except Exception:   # never in the way of the command itself
             pass
-    if not a.cmd and not a.no_alter and sys.stdin.isatty() and sys.stdout.isatty():
-        from ..horizon import tui
-        return tui.run(lite=a.lite)
     if not a.cmd:
         print(f"MAYANK · created by {credit()}\n")
         print(__doc__.split("\n\n", 1)[1])

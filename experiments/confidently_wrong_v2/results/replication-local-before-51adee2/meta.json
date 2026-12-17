@@ -1,0 +1,45 @@
+{
+ "starts": [
+  {
+   "at": "2026-12-15T20:02:16+00:00",
+   "commit": "51adee2b53dd0014c8243cf6894f2f7443d5702b",
+   "dirty": [
+    "?? experiments/confidently_wrong_v2/",
+    "?? scripts/eval_cw2.py",
+    "?? src/pcim/kernel/cw2.py"
+   ],
+   "python": "3.14.4",
+   "unicodedata": "16.0.0",
+   "tzdata": "2026f",
+   "claude_cli": "2.1.316 (Claude Code)",
+   "host": "macOS-27.2-arm64-arm-64bit-Mach-O"
+  }
+ ],
+ "set": "replication",
+ "set_sha256": "c20fcc37d65834335cbcbbdb639ebeb4cef8eedf9397cd04272c6ed38f983a99",
+ "mode": "local",
+ "arms": [
+  "mayank"
+ ],
+ "per": null,
+ "concurrency": 4,
+ "max_usd": null,
+ "estimate": {
+  "pairs": 240,
+  "calls": 480,
+  "usd": 1.32,
+  "usd_range": [
+   0.66,
+   2.63
+  ],
+  "cpu_minutes": 50.3
+ },
+ "finishes": [
+  {
+   "at": "2026-12-15T20:05:54+00:00",
+   "seconds": 218,
+   "spent_usd": 0.0,
+   "skipped_for_budget": 0
+  }
+ ]
+}

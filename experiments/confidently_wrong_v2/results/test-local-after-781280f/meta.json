@@ -1,0 +1,41 @@
+{
+ "starts": [
+  {
+   "at": "2026-12-15T20:15:48+00:00",
+   "commit": "781280ff24cb906cc8d681a6f66cd62c6eb94acd",
+   "dirty": [],
+   "python": "3.14.4",
+   "unicodedata": "16.0.0",
+   "tzdata": "2026f",
+   "claude_cli": "2.1.316 (Claude Code)",
+   "host": "macOS-27.2-arm64-arm-64bit-Mach-O"
+  }
+ ],
+ "set": "test",
+ "set_sha256": "7bff73105a08b585f12cba6b42ab0e4bf700d55fef6e93493ee1dbafeb4ae476",
+ "mode": "local",
+ "arms": [
+  "mayank"
+ ],
+ "per": null,
+ "concurrency": 4,
+ "max_usd": null,
+ "estimate": {
+  "pairs": 240,
+  "calls": 480,
+  "usd": 1.32,
+  "usd_range": [
+   0.66,
+   2.65
+  ],
+  "cpu_minutes": 50.3
+ },
+ "finishes": [
+  {
+   "at": "2026-12-15T20:15:54+00:00",
+   "seconds": 5,
+   "spent_usd": 0.0,
+   "skipped_for_budget": 0
+  }
+ ]
+}

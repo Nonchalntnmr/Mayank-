@@ -418,9 +418,74 @@ def test_colour_depth_follows_the_terminal():
     assert "38;" not in s.frame()
 
 
-def test_the_mayank_command_offers_the_terminal_and_the_cockpit():
+def test_one_mayank_front_door_opens_this_view_and_hands_over_to_the_classic_session(monkeypatch):
+    from pcim import front
     from pcim.kernel import cli
-    assert "mayank cockpit" in cli.__doc__ and "mayank session" in cli.__doc__
+    assert "mayank cockpit" in front.__doc__ and "mayank session" in front.__doc__ and "mayank cockpit" in cli.__doc__
+    assert "session" in front.KERNEL and "cockpit" in front.FRONT
+    calls = []
+    monkeypatch.setattr(tui, "run", lambda lite=None, **k: calls.append(("view", lite)) or "plain")
+    monkeypatch.setattr(front, "session", lambda *a, **k: calls.append(("classic",)) or 0)
+    assert front.interactive(motion=False) == 0
+    assert calls == [("view", True), ("classic",)]
+    import importlib.util
+    assert importlib.util.find_spec("pcim.tui") is None   # one full-screen view, not two
+
+
+def test_plain_and_why_in_the_view():
+    app = tui.App(100, 30)
+    app.submit("/why")
+    assert "no answer yet" in app.notice[0] and app.mode == "home"
+    app.submit("/plain")
+    assert app.quit and app.leave == "plain"
+
+
+@pytest.fixture
+def kernel(tmp_path):
+    from pcim.kernel.runtime import Kernel
+    return Kernel.open(tmp_path / "khome", use_alter=False)
+
+
+def test_a_calculation_goes_to_the_kernel_computed_and_checked_with_no_model(store, kernel):
+    from pcim import front
+    ci, _ = store
+    assert front.route("what is 17 * 23 + 4", None)["route"] == "kernel"
+    rt = Runtime(ci, "ana")
+    seen = []
+    rt.bus.listen(seen.append)
+    t = rt.kernel_run("what is 17 * 23 + 4", kernel, why="a calculation", sid="ses_test")
+    kinds = [e["kind"] for e in seen]
+    assert kinds[0] == "intent" and "answer" in kinds and kinds[-1] == "complete" and t.error is None
+    ans = next(e for e in seen if e["kind"] == "answer")
+    assert ans["text"] == "395" and ans["served_by"] == "kernel, no model" and ans["cost_usd"] == 0.0
+    assert any(c["name"] == "independent recomputation" and c["ok"] for c in ans["checks"])
+    assert [c["state"] for c in t.claims] == ["computed"]
+    assert "not checked" not in verify.uncertainty(t.claims[0]) and "no model" in verify.uncertainty(t.claims[0])
+    turns = front.session_turns(kernel.store, "ses_test")
+    assert turns and turns[-1]["text"] == "what is 17 * 23 + 4" and turns[-1]["answer"] == "395"
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_the_page_reads_a_kernel_turn_as_the_terminal_does(store, kernel, tmp_path):
+    ci, _ = store
+    rt = Runtime(ci, "ana")
+    rt.kernel_run("what is 2 + 2", kernel, why="a calculation")
+    evs = bus.since(ci, "ana", 0)["events"]
+    s = Session()
+    for e in evs:
+        s.apply(e)
+    shutil.copyfile(DASH / "mayank-session.js", tmp_path / "session.mjs")
+    js = tmp_path / "run.mjs"
+    js.write_text("import { reduce, blank } from './session.mjs';\nimport fs from 'fs';\n"
+                  "let t = blank(); for (const e of JSON.parse(fs.readFileSync(process.argv[2]))) t = reduce(t, e);\n"
+                  "console.log(JSON.stringify(t));\n")
+    (tmp_path / "ev.json").write_text(json.dumps(evs))
+    r = subprocess.run(["node", str(js), str(tmp_path / "ev.json")], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    page, py = json.loads(r.stdout), json.loads(json.dumps(s.turn))
+    for k in ("question", "plan", "answer", "done"):
+        assert page[k] == py[k], k
+    assert [c["state"] for c in page["claims"]] == [c["state"] for c in py["claims"]] == ["computed"]
 
 
 # ------------------------------------------------------------------ the body, the morph, the clock, the model

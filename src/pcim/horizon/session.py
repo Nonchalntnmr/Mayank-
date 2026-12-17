@@ -32,12 +32,12 @@ class Session:
             if ev.get("purpose"):
                 t["checks"].append({"by": ev.get("chosen"), "purpose": ev.get("purpose"), "done": False})
             else:
-                t["plan"] = {x: ev.get(x) for x in ("chosen", "fallbacks", "mode", "tier", "refused")}
+                t["plan"] = {x: ev.get(x) for x in ("chosen", "fallbacks", "mode", "tier", "refused", "why")}
                 if ev.get("pinned"):
                     t["plan"]["pinned"] = ev["pinned"]
         elif k == "answer":
             t["answer"] = {x: ev.get(x) for x in ("interaction", "text", "served_by", "cost_usd", "sent", "test_double",
-                                                   "withheld", "seconds")}
+                                                   "withheld", "seconds", "status", "checks")}
         elif k == "claims":
             t["claims"] = [{"i": i, "text": c, "state": "pending", "evidence": [], "method": "", "history": []}
                            for i, c in enumerate(ev.get("claims", []))]

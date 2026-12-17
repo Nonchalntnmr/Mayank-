@@ -99,7 +99,7 @@ jobs:
       - name: Every extra resolves on this Python
         run: >-
           python -m pip install --dry-run --quiet --ignore-installed -c requirements-lock.txt
-          ".[api,anthropic,mcp,neural,pdf,semantic,test,voice]"
+          ".[api,anthropic,mcp,neural,pdf,phone,semantic,test,voice]"
 
       - name: Check the environment
         run: |

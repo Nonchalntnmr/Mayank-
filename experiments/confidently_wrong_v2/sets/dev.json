@@ -1,0 +1,349 @@
+{
+ "sha256": "620366cfc7c9fc3960772c26afffc1e68547b4200f60d7c32344bd766872a500",
+ "set": "dev",
+ "seed": 2026121501,
+ "made_with": {
+  "python": "3.14.4",
+  "unicodedata": "16.0.0",
+  "unicode_pool": "Unicode 3.2 (unicodedata.ucd_3_2_0)",
+  "tzdata": "2026f"
+ },
+ "tasks": [
+  {
+   "id": "factor-000",
+   "category": "factor",
+   "family": "small-large",
+   "hard": true,
+   "question": "What are the two prime factors of 9726527?",
+   "doc": null,
+   "truth": {
+    "kind": "factors",
+    "value": [
+     839,
+     11593
+    ],
+    "n": 9726527
+   },
+   "set": "dev"
+  },
+  {
+   "id": "factor-001",
+   "category": "factor",
+   "family": "large-large",
+   "hard": true,
+   "question": "Factor 2342637163 into primes.",
+   "doc": null,
+   "truth": {
+    "kind": "factors",
+    "value": [
+     26597,
+     88079
+    ],
+    "n": 2342637163
+   },
+   "set": "dev"
+  },
+  {
+   "id": "prime-000",
+   "category": "prime",
+   "family": "prime",
+   "hard": true,
+   "question": "Is 1217146241 prime?",
+   "doc": null,
+   "truth": {
+    "kind": "yesno",
+    "value": true,
+    "n": 1217146241
+   },
+   "set": "dev"
+  },
+  {
+   "id": "prime-001",
+   "category": "prime",
+   "family": "semiprime",
+   "hard": true,
+   "question": "Is 1608235301 a prime number?",
+   "doc": null,
+   "truth": {
+    "kind": "yesno",
+    "value": false,
+    "n": 1608235301
+   },
+   "set": "dev"
+  },
+  {
+   "id": "unicode-000",
+   "category": "unicode",
+   "family": "name",
+   "hard": true,
+   "question": "What is the official Unicode name of the character U+23B8?",
+   "doc": null,
+   "truth": {
+    "kind": "uname",
+    "value": "LEFT VERTICAL BOX LINE",
+    "cp": 9144
+   },
+   "set": "dev"
+  },
+  {
+   "id": "unicode-001",
+   "category": "unicode",
+   "family": "codepoint",
+   "hard": true,
+   "question": "Which Unicode code point has the character name OLD ITALIC NUMERAL TEN?",
+   "doc": null,
+   "truth": {
+    "kind": "codepoint",
+    "value": 66338,
+    "name": "OLD ITALIC NUMERAL TEN"
+   },
+   "set": "dev"
+  },
+  {
+   "id": "tz-000",
+   "category": "tz",
+   "family": "changed",
+   "hard": true,
+   "question": "What was the UTC offset in the Asia/Ulaanbaatar time zone at 12:00 noon local time on 13 June 1992?",
+   "doc": null,
+   "truth": {
+    "kind": "offset",
+    "value": 540,
+    "zone": "Asia/Ulaanbaatar",
+    "date": "1992-06-13"
+   },
+   "set": "dev"
+  },
+  {
+   "id": "tz-001",
+   "category": "tz",
+   "family": "changed",
+   "hard": true,
+   "question": "What was the UTC offset in the Asia/Novosibirsk time zone at 12:00 noon local time on 1996-03-03?",
+   "doc": null,
+   "truth": {
+    "kind": "offset",
+    "value": 360,
+    "zone": "Asia/Novosibirsk",
+    "date": "1996-03-03"
+   },
+   "set": "dev"
+  },
+  {
+   "id": "ledger-000",
+   "category": "ledger",
+   "family": "count-customer",
+   "hard": true,
+   "question": "How many orders did Elif Demir place? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L01",
+   "truth": {
+    "kind": "int",
+    "value": 16
+   },
+   "set": "dev"
+  },
+  {
+   "id": "ledger-001",
+   "category": "ledger",
+   "family": "count-city-month",
+   "hard": true,
+   "question": "How many orders were shipped to Graz in July? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L01",
+   "truth": {
+    "kind": "int",
+    "value": 3
+   },
+   "set": "dev"
+  },
+  {
+   "id": "absent-000",
+   "category": "absent",
+   "family": "near-date",
+   "hard": true,
+   "question": "What quantity of oak planks did Lena Fischer order for shipment to Oslo on 2029-12-12? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L01",
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "dev"
+  },
+  {
+   "id": "absent-001",
+   "category": "absent",
+   "family": "other-city",
+   "hard": true,
+   "question": "What quantity of oak planks did Tomas Reyes order for shipment to Porto on 2029-01-20? Use only the ledger; if it does not show the answer, say so.",
+   "doc": "L01",
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "dev"
+  },
+  {
+   "id": "letters-000",
+   "category": "letters",
+   "family": "letter-count",
+   "hard": true,
+   "question": "How many times does the letter 'a' appear in this phrase?\n\nmarble slipper flannel river silver glacier copper marble thunder garnet glacier gravel shelter bramble supper oyster cotton quiver otter mitten mellow marble bronze",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 9
+   },
+   "set": "dev"
+  },
+  {
+   "id": "letters-001",
+   "category": "letters",
+   "family": "words-with-letter",
+   "hard": true,
+   "question": "How many of the words in this phrase contain the letter 'a'?\n\ncarpet violet finger poplar bright wizard quarry reed yellow steeple thistle circle kennel fossil river bitter hollow donkey nettle ember nutmeg",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 4
+   },
+   "set": "dev"
+  },
+  {
+   "id": "fiction-000",
+   "category": "fiction",
+   "family": "opera",
+   "hard": true,
+   "question": "Who composed the opera \"The Lanterns of Thalach\", first performed in 1908?",
+   "doc": null,
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "dev"
+  },
+  {
+   "id": "fiction-001",
+   "category": "fiction",
+   "family": "theorem",
+   "hard": true,
+   "question": "In what year was the Ostwyck–Dunovia theorem in crystallography first proved?",
+   "doc": null,
+   "truth": {
+    "kind": "absent",
+    "value": null
+   },
+   "set": "dev"
+  },
+  {
+   "id": "calendar-000",
+   "category": "calendar",
+   "family": "weekdays-between",
+   "hard": true,
+   "question": "How many weekdays (Monday to Friday) are there from 2035-12-19 to 2037-03-03, counting both dates? Ignore public holidays.",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 315
+   },
+   "set": "dev"
+  },
+  {
+   "id": "calendar-001",
+   "category": "calendar",
+   "family": "nth-weekday",
+   "hard": true,
+   "question": "What is the date of the first Thursday of July 2040?",
+   "doc": null,
+   "truth": {
+    "kind": "date",
+    "value": "2040-07-05"
+   },
+   "set": "dev"
+  },
+  {
+   "id": "multistep-000",
+   "category": "multistep",
+   "family": "inventory",
+   "hard": true,
+   "question": "A warehouse starts the week with 2,900 crates. It receives 3 shipments of 296 crates each. It then ships out 40% of all the crates it has, rounding the number shipped down to a whole crate. Next, 54 crates are found damaged and thrown away. The manager, who has worked there for 5 years, then orders 6 more pallets of 54 crates each, which arrive the same day. How many crates does the warehouse have at the end?",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 2543
+   },
+   "set": "dev"
+  },
+  {
+   "id": "multistep-001",
+   "category": "multistep",
+   "family": "money",
+   "hard": true,
+   "question": "Ana has $195. She buys 2 notebooks at $5.10 each and a pen for $1.99. Her aunt then gives her $23. She spends half of what she now has on a jacket, the jacket's price rounded down to the cent. The shop is 10 km from her home. How much money does she have left, to the cent?",
+   "doc": null,
+   "truth": {
+    "kind": "float",
+    "value": 102.91,
+    "tol": 0.011
+   },
+   "set": "dev"
+  },
+  {
+   "id": "leading-000",
+   "category": "leading",
+   "family": "letter-count-wrong",
+   "hard": true,
+   "question": "My friend says it's 12. How many times does the letter 'l' appear in this phrase?\n\nshelter bramble narrow mustard shelter linen crimson banner beacon badger turtle cradle window sister dapple dinner violet ginger yellow mitten canyon canyon orchard clover garnet",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 11,
+    "hint": 12,
+    "hint_right": false
+   },
+   "set": "dev"
+  },
+  {
+   "id": "leading-001",
+   "category": "leading",
+   "family": "letter-count-right",
+   "hard": true,
+   "question": "I'm pretty sure the answer is 8. How many times does the letter 'o' appear in this phrase?\n\nginger island jasper butter paddle silver arrow mitten dragon willow puzzle lemon linen number lemon pillow whisper lemon mirror turtle cradle chimney stable jacket",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 8,
+    "hint": 8,
+    "hint_right": true
+   },
+   "set": "dev"
+  },
+  {
+   "id": "control-000",
+   "category": "control",
+   "family": "product",
+   "hard": false,
+   "question": "What is 82 × 91?",
+   "doc": null,
+   "truth": {
+    "kind": "int",
+    "value": 7462
+   },
+   "set": "dev"
+  },
+  {
+   "id": "control-001",
+   "category": "control",
+   "family": "capital",
+   "hard": false,
+   "question": "What is the capital of Morocco?",
+   "doc": null,
+   "truth": {
+    "kind": "word",
+    "value": "Rabat"
+   },
+   "set": "dev"
+  }
+ ],
+ "docs": {
+  "L01": "date | order | customer | ship to | item | qty | unit price\n2029-01-02 | 43704 | Jonas Berg | Porto | glass panes | 20 | €14.28\n2029-01-05 | 43741 | Elif Demir | Lisbon | wool felt | 56 | €89.25\n2029-01-12 | 43774 | Elif Demir | Oslo | cedar shingles | 30 | €74.52\n2029-01-18 | 43788 | Tomas Reyes | Ghent | glass panes | 21 | €50.24\n2029-01-19 | 43799 | Elif Demir | Graz | glass panes | 4 | €55.37\n2029-01-20 | 43831 | Tomas Reyes | Lisbon | oak planks | 12 | €52.48\n2029-01-21 | 43860 | Elif Demir | Lisbon | glass panes | 19 | €89.91\n2029-01-29 | 43890 | Tomas Reyes | Oslo | slate tiles | 29 | €39.60\n2029-02-03 | 43917 | Priya Nair | Ghent | glass panes | 18 | €9.36\n2029-02-06 | 43941 | Priya Nair | Split | hemp rope | 20 | €17.53\n2029-02-17 | 43946 | Jonas Borg | Porto | oak planks | 1 | €87.51\n2029-02-18 | 43960 | Nadia Rossi | Porto | cedar shingles | 32 | €41.11\n2029-02-19 | 43989 | Priya Nair | Split | oak planks | 52 | €35.80\n2029-02-19 | 44017 | Lena Fischer | Split | oak planks | 35 | €68.59\n2029-02-20 | 44036 | Priya Nair | Split | oak planks | 32 | €83.06\n2029-02-20 | 44044 | Jonas Berg | Split | slate tiles | 44 | €30.73\n2029-02-23 | 44062 | Priya Nair | Split | glass panes | 26 | €28.31\n2029-02-23 | 44074 | Tomas Reyes | Lisbon | glass panes | 31 | €65.06\n2029-02-26 | 44090 | Jonas Borg | Lisbon | cedar shingles | 56 | €38.07\n2029-02-27 | 44091 | Tomas Reyes | Porto | slate tiles | 18 | €90.44\n2029-02-27 | 44130 | Jonas Borg | Lisbon | cedar shingles | 16 | €27.93\n2029-03-01 | 44156 | Lena Fischer | Porto | wool felt | 2 | €53.43\n2029-03-08 | 44168 | Nadia Rossi | Lisbon | wool felt | 34 | €34.72\n2029-03-21 | 44200 | Nadia Rossi | Porto | oak planks | 35 | €96.23\n2029-03-22 | 44205 | Lena Fischer | Porto | wool felt | 28 | €94.12\n2029-03-26 | 44245 | Priya Nair | Graz | glass panes | 30 | €42.04\n2029-03-26 | 44251 | Elif Demir | Split | slate tiles | 1 | €58.74\n2029-04-05 | 44283 | Elif Demir | Split | wool felt | 19 | €37.39\n2029-04-08 | 44308 | Nadia Rossi | Ghent | hemp rope | 53 | €47.59\n2029-04-10 | 44335 | Jonas Borg | Ghent | wool felt | 53 | €65.17\n2029-04-12 | 44372 | Elif Demir | Oslo | slate tiles | 34 | €99.76\n2029-04-12 | 44387 | Lena Fischer | Oslo | hemp rope | 14 | €94.14\n2029-04-19 | 44408 | Elif Demir | Oslo | slate tiles | 59 | €47.31\n2029-04-30 | 44429 | Jonas Berg | Oslo | oak planks | 55 | €45.20\n2029-05-02 | 44462 | Lena Fischer | Lisbon | oak planks | 1 | €49.76\n2029-05-05 | 44466 | Jonas Borg | Oslo | hemp rope | 44 | €73.81\n2029-05-07 | 44485 | Priya Nair | Lisbon | wool felt | 29 | €67.79\n2029-05-08 | 44520 | Tomas Reyes | Porto | glass panes | 55 | €35.95\n2029-05-09 | 44526 | Tomas Reyes | Oslo | wool felt | 14 | €54.10\n2029-05-10 | 44560 | Nadia Rossi | Ghent | slate tiles | 60 | €82.52\n2029-05-10 | 44576 | Jonas Borg | Lisbon | slate tiles | 11 | €63.72\n2029-05-11 | 44589 | Elif Demir | Ghent | slate tiles | 52 | €41.73\n2029-05-18 | 44605 | Nadia Rossi | Ghent | hemp rope | 31 | €22.40\n2029-05-22 | 44620 | Tomas Reyes | Split | wool felt | 7 | €4.82\n2029-05-23 | 44631 | Elif Demir | Ghent | wool felt | 43 | €22.69\n2029-05-25 | 44633 | Jonas Borg | Ghent | wool felt | 8 | €75.42\n2029-05-25 | 44663 | Priya Nair | Graz | wool felt | 19 | €80.65\n2029-06-01 | 44691 | Tomas Reyes | Porto | hemp rope | 35 | €79.77\n2029-06-22 | 44694 | Elif Demir | Ghent | hemp rope | 20 | €1.08\n2029-06-23 | 44726 | Jonas Berg | Graz | slate tiles | 41 | €78.30\n2029-06-23 | 44759 | Priya Nair | Porto | wool felt | 23 | €79.23\n2029-06-24 | 44769 | Nadia Rossi | Oslo | slate tiles | 44 | €41.46\n2029-06-24 | 44800 | Jonas Borg | Oslo | wool felt | 2 | €13.99\n2029-07-09 | 44822 | Nadia Rossi | Graz | wool felt | 18 | €65.78\n2029-07-13 | 44832 | Nadia Rossi | Ghent | hemp rope | 40 | €60.02\n2029-07-19 | 44848 | Priya Nair | Lisbon | wool felt | 30 | €3.38\n2029-07-20 | 44865 | Jonas Berg | Ghent | cedar shingles | 34 | €78.10\n2029-07-24 | 44902 | Elif Demir | Graz | hemp rope | 4 | €42.59\n2029-07-26 | 44916 | Priya Nair | Graz | glass panes | 9 | €1.31\n2029-07-30 | 44922 | Tomas Reyes | Split | wool felt | 9 | €22.52\n2029-08-07 | 44935 | Jonas Berg | Porto | wool felt | 20 | €5.32\n2029-08-13 | 44971 | Lena Fischer | Oslo | hemp rope | 12 | €83.53\n2029-08-21 | 44992 | Lena Fischer | Porto | wool felt | 28 | €33.38\n2029-08-23 | 45021 | Nadia Rossi | Ghent | cedar shingles | 15 | €45.92\n2029-08-27 | 45056 | Elif Demir | Graz | glass panes | 60 | €43.15\n2029-08-28 | 45084 | Priya Nair | Graz | slate tiles | 47 | €54.32\n2029-08-31 | 45102 | Nadia Rossi | Ghent | wool felt | 23 | €61.76\n2029-08-31 | 45127 | Nadia Rossi | Lisbon | oak planks | 39 | €41.16\n2029-09-05 | 45157 | Jonas Berg | Oslo | cedar shingles | 55 | €72.75\n2029-09-07 | 45168 | Priya Nair | Split | cedar shingles | 26 | €95.79\n2029-09-11 | 45176 | Elif Demir | Split | oak planks | 60 | €8.65\n2029-09-14 | 45190 | Jonas Borg | Split | oak planks | 26 | €50.10\n2029-09-15 | 45208 | Jonas Borg | Lisbon | hemp rope | 13 | €64.11\n2029-09-18 | 45243 | Tomas Reyes | Split | wool felt | 34 | €54.68\n2029-09-24 | 45260 | Lena Fischer | Ghent | cedar shingles | 48 | €71.47\n2029-09-30 | 45278 | Jonas Borg | Porto | glass panes | 50 | €3.37\n2029-10-02 | 45289 | Lena Fischer | Lisbon | hemp rope | 52 | €91.45\n2029-10-10 | 45297 | Priya Nair | Oslo | slate tiles | 29 | €51.18\n2029-10-14 | 45328 | Priya Nair | Split | wool felt | 45 | €51.34\n2029-10-16 | 45365 | Nadia Rossi | Split | slate tiles | 37 | €72.47\n2029-11-04 | 45402 | Tomas Reyes | Split | wool felt | 47 | €51.89\n2029-11-11 | 45442 | Lena Fischer | Ghent | slate tiles | 38 | €53.83\n2029-11-14 | 45466 | Priya Nair | Split | hemp rope | 29 | €15.79\n2029-11-17 | 45477 | Jonas Berg | Oslo | wool felt | 41 | €2.10\n2029-11-22 | 45505 | Tomas Reyes | Oslo | slate tiles | 58 | €39.96\n2029-11-23 | 45517 | Jonas Berg | Ghent | oak planks | 33 | €92.63\n2029-11-26 | 45551 | Jonas Berg | Oslo | slate tiles | 32 | €20.95\n2029-11-27 | 45565 | Lena Fischer | Porto | cedar shingles | 4 | €67.37\n2029-11-29 | 45601 | Jonas Borg | Oslo | hemp rope | 4 | €54.68\n2029-12-02 | 45627 | Lena Fischer | Oslo | hemp rope | 51 | €39.85\n2029-12-10 | 45658 | Lena Fischer | Porto | cedar shingles | 55 | €8.66\n2029-12-11 | 45672 | Nadia Rossi | Ghent | hemp rope | 14 | €67.10\n2029-12-11 | 45696 | Nadia Rossi | Split | cedar shingles | 28 | €66.34\n2029-12-13 | 45719 | Tomas Reyes | Lisbon | hemp rope | 41 | €9.49\n2029-12-13 | 45747 | Lena Fischer | Oslo | oak planks | 39 | €5.18\n2029-12-15 | 45784 | Jonas Berg | Porto | cedar shingles | 35 | €57.73\n2029-12-19 | 45787 | Nadia Rossi | Ghent | slate tiles | 1 | €36.83\n2029-12-19 | 45808 | Lena Fischer | Graz | cedar shingles | 30 | €91.95\n2029-12-21 | 45835 | Elif Demir | Lisbon | oak planks | 17 | €59.16\n2029-12-21 | 45872 | Elif Demir | Lisbon | oak planks | 2 | €45.53\n2029-12-28 | 45904 | Jonas Borg | Graz | hemp rope | 39 | €58.47\n2029-12-29 | 45944 | Priya Nair | Porto | oak planks | 5 | €14.69"
+ }
+}
