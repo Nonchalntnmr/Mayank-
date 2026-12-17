@@ -23,6 +23,8 @@ class Session:
                 self.history = (self.history + [t])[-20:]
             self.turn = t = blank()
             t.update(origin=ev.get("origin"), question=ev.get("text", ""), words=ev.get("words", []), seq=ev.get("seq", 0))
+            import time
+            t["_t0"] = time.monotonic()   # this window's clock, for "waiting · 4 s"; not part of the shared turn
         elif k == "retrieve":
             t["hits"] = ev.get("hits", [])
             t["about"] = ev.get("about", 0)
@@ -31,6 +33,8 @@ class Session:
                 t["checks"].append({"by": ev.get("chosen"), "purpose": ev.get("purpose"), "done": False})
             else:
                 t["plan"] = {x: ev.get(x) for x in ("chosen", "fallbacks", "mode", "tier", "refused")}
+                if ev.get("pinned"):
+                    t["plan"]["pinned"] = ev["pinned"]
         elif k == "answer":
             t["answer"] = {x: ev.get(x) for x in ("interaction", "text", "served_by", "cost_usd", "sent", "test_double",
                                                    "withheld", "seconds")}
