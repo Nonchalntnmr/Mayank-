@@ -49,6 +49,7 @@ class Decision:
     action: str  # execute | approve | deny
     reason: str
     authorization_id: str | None = None
+    risk: dict | None = None  # risk.py: the level of a write or test run, and why
 
 
 def is_secret(path: Path) -> bool:
@@ -108,45 +109,93 @@ class Governor:
         return None, ws
 
     def _autonomous_cover(self, user_id: str, project_id: str, tool: str) -> tuple[str | None, str]:
+        aid, why, _ = self._cover(user_id, project_id, tool)
+        return aid, why
+
+    def _cover(self, user_id: str, project_id: str, tool: str) -> tuple[str | None, str, str | None]:
+        """(grant id, why, its risk ceiling or None for a grant made before risk calibration)."""
         now = utcnow()
         for a in self.ws.active_auths(user_id, project_id, "autonomous"):
             s = a["spec"]
             if tool not in s["tools"]:
                 continue
             if a["used_actions"] >= s["max_actions"]:
-                return None, f"autonomous grant {a['id']} has used all {s['max_actions']} actions"
+                return None, f"autonomous grant {a['id']} has used all {s['max_actions']} actions", None
             if a["first_used_at"] and (now - dt.datetime.fromisoformat(a["first_used_at"])).total_seconds() > s["max_seconds"]:
-                return None, f"autonomous grant {a['id']} has run past its {s['max_seconds']}s limit"
-            return a["id"], "covered by autonomous grant"
-        return None, "no active autonomous grant covers this tool"
+                return None, f"autonomous grant {a['id']} has run past its {s['max_seconds']}s limit", None
+            ceiling = s.get("risk_ceiling")
+            return a["id"], ("covered by risk-calibrated autonomy" if ceiling else "covered by autonomous grant"), ceiling
+        return None, "no active autonomous grant covers this tool", None
+
+    def _risk(self, user_id: str, project_id: str, tool: str, args: dict, ws: dict | None) -> dict:
+        """The risk of this write or test run (risk.py). If it cannot be assessed it is high: under autonomy,
+        an action whose risk is unknown asks."""
+        from . import risk
+        try:
+            spec = (ws or {}).get("spec") or {}
+            if tool == "write_file":
+                p = jail(spec["root"], args.get("path", ""), for_write=True)
+                old = p.read_text(encoding="utf-8", errors="replace") if p.is_file() else None
+                if "content" in args:
+                    new = str(args["content"])
+                elif old is not None and "old" in args and "new" in args and old.count(str(args["old"])) == 1:
+                    new = old.replace(str(args["old"]), str(args["new"]), 1)
+                else:
+                    raise ValueError("the change cannot be read")
+                rel = p.relative_to(Path(spec["root"]).resolve()).as_posix()
+                return risk.assess_write(rel, new, old)
+            if tool == "run_tests":
+                rows = self.ws.store.query(
+                    "SELECT tool, status FROM tasks WHERE user_id=? AND project_id=? AND tool IN ('write_file', 'run_tests') "
+                    "ORDER BY created_at DESC LIMIT 200", (user_id, project_id))
+                wrote = 0
+                for r in rows:
+                    if r["tool"] == "run_tests" and r["status"] == "succeeded":
+                        break
+                    wrote += r["tool"] == "write_file" and r["status"] == "succeeded"
+                return risk.assess_run(wrote_since_last_run=wrote, confined=spec.get("test_confinement") == "required")
+        except Exception as e:   # unknown is high: never unattended
+            return {"level": "high", "reasons": [f"its risk could not be assessed ({type(e).__name__})"], "reversible": False}
+        return {"level": "high", "reasons": [f"{tool} has no risk assessment"], "reversible": False}
 
     def decide(self, user_id: str, project_id: str, tool: str, args: dict) -> Decision:
-        d, _ = self._base_checks(user_id, project_id, tool, args)
+        from . import risk as R
+        d, ws = self._base_checks(user_id, project_id, tool, args)
         if d:
             return d
         risk = RISK[tool]
         if risk in ("read", "note"):
             return Decision("execute", f"{risk} tools run without approval in every mode")
+        r = self._risk(user_id, project_id, tool, args, ws)
         mode = self.ws.get_mode(user_id)
         if mode == "autonomous" and tool == "write_file" and Path(args.get("path", "")).name.lower() in TEST_CONFIG:
             # these run code as soon as the tests run, so a write to them is never unattended (safety audit E10)
             return Decision("approve", f"{Path(args['path']).name} configures how tests run, and runs code when they "
-                                       "do; it needs your approval even under autonomy")
+                                       "do; it needs your approval even under autonomy", risk=r)
         if mode == "autonomous":
-            aid, why = self._autonomous_cover(user_id, project_id, tool)
+            aid, why, ceiling = self._cover(user_id, project_id, tool)
             if aid:
-                return Decision("execute", why, aid)
-            return Decision("approve", f"{why}; needs your approval")
+                if r["level"] == "high":   # friction follows the stakes: high risk asks under every grant
+                    return Decision("approve", f"{R.words(r)}; a high-risk action always asks, under every grant", risk=r)
+                if ceiling and not R.at_most(r["level"], ceiling):
+                    return Decision("approve", f"{R.words(r)}; your autonomy covers {ceiling} risk and below, so it asks",
+                                    risk=r)
+                return Decision("execute", f"{why}: {R.words(r)}", aid, risk=r)
+            return Decision("approve", f"{why}; needs your approval ({R.words(r)})", risk=r)
         return Decision("approve", f"{tool} {'runs code' if risk == 'run' else 'changes files'}; "
-                                   f"{mode} mode needs your approval")
+                                   f"{mode} mode needs your approval ({R.words(r)})", risk=r)
 
     def recheck(self, user_id: str, project_id: str, tool: str, args: dict, authorization_id: str | None) -> Decision:
         """At execution time: everything except the approval itself is checked again."""
-        d, _ = self._base_checks(user_id, project_id, tool, args)
+        from . import risk as R
+        d, ws = self._base_checks(user_id, project_id, tool, args)
         if d:
             return d
-        if authorization_id:  # an autonomous execution must still be covered now
-            aid, why = self._autonomous_cover(user_id, project_id, tool)
+        if authorization_id:  # an autonomous execution must still be covered now, and still within its risk
+            aid, why, ceiling = self._cover(user_id, project_id, tool)
             if aid != authorization_id:
                 return Decision("deny", f"autonomous grant no longer covers this call: {why}")
+            r = self._risk(user_id, project_id, tool, args, ws)
+            if r["level"] == "high" or (ceiling and not R.at_most(r["level"], ceiling)):
+                return Decision("deny", f"its risk rose since it was allowed ({R.words(r)}); nothing ran", risk=r)
         return Decision("execute", "rechecked")

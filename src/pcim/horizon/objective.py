@@ -98,9 +98,14 @@ def pending_detail(queue, uid: str, ids) -> list[dict]:
             t = queue.get(uid, tid)
         except KeyError:
             continue
+        if t.status != "awaiting_approval":   # it went ahead (autonomy), or was answered: nothing waits on it
+            continue
         a = t.args or {}
         content = a.get("content")
+        gov = str(t.reason or "")
+        level = next((lv for lv in ("high", "medium", "low") if f"{lv} risk:" in gov), None)
         out.append({"id": tid, "tool": t.tool, "target": str(a.get("path") or a.get("command") or a.get("cmd") or "")[:160],
-                    "reason": str(t.reason or a.get("reason") or "")[:240],
+                    "reason": str(a.get("reason") or "")[:240],            # why the agent wants to
+                    "asks": gov[:400], "risk": level,                     # why the governor asks, with the risk
                     "lines": (str(content).count("\n") + 1) if isinstance(content, str) else None, "status": t.status})
     return out

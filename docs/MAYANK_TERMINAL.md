@@ -28,6 +28,8 @@ Inside the terminal view:
 | `/answer TEXT` · `/approve` | answer the objective's questions in your words; approve it (in a project folder it starts working at once; each write and test run still waits for you) |
 | `/allow` · `/allow all` · `/deny why` · `/show` | answer what the run waits on; see what it would write first |
 | `/done ID` · `/retry` · `/stop` | you did your part · re-run a stopped part · cancel the run |
+| `/autonomy low` · `/autonomy medium` · `/autonomy off` · `/autonomy` | in this project, let actions at or below that risk go ahead without asking (high always asks); end it; see it |
+| `/undo [TASK]` | undo the latest write in this project, or the one named |
 | `/yes` · `/no` · `/fixed` | did the answer work? MAYANK learns from it, and shows how its belief moved |
 | `/plain` | hand over to the classic session (goals in a project folder, approvals, steering) |
 | `ctrl-c` | stop a running kernel run at its next step; quit when idle |
@@ -85,6 +87,22 @@ part, `/stop` cancels the run, and `/halt` still stops everything. The view neve
 In the figure each step takes its recorded state: done steps brighten, a working step breathes cyan, a step waiting on
 the person is amber, their own part is copper, and every action the agent takes travels out from the person to the step
 it serves.
+
+**Autonomy follows the stakes.** Every write and test run now carries a risk level, with its reasons, worked out by
+plain code from the action itself (`src/pcim/risk.py`):
+
+| level | what it covers |
+|---|---|
+| low | reversible and contained: a new file, a small edit, a test or a document (every write keeps the bytes it replaced, so `/undo` restores it); tests re-run with no change since the last run, or run confined |
+| medium | reversible but large or consequential: a rewrite of most of a file, a very large or hidden new file; tests that would run code MAYANK just wrote, on this computer, unconfined (a test run has no undo) |
+| high | runs code, changes what gets installed, or destroys work: build, CI and dependency files, scripts, anything under `scripts/`, `bin/` or `.github/`, a write that removes most of a file, anything that configures how the tests run |
+
+`/autonomy low` (or `alter permissions autonomy grant --risk low`) lets low-risk actions in this project go ahead
+without asking, within the grant's actions and minutes; `/autonomy medium` adds medium. A high-risk action asks under
+every grant, including grants made before calibration. The governor assesses the risk again at execution time and
+refuses an action whose risk rose since it was allowed. Every ask says why it asks, with the risk; an action that went
+ahead on its own says so in the activity line; `/undo` reverses the latest write (or the one named), and
+`/autonomy off` ends it. Without autonomy nothing changes: everything asks, now with its risk shown.
 
 **MAYANK understands the person first.** Before an answer, one line says what shaped it: the mode the request was taken
 in and why (a skill the person is growing is taught rather than done for them) and how they asked models to be chosen.

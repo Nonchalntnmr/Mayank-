@@ -27,6 +27,8 @@ Commands
                    still waits for you)
     /allow [all]   let the action it waits on go ahead · /deny [why] refuse it · /show  what it would write
     /done ID       you did your part (a step or outcome only you can do) · /retry [STEP] · /stop  cancel the run
+    /autonomy low  in this project, low-risk writes and test runs go ahead without asking (medium: those too); high
+                   risk always asks · /autonomy off · /autonomy: what is granted   /undo [TASK]: undo a write
     /yes /no       did that answer work? (/fixed: it did, after you corrected it) MAYANK learns from it
     /plain         the classic session (goals in a project folder, approvals, steering)
     /halt /resume  the stop-all switch (the same one the page uses)
@@ -336,6 +338,14 @@ class App:
                     self.jobs.put(("approve", o["plan"]))
             elif cmd in ("run", "allow", "deny", "done", "retry", "stop", "show"):
                 self._run_command(cmd, arg)
+            elif cmd == "autonomy":
+                a_ = arg.split()
+                if a_ and a_[0] not in ("low", "medium", "off"):
+                    self.toast("/autonomy low · /autonomy medium · /autonomy off · /autonomy (what is granted)", P.ink3)
+                else:
+                    self.jobs.put(("autonomy", a_))
+            elif cmd == "undo":
+                self.jobs.put(("undo", arg.strip() or None))
             elif cmd in ("yes", "no", "fixed"):
                 a = self.session.turn.get("answer")
                 if not a or not a.get("interaction") or str(a.get("served_by", "")).startswith("kernel"):
@@ -804,10 +814,16 @@ class App:
             out += [[], [("W A I T S   F O R   Y O U", (P.amber, False, False))]]
             for p_ in o["pending"]:
                 size = f" · {p_['lines']} lines" if p_.get("lines") else ""
+                lv = p_.get("risk")
+                tag = f"  {lv} risk" if lv else ""
                 out += blocks.wrap([(f"{p_.get('tool')} ", (P.ink, True, False)), (p_.get("target") or "", (P.ink, False, False)),
-                                    (size, (P.ink3, False, False))], w, indent="      ", first="  ◌ ")
+                                    (size, (P.ink3, False, False)),
+                                    (tag, (P.amber if lv == "high" else P.copper if lv == "medium" else P.cyan, False, False))],
+                                   w, indent="      ", first="  ◌ ")
                 if p_.get("reason"):
-                    out += blocks.wrap([(p_["reason"], (P.ink3, False, False))], w, indent="      ", first="      ")
+                    out += blocks.wrap([("wants to: " + p_["reason"], (P.ink3, False, False))], w, indent="      ", first="      ")
+                if p_.get("asks"):
+                    out += blocks.wrap([("asks because: " + p_["asks"], (P.ink3, False, False))], w, indent="      ", first="      ")
             out.append([("  /allow  ·  /allow all  ·  /deny why  ·  /show", (P.copper, False, False))])
         os_ = o.get("outcomes_state") or {}
         if os_ and not o.get("running"):
@@ -983,7 +999,12 @@ def activity_line(ev: dict) -> str | None:
     e, p = ev.get("event") or "", ev.get("payload") or {}
     tool = TOOL_WORDS.get(str(p.get("tool") or ""), str(p.get("tool") or "").replace("_", " "))
     if e == "task.propose":
-        return f"wants to: {tool}" + (" (waits for you)" if p.get("status") == "awaiting_approval" else "")
+        lv = f", {p['risk']} risk" if p.get("risk") else ""
+        if p.get("status") == "approved":
+            return f"went ahead on its own: {tool}{lv} (within your autonomy; /undo reverses a write)"
+        if p.get("status") == "denied":
+            return f"refused by the governor: {tool}"
+        return f"wants to: {tool}" + (f" (waits for you{lv})" if p.get("status") == "awaiting_approval" else "")
     if e == "task.approve":
         return "you allowed it"
     if e == "task.deny":
@@ -1029,7 +1050,7 @@ def belief_plot(before: dict, after: dict, w: int, h: int) -> list[list]:
 
 COMMANDS = {"q", "quit", "exit", "m", "memory", "search", "s", "home", "claims", "check", "cockpit", "halt", "resume",
             "forget", "lite", "help", "keys", "model", "plain", "why", "plan", "ask", "answer", "approve", "yes", "no",
-            "fixed", "run", "allow", "deny", "done", "retry", "stop", "show"}
+            "fixed", "run", "allow", "deny", "done", "retry", "stop", "show", "autonomy", "undo"}
 
 
 # ---------------------------------------------------------------------- the worker: everything slow lives here
@@ -1130,6 +1151,11 @@ def worker(app: App, events: "queue.Queue", open_runtime) -> None:
                     with px.plan_lock(rt.ci, plan_id):
                         rt._agent().resolve(rt.uid, tid, approve, why)
                 rt.resolve_action(plan_id, ids[-1], approve, why, here)
+            elif job == "autonomy":
+                events.put(("toast", autonomy(rt, arg)))
+                events.put(("home", rt.home()))
+            elif job == "undo":
+                events.put(("toast", undo_write(rt, arg)))
             elif job == "show":
                 try:
                     t = rt.queue.get(rt.uid, arg)
@@ -1199,6 +1225,57 @@ def worker(app: App, events: "queue.Queue", open_runtime) -> None:
         except Exception as e:
             events.put(("toast", f"{job} failed: {e}"[:220] if isinstance(e, ValueError) else f"{job} failed: {type(e).__name__}: {e}"[:220]))
             events.put(("idle", None))   # whatever failed, the composer is free again
+
+
+def autonomy(rt, args: list[str]) -> str:
+    """Risk-calibrated autonomy for the project this folder belongs to (governor.py, risk.py): show it, grant it with
+    a risk ceiling, or revoke it. The same grant `alter permissions autonomy grant --risk` makes."""
+    here = _here_of(rt)
+    if here is None:
+        return "autonomy is granted per project: open mayank inside a project folder (alter init makes one)"
+    ws = rt.ws
+    grants = ws.active_auths(rt.uid, here.project_id, "autonomous")
+    if not args:
+        if not grants or ws.get_mode(rt.uid) != "autonomous":
+            return f"{here.name}: every write and test run asks you (no autonomy). /autonomy low lets low-risk ones go ahead"
+        g = grants[0]
+        sp = g["spec"]
+        return (f"{here.name}: {sp.get('risk_ceiling') or 'any'}-risk actions go ahead (high always asks); "
+                f"{g['used_actions']}/{sp['max_actions']} actions used; /autonomy off ends it")
+    if args[0] == "off":
+        n = sum(ws.revoke(rt.uid, g["id"]) for g in grants)
+        ws.set_mode(rt.uid, "collaborative")
+        return f"autonomy off in {here.name} ({n} grant{'s' if n != 1 else ''} revoked): every write and test run asks you"
+    ceiling = args[0]
+    actions = int(args[1]) if len(args) > 1 and args[1].isdigit() else 30
+    minutes = int(args[2]) if len(args) > 2 and args[2].isdigit() else 60
+    for g in grants:   # one calibrated grant at a time: the new ceiling replaces the old
+        ws.revoke(rt.uid, g["id"])
+    aid = ws.grant_autonomy(rt.uid, here.project_id, ["write_file", "run_tests"], max_actions=actions,
+                            max_seconds=minutes * 60, ttl_minutes=minutes, risk_ceiling=ceiling)
+    ws.set_mode(rt.uid, "autonomous")
+    return (f"{here.name}: {ceiling}-risk{' and lower' if ceiling == 'medium' else ''} writes and test runs go ahead "
+            f"without asking, up to {actions} actions in {minutes} minutes; high risk always asks; /undo reverses a "
+            f"write; /autonomy off ends it ({aid})")
+
+
+def undo_write(rt, task_id: str | None) -> str:
+    """Undo one of MAYANK's writes in this project: the one named, or the latest that can be undone."""
+    here = _here_of(rt)
+    if here is None:
+        return "open mayank inside the project folder to undo its writes"
+    q = rt.queue
+    try:
+        if task_id is None:
+            t = next((t for t in q.list(rt.uid, here.project_id, status="succeeded", limit=100)
+                      if t.tool == "write_file" and t.result and not t.result.get("undone")), None)
+            if t is None:
+                return "no write here to undo"
+            task_id = t.id
+        r = q.undo(rt.uid, task_id)
+        return f"undone: {r['path']} is as it was before that write ({task_id})"
+    except Exception as e:
+        return f"not undone: {e}"[:220]
 
 
 def _here_of(rt):
@@ -1282,7 +1359,7 @@ def poller(rt_box: dict, events: "queue.Queue", stop: threading.Event) -> None:
             for e in a["events"]:
                 events.put(("event", {"kind": "execute", "event": e["event"], "refs": e["refs"],
                                       "payload": {k: v for k, v in (e.get("payload") or {}).items()
-                                                  if k in ("tool", "status", "ms", "project", "plan")}}))
+                                                  if k in ("tool", "status", "ms", "project", "plan", "risk")}}))
             audit_cursor = a["cursor"]
         except Exception:
             continue
