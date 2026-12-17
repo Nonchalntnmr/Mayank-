@@ -1,0 +1,175 @@
+# MAYANK in the terminal
+
+`mayank` opens MAYANK in a terminal. `mayank cockpit` opens the same session in the browser. Both are windows onto one runtime (`src/pcim/horizon/`). A question asked in either one shows up in both.
+
+```
+mayank                 the terminal view (--lite: no motion)
+mayank cockpit         the spatial view: ALTER's page at /mayank, signed in with a one-time code
+mayank session         what the shared session log holds; `mayank session forget` deletes it
+```
+
+Inside the terminal view:
+
+| | |
+|---|---|
+| `enter` | ask |
+| `/m TEXT` | search your records |
+| `tab` | move into the claims or results list |
+| `enter` on a claim | open its evidence, method, history and receipt |
+| `/check` | send the claims to a second, different model (one model call) |
+| `/halt`, `/resume` | the stop-all switch (the same one the page uses) |
+| `/forget` | delete the session log |
+| `/lite` | turn motion off or on |
+| `/cockpit` | open the page |
+| `?` | list the keys |
+
+## One design system
+
+The terminal does not have a design language of its own. `horizon/design.py` holds the website's values, copied from `dashboard/mayank.html` (its CSS custom properties) and `dashboard/mayank-gl.js` (the shader's named colours). A test fails if the page changes and this file does not.
+
+| token | value | meaning, on the page and here |
+|---|---|---|
+| `--bg` | `#050403` | the near-black room |
+| `--ink`, `--ink2`, `--ink3` | `#efe8db` at 100 / 80 / 62% | text, then quieter text |
+| shader `PLAT` | (0.98, 0.90, 0.80) | a lit record |
+| shader `CYAN`, `--cyan` | fibre and `#86c9cf` | something pending or in flight |
+| shader `VIOLET` | (0.52, 0.42, 0.80) | structure that carries no record |
+| shader `AMBER` | (0.93, 0.67, 0.30) | a contradiction |
+| `--copper` | `#d6935f` | warm body light and the accent |
+| wordmark | `M A Y A N K`, weight 300, spacing 0.56em | one space between letters in a terminal cell |
+
+The site is warm platinum and copper on near-black. Violet appears on the site only as the dim structure, so that is the only place it appears here too. Nothing in either palette is green.
+
+## The runtime and its events
+
+`horizon/runtime.py` takes a question through these steps. Each step emits one event, at the moment it becomes true:
+
+| event | what it records | where it comes from |
+|---|---|---|
+| `intent` | the question and its subject words | `mayank.content_words` |
+| `retrieve` | the nearest records, their scores, and which are about the question | `mayank.search` (the store's embedder plus word match) |
+| `orchestrate` | the chosen model and its fallbacks; no model is called at this step | `ci.route` |
+| `answer` | the model, cost, seconds, which records were sent, and whether the answer came from the test double | `mayank.ask`, governed as always |
+| `claims` | the answer's checkable sentences | `verify.split_claims` |
+| `verify` | one claim's state, its evidence and the method used | `verify.match`, or a second model |
+| `contradiction` | a claim whose support is itself contested | a memory conflict, or a dispute |
+| `correction` | a second model's correction, kept beside the claim and never written over it | `verify.parse_check` |
+| `execute` | an action ALTER took | the audit chain (`mayank.events`) |
+| `complete`, `halt`, `resume`, `error` | end of a step, the stop-all switch, a failure with its reason | |
+
+The events go into one log, `horizon/bus.py`. The log is a policy state in the person's store, sealed with their key like every other record. Writes go through a database write lock, so the terminal process and the server process can append at the same moment without losing an event. The log keeps the newest 400 events.
+
+Both windows rebuild the current turn with the same rules: `horizon/session.py` in the terminal and `dashboard/mayank-session.js` on the page. A test replays one event log through both and requires the same result.
+
+The two directions work like this:
+
+- **Terminal to page.** The page long-polls `GET /v1/mayank/session`, lights the records each event names, and shows the turn in its own type (screenshot: "SESSION · ASKED IN THE TERMINAL").
+- **Page to terminal.** `POST /v1/mayank/ask` now goes through the same runtime. Its response is a superset of the old one, plus `claims`. The terminal polls the log and shows "asked in the cockpit".
+- **Shared controls.** `POST /v1/mayank/session/check` checks the current turn from either window. `DELETE /v1/mayank/session` deletes the log. Halt and resume use the switch the page's halt route already uses.
+
+## What the nucleus shows
+
+Every visual property has one meaning, written in `horizon/nucleus.py`:
+
+| property | meaning |
+|---|---|
+| position | where the record sits in the field: its text embedded by the store's embedder and projected to 3D. These are the coordinates the page uses. Near means similar. |
+| brightness at rest | the record's weight in the field (a memory's confidence, lowered once superseded), faded by age with a stated 30-day half-life |
+| brightness during a question | the record's measured relevance to the question (the search score) |
+| links | recorded relations (supersedes, contradicts, derived from); contradictions are amber |
+| pulse | an event that names the record |
+| branches above | the routed model and its fallbacks; the one that answered turns platinum |
+| nodes below | the answer's claims; the selected claim is joined to the records it rests on |
+| violet shells | structure only; they never carry data |
+
+When no event arrives, nothing changes state. A test runs 400 steps with no events and checks that the nucleus stays at rest. Reduced motion (`MAYANK_REDUCED_MOTION=1`, or `--lite`) stops the rotation and the breathing.
+
+## Claims and verification (Third Eye for an answer)
+
+Each state says how the claim was checked:
+
+| state | display text | meaning |
+|---|---|---|
+| sourced | **near your records** | One of the records sent with the question is close to the claim in meaning, or shares two or more of its subject words. The record is named, with its raw similarity and the embedder's relevance band. The claim view also says: *close is not the same as saying it: open a record to read what it says.* |
+| unsupported | | No record of yours is close to it; it is the model's statement alone. |
+| agreed | | A second, different model did not dispute it. This is agreement, not evidence, and it is never shown as "verified". |
+| disputed | | A second model disputed it. Its reason and correction appear beside the claim. |
+| contested | | A record the claim rests on contradicts another of your memories. |
+
+If no second model is available, `/check` says so and sends nothing.
+
+## Answers as objects
+
+`horizon/blocks.py` turns the model's Markdown into blocks:
+
+- spaced-capital headings
+- wrapped prose with bold text and cyan code
+- links as numbered citations, listed under the answer
+- lists with a hanging indent
+- code with a gutter and its language
+- tables on hairlines
+- LaTeX turned into Unicode (`\frac{x^T A x}{x^T x}` becomes `(xᵀ A x)⁄(xᵀ x)`)
+
+A table whose last column is all numbers also gets bars, drawn from those numbers and nothing else. No `#`, `*`, backtick or pipe reaches the screen.
+
+## Home
+
+Home shows only what is recorded and needs the person:
+
+- active goals
+- actions waiting for approval
+- beliefs due to resolve
+- watch alerts
+- running runs
+- records added this week
+- what the audit chain recorded since the terminal last closed (counts by event, no text)
+
+A source that cannot be read is named, never filled in. When nothing is waiting, home says "Nothing is waiting on you." and nothing else.
+
+## Measured
+
+All numbers were taken on 2026-12-17 on this machine: macOS 27.2, arm64, Python 3.14.
+
+**Start-up**, measured in a real pseudo-terminal on a throwaway demo store (`mayank`, 120×36):
+
+| | hashing embedder | MiniLM (the default) |
+|---|---|---|
+| wordmark on screen | 0.10–0.11 s | 0.12 s |
+| composer usable | 0.10–0.11 s | 0.12 s |
+| nucleus built from the store | 0.15–0.16 s | 1.9 s |
+
+On exit the terminal is restored (exit status 0, alternate screen left).
+
+**One live question** on made-up research notes, with `claude-cli` routing to Opus:
+
+- first answer at 6.1 s and 8.7 s on two runs, costing $0.021 and $0.025
+- all claims matched to records within 41 ms of the answer
+- `/check` sent to `claude-cli:sonnet` disputed none of the 6 claims
+
+**Frame cost** (`scripts/bench_horizon.py`, draw plus diff, synthetic fields):
+
+| terminal | records | p50 | p95 |
+|---|---|---|---|
+| 80×24 | 4,000 | 2.5 ms | 2.5 ms |
+| 200×60 | 1,000 | 3.3 ms | 4.4 ms |
+| 320×90 | 4,000 | 5.0 ms | 5.5 ms |
+
+Frames are drawn on the main thread and model calls run on a worker thread, so drawing never waits for inference.
+
+Frame rate:
+
+- 24 frames/s while something moves
+- 12 frames/s at rest
+- 4 frames/s after 45 s untouched
+- at most 6 frames/s in lite or reduced mode
+
+If the measured frame time passes 60% of the frame budget, the number of structure points drops.
+
+**Colour.** 24-bit colour is used when the terminal says it supports it. Otherwise the xterm 256-colour cube is used, and no colour at all with `NO_COLOR`.
+
+## Not done, and why
+
+- **The answer is not streamed token by token.** The governed `ask` path (consent, egress, audit, fallback) returns a whole answer. Streaming would have to go through every adapter and the egress check, and it does not exist yet. The answer appears the moment the model returns, and the steps before it appear as they happen.
+- **Gestures.** The cockpit is the page, so it keeps the page's camera-hands and XR as they are. Nothing new was added for gestures, and the terminal has none.
+- **No voice in the terminal.** `alter voice` exists, but the terminal view does not use it.
+- **The cockpit is the existing page plus a session panel.** It was not rebuilt; its renderer, shaders and body are unchanged.

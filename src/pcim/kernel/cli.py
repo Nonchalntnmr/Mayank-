@@ -1,5 +1,9 @@
-"""`mayank`: the kernel from the terminal.
+"""`mayank`: MAYANK from the terminal.
 
+  mayank                       enter MAYANK: your records as a living nucleus, one line to ask in, answers as
+                               structured objects whose claims are checked against your records (--lite: no motion)
+  mayank cockpit               the same session in the spatial view (the page, full-resolution particles), signed in
+  mayank session [--json]      what the session log holds now · mayank session forget deletes it
   mayank start                 start ALTER's server for the dashboard (127.0.0.1:8765), if it is not running
   mayank status                this computer, ALTER's identity and models, and what the kernel has learned
   mayank agents                the twenty agents: what each does, needs, gives, may do, and how it has done
@@ -420,6 +424,36 @@ def cmd_dashboard(args) -> int:
     return alter.main(["mayank"]) or 0
 
 
+def cmd_cockpit(args) -> int:
+    """The spatial view of the same session: start ALTER's server if it is not running, then open the page
+    signed in (a one-time code; the token never goes in a URL). The terminal and the page read and write one
+    session log, so a question asked in either shows in both."""
+    rc = cmd_start(args)
+    if rc:
+        return rc
+    from .. import alter
+    return alter.main(["mayank", "--port", str(args.port)] + (["--print"] if args.show else [])) or 0
+
+
+def cmd_session(args) -> int:
+    from ..horizon import bus
+    from ..terminal import _open
+    ci, uid = _open()
+    if args.action == "forget":
+        n = bus.forget(ci, uid)
+        print(f"session log deleted ({n} stored version{'s' if n != 1 else ''}); nothing else was touched")
+        return 0
+    got = bus.since(ci, uid, 0, bus.RING)
+    if args.json:
+        print(json.dumps(got, indent=2))
+        return 0
+    print(f"{got['kept']} event(s) kept of the newest {got['ring']}; last #{got['cursor']}")
+    for e in got["events"][-30:]:
+        what = e.get("text") or e.get("chosen") or e.get("served_by") or e.get("state") or ""
+        print(f"  #{e['seq']:<5} {e['ts'][11:19]}  {e['origin']:<8} {e['kind']:<13} {str(what)[:70]}")
+    return 0
+
+
 def cmd_benchmark(args) -> int:
     from . import bench
     return bench.main(args)
@@ -428,7 +462,14 @@ def cmd_benchmark(args) -> int:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="mayank", description=__doc__.split("\n\n")[0])
     ap.add_argument("--no-alter", action="store_true", help="do not use ALTER's identity, memory or models")
+    ap.add_argument("--lite", action="store_true", help="the terminal view without motion (low power, slow links)")
     sub = ap.add_subparsers(dest="cmd")
+    p = sub.add_parser("cockpit")
+    p.add_argument("--port", type=int, default=PORT)
+    p.add_argument("--print", dest="show", action="store_true", help="print the link instead of opening it")
+    p = sub.add_parser("session")
+    p.add_argument("action", nargs="?", default="show", choices=["show", "forget"])
+    p.add_argument("--json", action="store_true")
     for name in ("start", "stop", "status"):
         p = sub.add_parser(name)
         p.add_argument("--port", type=int, default=PORT)
@@ -476,13 +517,16 @@ def main(argv=None) -> int:
             queue.ensure_worker(home())
         except Exception:   # never in the way of the command itself
             pass
+    if not a.cmd and not a.no_alter and sys.stdin.isatty() and sys.stdout.isatty():
+        from ..horizon import tui
+        return tui.run(lite=a.lite)
     if not a.cmd:
         print(f"MAYANK · created by {credit()}\n")
         print(__doc__.split("\n\n", 1)[1])
         return 0
     return {"start": cmd_start, "stop": cmd_stop, "status": cmd_status, "agents": cmd_agents, "think": cmd_think, "do": cmd_do,
             "simulate": cmd_simulate, "learn": cmd_learn, "runs": cmd_runs, "show": cmd_show, "timings": cmd_timings, "queue": cmd_queue, "dashboard": cmd_dashboard,
-            "benchmark": cmd_benchmark}[a.cmd](a)
+            "benchmark": cmd_benchmark, "cockpit": cmd_cockpit, "session": cmd_session}[a.cmd](a)
 
 
 if __name__ == "__main__":

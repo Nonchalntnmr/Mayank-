@@ -139,6 +139,18 @@ body.turn #labels .zone { opacity: 0 !important; pointer-events: none !important
   transition: color 1.5s; }
 #ticker div:nth-child(n+7) { opacity: .6; } #ticker div:nth-child(n+9) { opacity: .35; }
 #ticker div.fresh { color: var(--copper); }
+/* the session shared with the terminal (mayank-session.js): only there while a turn is */
+#session { position: fixed; left: var(--edge); bottom: 96px; width: min(380px, calc(100vw - 2 * var(--edge))); max-height: 46vh;
+  overflow: auto; padding: 16px 18px 14px; z-index: 6; }
+#session .q { margin: 8px 28px 8px 0; font-size: var(--t-body); line-height: 1.45; }
+#session .note { color: var(--ink3); font: var(--t-small)/1.5 var(--sans); }
+#session .note.err { color: var(--rose); }
+#session .claims { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+#session .claims li { color: var(--ink2); font: var(--t-small)/1.45 var(--sans); cursor: pointer; padding: 2px 0; }
+#session .claims li.open, #session .claims li:hover { color: var(--ink); }
+#session .claims .g { display: inline-block; width: 1.1em; }
+#session .corr { color: var(--rose); margin: 2px 0 0 1.1em; }
+#session .ev { margin: 4px 0 2px 1.1em; }
 
 /* ---- the right: forms and what the form means ---- */
 #forms { position: fixed; right: var(--edge); top: 24px; display: grid; gap: 0; text-align: right; }
