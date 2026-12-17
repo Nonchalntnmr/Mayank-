@@ -23,7 +23,7 @@ from __future__ import annotations
 import json
 import re
 
-from .adapters.base import ProviderError, RenderedPrompt
+from .adapters.base import ProviderError, RenderedPrompt, streaming
 
 PLANNER_SYSTEM = """Before an AI assistant answers a person, it can look up notes from that person's own memory: their preferences, constraints, situation, belongings, people in their life, projects and past events. You see only the request. Write the searches that would find the personal facts that could change a good answer.
 
@@ -56,12 +56,18 @@ def parse_plan(raw: str) -> list[str] | None:
 
 
 def plan_queries(adapter, task: str) -> tuple[list[str] | None, object | None]:
-    """(queries, the planner's ModelResponse). queries is None when no usable plan came back."""
+    """(queries, the planner's ModelResponse). queries is None when no usable plan came back.
+
+    An adapter with a `planner()` plans on the model E2 measured planning with (Haiku: experiments/e2/
+    CALIBRATION.md, finding 4), not on the answering model: the same vendor, which receives this request anyway,
+    so nothing goes anywhere new; it answered in about 2 s where Opus took about 4. The plan is never streamed."""
     try:
         from .sovereignty.content import assert_safe_payload
         prompt = RenderedPrompt(PLANNER_SYSTEM, f"Request:\n{task}")
         assert_safe_payload(prompt)
-        resp = adapter.generate(prompt)
+        planner = getattr(adapter, "planner", None)
+        with streaming(None):
+            resp = (planner() if callable(planner) else adapter).generate(prompt)
     except ProviderError:
         return None, None
     return parse_plan(resp.text), resp

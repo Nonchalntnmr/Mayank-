@@ -566,7 +566,11 @@ def run_seq(ci, uid: str) -> int:
     return int(row[0]["s"] or 0) if row else 0
 
 
-def build(ci, uid: str, *, ws, queue, ledger, runs=None) -> dict:
+def build(ci, uid: str, *, ws, queue, ledger, runs=None, project: bool = True) -> dict:
+    """Every source's entities and links. `project=False` skips placing them in meaning space (which needs the
+    embedder for whatever the store holds no vector for): `projected` is then False and each entity's `xyz` is a
+    provisional point from its id, so a window can show the records at once and wait for meaning space to
+    arrive before it uses positions."""
     f = _Field()
     f.source("memory", lambda: _memory(f, ci, uid))
     f.source("workspace", lambda: _workspace(f, ci, uid, ws, queue, ledger, runs))
@@ -589,7 +593,10 @@ def build(ci, uid: str, *, ws, queue, ledger, runs=None) -> dict:
         if ln["a"] in ids and ln["b"] in ids and key not in seen:  # noqa: SIM102
             seen.add(key)
             links.append(ln)
-    xyz, embedder = _project(ci, ents)
+    if project:
+        xyz, embedder = _project(ci, uid, ents)
+    else:
+        xyz, embedder = _provisional(ents), None
     for e, p in zip(ents, xyz):
         e["xyz"] = [round(float(v), 4) for v in p]
     kinds: dict[str, int] = {}
@@ -607,19 +614,22 @@ def build(ci, uid: str, *, ws, queue, ledger, runs=None) -> dict:
     return {"entities": ents, "links": links, "sources": f.sources, "kinds": kinds, "next_challenge": next_challenge,
             "calibration": calibration,
             "omitted": max(0, len(f.entities) - len(ents)), "demo": sum(e["demo"] for e in ents),
-            "cursor": audit_seq(ci, uid), "run_cursor": run_seq(ci, uid), "embedder": embedder, "regions": REGIONS}
+            "cursor": audit_seq(ci, uid), "run_cursor": run_seq(ci, uid), "embedder": embedder, "regions": REGIONS,
+            "projected": bool(project)}
 
 
-def field(ci, uid: str, **kw) -> dict:
-    """The field, rebuilt when the audit chain or a run's event log has moved, or after FIELD_TTL_S."""
+def field(ci, uid: str, project: bool = True, **kw) -> dict:
+    """The field, rebuilt when the audit chain or a run's event log has moved, or after FIELD_TTL_S.
+    `project=False`: the records now, without meaning space (build); a cached projected field still serves it."""
     seq = (audit_seq(ci, uid), run_seq(ci, uid))
     with _cache_lock:
         hit = _fields.get(uid)
     if hit and hit[0] == seq and time.monotonic() - hit[1] < FIELD_TTL_S:
         return hit[2]
-    built = build(ci, uid, **kw)
-    with _cache_lock:
-        _fields[uid] = (seq, time.monotonic(), built)
+    built = build(ci, uid, project=project, **kw)
+    if project:   # only a projected field is kept: it serves both
+        with _cache_lock:
+            _fields[uid] = (seq, time.monotonic(), built)
     return built
 
 
@@ -642,12 +652,50 @@ def _vectors_for(ci, texts: list[str]) -> np.ndarray:
         return np.stack([_vectors[k] for k in keys]) if keys else np.zeros((0, 1), dtype=np.float32)
 
 
-def _project(ci, ents: list[dict]) -> tuple[np.ndarray, str]:
-    """Each entity's text, embedded by the store's embedder, projected to 3D (PCA), in [-1, 1]."""
+def _entity_vectors(ci, uid: str, ents: list[dict]) -> np.ndarray:
+    """Each entity's vector. A memory uses the vector the store already holds for it (sealed with the person's key,
+    and kept in step with the embedder: engine.py re-embeds every item when the embedder changes), so opening
+    MAYANK no longer embeds every record again: 1,500 records took 2.4 s, after 3.3 s to import the embedder.
+    Every other entity is embedded from its text once per process (_vectors_for)."""
+    try:
+        ids, mat = ci.memory.embeddings(uid)
+    except Exception:   # no stored vectors: everything is embedded from its text, as before
+        ids, mat = [], None
+    stored = {i: j for j, i in enumerate(ids)} if mat is not None else {}
+    out: list = [None] * len(ents)
+    rest = []
+    for j, e in enumerate(ents):
+        k = stored.get(e["id"]) if e["kind"] == "memory" else None
+        if k is not None:
+            out[j] = np.asarray(mat[k], dtype=np.float32)
+        else:
+            rest.append(j)
+    if rest:
+        for j, v in zip(rest, _vectors_for(ci, [_text_of(ents[j]) for j in rest])):
+            out[j] = v
+    if not out:
+        return np.zeros((0, 1), dtype=np.float32)
+    dims = {len(v) for v in out}
+    if len(dims) > 1:   # a stored vector from another space: never mix two spaces in one projection
+        return _vectors_for(ci, [_text_of(e) for e in ents])
+    return np.stack(out).astype(np.float32)
+
+
+def _provisional(ents: list[dict]) -> np.ndarray:
+    """A point per entity from its id alone, for a field not yet placed in meaning space (build, project=False)."""
+    out = np.zeros((len(ents), 3))
+    for k, e in enumerate(ents):
+        h = hashlib.sha1(str(e["id"]).encode()).digest()
+        out[k] = [(h[i] / 255.0) * 1.6 - 0.8 for i in range(3)]
+    return out
+
+
+def _project(ci, uid: str, ents: list[dict]) -> tuple[np.ndarray, str]:
+    """Each entity's vector (_entity_vectors) projected to 3D (PCA), in [-1, 1]."""
     name = getattr(ci.embedder, "name", type(ci.embedder).__name__)
     if not ents:
         return np.zeros((0, 3)), name
-    v = _vectors_for(ci, [_text_of(e) for e in ents]).astype(np.float64)
+    v = _entity_vectors(ci, uid, ents).astype(np.float64)
     v = v - v.mean(axis=0, keepdims=True)
     if len(ents) < 4 or not np.any(v):
         out = np.zeros((len(ents), 3))
@@ -692,7 +740,7 @@ def search(ci, uid: str, q: str, k: int = 24, **kw) -> dict:
     ents = field(ci, uid, **kw)["entities"]
     if not ents:
         return {"query": q, "results": []}
-    m = _vectors_for(ci, [_text_of(e) for e in ents])
+    m = _entity_vectors(ci, uid, ents)
     qv = np.asarray(ci.embedder.embed([q])[0], dtype=np.float32)
     sims = m @ qv
     words = [w for w in q.lower().split() if len(w) > 2]

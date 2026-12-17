@@ -16,7 +16,8 @@ The recorded system prompt and messages are checked for this machine's identifie
 Only presence is printed, never the values. API metadata (`metadata`, which the model does not
 see) is reported separately.
 
-Each trial is one real call on Haiku; a trial costs well under a cent.
+Each trial is one real call on Haiku; a trial costs well under a cent. Trials rotate through the three ways CI
+calls the CLI: an answer, an agent step, and an answer streamed as it is written (stream-json).
 
     python -m pcim.adapters.cli_probe [--trials N] [--baseline] [--record]
 
@@ -150,21 +151,31 @@ def scan(bodies: list[dict], marks: dict[str, str]) -> dict:
             "api_metadata": {k: v.lower() in meta for k, v in marks.items()}}
 
 
-def trial(relay: Relay, marks: dict[str, str], isolate: bool, agent: bool = False) -> dict:
-    from .base import RenderedPrompt
+def trial(relay: Relay, marks: dict[str, str], isolate: bool, agent: bool = False, stream: bool = False) -> dict:
+    from .base import RenderedPrompt, streaming
 
     def runner(argv, **kw):
         env = dict(kw.pop("env"))
         env["ANTHROPIC_BASE_URL"] = relay.url  # this probe's loopback relay, which forwards to Anthropic
         return subprocess.run(argv, env=env, **kw)
 
+    def popen(argv, **kw):  # the streaming path starts the CLI with Popen: through the same relay
+        env = dict(kw.pop("env"))
+        env["ANTHROPIC_BASE_URL"] = relay.url
+        return subprocess.Popen(argv, env=env, **kw)
+
     relay.bodies.clear()
     relay.paths.clear()
-    a = ClaudeCLIAdapter(model="haiku", runner=runner, max_budget_usd=0.05, isolate_identity=isolate,
+    a = ClaudeCLIAdapter(model="haiku", runner=runner, popen=popen, max_budget_usd=0.05, isolate_identity=isolate,
                          require_isolation=False)
-    err, cost, refetched = None, None, None
+    err, cost, refetched, streamed = None, None, None, None
     try:
-        if agent:  # the agent path: CI's protocol, a tool catalogue and a longer prompt
+        if stream:  # the answer shown as it is written (stream-json): what the view uses
+            pieces: list[str] = []
+            with streaming(pieces.append):
+                r = a.generate(RenderedPrompt(system="You are a probe. Reply with the single word OK.", user="Say OK."))
+            streamed = any(pieces)
+        elif agent:  # the agent path: CI's protocol, a tool catalogue and a longer prompt
             tools = [{"name": "read_file", "description": "Read a file in the project.",
                       "input_schema": {"type": "object", "properties": {"path": {"type": "string"}}}}]
             r = a.agent_step("You help with a small project. Answer briefly.",
@@ -177,7 +188,8 @@ def trial(relay: Relay, marks: dict[str, str], isolate: bool, agent: bool = Fals
     except Exception as e:  # noqa: BLE001 - reported, not hidden
         err = f"{type(e).__name__}: {str(e)[:200]}"
     s = scan(relay.bodies, marks)
-    return {"isolate": isolate, "agent_path": agent, "error": err, "cost_usd": cost, "requests": len(relay.bodies),
+    return {"isolate": isolate, "agent_path": agent, "stream_path": stream, "streamed": streamed, "error": err,
+            "cost_usd": cost, "requests": len(relay.bodies),
             "paths": sorted(set(relay.paths)), "refetched": refetched,
             "found_in_model_input": sorted(k for k, v in s["model_input"].items() if v),
             "found_in_api_metadata": sorted(k for k, v in s["api_metadata"].items() if v)}
@@ -188,7 +200,7 @@ def run(trials: int = 3, baseline: bool = False) -> dict:
     relay = Relay()
     threading.Thread(target=relay.serve_forever, daemon=True).start()
     try:
-        iso = [trial(relay, marks, True, agent=(i % 2 == 1)) for i in range(trials)]
+        iso = [trial(relay, marks, True, agent=(i % 3 == 1), stream=(i % 3 == 2)) for i in range(trials)]
         base = [trial(relay, marks, False)] if baseline else []
     finally:
         relay.shutdown()

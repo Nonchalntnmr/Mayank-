@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import dataclasses
 import hashlib
 import json
@@ -225,3 +227,23 @@ class Adapter(Protocol):
     model: str
 
     def generate(self, prompt: RenderedPrompt, max_tokens: int | None = None) -> ModelResponse: ...
+
+
+# ---------------------------------------------------------------------- an answer as it arrives
+_STREAM: contextvars.ContextVar = contextvars.ContextVar("pcim_stream", default=None)
+
+
+def stream_sink():
+    """The function this thread's answer is shown through as it is written (streaming), or None."""
+    return _STREAM.get()
+
+
+@contextlib.contextmanager
+def streaming(sink):
+    """Within this block an adapter that can stream calls `sink(text so far)` after each piece of the answer
+    (claude-cli); one that cannot answers exactly as before. `streaming(None)` turns it off (planning calls)."""
+    tok = _STREAM.set(sink)
+    try:
+        yield
+    finally:
+        _STREAM.reset(tok)

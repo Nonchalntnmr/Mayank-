@@ -619,7 +619,7 @@ class App:
         if self.field_info:
             fi = self.field_info
             emb = str(fi["embedder"] or "").split("/")[-1]
-            line = f"{fi['n']} records · {fi['links']} relations · placed by {emb}"
+            line = f"{fi['n']} records · {fi['links']} relations · " + (f"placed by {emb}" if emb else "placing them by meaning…")
             if fi.get("demo"):
                 line += f" · {fi['demo']} marked demo"
             out.append([(line, (P.ink3, False, False))])
@@ -675,8 +675,13 @@ class App:
         if not t["done"] and not a and not t.get("objective"):
             waited = time.monotonic() - t.get("_t0", time.monotonic())
             who = (t["plan"] or {}).get("chosen")
-            steps.append(f"waiting for {who.split(':')[-1] if who else 'the model'} · {waited:.0f} s" if t["plan"]
-                         else f"reading your records · {waited:.1f} s")
+            name = who.split(':')[-1] if who else 'the model'
+            if t.get("partial"):
+                steps.append(f"{name} is writing · {waited:.0f} s")
+            elif t.get("draft"):
+                steps.append(f"{name} is writing the objective · {waited:.0f} s")
+            else:
+                steps.append(f"waiting for {name} · {waited:.0f} s" if t["plan"] else f"reading your records · {waited:.1f} s")
         for s in steps:
             out += blocks.wrap([(s, (P.ink3, False, False))], w, indent="  ", first="  ")
         for e in t["errors"]:
@@ -690,6 +695,19 @@ class App:
         if a:
             out.append([])
             out += blocks.render(blocks.parse(a.get("text") or ""), w)
+        elif t.get("partial"):   # the answer as it is written; claims and checks wait for the whole of it
+            out.append([])
+            out += blocks.render(blocks.parse(t["partial"] + " ▍"), w)
+        if t.get("draft") and not t.get("objective"):   # an objective being written: a draft, not yet checked
+            d = t["draft"]
+            out += [[], [("D R A F T", (P.ink3, False, False)),
+                         (f"   being written · code checks it before it becomes your objective", (P.ink3, False, False))]]
+            if d.get("readings"):
+                out += blocks.wrap([("most likely reading: ", (P.ink3, False, False)), (d["readings"][0], (P.ink2, False, False))],
+                                   w, indent="    ", first="  ")
+            for i, st in enumerate(d.get("steps") or []):
+                out += blocks.wrap([(f"{i + 1}. ", (P.ink3, False, False)), (st, (P.ink2, False, False))], w,
+                                   indent="     ", first="  ")
         if t["claims"]:
             out += [[], self._label("claims")]
             counts = {}
@@ -1068,8 +1086,8 @@ def worker(app: App, events: "queue.Queue", open_runtime) -> None:
         return
     events.put(("runtime", rt))
     rt.bus.listen(lambda ev: events.put(("event", ev)))
-    try:
-        events.put(("field", rt.field()))
+    try:   # the records at once, from what the store holds (no embedder needed)
+        events.put(("field", rt.field(project=False)))
     except Exception as e:
         events.put(("toast", f"your records could not be read: {type(e).__name__}"))
     try:
@@ -1082,6 +1100,7 @@ def worker(app: App, events: "queue.Queue", open_runtime) -> None:
         events.put(("home_extra", kernel_home(kernel_box["k"])))
     except Exception:
         kernel_box["k"] = None
+    threading.Thread(target=_warm, args=(rt, events), daemon=True, name="mayank-warm").start()
     while True:
         job, arg = app.jobs.get()
         if job == "stop":
@@ -1225,6 +1244,15 @@ def worker(app: App, events: "queue.Queue", open_runtime) -> None:
         except Exception as e:
             events.put(("toast", f"{job} failed: {e}"[:220] if isinstance(e, ValueError) else f"{job} failed: {type(e).__name__}: {e}"[:220]))
             events.put(("idle", None))   # whatever failed, the composer is free again
+
+
+def _warm(rt, events: "queue.Queue") -> None:
+    """Meaning space, off the worker: placing the records loads the embedder (seconds, once per process), so a
+    question typed meanwhile starts at once and only its search waits for the embedder."""
+    try:
+        events.put(("field", rt.field()))
+    except Exception as e:
+        events.put(("toast", f"meaning space could not be built: {type(e).__name__}"))
 
 
 def autonomy(rt, args: list[str]) -> str:
