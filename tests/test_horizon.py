@@ -624,3 +624,64 @@ def test_the_routing_choice_is_shown_as_the_constrained_choice_it_was(store):
     orch = next(e for e in seen if e["kind"] == "orchestrate")
     assert orch["space"]["considered"] and any(c["outcome"].startswith("chosen") for c in orch["space"]["considered"])
     assert "preference" in orch["for_you"]
+
+
+# ------------------------------------------------------------------ running an approved objective inside the view
+RUN_EV = {"kind": "objective", "plan": "plan_9", "status": "approved", "goal": "Add slugify", "request": "add slugify",
+          "steps": [{"id": "s1", "text": "write slugify", "level": 1, "after": [], "serves": ["o1"]},
+                    {"id": "s2", "text": "run the tests", "level": 2, "after": ["s1"], "serves": ["o1"]}],
+          "outcomes": [{"id": "o1", "text": "slugify exists and is tested", "by": "MAYANK can do it"}],
+          "state": {"s1": "waiting", "s2": "waiting"}, "running": False, "run_status": "waiting",
+          "run_words": "waiting for you", "project": "textdemo", "completion": {"steps_done": 0, "steps_total": 2},
+          "pending": [{"id": "task_1", "tool": "write_file", "target": "textutil.py", "reason": "add slugify", "lines": 12}]}
+
+
+def test_the_run_waits_for_the_person_and_says_exactly_what_for():
+    app = tui.App(130, 44)
+    app.on_event({"kind": "intent", "text": "add slugify", "seq": 1, "origin": "terminal", "ambition": True})
+    app.on_event({**RUN_EV, "seq": 2})
+    text = " ".join("".join(t for t, _ in ln) for ln in app.content(120))
+    assert "R U N" in text and "waiting for you" in text and "W A I T S   F O R   Y O U" in text
+    assert "write_file textutil.py" in text and "12 lines" in text and "/allow" in text
+    app.submit("/allow")
+    assert app.jobs.get_nowait() == ("resolve", ("plan_9", ["task_1"], True, ""))
+    app.busy = False
+    app.submit("/deny not like that")
+    assert app.jobs.get_nowait() == ("resolve", ("plan_9", ["task_1"], False, "not like that"))
+    app.busy = False
+    app.submit("/show")
+    assert app.jobs.get_nowait() == ("show", "task_1")
+    app.submit("/done")
+    assert "the id" in app.notice[0] and app.jobs.empty()
+    app.submit("/stop")
+    assert app.jobs.get_nowait() == ("run", ("plan_9", {"cancel": True}))
+
+
+def test_nothing_is_ever_allowed_for_the_person():
+    import inspect
+    src = inspect.getsource(tui)
+    assert "resolve(rt.uid, tid, approve" in src and "resolve(rt.uid, tid, True" not in src   # only their /allow
+
+
+def test_an_objective_runs_only_inside_a_project_folder(store):
+    ci, _ = store
+    with pytest.raises(ValueError, match="folder"):
+        Runtime(ci, "ana").run_objective("plan_x", None)
+
+
+def test_the_run_is_drawn_from_its_recorded_states():
+    n = Nucleus(60)
+    n.load(FIELD)
+    n.apply({"kind": "intent", "ambition": True})
+    n.apply({**RUN_EV, "state": {"s1": "done", "s2": "waiting"}})
+    n.apply({"kind": "execute", "event": "task.propose", "refs": []})
+    for _ in range(60):
+        n.step(0.05)
+    labels = n.draw(Canvas(60, 30))
+    cols = {t: c for _, _, t, c in labels}
+    assert cols["s1"] == design.P.ink and cols["s2"] == design.P.amber
+    assert tui.activity_line({"event": "task.propose", "payload": {"tool": "write_file", "status": "awaiting_approval"}}) \
+        == "wants to: writing (waits for you)"
+    assert tui.activity_line({"event": "task.finish", "payload": {"tool": "run_tests", "status": "done", "ms": 3200}}) \
+        == "running the tests: done in 3.2 s"
+    assert tui.activity_line({"event": "memory.write", "payload": {}}) is None

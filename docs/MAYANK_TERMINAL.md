@@ -25,7 +25,9 @@ Inside the terminal view:
 | `/model auto` | let routing choose again; `/model` alone lists the models you may use |
 | `/why` | the last answer's receipt: where it was routed and why, the model, cost, records sent, every check, and every model routing considered |
 | `/plan TEXT` · `/ask TEXT` | make it an objective, or a question (said plainly, an ambition becomes an objective without it) |
-| `/answer TEXT` · `/approve` | answer the objective's questions in your words; approve it |
+| `/answer TEXT` · `/approve` | answer the objective's questions in your words; approve it (in a project folder it starts working at once; each write and test run still waits for you) |
+| `/allow` · `/allow all` · `/deny why` · `/show` | answer what the run waits on; see what it would write first |
+| `/done ID` · `/retry` · `/stop` | you did your part · re-run a stopped part · cancel the run |
 | `/yes` · `/no` · `/fixed` | did the answer work? MAYANK learns from it, and shows how its belief moved |
 | `/plain` | hand over to the classic session (goals in a project folder, approvals, steering) |
 | `ctrl-c` | stop a running kernel run at its next step; quit when idle |
@@ -68,6 +70,21 @@ the figure, its steps on rings outward from the chest (one ring per dependency l
 another), the outcomes outermost; each reading of the sentence is a branch from the head as long as its probability,
 amber while MAYANK must ask which was meant (intent divergence, from the compiler's own `interpretations`). Positions
 are layout; what is drawn is the record.
+
+**An approved objective runs in the view.** In a project folder ALTER may work in, `/approve` starts it at once
+(`Runtime.run_objective`): the same governed agent session `ci execute` runs (plan_exec), every tool call passing the
+governor, so each write and test run still waits for the person unless they granted autonomy. Approving the objective
+authorized no tool. The view says how the run stands, from the plan's own record: each step's state (done, working,
+waiting for you, incomplete, yours), what is happening now (from the audit chain: what it wants to do, what you allowed,
+what finished and how long it took), and how many outcomes are met. When it waits, it says exactly for what: the tool,
+the file or command, why, and how much it would write. `/show` opens what it would write in full; `/allow` lets the first
+action go ahead (`/allow all`: every one waiting), `/deny why` refuses it; each answer is resolved under the plan's lock,
+as `ci approve` does, and the run carries on. `/done ID` marks a step only the person can do, `/retry` re-runs a stopped
+part, `/stop` cancels the run, and `/halt` still stops everything. The view never allows an action for the person.
+
+In the figure each step takes its recorded state: done steps brighten, a working step breathes cyan, a step waiting on
+the person is amber, their own part is copper, and every action the agent takes travels out from the person to the step
+it serves.
 
 **MAYANK understands the person first.** Before an answer, one line says what shaped it: the mode the request was taken
 in and why (a skill the person is growing is taught rather than done for them) and how they asked models to be chosen.

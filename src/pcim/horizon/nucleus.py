@@ -85,6 +85,11 @@ def structure(n: int, seed: int = 7) -> np.ndarray:
 
 
 BODY_REGIONS = ("torso", "head", "legs", "arms")   # the page's region codes (mayank-forms.js, packBody)
+# how a step of a running objective looks in each of its recorded states (plan_exec.STEP_STATES)
+STEP_LOOK = {"done": (P.ink, 1.0, 2), "yours_done": (P.copper, 1.0, 2), "in_progress": (P.fibre, 1.0, 1),
+             "waiting": (P.amber, 1.0, 2), "incomplete": (P.amber, 0.7, 1), "failed": (P.amber, 0.8, 1),
+             "halted": (P.amber, 0.8, 1), "interrupted": (P.amber, 0.7, 1), "yours": (P.copper, 0.9, 1),
+             "blocked": (P.ink3, 0.5, 1), "cancelled": (P.ink3, 0.4, 1), "not_started": (P.plat, 0.75, 1)}
 _BODY = None
 
 
@@ -283,6 +288,9 @@ class Nucleus:
                     j = self.index[r]
                     self.pulse[j] = 1.0
                     self.paths.append([j, 1.0])
+            if self.objective is not None and str(ev.get("event", "")).startswith(("task.", "plan.")):
+                self.paths.append([-1, 1.0])   # an action of the running objective: drawn out to its step
+                self.waves = (self.waves + [[self.t, 0.5]])[-6:]
             self.paths = self.paths[-12:]
             if self.state in ("idle", "complete"):
                 self.set_state("execute")
@@ -438,13 +446,27 @@ class Nucleus:
                 crosses = (b[0] - cx) * (a[0] - cx) < 0   # a dependency across the body stays quiet behind the person
                 cv.line(b[0], b[1], a[0], a[1], P.copper if deps else P.fibre, (0.22 if crosses else 0.5) * g,
                         dash=3 if crosses else (0 if deps else 2))
+        state = o.get("state") or {}
+        running = bool(o.get("running"))
         for s in steps:
             a = pos.get(s.get("id"))
             if a:
-                cv.points([a[0] + dx for dx in (-1, 0, 1) for _ in range(3)], [a[1] + dy for _ in range(3) for dy in (-1, 0, 1)],
-                          P.plat, 0.95 * g)
+                st = state.get(s.get("id")) or ("in_progress" if running else "not_started")
+                col, inten, size = STEP_LOOK.get(st, (P.plat, 0.7, 1))
+                if st in ("in_progress", "waiting") and not self.reduced:
+                    inten *= 0.75 + 0.25 * math.sin(self.t * 3.0)   # a step being worked on, or waiting on the person
+                rng_ = range(-size, size + 1)
+                cv.points([a[0] + dx for dx in rng_ for _ in rng_], [a[1] + dy for _ in rng_ for dy in rng_], col, inten * g)
                 if self.grow >= 1.0:
-                    labels.append((int(a[1] // 4), int(a[0] // 2) + 2, str(s.get("id") or ""), P.ink3))
+                    labels.append((int(a[1] // 4), int(a[0] // 2) + 2, str(s.get("id") or ""),
+                                   P.ink if st == "done" else P.amber if st == "waiting" else P.ink3))
+        if running or any(v in ("waiting",) for v in state.values()):   # the action in flight goes out to its step
+            nxt = next((pos[s["id"]] for s in steps if s.get("id") in pos and state.get(s["id"]) not in ("done", "yours_done")), None)
+            for _, life in self.paths[-3:]:
+                if nxt:
+                    t_ = 1 - life
+                    cv.line(cx, cy, cx + (nxt[0] - cx) * min(1, t_ * 1.6), cy + (nxt[1] - cy) * min(1, t_ * 1.6), P.fibre,
+                            0.4 + 0.5 * life)
         outs = o.get("outcomes") or []
         R = (ring0 + ring * (levels + 1)) * g
         for i, x in enumerate(outs):   # what the person will have: the outermost ring, over the head
@@ -525,6 +547,8 @@ class Nucleus:
         cx, cy = w / 2, h / 2
         # execute: a path from the centre to the record the audit named
         for j, life in self.paths:
+            if j < 0:
+                continue
             t = 1 - life
             cv.line(cx, cy, cx + (ex[j] - cx) * min(1, t * 1.8), cy + (ey[j] - cy) * min(1, t * 1.8), P.fibre, 0.35 + 0.6 * life)
         # orchestration: one branch per routed candidate, out of the top of the nucleus
