@@ -76,4 +76,31 @@ def event(rec: dict) -> dict:
         "reasons": list(g.get("reasons") or []), "yours": list(g.get("yours_to_do") or []),
         "missing": list(s.get("missing_permissions") or []), "unsupported": list(s.get("unsupported") or []),
         "served_by": rec.get("served_by"), "interaction": rec.get("interaction"), "parent": rec.get("parent"),
+        # once it runs (plan_exec): each step's observable state, each outcome's, and how far it got
+        "state": {k: (v or {}).get("status") for k, v in (rec.get("steps_state") or {}).items()},
+        "outcomes_state": {k: (v or {}).get("status") for k, v in (rec.get("outcomes_state") or {}).items()},
+        "completion": rec.get("plan_completion"),
+        "contract": (rec.get("contract_state") or {}).get("status"),
     }
+
+
+RUN_WORDS = {"done": "done: every outcome met", "waiting": "waiting for you", "awaiting_you": "your part is left",
+             "incomplete": "not finished", "failed": "failed", "halted": "halted (stop-all)", "interrupted": "interrupted",
+             "cancelled": "cancelled", "approved": "approved", "running": "working"}
+
+
+def pending_detail(queue, uid: str, ids) -> list[dict]:
+    """Each action the run waits on, as the person needs it to decide: the tool, what it touches, why, and how
+    much it would write."""
+    out = []
+    for tid in ids or []:
+        try:
+            t = queue.get(uid, tid)
+        except KeyError:
+            continue
+        a = t.args or {}
+        content = a.get("content")
+        out.append({"id": tid, "tool": t.tool, "target": str(a.get("path") or a.get("command") or a.get("cmd") or "")[:160],
+                    "reason": str(t.reason or a.get("reason") or "")[:240],
+                    "lines": (str(content).count("\n") + 1) if isinstance(content, str) else None, "status": t.status})
+    return out

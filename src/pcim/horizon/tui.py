@@ -22,7 +22,11 @@ Commands
     /home          what needs you now                 /cockpit   open the spatial view, signed in
     /why           the last answer's receipt: route and why, model, cost, records sent, checks, how the model was chosen
     /plan TEXT     make TEXT an objective (an ambition, said plainly, becomes one without it) · /ask TEXT: a question
-    /answer TEXT   answer the objective's questions, in your words     /approve   approve the objective
+    /answer TEXT   answer the objective's questions, in your words
+    /approve       approve the objective; in a project folder it starts working on it at once (each write and test run
+                   still waits for you)
+    /allow [all]   let the action it waits on go ahead · /deny [why] refuse it · /show  what it would write
+    /done ID       you did your part (a step or outcome only you can do) · /retry [STEP] · /stop  cancel the run
     /yes /no       did that answer work? (/fixed: it did, after you corrected it) MAYANK learns from it
     /plain         the classic session (goals in a project folder, approvals, steering)
     /halt /resume  the stop-all switch (the same one the page uses)
@@ -109,6 +113,8 @@ class App:
         self.stop_event: threading.Event | None = None
         self.leave: str | None = None               # "plain": hand over to the classic session
         self.extra_home: list[str] = []
+        self.activity: list[tuple[float, str]] = []   # what the run is doing now, from the audit chain
+        self.run_started: float | None = None
         self.first_frame_s: float | None = None
         self.composer_ready_s: float | None = None
 
@@ -116,6 +122,10 @@ class App:
     def on_event(self, ev: dict) -> None:
         if ev.get("kind") in ("execute",):
             self.nucleus.apply(ev)
+            if self.run_started is not None:
+                line = activity_line(ev)
+                if line:
+                    self.activity = (self.activity + [(time.monotonic(), line)])[-6:]
             return
         self.session.apply(ev)
         self.nucleus.apply(ev)
@@ -128,7 +138,13 @@ class App:
         if k == "learned":
             self.scroll = 10 ** 6   # the lesson is the newest thing: show it (draw clamps to the end)
         if k == "objective":
-            self.scroll = 0
+            if ev.get("running"):
+                self.run_started = self.run_started or time.monotonic()
+                self.activity = []
+            elif "running" in ev:
+                self.run_started = None
+            else:
+                self.scroll = 0
         if k == "halt":
             self.toast("execution halted (from the " + str(ev.get("origin")) + ")", P.amber)
         if k == "resume":
@@ -313,8 +329,13 @@ class App:
                 o = self.session.turn.get("objective")
                 if not o or not o.get("plan"):
                     self.toast("no objective to approve", P.ink3)
+                elif self.busy:
+                    self.toast("still working", P.ink3)
                 else:
+                    self.busy = True
                     self.jobs.put(("approve", o["plan"]))
+            elif cmd in ("run", "allow", "deny", "done", "retry", "stop", "show"):
+                self._run_command(cmd, arg)
             elif cmd in ("yes", "no", "fixed"):
                 a = self.session.turn.get("answer")
                 if not a or not a.get("interaction") or str(a.get("served_by", "")).startswith("kernel"):
@@ -376,6 +397,38 @@ class App:
             return
         self.busy = True
         self.jobs.put(("ask", text))
+
+    def _run_command(self, cmd: str, arg: str) -> None:
+        """The run of an approved objective: start it, answer what it waits on, mark your part, retry, stop."""
+        o = self.session.turn.get("objective") or {}
+        plan = o.get("plan")
+        if not plan:
+            self.toast("no objective here: say what you want first", P.ink3)
+            return
+        pending = o.get("pending") or []
+        if cmd == "show":
+            if not pending:
+                self.toast("nothing is waiting on you", P.ink3)
+            else:
+                self.jobs.put(("show", pending[0]["id"]))
+            return
+        if self.busy:
+            self.toast("it is working; this waits until it stops or asks you", P.ink3)
+            return
+        if cmd in ("allow", "deny"):
+            if not pending:
+                self.toast("nothing is waiting on you", P.ink3)
+                return
+            ids = [p_["id"] for p_ in pending] if (cmd == "allow" and arg.strip().lower() == "all") else [pending[0]["id"]]
+            self.busy = True
+            self.jobs.put(("resolve", (plan, ids, cmd == "allow", "" if cmd == "allow" else arg)))
+            return
+        if cmd == "done" and not arg:
+            self.toast("/done and the id of the step or outcome you did (e.g. /done s4)", P.ink3)
+            return
+        self.busy = True
+        self.jobs.put(("run", (plan, {"done": [arg]} if cmd == "done" else {"retry": [arg] if arg else []} if cmd == "retry"
+                               else {"cancel": True} if cmd == "stop" else {})))
 
     # ------------------------------------------------------------------ drawing
     def layout(self):
@@ -474,13 +527,18 @@ class App:
             self.composer_ready_s = time.monotonic() - self.started
 
     def hint(self) -> str:
+        o = self.session.turn.get("objective") or {}
+        if o.get("pending") and not o.get("running"):
+            return "/allow  ·  /allow all  ·  /deny why  ·  /show what it would write  ·  /stop"
+        if o.get("running"):
+            return "working in " + str(o.get("project") or "the project") + "  ·  each write and test run waits for you  ·  /halt stops everything"
         if self.focus == "list":
             return "↑↓ select  ·  enter open  ·  esc back"
         if self.mode == "answer" and self.session.turn["claims"]:
             return "tab claims  ·  /check asks a second model (one call)  ·  esc home"
         if self.mode in ("memory",):
             return "tab results  ·  esc back"
-        if self.mode in ("claim", "entity", "help", "why"):
+        if self.mode in ("claim", "entity", "help", "why", "show"):
             return "esc back"
         return ""
 
@@ -697,15 +755,64 @@ class App:
                 out += [[], self._label(title)]
                 for q in o[key]:
                     out += blocks.wrap([(q, (col, False, False))], w, indent="    ", first="  ? " if key == "questions" else "  · ")
+        out += self._run_section(o, w)
         cost = o.get("cost_usd")
         foot = " · ".join(x for x in (f"compiled by {o['served_by']}" if o.get("served_by") else None,
                                        f"{o['seconds']:.1f} s" if isinstance(o.get("seconds"), (int, float)) else None,
                                        f"${cost:.4f}" if isinstance(cost, (int, float)) else None, o.get("plan")) if x)
         out += [[], [("  " + foot, (P.ink3, False, False))]]
-        nxt = ("/answer and your answer" if st == "needs_answers" else "/approve when it reads right" if st in ("ready", "awaiting_approval")
-               else "approved: in a project folder, /plain then ci execute " + str(o.get("plan")) if st == "approved" else "")
+        rs = o.get("run_status")
+        nxt = ("/answer and your answer" if st == "needs_answers" else "/approve when it reads right: in a project folder it "
+               "starts working at once, and each write and test run waits for you" if st in ("ready", "awaiting_approval")
+               else "" if o.get("running") or o.get("pending")
+               else "/run to start it here (inside a project folder)" if st == "approved" and not rs
+               else "your part: /done and the id when you have done it" if rs == "awaiting_you"
+               else "/retry to try the stopped part again, or /stop" if rs in ("incomplete", "failed", "halted", "interrupted")
+               else "")
         if nxt:
             out.append([("  " + nxt, (P.copper, False, False))])
+        return out
+
+    def _run_section(self, o: dict, w: int) -> list[list]:
+        """How the run stands, from the plan's own record: each step's state, what waits on the person, what is
+        happening now (the audit chain), and which outcomes are met. Nothing here is the model's word."""
+        if not (o.get("running") or o.get("run_status") or o.get("state")):
+            return []
+        out: list[list] = [[]]
+        rs = "running" if o.get("running") else o.get("run_status")
+        col = P.cyan if rs == "running" else P.amber if rs in ("waiting", "incomplete", "failed", "halted", "interrupted") else (
+            P.plat if rs == "done" else P.ink2)
+        elapsed = f" · {time.monotonic() - self.run_started:.0f} s" if o.get("running") and self.run_started else (
+            f" · {o['seconds']:.0f} s" if isinstance(o.get("seconds"), (int, float)) and not o.get("running") else "")
+        comp = o.get("completion") or {}
+        prog = f" · {comp.get('steps_done', 0)} of {comp.get('steps_total', 0)} steps" if comp else ""
+        out.append([("R U N", (P.ink3, False, False)), (f"   {o.get('run_words') or rs}{prog}{elapsed}", (col, False, False))])
+        if o.get("project"):
+            out.append([(f"  in project {o['project']}", (P.ink3, False, False))])
+        state = o.get("state") or {}
+        for st_ in sorted(o.get("steps") or [], key=lambda z: (z.get("level") or 1)):
+            s_ = state.get(st_.get("id"), "not_started")
+            g, c = STEP_GLYPH.get(s_, ("·", P.ink3))
+            out += blocks.wrap([(f"{g} ", (c, False, False)), (f"{st_.get('id')} ", (P.copper, False, False)),
+                                (st_.get("text") or "", (P.ink2, False, False)), (f"  {s_.replace('_', ' ')}", (P.ink3, False, False))],
+                               w, indent="      ", first="  ")
+        if o.get("running") and self.activity:
+            out += [[], self._label("now")]
+            for t0, line in self.activity[-4:]:
+                out += blocks.wrap([(line, (P.ink2, False, False))], w, indent="    ", first="  · ")
+        if o.get("pending"):
+            out += [[], [("W A I T S   F O R   Y O U", (P.amber, False, False))]]
+            for p_ in o["pending"]:
+                size = f" · {p_['lines']} lines" if p_.get("lines") else ""
+                out += blocks.wrap([(f"{p_.get('tool')} ", (P.ink, True, False)), (p_.get("target") or "", (P.ink, False, False)),
+                                    (size, (P.ink3, False, False))], w, indent="      ", first="  ◌ ")
+                if p_.get("reason"):
+                    out += blocks.wrap([(p_["reason"], (P.ink3, False, False))], w, indent="      ", first="      ")
+            out.append([("  /allow  ·  /allow all  ·  /deny why  ·  /show", (P.copper, False, False))])
+        os_ = o.get("outcomes_state") or {}
+        if os_ and not o.get("running"):
+            met = sum(1 for v in os_.values() if v in ("met", "yours_done"))
+            out.append([(f"  outcomes met: {met} of {len(os_)}", (P.plat if met == len(os_) else P.ink3, False, False))])
         return out
 
     def _learned(self, ln: dict, w: int) -> list[list]:
@@ -809,6 +916,16 @@ class App:
                                    w, indent="      ", first="  · ")
         return out
 
+    def view_show(self, w: int) -> list[list]:
+        """What the action waiting on you would write or run, in full, before you decide."""
+        sh = getattr(self, "shown", None) or {}
+        out = [self._label("what it would do"), []]
+        out += blocks.wrap([(f"{sh.get('tool')} ", (P.ink, True, False)), (sh.get("target") or "", (P.ink, False, False))], w)
+        out.append([])
+        out += blocks.render([blocks.Block("code", sh.get("body") or "", lang="")], w)
+        out += [[], [("  /allow  ·  /deny why  ·  esc back", (P.copper, False, False))]]
+        return out
+
     def view_memory(self, w: int) -> list[list]:
         sr = self.search
         if not sr:
@@ -854,6 +971,33 @@ class App:
         return out
 
 
+STEP_GLYPH = {"done": ("✓", P.plat), "yours_done": ("✓", P.copper), "in_progress": ("●", P.cyan), "waiting": ("◌", P.amber),
+              "incomplete": ("✕", P.amber), "failed": ("✕", P.amber), "halted": ("■", P.amber), "interrupted": ("✕", P.amber),
+              "yours": ("◇", P.copper), "blocked": ("·", P.ink3), "cancelled": ("·", P.ink3), "not_started": ("·", P.ink3)}
+TOOL_WORDS = {"write_file": "writing", "edit_file": "editing", "run_tests": "running the tests", "read_file": "reading",
+              "list_files": "looking through the files", "run_command": "running a command", "record_note": "noting"}
+
+
+def activity_line(ev: dict) -> str | None:
+    """One audit entry as a line a person reads: what the run just did. None for entries that say nothing to them."""
+    e, p = ev.get("event") or "", ev.get("payload") or {}
+    tool = TOOL_WORDS.get(str(p.get("tool") or ""), str(p.get("tool") or "").replace("_", " "))
+    if e == "task.propose":
+        return f"wants to: {tool}" + (" (waits for you)" if p.get("status") == "awaiting_approval" else "")
+    if e == "task.approve":
+        return "you allowed it"
+    if e == "task.deny":
+        return "you refused it"
+    if e == "task.finish":
+        ms = p.get("ms")
+        return f"{tool}: {p.get('status')}" + (f" in {float(ms) / 1000:.1f} s" if isinstance(ms, (int, float)) and ms else "")
+    if e.startswith("plan.execute"):
+        return f"run recorded: {p.get('status')}"
+    if e.startswith("model.call"):
+        return "the agent is thinking"
+    return None
+
+
 def belief_plot(before: dict, after: dict, w: int, h: int) -> list[list]:
     """Two normal curves on one axis (reward 0..1, the policy's scale): before in violet, after in platinum. Each
     is the posterior predictive the policy holds; nothing is drawn that it does not."""
@@ -885,7 +1029,7 @@ def belief_plot(before: dict, after: dict, w: int, h: int) -> list[list]:
 
 COMMANDS = {"q", "quit", "exit", "m", "memory", "search", "s", "home", "claims", "check", "cockpit", "halt", "resume",
             "forget", "lite", "help", "keys", "model", "plain", "why", "plan", "ask", "answer", "approve", "yes", "no",
-            "fixed"}
+            "fixed", "run", "allow", "deny", "done", "retry", "stop", "show"}
 
 
 # ---------------------------------------------------------------------- the worker: everything slow lives here
@@ -940,7 +1084,7 @@ def worker(app: App, events: "queue.Queue", open_runtime) -> None:
                 if r["route"] == "kernel" and k is None:
                     k = kernel_box["k"] = _open_kernel()
                 if r["route"] == "objective":
-                    rt.objective(arg, pinned=app.pinned)
+                    rt.objective(arg, pinned=app.pinned, here=here)
                 elif r["route"] == "kernel" and k is not None:
                     app.stop_event = threading.Event()
                     rt.kernel_run(arg, k, why=r["why"], stop=app.stop_event, sid=app.sid)
@@ -953,17 +1097,47 @@ def worker(app: App, events: "queue.Queue", open_runtime) -> None:
                     _save_turn(kernel_box, app.sid, "ask", t)
                 events.put(("field", rt.field()))
             elif job == "objective":
-                rt.objective(arg, pinned=app.pinned)
+                rt.objective(arg, pinned=app.pinned, here=_here_of(rt))
             elif job == "question":
                 t = rt.ask(arg, pinned=app.pinned)
                 _save_turn(kernel_box, app.sid, "ask", t)
             elif job == "answer_objective":
                 plan_id, request, answers = arg
-                rt.objective(request, answers_to=plan_id, answers=answers, pinned=app.pinned)
+                rt.objective(request, answers_to=plan_id, answers=answers, pinned=app.pinned, here=_here_of(rt))
             elif job == "approve":
                 rec = rt.approve_objective(arg)
-                events.put(("toast", "approved. In a project folder ALTER works on it as a goal (writes still need "
-                            f"your approval): /plain, then ci execute {rec['id']}"))
+                here = _here_of(rt)
+                if here is None:
+                    events.put(("toast", "approved. It runs inside a folder MAYANK may work in: open mayank there, "
+                                "or `alter init` makes this folder one; then /run"))
+                    events.put(("idle", None))
+                else:
+                    rt.run_objective(rec["id"], here)
+            elif job == "run":
+                plan_id, opts = arg
+                here = _here_of(rt)
+                if here is None:
+                    events.put(("toast", "an objective runs inside a folder MAYANK may work in (`alter init` makes this "
+                                "folder one); nothing ran"))
+                    events.put(("idle", None))
+                else:
+                    rt.run_objective(plan_id, here, **opts)
+            elif job == "resolve":
+                plan_id, ids, approve, why = arg
+                here = _here_of(rt)
+                for tid in ids[:-1]:   # several at once: each answered under the plan's lock, the run resumed after the last
+                    from .. import plan_exec as px
+                    with px.plan_lock(rt.ci, plan_id):
+                        rt._agent().resolve(rt.uid, tid, approve, why)
+                rt.resolve_action(plan_id, ids[-1], approve, why, here)
+            elif job == "show":
+                try:
+                    t = rt.queue.get(rt.uid, arg)
+                    a = t.args or {}
+                    body = a.get("content") or a.get("command") or a.get("cmd") or ""
+                    events.put(("show", {"tool": t.tool, "target": a.get("path") or "", "body": str(body)[:20000]}))
+                except KeyError:
+                    events.put(("toast", "that action is gone"))
             elif job == "learn":
                 inter, worked, fixed = arg
                 ev = rt.learn(inter, worked, corrected=fixed)
@@ -1023,9 +1197,17 @@ def worker(app: App, events: "queue.Queue", open_runtime) -> None:
             elif job == "cockpit":
                 events.put(("toast", cockpit(open_browser=True)))
         except Exception as e:
-            events.put(("toast", f"{job} failed: {type(e).__name__}: {e}"[:200]))
-            if job == "ask":
-                events.put(("idle", None))
+            events.put(("toast", f"{job} failed: {e}"[:220] if isinstance(e, ValueError) else f"{job} failed: {type(e).__name__}: {e}"[:220]))
+            events.put(("idle", None))   # whatever failed, the composer is free again
+
+
+def _here_of(rt):
+    """The project whose authorized folder holds the current directory, or None."""
+    try:
+        from ..terminal import _here
+        return _here(rt.ci, rt.uid)
+    except Exception:
+        return None
 
 
 def _open_kernel():
@@ -1098,7 +1280,9 @@ def poller(rt_box: dict, events: "queue.Queue", stop: threading.Event) -> None:
                 audit_cursor = mayank.audit_seq(rt.ci, rt.uid)
             a = rt.audit_since(audit_cursor)
             for e in a["events"]:
-                events.put(("event", {"kind": "execute", "event": e["event"], "refs": e["refs"]}))
+                events.put(("event", {"kind": "execute", "event": e["event"], "refs": e["refs"],
+                                      "payload": {k: v for k, v in (e.get("payload") or {}).items()
+                                                  if k in ("tool", "status", "ms", "project", "plan")}}))
             audit_cursor = a["cursor"]
         except Exception:
             continue
@@ -1291,6 +1475,9 @@ def run(lite: bool | None = None, fps: float | None = None, open_rt=open_runtime
                     app.toast(val, P.ink2, 6.0)
                 elif kind == "idle":
                     app.busy = False
+                elif kind == "show":
+                    app.shown = val
+                    app._go("show")
             if not app.busy and app.pending:
                 app.busy = True
                 app.jobs.put(("ask", app.pending.pop(0)))

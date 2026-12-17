@@ -13,7 +13,8 @@ const COLOUR = { pending: "var(--ink3)", sourced: "var(--ink)", unsupported: "va
 
 const OBJ_KEYS = ["plan", "status", "status_words", "error", "goal", "request", "readings", "outcomes", "criteria", "steps",
                   "assumed", "questions", "reasons", "yours", "missing", "unsupported", "served_by", "interaction", "parent",
-                  "seconds", "cost_usd"];
+                  "seconds", "cost_usd", "state", "outcomes_state", "completion", "contract", "running", "run_status",
+                  "run_words", "pending", "project"];
 
 export function blank() {
   return { origin: null, question: "", words: [], hits: [], about: 0, plan: null, checks: [], answer: null, claims: [],

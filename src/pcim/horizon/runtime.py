@@ -281,7 +281,7 @@ class Runtime:
 
     # ------------------------------------------------------------------ an ambition
     def objective(self, text: str, *, answers_to: str | None = None, answers: str | None = None,
-                  pinned: str | None = None) -> dict:
+                  pinned: str | None = None, here=None) -> dict:
         """An ambition compiled into an objective (intent_compiler: one routed model call in plan mode, then code
         checks it). `answers_to` + `answers`: the person answered the objective's questions; it is compiled again
         with their answers, as a revision of the first."""
@@ -299,14 +299,17 @@ class Runtime:
             self.bus.emit("intent", text=t.question if not answers else f"{t.question} — {answers}", words=t.words,
                           ambition=True)
             md = self.ci.resolve_mode(self.uid, t.question, "plan")
-            plan = self.ci.route(self.uid, t.question, mode="plan", pinned=pinned)
+            proj = {"project_id": here.project_id, "project_vendors": set(here.vendors)} if here is not None else {}
+            plan = self.ci.route(self.uid, t.question, mode="plan", pinned=pinned,
+                                 project_vendors=proj.get("project_vendors"))
             t.plan = {"chosen": plan.chosen.key if plan.chosen else None, "fallbacks": [c.key for c in plan.candidates[1:]],
                       "mode": "plan", "tier": plan.requirement.tier_name, "refused": plan.refused,
                       "why": "an ambition, not a question: compiled into an objective first; nothing runs yet",
                       "for_you": self.for_you(md), "space": space(plan)}
             self.bus.emit("orchestrate", **t.plan)
-            rec = (ic.answer(self.ci, self.uid, answers_to, answers, **({"pinned": pinned} if pinned else {}))
-                   if answers_to else ic.compile_intent(self.ci, self.uid, t.question, **({"pinned": pinned} if pinned else {})))
+            kw = {**({"pinned": pinned} if pinned else {}), **proj}   # in a project folder: compiled for that project,
+            rec = (ic.answer(self.ci, self.uid, answers_to, answers, **kw)   # its permissions and vendors
+                   if answers_to else ic.compile_intent(self.ci, self.uid, t.question, **kw))
             ev = ob.event(rec)
             ev["seconds"] = round(time.monotonic() - started, 3)
             try:   # the compile call's cost lives on its interaction
@@ -329,6 +332,56 @@ class Runtime:
         rec = ic.approve(self.ci, self.uid, plan_id)
         self.bus.emit("objective", **ob.event(rec))
         return rec
+
+    # ------------------------------------------------------------------ running an approved objective
+    def _agent(self):
+        from ..terminal import _workspace_agent
+        return _workspace_agent(self.ci)
+
+    def run_objective(self, plan_id: str, here, *, done=None, retry=None, cancel: bool = False) -> dict:
+        """Run an approved objective in the project folder `here`, exactly as `ci execute` does (plan_exec: one
+        governed agent session; every tool call passes the governor; writes and test runs need the person's approval
+        unless they granted autonomy). Returns when the run finishes or waits on them; the actions it waits on come
+        back with the event, for /allow and /deny. Approving the objective authorized no tool."""
+        from .. import intent_compiler as ic
+        from .. import plan_exec as px
+        from . import objective as ob
+        started = time.monotonic()
+        if here is None:
+            raise ValueError("an objective runs inside a folder MAYANK may work in; `alter init` there makes it one "
+                             "(nothing ran)")
+        rec = ic.get(self.ci, self.uid, plan_id)
+        self.bus.emit("objective", **ob.event(rec), running=True, run_status="running",
+                      run_words=ob.RUN_WORDS["running"], project=here.name)
+        try:
+            agent = self._agent()
+            res = px.execute(self.ci, self.uid, plan_id, here.project_id, here.vendors, agent=agent,
+                             done=list(done or []), retry=list(retry or []), cancel=cancel)
+            rec = res["plan"]
+            pend = (rec.get("contract_state") or {}).get("pending") or []
+            ev = ob.event(rec)
+            ev.update(running=False, run_status=res.get("outcome"), run_words=ob.RUN_WORDS.get(res.get("outcome"), res.get("outcome")),
+                      pending=ob.pending_detail(agent.queue, self.uid, pend), project=here.name,
+                      seconds=round(time.monotonic() - started, 1))
+            self.bus.emit("objective", **ev)
+            return res
+        except Exception as e:
+            why = f"{type(e).__name__}: {e}"[:300]
+            self.bus.emit("error", text=why)
+            rec = ic.get(self.ci, self.uid, plan_id)
+            self.bus.emit("objective", **ob.event(rec), running=False, run_status=rec.get("status"),
+                          run_words=ob.RUN_WORDS.get(rec.get("status"), rec.get("status")), project=here.name)
+            return {"outcome": "error", "error": why}
+        finally:
+            self.bus.emit("complete", seconds=round(time.monotonic() - started, 3), ok=True, purpose="run")
+
+    def resolve_action(self, plan_id: str, task_id: str, approve: bool, reason: str, here) -> dict:
+        """The person's answer to one action the run waits on, then the run carries on: resolved under the plan's
+        lock (as `ci approve` does), so the step is never judged while the turn it resumes is still running."""
+        from .. import plan_exec as px
+        with px.plan_lock(self.ci, plan_id):
+            self._agent().resolve(self.uid, task_id, bool(approve), reason or "")
+        return self.run_objective(plan_id, here)
 
     # ------------------------------------------------------------------ learning from the person
     def predictive(self, x) -> dict | None:
