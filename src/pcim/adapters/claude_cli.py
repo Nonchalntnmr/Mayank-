@@ -481,7 +481,10 @@ class ClaudeCLIAdapter:
         t_err.join(timeout=2)
         if fired.is_set():
             raise subprocess.TimeoutExpired(argv, self.timeout)
-        return subprocess.CompletedProcess(argv, p.returncode, stdout=result if result is not None else "".join(tail),
+        # no result line: what the CLI said in plain words is the error; its stream events (the init event names the
+        # session's settings) are not
+        plain = "".join(line for line in tail if not line.lstrip().startswith("{"))
+        return subprocess.CompletedProcess(argv, p.returncode, stdout=result if result is not None else plain,
                                            stderr="".join(err))
 
     def _call(self, system: str, prompt: str, sink=None) -> tuple[dict, float, dict]:
