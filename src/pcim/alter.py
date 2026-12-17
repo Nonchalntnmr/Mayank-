@@ -1430,6 +1430,7 @@ def cmd_mayank(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="alter mayank", description="Open MAYANK in your browser, signed in.")
     ap.add_argument("--port", type=int, default=8765, help="the port pcim serve listens on (default 8765)")
     ap.add_argument("--print", dest="show", action="store_true", help="print the link instead of opening it")
+    ap.add_argument("--view", choices=("agents",), default=None, help="open on a view: agents shows the kernel's runs live")
     a = ap.parse_args(argv)
     home = _home()
     if not (home / "token").is_file():
@@ -1441,7 +1442,7 @@ def cmd_mayank(argv: list[str]) -> int:
     except OSError:
         print(f"alter: nothing answers at {base}. Start it: pcim serve --host 127.0.0.1 --port {a.port}", file=sys.stderr)
         return 2
-    url = f"{base}/mayank#code={handoff.issue(home)}"
+    url = f"{base}/mayank{'?view=' + a.view if a.view else ''}#code={handoff.issue(home)}"
     if a.show or not webbrowser.open(url):
         print(url)
     print(f"MAYANK is open, signed in with a one-time code (valid {handoff.TTL_S} s, once). The token stays in {home}.")

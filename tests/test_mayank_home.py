@@ -27,7 +27,8 @@ def test_the_home_holds_the_question_four_intents_and_the_memory_promise():
 
 def test_it_opens_on_arrival_but_not_for_a_link_straight_into_the_story_or_the_turn():
     start = APP[APP.index("window.__mayank.ready = true;"):APP.index("natCheck();")]
-    assert "homeWire();" in start and 'if (!["#demo", "#try", "#test"].includes(location.hash)) homeOpen(true);' in start
+    assert "homeWire();" in start and 'if (!["#demo", "#try", "#test"].includes(location.hash) && !toAgents) homeOpen(true);' in start
+    assert 'const toAgents = params.get("view") === "agents" && !STATIC;' in start   # `mayank cockpit` opens on the runs instead
     assert "if (open && asked) { if (story) stopStory(); if (TRY.on) tryRestore(true);" in HOME   # going home ends what was showing
 
 

@@ -89,6 +89,24 @@ class ScriptedModels:
         return text, {"model": arm, "cost_usd": cost, "latency_ms": ms}
 
 
+EVIDENCE = ("verified", "grounded", "checked", "tested")   # an independent check of the thing itself
+
+
+def verification_summary(ver: dict) -> dict:
+    """A verification, as a screen needs it: one word for how far it was checked, in the order _finish decides the run's
+    status, and each check. "corroborated" (two models agree) is kept apart from evidence (a computation, a source, a
+    test): agreement is not proof, and a screen must never draw it as if it were."""
+    label = ("verified" if ver.get("ok") else "tested" if ver.get("tested") else "checked" if ver.get("checked") else
+             "grounded" if ver.get("grounded") else "corroborated" if ver.get("corroborated") else
+             "disputed" if ver.get("disputed") else "unchecked" if ver.get("unchecked") else
+             "not in the files" if ver.get("abstained") else "failed" if ver.get("failed") else "unverified")
+    second = ver.get("second") if isinstance(ver.get("second"), dict) else None
+    return {"label": label, "evidence": label in EVIDENCE,
+            "checks": [{"name": str(c.get("name"))[:120], "ok": bool(c.get("ok")), "how": str(c.get("how") or "")[:240]}
+                       for c in (ver.get("checks") or [])[:12]],
+            "second": {"arm": second.get("arm"), "text": str(second.get("text") or "")[:600]} if second else None}
+
+
 class RunContext:
     """One run's shared state and the gates every agent goes through."""
 
@@ -126,6 +144,30 @@ class RunContext:
             raise PermissionError(f"{agent.spec.name} may not write {sorted(extra)}")
         with self.lock:
             self.state.update(out)
+        try:
+            self._cognitive_events(agent.spec.name, out)
+        except Exception:   # telling a screen what happened never changes what happened
+            pass
+
+    def _cognitive_events(self, name: str, out: dict) -> None:
+        """What the run now knows, as it comes to know it: what memory was used, the answer the moment it exists (before
+        it is checked), and how it was checked. A screen draws only these; nothing it shows is invented."""
+        if "context" in out:
+            c = out["context"] or {}
+            self.emit("memory.used", name, source=c.get("source"),
+                      items=[{"id": i.get("id"), "kind": i.get("kind"), "score": i.get("score"), "age_days": i.get("age_days"),
+                              "label": " ".join(str(i.get("text") or "").split())[:80]} for i in (c.get("items") or [])[:8]])
+        if "answer" in out and out["answer"]:
+            a = out["answer"]
+            self.emit("answer.ready", name, text=str(a.get("text") or "")[:6000], source=a.get("source"), arm=a.get("arm"))
+        if "verification" in out and out["verification"]:
+            self.emit("verify.result", name, **verification_summary(out["verification"]))
+        if "recovered" in out and (out["recovered"] or {}).get("answer"):
+            r = out["recovered"]
+            self.emit("answer.ready", name, text=str(r["answer"].get("text") or "")[:6000], source=r["answer"].get("source"),
+                      arm=r["answer"].get("arm"), revised=True)
+            if r.get("verification"):
+                self.emit("verify.result", name, revised=True, **verification_summary(r["verification"]))
 
     def emit(self, kind: str, agent: str | None = None, **data) -> None:
         if core.abandoned():
@@ -170,6 +212,7 @@ class RunContext:
                 if used >= agent.spec.budget.model_calls or self.spent >= agent.spec.budget.usd:
                     return None, {"error": f"{name} has used its budget ({used} calls, ${self.spent:.2f})"}
                 self.calls[name] = used + 1
+        self.emit("model.start", name, arm=arm)   # a real call begins now (a cached or shared answer never says this)
         t0 = time.perf_counter()
         waited = time.perf_counter()
         self.kernel.model_slots.acquire()

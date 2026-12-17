@@ -1,7 +1,9 @@
 """`mayank`: MAYANK from any terminal, any folder. One front door over what already works: the kernel's twenty agents
 (kernel/), ALTER's goals, questions, memory and permissions (alter.py), and the `ci` commands (terminal.py).
 
-    mayank                          a session: say what you want; goals, questions and calculations in one place
+    mayank                          the full-screen MAYANK: the core moves with the run; answers arrive, then how they
+                                    were checked (--lite: still; --plain or MAYANK_UI=plain: the classic session)
+    mayank cockpit                  the graphical view (the website's particle universe) on the same runs
     mayank "what you want"          one request, routed (below), then the answer and how it was reached
     mayank ask "question"           answered from your cited memory and notes (one model call); piped input joins it
     mayank run "task"               the same as a bare request, said explicitly
@@ -60,7 +62,7 @@ ALTER = {"init", "setup", "goals", "goal", "say", "pause", "approve", "deny", "u
 CI = {"models", "weekly", "skills", "scorecard", "challenge", "route", "twin", "mesh", "audit", "halt", "outcome",
       "practice", "mode", "prefer"}
 FRONT = {"ask", "run", "plan", "execute", "analyze", "amplify", "learn", "doctor", "history", "resume", "cancel", "config",
-         "update", "restart", "logs", "help", "version", "voice", "call", "tasks", "devices"}
+         "update", "restart", "logs", "help", "version", "voice", "call", "tasks", "devices", "cockpit"}
 COMMANDS = KERNEL | ALTER | CI | FRONT
 RESEARCH = {"add", "allow", "rate", "report", "retractions", "digest", "test", "watch", "check", "watches", "papers"}
 KERNEL_GOOD = {"verified", "corroborated", "tested", "checked", "grounded", "thought", "answered, unchecked"}
@@ -945,8 +947,38 @@ def main(argv: list[str] | None = None) -> int:
         return Out(as_json="--json" in argv or "--stream" in argv).result(failure(SOFTWARE, f"{type(e).__name__}: {e}"))
 
 
+def wants_tui() -> bool:
+    """The full-screen terminal for a person at a real terminal; the classic session where it cannot draw (a dumb
+    terminal, MAYANK_UI=plain) or was not asked for."""
+    return (sys.stdin.isatty() and sys.stdout.isatty() and os.environ.get("TERM", "") not in ("", "dumb")
+            and os.environ.get("MAYANK_UI", "").lower() != "plain")
+
+
+def interactive(motion: bool | None = None) -> int:
+    from .tui import app
+    if app.run(home(), motion=motion) == "plain":
+        return session()
+    return OK
+
+
+def cockpit(port: int = 8765) -> int:
+    """The graphical view: ALTER's server (started if it is not running) and the dashboard, signed in. It draws the
+    website's own particle universe and reads the same kernel.db the terminal writes, so both show the same runs."""
+    import argparse
+
+    from .kernel import cli as kcli
+    from . import alter
+    if kcli.cmd_start(argparse.Namespace(port=port)) != 0:
+        return SOFTWARE
+    return alter.main(["mayank", "--view", "agents", "--port", str(port)]) or OK
+
+
 def _main(argv: list[str]) -> int:
-    if not argv:
+    if argv in (["--plain"], ["--lite"]) or not argv:
+        if argv == ["--plain"]:
+            return session()
+        if wants_tui():
+            return interactive(motion=False if argv == ["--lite"] else None)
         if sys.stdin.isatty() and sys.stdout.isatty():
             return session()
         piped = read_stdin()
@@ -980,6 +1012,8 @@ def _main(argv: list[str]) -> int:
         lines = [ln for ln in __doc__.splitlines() if ln.strip().startswith(f"mayank {head}") or f" {head} " in ln[:40]]
         print("\n".join(lines) or __doc__)
         return OK
+    if head == "cockpit":
+        return cockpit()
     if head in ("ask",):
         return cmd_request(rest, force="ask")
     if head == "run":
