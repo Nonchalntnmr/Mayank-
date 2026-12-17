@@ -283,6 +283,25 @@ link_commands() {
     esac
 }
 
+record_install() {  # what `mayank update` and `mayank --version` read: where this came from, at which commit
+    local commit="" from_repo=1
+    [[ -n "$wheel_given" ]] && from_repo=0
+    if (( from_repo )) && git -C "$repo" rev-parse --verify -q HEAD >/dev/null 2>&1; then
+        commit="$(git -C "$repo" rev-parse HEAD)"
+    fi
+    # `mayank update` installs from a fresh worktree of your checkout, and names your checkout as the source to keep
+    "$venv/bin/python" - "$ALTER_HOME/install.json" "${MAYANK_INSTALL_SOURCE:-$repo}" "$commit" "$from_repo" <<'PY'
+import json, os, sys, time
+from importlib.metadata import version
+path, repo, commit, from_repo = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] == "1"
+rec = {"source": repo if from_repo else None, "commit": commit or None, "version": version("contextual-intelligence"),
+       "installed_at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
+fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+with os.fdopen(fd, "w") as f:
+    json.dump(rec, f, indent=1)
+PY
+}
+
 run_doctor() {
     [[ $doctor == 1 ]] || return 0
     local cmd="$ALTER_BIN/alter"
@@ -316,6 +335,7 @@ uninstall() {
         rm -rf "$venv"
         say "removed $venv"
     fi
+    rm -f "$ALTER_HOME/install.json"
     say "kept: $wheels (the wheels, for a reinstall) and your data in ${PCIM_HOME:-$HOME/.pcim}. Delete them by hand to remove them too."
 }
 
@@ -329,6 +349,7 @@ constraints="${constraints:-$repo/requirements-lock.txt}"
 refuse_if_running
 ensure_venv
 pin_pip
+wheel_given="$wheel"   # before a wheel is built here: a wheel passed in has no checkout behind it
 if [[ -z "$wheel" ]]; then
     build_dir="$(mktemp -d "${TMPDIR:-/tmp}/alter-build.XXXXXX")"
     trap 'rm -rf "$build_dir"' EXIT
@@ -336,6 +357,7 @@ if [[ -z "$wheel" ]]; then
 fi
 install_wheel "$wheel"
 link_commands
+record_install
 if (( voice )); then
     say "voice: installing MAYANK's natural voice"
     "$venv/bin/alter" voice install || die "the natural voice did not install (alter voice install tells why)"

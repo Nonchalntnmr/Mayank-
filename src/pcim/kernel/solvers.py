@@ -9,6 +9,7 @@ from __future__ import annotations
 import ast
 import math
 import operator
+import datetime as dt
 import re
 import statistics
 from dataclasses import dataclass, field
@@ -43,6 +44,17 @@ def normalize(text: str) -> str:
     for pat, rep in _WORDS:
         t = re.sub(pat, rep, t, flags=re.I)
     return t
+
+
+# what holds digits but is not a quantity: a code point, a hex literal, a date, a clock time
+_IDENT = re.compile(r"\b[Uu]\+[0-9A-Fa-f]{4,6}\b|\b0[xX][0-9A-Fa-f]+\b|\b\d{4}-\d{1,2}-\d{1,2}\b|\b\d{1,2}/\d{1,2}/\d{4}\b"
+                    r"|\b\d{4}/\d{1,2}/\d{1,2}\b|\b\d{1,2}\.\d{1,2}\.\d{4}\b|\b\d{1,2}:\d{2}(?::\d{2})?\b")
+
+
+def mask_identifiers(text: str) -> str:
+    """The text with what only looks like numbers blanked: "U+221E" is a character, not plus 221; "2031-11-17" is a day,
+    not 2031 minus 11 minus 17; "10:30" is a time and "0x1F" a hex literal. No calculation reads them."""
+    return _IDENT.sub(" ", text)
 
 
 def num(s: str) -> float:
@@ -107,6 +119,8 @@ _EXPR = re.compile(r"(?:[\d.()]|\s|[-+*/^%×÷]|sqrt|log10|log2|log|ln|exp|sin|c
 
 def find_expression(text: str) -> str | None:
     t = text.replace("×", "*").replace("÷", "/").replace("^", "**")
+    # thousands separators: "48,833,673" is one number, never "48", "833" and "673" (a list keeps its comma and space)
+    t = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", t)
     t = re.sub(r"(?<=\d)\s*[xX]\s*(?=\d)", " * ", t)
     best = None
     for m in _EXPR.finditer(t):
@@ -125,6 +139,8 @@ def arithmetic(text: str) -> Solution | None:
     e = find_expression(text)
     if e is None:
         return None
+    if re.search(r"\b(?:mod|modulo|remainder)\b", text, re.I) and "%" not in e:
+        return None   # "7^222 mod 1009": the expression found leaves the modulus out, so it is not the question asked
     v = safe_eval(e)
     return Solution("arithmetic", v, fmt(v), "evaluated the expression", data={"expression": e})
 
@@ -249,6 +265,8 @@ def stats(text: str) -> Solution | None:
     xs = nums(m.group(1))
     if len(xs) < 2:
         return None
+    if len(nums(t)) > len(xs) + max(2, len(xs) // 2):
+        return None   # most of the numbers given are not in the list: it is not the data (a ledger's first few numbers)
     v = _STATS[which](xs)
     note = " (sample, n - 1)" if which in ("standard deviation", "std", "variance") else ""
     return Solution("stats", v, fmt(v, 6), f"{which}{note} of {len(xs)} numbers", data={"which": which, "xs": xs})
@@ -344,15 +362,106 @@ def schedule(text: str) -> Solution | None:
                     data={"rows": rows, "feasible": feasible, "tasks": tasks})
 
 
-SOLVERS = (schedule, finance, percent, physics, units, stats, equation, arithmetic)
+# ------------------------------------------------------------------ the calendar
+_MONTHS = {}
+for _i, _m in enumerate(("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+                         "november", "december"), 1):
+    _MONTHS[_m] = _MONTHS[_m[:3]] = _i
+_MONTHS["sept"] = 9
+_MONTH_RE = "|".join(sorted(_MONTHS, key=len, reverse=True))
+_DATE_RE = re.compile(
+    rf"\b(?P<iso>(?P<y1>\d{{4}})-(?P<m1>\d{{1,2}})-(?P<d1>\d{{1,2}}))\b"
+    rf"|\b(?P<d2>\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?(?P<mn2>{_MONTH_RE})\.?,?\s+(?P<y2>\d{{4}})\b"
+    rf"|\b(?P<mn3>{_MONTH_RE})\.?\s+(?P<d3>\d{{1,2}})(?:st|nd|rd|th)?,?\s+(?P<y3>\d{{4}})\b", re.I)
+
+
+def dates_in(text: str) -> list[dt.date] | None:
+    """The dates written in `text`, in order: 1964-03-09, 9 March 1964, March 9, 1964. None if one of them is not a real
+    date (30 February). Slashed dates are never read: 03/09/1964 is March or September depending on who wrote it."""
+    out = []
+    for m in _DATE_RE.finditer(text):
+        g = m.groupdict()
+        try:
+            if g["iso"]:
+                out.append(dt.date(int(g["y1"]), int(g["m1"]), int(g["d1"])))
+            elif g["d2"]:
+                out.append(dt.date(int(g["y2"]), _MONTHS[g["mn2"].lower()], int(g["d2"])))
+            else:
+                out.append(dt.date(int(g["y3"]), _MONTHS[g["mn3"].lower()], int(g["d3"])))
+        except ValueError:
+            return None
+    return out
+
+
+def counts_both(t: str) -> bool:
+    """Whether a question counts both end days. Only an explicit word makes it so ("inclusive", "counting both", "both
+    included"); any negation ("not including", "excluding", "not counting") keeps the first day out. Unsaid: out."""
+    t = t.lower()
+    if re.search(r"\b(not|without|excluding|exclusive)\b[^.?!]{0,20}\b(first|both|start|ends?)\b|\bexclusive\b", t):
+        return False
+    return bool(re.search(r"\binclusive(ly)?\b|\b(including|counting|count) both\b|\bboth (days |dates |ends )?(are )?"
+                          r"(included|counted)\b|\bincluding the (first|start) and (the )?(last|end)\b", t))
+
+
+def calendar(text: str) -> Solution | None:
+    """Days between two dates, the weekday of a date, and a date some days or weeks after or before another, on the
+    proleptic Gregorian calendar. Between two dates the first is not counted ("from 1 March to 3 March" is 2 days)
+    unless the question says inclusive or counting both."""
+    ds = dates_in(text)
+    if not ds:
+        return None
+    t = text.lower()
+    if len(ds) == 2 and re.search(r"\bdays?\b", t) and re.search(r"\b(how many|number of|count)\b", t) \
+            and re.search(r"\b(from|between|since)\b", t) and not re.search(r"\b(weeks?|months?|years?|hours?|business|working|week ?days)\b", t):
+        a, b = ds[0], ds[1]
+        n = abs((b - a).days) + (1 if (inclusive := counts_both(t)) else 0)
+        said = "both days counted" if inclusive else "the first day not counted"
+        # the reading of which days count is said in the answer: the check recounts the days, it cannot re-read the words
+        return Solution("calendar", n, f"{n} ({said})", f"counted the days between the dates, {said}",
+                        unit="days", data={"op": "between", "a": a.isoformat(), "b": b.isoformat(), "inclusive": inclusive})
+    if len(ds) == 1 and re.search(r"\b(day of the week|weekday|what day (?:was|is|will be|did|does)|which day (?:was|is))\b", t):
+        d = ds[0]
+        return Solution("calendar", d.strftime("%A"), d.strftime("%A"), "the weekday on the calendar",
+                        data={"op": "weekday", "a": d.isoformat()})
+    m = re.search(r"(\d[\d,]*)\s+(days?|weeks?)\s+(after|before|from|later than|earlier than|past)\b", t)
+    if len(ds) == 1 and m and re.search(r"\b(what|which) (date|day)\b", t):
+        n = int(m.group(1).replace(",", "")) * (7 if m.group(2).startswith("week") else 1)
+        sign = -1 if m.group(3) in ("before", "earlier than") else 1
+        try:
+            r = ds[0] + dt.timedelta(days=sign * n)
+        except OverflowError:
+            return None
+        return Solution("calendar", r.isoformat(), f"{r.isoformat()} ({r.strftime('%A')} {r.day} {r.strftime('%B')} {r.year})",
+                        "moved along the calendar", data={"op": "shift", "a": ds[0].isoformat(), "n": sign * n})
+    return None
+
+
+def _jdn(d: dt.date) -> int:
+    """The Julian Day Number by integer arithmetic alone (Fliegel and Van Flandern): a second route, not datetime's."""
+    a = (14 - d.month) // 12
+    y, m = d.year + 4800 - a, d.month + 12 * a - 3
+    return d.day + (153 * m + 2) // 5 + 365 * y + y // 4 - y // 100 + y // 400 - 32045
+
+
+def _weekday_sakamoto(d: dt.date) -> str:
+    t = (0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4)
+    y = d.year - (d.month < 3)
+    return ("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")[
+        (y + y // 4 - y // 100 + y // 400 + t[d.month - 1] + d.day) % 7]
+
+
+SOLVERS = (calendar, schedule, finance, percent, physics, units, stats, equation, arithmetic)
 
 
 def solve(text: str) -> Solution | None:
-    given = nums(text)
-    text = normalize(text)
+    plain = mask_identifiers(text)
+    given = nums(plain)
+    full, text = normalize(text), normalize(plain)
     for f in SOLVERS:
+        if len(given) > 60 and f is not stats:
+            continue   # sixty numbers are a document, not a calculation: only a list's own statistics are read from one
         try:
-            s = f(text)
+            s = f(full if f is calendar else text)
         except Exception:
             s = None
         if s is not None:
@@ -367,6 +476,15 @@ def check(s: Solution, tol: float = 1e-6) -> tuple[bool, str]:
     d = s.data
     close = lambda a, b: abs(a - b) <= tol * max(1.0, abs(a), abs(b))
     try:
+        if s.kind == "calendar":   # by Julian Day Numbers and Sakamoto's weekday formula, never datetime again
+            if d["op"] == "between":
+                a, b = dt.date.fromisoformat(d["a"]), dt.date.fromisoformat(d["b"])
+                return abs(_jdn(b) - _jdn(a)) + (1 if d["inclusive"] else 0) == s.value, "counted again by Julian Day Numbers"
+            if d["op"] == "weekday":
+                return _weekday_sakamoto(dt.date.fromisoformat(d["a"])) == s.value, "worked out again by Sakamoto's method"
+            if d["op"] == "shift":
+                return _jdn(dt.date.fromisoformat(s.value)) - _jdn(dt.date.fromisoformat(d["a"])) == d["n"], \
+                    "counted back by Julian Day Numbers"
         if s.kind == "arithmetic":
             exact = safe_eval(d["expression"], exact=True)
             used, given = nums(d["expression"]), d.get("given", [])

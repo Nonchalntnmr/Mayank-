@@ -811,15 +811,23 @@ If the context does not answer part of the question, say so plainly instead of g
 Question: {q}"""
 
 
-def cmd_ask(argv: list[str]) -> int:
+class AskError(RuntimeError):
+    """Not answered: no model may answer it (consent, routing), said plainly. `code` is the exit status."""
+
+    def __init__(self, message: str, code: int = 2):
+        super().__init__(message)
+        self.code = code
+
+
+def ask_result(ci, uid, here, q: str, attach: str | None = None, attach_label: str = "stdin") -> dict:
+    """One question answered from cited context (one model call, no tools): `alter ask`, and `mayank ask`.
+
+    `attach` is text the person handed in (piped to `mayank ask`): it joins the context as one sourced piece, so it is
+    fenced as data (never instructions) and its credentials are redacted before anything is shown or sent, like every
+    other piece. Returns the answer with what went in: pieces by kind, what was left out, the model and its cost."""
     from . import thirdeye
     from .engine import RoutingError
-    if not argv:
-        print('usage: alter ask "question"', file=sys.stderr)
-        return 2
     from .workspace import Workspace
-    ci, uid, here = _ctx()
-    q = " ".join(argv)
     ws = Workspace(ci)
     # who may answer: routing offers only these; vault sections go in only for vendors on the vault's list
     may = ci.authorized_vendors(uid)
@@ -836,19 +844,40 @@ def cmd_ask(argv: list[str]) -> int:
         else:
             ev, wh = thirdeye._vault(s["vault_path"], q, exclude=s["vault_exclude"])
         brief = thirdeye.Brief("(no project folder)", str(Path.cwd()), q, ev, wh, sorted(to) if ev else None)
+    if attach:   # a new Brief, so the piece is redacted as every piece is (Brief.__post_init__)
+        brief = thirdeye.Brief(brief.project, brief.root, brief.query,
+                               [thirdeye.Evidence("sourced", attach_label, attach_label, attach)] + list(brief.evidence),
+                               brief.withheld, brief.vault_to)
     try:  # with vault sections in it, only the vault's vendors may answer (safety audit E2)
         r = ci.ask_routed(uid, ASK.format(context=brief.for_model(), q=q),
                           project_id=here.project_id if here else None,
                           project_vendors=set(brief.vault_to) if brief.vault_to is not None else None)
     except RoutingError as e:
-        print(f"Not answered: {e}", file=sys.stderr)
-        return 2
+        raise AskError(f"Not answered: {e}", 4) from None
     ci.audit.append(uid, "alter.ask", project=here.project_id if here else None, pieces=len(brief.evidence),
                     sources=sorted({e.source for e in brief.evidence}))
-    print(terminal_safe(r.text.rstrip()))
-    print(f"─ context: {sum(e.kind == 'remembered' for e in brief.evidence)} remembered, "
-          f"{sum(e.kind == 'sourced' for e in brief.evidence)} sourced"
-          + (f" · not included: {'; '.join(brief.withheld)}" if brief.withheld else ""))
+    rc = getattr(r, "receipt", None) or {}   # an answer may carry no receipt (one a test double gives, say)
+    return {"answer": r.text.rstrip(), "interaction": getattr(r, "interaction_id", None),
+            "model": rc.get("model"), "cost_usd": float(rc.get("cost_usd") or 0.0), "latency_ms": rc.get("latency_ms"),
+            "context": {"remembered": sum(e.kind == "remembered" for e in brief.evidence),
+                        "sourced": sum(e.kind == "sourced" for e in brief.evidence),
+                        "sources": sorted({e.source for e in brief.evidence}), "withheld": list(brief.withheld)}}
+
+
+def cmd_ask(argv: list[str]) -> int:
+    if not argv:
+        print('usage: alter ask "question"', file=sys.stderr)
+        return 2
+    ci, uid, here = _ctx()
+    try:
+        out = ask_result(ci, uid, here, " ".join(argv))
+    except AskError as e:
+        print(str(e), file=sys.stderr)
+        return 2
+    c = out["context"]
+    print(terminal_safe(out["answer"]))
+    print(f"─ context: {c['remembered']} remembered, {c['sourced']} sourced"
+          + (f" · not included: {'; '.join(c['withheld'])}" if c["withheld"] else ""))
     return 0
 
 
@@ -1665,6 +1694,7 @@ def cmd_mayank(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="alter mayank", description="Open MAYANK in your browser, signed in.")
     ap.add_argument("--port", type=int, default=8765, help="the port pcim serve listens on (default 8765)")
     ap.add_argument("--print", dest="show", action="store_true", help="print the link instead of opening it")
+    ap.add_argument("--view", choices=("agents",), default=None, help="open on a view: agents shows the kernel's runs live")
     a = ap.parse_args(argv)
     home = _home()
     if not (home / "token").is_file():
@@ -1676,7 +1706,7 @@ def cmd_mayank(argv: list[str]) -> int:
     except OSError:
         print(f"alter: nothing answers at {base}. Start it: pcim serve --host 127.0.0.1 --port {a.port}", file=sys.stderr)
         return 2
-    url = f"{base}/mayank#code={handoff.issue(home)}"
+    url = f"{base}/mayank{'?view=' + a.view if a.view else ''}#code={handoff.issue(home)}"
     if a.show or not webbrowser.open(url):
         print(url)
     print(f"MAYANK is open, signed in with a one-time code (valid {handoff.TTL_S} s, once). The token stays in {home}.")
@@ -2555,6 +2585,12 @@ def main(argv: list[str] | None = None) -> int:
         if cmd in CI_COMMANDS:
             return T.main(argv)
         words = [w.strip(".,!?;:'\"").lower() for w in " ".join(argv).split()]
+        # `alter update --help`: an option after an unknown word is a mistyped command, never a request (it would be a
+        # paid model call with the person's notes in it). A request with a dash in it is quoted: alter "use -O2 here"
+        if any(a.startswith("-") for a in argv[1:]):
+            print(f"alter: unknown command {argv[0]!r}. alter --help lists the commands; a request in quotes is a goal "
+                  "or a question.", file=sys.stderr)
+            return 2
         if len(words) == 1 or (len(words) <= 3 and words[0] in COMMAND_LIKE):  # `alter Stop.`, `alter stop now`
             print(f"alter: unknown command {argv[0]!r}. To give ALTER a goal, say it in a few words; "
                   "alter --help lists the commands.", file=sys.stderr)

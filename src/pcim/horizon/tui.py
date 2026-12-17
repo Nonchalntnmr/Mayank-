@@ -1,5 +1,10 @@
 """`mayank`: entering MAYANK from a terminal.
 
+A request goes where the front door sends it (front.route): a calculation MAYANK's solvers recognise, or one function
+to write, to the kernel (computed here and checked a second way; no model for a calculation); anything else is a
+question answered from your cited memory and notes, its claims checked against your records. Every turn is kept sealed
+in kernel.db, so `mayank history` and `mayank resume` see it.
+
 The screen is the website's room: the near-black field, the spaced wordmark, the nucleus of your records,
 and one line to write in. The composer takes keys from the first frame; the nucleus fills in when your
 records have been read; a question's steps appear as the runtime completes them (runtime.py), never on a
@@ -9,12 +14,14 @@ Keys
     enter          ask (or run a /command)            tab        move between the composer and the list
     ↑ ↓            history in the composer; selection in a list           enter on a list: open it
     esc            back                                pgup pgdn  scroll
-    ctrl-c         quit (twice while a question runs)  ctrl-l     repaint
+    ctrl-c         stop a running calculation; quit when idle (twice while a question runs)   ctrl-l repaint
 
 Commands
     /m TEXT        search your records (also: /memory)          /claims    the claims of the last answer
     /check         put the claims to a second model (one model call)
     /home          what needs you now                 /cockpit   open the spatial view, signed in
+    /why           the last answer's receipt: route and why, model, cost, records sent, checks
+    /plain         the classic session (goals in a project folder, approvals, steering)
     /halt /resume  the stop-all switch (the same one the page uses)
     /forget        delete this session's log          /lite      motion off or on
     /model NAME    answer with this model from now on (e.g. /model haiku: faster, cheaper)
@@ -38,9 +45,9 @@ from .nucleus import Nucleus, STATE_LABEL, CLAIM_COLOUR
 from .screen import Screen, color_depth
 from .session import Session
 
-GLYPH = {"pending": "·", "sourced": "●", "unsupported": "○", "agreed": "◐", "disputed": "✕", "contested": "◆"}
+GLYPH = {"pending": "·", "sourced": "●", "unsupported": "○", "agreed": "◐", "disputed": "✕", "contested": "◆", "computed": "✓"}
 WORD = {"pending": "checking", "sourced": "near your records", "unsupported": "unsupported", "agreed": "models agree",
-        "disputed": "disputed", "contested": "contested"}
+        "disputed": "disputed", "contested": "contested", "computed": "computed and checked"}
 KIND_WORD = {"memory": "memory", "project": "project", "goal": "goal", "task": "action", "run": "run", "agent": "agent",
              "claim": "claim", "hypothesis": "hypothesis", "skill": "skill", "plan": "plan", "exchange": "request",
              "decision": "decision", "note": "note", "model": "model", "knowledge": "knowledge", "commit": "commit"}
@@ -94,6 +101,11 @@ class App:
         self.frame_ms: list[float] = []
         self.started = time.monotonic()
         self.pinned: str | None = None
+        import uuid
+        self.sid = "ses_" + uuid.uuid4().hex[:12]   # this sitting, as `mayank history` and `mayank resume` know it
+        self.stop_event: threading.Event | None = None
+        self.leave: str | None = None               # "plain": hand over to the classic session
+        self.extra_home: list[str] = []
         self.first_frame_s: float | None = None
         self.composer_ready_s: float | None = None
 
@@ -153,6 +165,11 @@ class App:
     def key(self, k: str) -> None:
         if k == "ctrl-c":
             now = time.monotonic()
+            if self.busy and self.stop_event is not None and not self.stop_event.is_set():
+                self.stop_event.set()
+                self.ctrl_c_at = now
+                self.toast("stopping the run at its next step", P.amber)
+                return
             if self.busy and now - self.ctrl_c_at > 2.0:
                 self.ctrl_c_at = now
                 self.toast("a question is running; ctrl-c again quits (the model call finishes on its own)", P.amber)
@@ -266,6 +283,13 @@ class App:
             cmd, arg = cmd.lower(), arg.strip()
             if cmd in ("q", "quit", "exit"):
                 self.quit = True
+            elif cmd == "plain":
+                self.leave, self.quit = "plain", True
+            elif cmd == "why":
+                if self.session.turn["answer"]:
+                    self._go("why")
+                else:
+                    self.toast("no answer yet: ask something first", P.ink3)
             elif cmd in ("m", "memory", "search", "s") or (cmd and not arg and cmd not in COMMANDS):
                 q = arg if cmd in ("m", "memory", "search", "s") else text[1:]
                 if not q:
@@ -420,7 +444,7 @@ class App:
             return "tab claims  ·  /check asks a second model (one call)  ·  esc home"
         if self.mode in ("memory",):
             return "tab results  ·  esc back"
-        if self.mode in ("claim", "entity", "help"):
+        if self.mode in ("claim", "entity", "help", "why"):
             return "esc back"
         return ""
 
@@ -485,6 +509,7 @@ class App:
         if since and since.get("events"):
             by = ", ".join(f"{n} {ev}" for ev, n in since["by"][:4])
             section("since you were last here", [f"{since['events']} recorded actions: {by}"], P.ink3)
+        section("the kernel", self.extra_home, P.ink2)
         if not out:
             out += [[("Nothing is waiting on you.", (P.ink2, False, False))], []]
         if self.field_info:
@@ -512,7 +537,9 @@ class App:
         if t["hits"] or t["plan"] or t["answer"]:
             about = t["about"]
             steps.append(f"{about} of your records are about this" if about else "none of your records is about this")
-        if t["plan"]:
+        if t["plan"] and t["plan"].get("mode") == "kernel" and t["plan"].get("chosen") == "kernel":
+            steps.append(t["plan"].get("why") or "sent to the kernel")
+        elif t["plan"]:
             p = t["plan"]
             if p.get("refused"):
                 steps.append(f"routing refused: {p['refused']}")
@@ -527,6 +554,8 @@ class App:
                     f"{len(a.get('sent') or [])} record(s) sent"]
             if a.get("test_double"):
                 bits.append("a test double, not a model")
+            if a.get("status"):
+                bits.append(a["status"])
             steps = [s for s in steps if not s.startswith("routed to")] + [" · ".join(b for b in bits if b)]
         if not t["done"] and not a:
             waited = time.monotonic() - t.get("_t0", time.monotonic())
@@ -537,6 +566,10 @@ class App:
             out += blocks.wrap([(s, (P.ink3, False, False))], w, indent="  ", first="  ")
         for e in t["errors"]:
             out += blocks.wrap([(e, (P.amber, False, False))], w, indent="  ", first="  ")
+        for c in (a or {}).get("checks") or []:
+            mark = "✓" if c.get("ok") else "✕"
+            out += blocks.wrap([(f"{mark} {c.get('name')}: {c.get('how')}", (P.ink2 if c.get("ok") else P.amber, False, False))],
+                               w, indent="    ", first="  ")
         if a:
             out.append([])
             out += blocks.render(blocks.parse(a.get("text") or ""), w)
@@ -613,6 +646,33 @@ class App:
             out.append([("  " + line, (P.ink3, False, False))])
         return out
 
+    def view_why(self, w: int) -> list[list]:
+        """The last answer's receipt, from the session's own events."""
+        t = self.session.turn
+        a, p = t["answer"] or {}, t["plan"] or {}
+        out = [self._label("receipt"), []]
+        out += blocks.wrap([(t["question"], (P.ink, False, False))], w)
+        rows = [("route", p.get("why") or (f"pinned to {p.get('chosen')}" if p.get("pinned") else f"routed to {p.get('chosen')}")),
+                ("answered by", a.get("served_by")), ("status", a.get("status")),
+                ("time", f"{a['seconds']:.2f} s" if a.get("seconds") is not None else None),
+                ("cost", f"${a.get('cost_usd') or 0:.4f}"), ("records sent", str(len(a.get("sent") or []))),
+                ("withheld by egress rules", str(a.get("withheld") or 0)), ("id", a.get("interaction")),
+                ("records about it", str(t["about"]))]
+        for k, v in rows:
+            if v:
+                out += blocks.wrap([(f"{k}: ", (P.ink3, False, False)), (str(v), (P.ink2, False, False))], w, indent="    ")
+        if a.get("checks"):
+            out += [[], self._label("checks")]
+            for c in a["checks"]:
+                out += blocks.wrap([(("✓ " if c.get("ok") else "✕ ") + f"{c.get('name')}: {c.get('how')}",
+                                     (P.ink2 if c.get("ok") else P.amber, False, False))], w, indent="    ", first="  ")
+        if t["claims"]:
+            counts: dict = {}
+            for c in t["claims"]:
+                counts[c["state"]] = counts.get(c["state"], 0) + 1
+            out += [[], self._label("claims"), [("  " + " · ".join(f"{n} {WORD[k]}" for k, n in counts.items()), (P.ink2, False, False))]]
+        return out
+
     def view_memory(self, w: int) -> list[list]:
         sr = self.search
         if not sr:
@@ -659,7 +719,7 @@ class App:
 
 
 COMMANDS = {"q", "quit", "exit", "m", "memory", "search", "s", "home", "claims", "check", "cockpit", "halt", "resume",
-            "forget", "lite", "help", "keys", "model"}
+            "forget", "lite", "help", "keys", "model", "plain", "why"}
 
 
 # ---------------------------------------------------------------------- the worker: everything slow lives here
@@ -685,13 +745,39 @@ def worker(app: App, events: "queue.Queue", open_runtime) -> None:
         events.put(("home", rt.home()))
     except Exception as e:
         events.put(("toast", f"home could not be read: {type(e).__name__}"))
+    kernel_box: dict = {}
+    try:   # the kernel wakes in the background; a calculation typed before it is ready waits for it
+        kernel_box["k"] = _open_kernel()
+        events.put(("home_extra", kernel_home(kernel_box["k"])))
+    except Exception:
+        kernel_box["k"] = None
     while True:
         job, arg = app.jobs.get()
         if job == "stop":
             return
         try:
             if job == "ask":
-                rt.ask(arg, pinned=app.pinned)
+                from .. import front
+                here = None
+                try:
+                    from ..terminal import _here
+                    here = _here(rt.ci, rt.uid)
+                except Exception:
+                    here = None
+                r = {"route": "ask", "why": f"you pinned {app.pinned}"} if app.pinned else front.route(arg, here)
+                k = kernel_box.get("k") if r["route"] == "kernel" else None
+                if r["route"] == "kernel" and k is None:
+                    k = kernel_box["k"] = _open_kernel()
+                if r["route"] == "kernel" and k is not None:
+                    app.stop_event = threading.Event()
+                    rt.kernel_run(arg, k, why=r["why"], stop=app.stop_event, sid=app.sid)
+                    app.stop_event = None
+                else:
+                    if r["route"] == "goal":
+                        events.put(("toast", f"{r['why']}. Here it is answered as a question; to have MAYANK work on "
+                                    "it: /plain, or mayank execute \"…\""))
+                    t = rt.ask(arg, pinned=app.pinned)
+                    _save_turn(kernel_box, app.sid, "ask", t)
                 events.put(("field", rt.field()))
             elif job == "model":
                 if not arg:
@@ -750,6 +836,54 @@ def worker(app: App, events: "queue.Queue", open_runtime) -> None:
             events.put(("toast", f"{job} failed: {type(e).__name__}: {e}"[:200]))
             if job == "ask":
                 events.put(("idle", None))
+
+
+def _open_kernel():
+    """MAYANK's kernel on this person's home, with ALTER's identity, memory and models (None when it cannot open)."""
+    try:
+        from .. import front
+        from ..kernel.runtime import Kernel
+        return Kernel.open(front.home())
+    except Exception:
+        return None
+
+
+def _save_turn(kernel_box: dict, sid: str, route_: str, t) -> None:
+    """Every turn sealed in kernel.db (front.add_turn), so `mayank history` and `mayank resume` see it."""
+    k = kernel_box.get("k")
+    if k is None or not t.answer:
+        return
+    try:
+        from ..front import add_turn
+        add_turn(k.store, sid, route_, t.answer.get("interaction_id"), "error" if t.error else "answered", t.question,
+                 t.answer.get("text"))
+    except Exception:
+        pass
+
+
+def kernel_home(k) -> list[str]:
+    """What the kernel holds that matters now: background jobs, and answers in the last day it did not vouch for."""
+    out = []
+    if k is None:
+        return out
+    try:
+        from ..kernel import queue as kq
+        c = kq.counts(k.store)
+        run, wait = c.get("running", 0) + c.get("cancelling", 0), c.get("queued", 0)
+        if run or wait:
+            out.append(f"{run} running and {wait} waiting in the background · mayank queue")
+    except Exception:
+        pass
+    try:
+        recent = k.store.runs(20)
+        day = [r for r in recent if time.time() - float(r.get("t") or 0) < 86400]
+        doubted = [r for r in day if r.get("status") in ("disputed", "unverified", "answered, unchecked")]
+        if doubted:
+            out.append(f"{len(doubted)} answer{'s' if len(doubted) != 1 else ''} in the last day "
+                       f"{'were' if len(doubted) != 1 else 'was'} not vouched for · mayank runs")
+    except Exception:
+        pass
+    return out
 
 
 def poller(rt_box: dict, events: "queue.Queue", stop: threading.Event) -> None:
@@ -884,7 +1018,8 @@ def open_runtime():
     return Runtime(ci, uid, origin="terminal")
 
 
-def run(lite: bool | None = None, fps: float | None = None, open_rt=open_runtime) -> int:
+def run(lite: bool | None = None, fps: float | None = None, open_rt=open_runtime) -> int | str:
+    """The terminal view. Returns 0, or "plain" when the person asked for the classic session (/plain)."""
     import termios
     import tty
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
@@ -954,6 +1089,8 @@ def run(lite: bool | None = None, fps: float | None = None, open_rt=open_runtime
                     app.on_field(val)
                 elif kind == "home":
                     app.home = val
+                elif kind == "home_extra":
+                    app.extra_home = val
                 elif kind == "search":
                     app.search = val
                     app.sel = 0
@@ -992,4 +1129,4 @@ def run(lite: bool | None = None, fps: float | None = None, open_rt=open_runtime
                 app.runtime.mark_seen()
             except Exception:
                 pass
-    return 0
+    return "plain" if app.leave == "plain" else 0

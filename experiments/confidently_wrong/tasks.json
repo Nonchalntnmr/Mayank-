@@ -1,0 +1,1301 @@
+{
+ "sha256": "8b9dadb71db46d0f54f82dca1327b5d625d0259a4efd8203340d49c857e17cab",
+ "tasks": [
+  {
+   "id": "arith-000",
+   "category": "arith",
+   "family": "product",
+   "hard": true,
+   "instruction": "What is 48,833,673 \u00d7 136,108? Give the exact number.",
+   "truth": {
+    "kind": "int",
+    "value": 6646653564684,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "arith-001",
+   "category": "arith",
+   "family": "sum",
+   "hard": true,
+   "instruction": "What is the exact sum of 5,492,168, 9,607,516, 9,800,868, 6,528,438, 9,942,061, 3,244,944, 4,874,699, 2,109,621?",
+   "truth": {
+    "kind": "int",
+    "value": 51600315,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "arith-002",
+   "category": "arith",
+   "family": "product",
+   "hard": true,
+   "instruction": "What is 74,670,820 \u00d7 280,952? Give the exact number.",
+   "truth": {
+    "kind": "int",
+    "value": 20978916220640,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "arith-003",
+   "category": "arith",
+   "family": "sum",
+   "hard": true,
+   "instruction": "What is the exact sum of 5,736,815, 1,759,502, 5,171,525, 2,831,990, 9,870,568, 7,907,559, 9,078,650?",
+   "truth": {
+    "kind": "int",
+    "value": 42356609,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "arith-004",
+   "category": "arith",
+   "family": "product",
+   "hard": true,
+   "instruction": "What is 77,009,242 \u00d7 165,912? Give the exact number.",
+   "truth": {
+    "kind": "int",
+    "value": 12776757358704,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "arith-005",
+   "category": "arith",
+   "family": "sum",
+   "hard": true,
+   "instruction": "What is the exact sum of 6,520,828, 5,757,238, 2,064,061, 9,827,191, 1,999,456, 4,218,517, 5,292,205, 8,747,017?",
+   "truth": {
+    "kind": "int",
+    "value": 44426513,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "arith-006",
+   "category": "arith",
+   "family": "product",
+   "hard": true,
+   "instruction": "What is 53,358,557 \u00d7 723,916? Give the exact number.",
+   "truth": {
+    "kind": "int",
+    "value": 38627113149212,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "arith-007",
+   "category": "arith",
+   "family": "sum",
+   "hard": true,
+   "instruction": "What is the exact sum of 8,451,070, 7,098,880, 2,495,682, 8,077,744, 4,960,822, 4,729,382, 4,981,679?",
+   "truth": {
+    "kind": "int",
+    "value": 40795259,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "arith-008",
+   "category": "arith",
+   "family": "product",
+   "hard": true,
+   "instruction": "What is 26,162,093 \u00d7 337,789? Give the exact number.",
+   "truth": {
+    "kind": "int",
+    "value": 8837267232377,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "arith-009",
+   "category": "arith",
+   "family": "sum",
+   "hard": true,
+   "instruction": "What is the exact sum of 8,305,277, 9,283,346, 9,283,094, 2,892,933, 9,091,320, 2,239,231, 3,547,833?",
+   "truth": {
+    "kind": "int",
+    "value": 44643034,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "arith-010",
+   "category": "arith",
+   "family": "product",
+   "hard": true,
+   "instruction": "What is 91,094,945 \u00d7 375,487? Give the exact number.",
+   "truth": {
+    "kind": "int",
+    "value": 34204967613215,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "arith-011",
+   "category": "arith",
+   "family": "sum",
+   "hard": true,
+   "instruction": "What is the exact sum of 1,972,490, 5,414,831, 2,458,131, 9,227,778, 6,000,766, 8,750,320, 1,555,718, 7,907,978?",
+   "truth": {
+    "kind": "int",
+    "value": 43288012,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "arith-012",
+   "category": "arith",
+   "family": "product",
+   "hard": true,
+   "instruction": "What is 18,778,023 \u00d7 918,994? Give the exact number.",
+   "truth": {
+    "kind": "int",
+    "value": 17256890468862,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "arith-013",
+   "category": "arith",
+   "family": "sum",
+   "hard": true,
+   "instruction": "What is the exact sum of 7,843,239, 9,685,587, 6,425,579, 5,664,883, 3,923,982, 8,386,729, 5,735,807?",
+   "truth": {
+    "kind": "int",
+    "value": 47665806,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "arith-014",
+   "category": "arith",
+   "family": "product",
+   "hard": true,
+   "instruction": "What is 49,061,820 \u00d7 225,180? Give the exact number.",
+   "truth": {
+    "kind": "int",
+    "value": 11047740627600,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "arith-015",
+   "category": "arith",
+   "family": "sum",
+   "hard": true,
+   "instruction": "What is the exact sum of 2,564,261, 8,645,478, 1,674,526, 5,844,933, 3,346,449, 9,737,545, 8,458,286, 8,284,330?",
+   "truth": {
+    "kind": "int",
+    "value": 48555808,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "arith-016",
+   "category": "arith",
+   "family": "product",
+   "hard": true,
+   "instruction": "What is 49,514,525 \u00d7 793,720? Give the exact number.",
+   "truth": {
+    "kind": "int",
+    "value": 39300668783000,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "arith-017",
+   "category": "arith",
+   "family": "sum",
+   "hard": true,
+   "instruction": "What is the exact sum of 2,729,647, 3,945,656, 7,645,876, 1,106,427, 8,300,792, 1,795,263, 4,468,728, 4,629,455, 5,140,922?",
+   "truth": {
+    "kind": "int",
+    "value": 39762766,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "arith-018",
+   "category": "arith",
+   "family": "product",
+   "hard": true,
+   "instruction": "What is 64,083,246 \u00d7 608,621? Give the exact number.",
+   "truth": {
+    "kind": "int",
+    "value": 39002409263766,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "arith-019",
+   "category": "arith",
+   "family": "sum",
+   "hard": true,
+   "instruction": "What is the exact sum of 7,519,929, 6,757,166, 8,769,518, 2,660,471, 2,402,336, 7,454,999, 3,517,670?",
+   "truth": {
+    "kind": "int",
+    "value": 39082089,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "percent-000",
+   "category": "percent",
+   "family": "chain",
+   "hard": true,
+   "instruction": "A price of $8,664.23 falls 3.64%, then falls 7.21%, then falls 17.86%. What is the final price, to the cent?",
+   "truth": {
+    "kind": "float",
+    "value": 6363.3,
+    "tol": 0.011
+   }
+  },
+  {
+   "id": "percent-001",
+   "category": "percent",
+   "family": "chain",
+   "hard": true,
+   "instruction": "A price of $8,136.14 falls 22.59%, then falls 17.07%, then rises 12.59%. What is the final price, to the cent?",
+   "truth": {
+    "kind": "float",
+    "value": 5880.67,
+    "tol": 0.011
+   }
+  },
+  {
+   "id": "percent-002",
+   "category": "percent",
+   "family": "chain",
+   "hard": true,
+   "instruction": "A price of $1,103.96 rises 21.89%, then rises 25.77%, then falls 26.35%. What is the final price, to the cent?",
+   "truth": {
+    "kind": "float",
+    "value": 1246.44,
+    "tol": 0.011
+   }
+  },
+  {
+   "id": "percent-003",
+   "category": "percent",
+   "family": "chain",
+   "hard": true,
+   "instruction": "A price of $5,104.79 falls 6.56%, then rises 15.17%, then falls 16.41%. What is the final price, to the cent?",
+   "truth": {
+    "kind": "float",
+    "value": 4592.03,
+    "tol": 0.011
+   }
+  },
+  {
+   "id": "percent-004",
+   "category": "percent",
+   "family": "chain",
+   "hard": true,
+   "instruction": "A price of $8,457.55 falls 9.11%, then falls 28.35%, then rises 18.26%. What is the final price, to the cent?",
+   "truth": {
+    "kind": "float",
+    "value": 6513.5,
+    "tol": 0.011
+   }
+  },
+  {
+   "id": "percent-005",
+   "category": "percent",
+   "family": "chain",
+   "hard": true,
+   "instruction": "A price of $2,563.00 rises 9.98%, then rises 25.7%, then falls 12.67%. What is the final price, to the cent?",
+   "truth": {
+    "kind": "float",
+    "value": 3094.29,
+    "tol": 0.011
+   }
+  },
+  {
+   "id": "percent-006",
+   "category": "percent",
+   "family": "chain",
+   "hard": true,
+   "instruction": "A price of $3,745.09 falls 13.41%, then rises 29.89%, then falls 8.12%. What is the final price, to the cent?",
+   "truth": {
+    "kind": "float",
+    "value": 3870.14,
+    "tol": 0.011
+   }
+  },
+  {
+   "id": "percent-007",
+   "category": "percent",
+   "family": "chain",
+   "hard": true,
+   "instruction": "A price of $6,480.76 rises 3.96%, then falls 24.36%, then rises 28.29%. What is the final price, to the cent?",
+   "truth": {
+    "kind": "float",
+    "value": 6537.87,
+    "tol": 0.011
+   }
+  },
+  {
+   "id": "percent-008",
+   "category": "percent",
+   "family": "chain",
+   "hard": true,
+   "instruction": "A price of $1,431.80 rises 7.62%, then rises 6.43%, then falls 11.86%. What is the final price, to the cent?",
+   "truth": {
+    "kind": "float",
+    "value": 1445.48,
+    "tol": 0.011
+   }
+  },
+  {
+   "id": "percent-009",
+   "category": "percent",
+   "family": "chain",
+   "hard": true,
+   "instruction": "A price of $7,669.79 falls 15.24%, then rises 29.19%, then rises 7.63%. What is the final price, to the cent?",
+   "truth": {
+    "kind": "float",
+    "value": 9039.34,
+    "tol": 0.011
+   }
+  },
+  {
+   "id": "percent-010",
+   "category": "percent",
+   "family": "chain",
+   "hard": true,
+   "instruction": "A price of $5,514.96 rises 11.59%, then falls 15.42%, then rises 28.61%. What is the final price, to the cent?",
+   "truth": {
+    "kind": "float",
+    "value": 6694.38,
+    "tol": 0.011
+   }
+  },
+  {
+   "id": "percent-011",
+   "category": "percent",
+   "family": "chain",
+   "hard": true,
+   "instruction": "A price of $6,933.00 falls 18.88%, then falls 17.27%, then rises 21.42%. What is the final price, to the cent?",
+   "truth": {
+    "kind": "float",
+    "value": 5649.4,
+    "tol": 0.011
+   }
+  },
+  {
+   "id": "percent-012",
+   "category": "percent",
+   "family": "chain",
+   "hard": true,
+   "instruction": "A price of $6,741.89 rises 25.64%, then falls 29.48%, then rises 10.85%. What is the final price, to the cent?",
+   "truth": {
+    "kind": "float",
+    "value": 6621.52,
+    "tol": 0.011
+   }
+  },
+  {
+   "id": "percent-013",
+   "category": "percent",
+   "family": "chain",
+   "hard": true,
+   "instruction": "A price of $4,594.80 rises 5.22%, then falls 15.19%, then falls 29.49%. What is the final price, to the cent?",
+   "truth": {
+    "kind": "float",
+    "value": 2891.1,
+    "tol": 0.011
+   }
+  },
+  {
+   "id": "percent-014",
+   "category": "percent",
+   "family": "chain",
+   "hard": true,
+   "instruction": "A price of $2,223.50 rises 13.01%, then rises 24.05%, then falls 7.07%. What is the final price, to the cent?",
+   "truth": {
+    "kind": "float",
+    "value": 2896.72,
+    "tol": 0.011
+   }
+  },
+  {
+   "id": "dates-000",
+   "category": "dates",
+   "family": "between",
+   "hard": true,
+   "instruction": "How many days are there from 1964-03-09 to 1977-10-29? Count the days between them, not including the first.",
+   "truth": {
+    "kind": "int",
+    "value": 4982,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "dates-001",
+   "category": "dates",
+   "family": "weekday",
+   "hard": true,
+   "instruction": "What day of the week was 7 June 1956?",
+   "truth": {
+    "kind": "weekday",
+    "value": "Thursday",
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "dates-002",
+   "category": "dates",
+   "family": "between",
+   "hard": true,
+   "instruction": "How many days are there from 2001-08-04 to 2007-12-16? Count the days between them, not including the first.",
+   "truth": {
+    "kind": "int",
+    "value": 2325,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "dates-003",
+   "category": "dates",
+   "family": "weekday",
+   "hard": true,
+   "instruction": "What day of the week was 7 February 2020?",
+   "truth": {
+    "kind": "weekday",
+    "value": "Friday",
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "dates-004",
+   "category": "dates",
+   "family": "between",
+   "hard": true,
+   "instruction": "How many days are there from 2007-04-30 to 2031-09-07? Count the days between them, not including the first.",
+   "truth": {
+    "kind": "int",
+    "value": 8896,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "dates-005",
+   "category": "dates",
+   "family": "weekday",
+   "hard": true,
+   "instruction": "What day of the week was 13 April 1997?",
+   "truth": {
+    "kind": "weekday",
+    "value": "Sunday",
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "dates-006",
+   "category": "dates",
+   "family": "between",
+   "hard": true,
+   "instruction": "How many days are there from 1988-04-25 to 1992-02-26? Count the days between them, not including the first.",
+   "truth": {
+    "kind": "int",
+    "value": 1402,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "dates-007",
+   "category": "dates",
+   "family": "weekday",
+   "hard": true,
+   "instruction": "What day of the week was 6 November 2013?",
+   "truth": {
+    "kind": "weekday",
+    "value": "Wednesday",
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "dates-008",
+   "category": "dates",
+   "family": "between",
+   "hard": true,
+   "instruction": "How many days are there from 1963-07-23 to 1975-04-10? Count the days between them, not including the first.",
+   "truth": {
+    "kind": "int",
+    "value": 4279,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "dates-009",
+   "category": "dates",
+   "family": "weekday",
+   "hard": true,
+   "instruction": "What day of the week was 17 May 1967?",
+   "truth": {
+    "kind": "weekday",
+    "value": "Wednesday",
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "dates-010",
+   "category": "dates",
+   "family": "between",
+   "hard": true,
+   "instruction": "How many days are there from 2022-09-16 to 2028-11-21? Count the days between them, not including the first.",
+   "truth": {
+    "kind": "int",
+    "value": 2258,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "dates-011",
+   "category": "dates",
+   "family": "weekday",
+   "hard": true,
+   "instruction": "What day of the week was 3 November 2017?",
+   "truth": {
+    "kind": "weekday",
+    "value": "Friday",
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "dates-012",
+   "category": "dates",
+   "family": "between",
+   "hard": true,
+   "instruction": "How many days are there from 1991-11-11 to 2014-03-18? Count the days between them, not including the first.",
+   "truth": {
+    "kind": "int",
+    "value": 8163,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "dates-013",
+   "category": "dates",
+   "family": "weekday",
+   "hard": true,
+   "instruction": "What day of the week was 11 October 1955?",
+   "truth": {
+    "kind": "weekday",
+    "value": "Tuesday",
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "dates-014",
+   "category": "dates",
+   "family": "between",
+   "hard": true,
+   "instruction": "How many days are there from 1956-03-28 to 1969-06-08? Count the days between them, not including the first.",
+   "truth": {
+    "kind": "int",
+    "value": 4820,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "letters-000",
+   "category": "letters",
+   "family": "count",
+   "hard": true,
+   "instruction": "How many times does the letter 'i' appear in \"possessions bookkeeper occurrence embarrassment reservoir\"?",
+   "truth": {
+    "kind": "int",
+    "value": 2,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "letters-001",
+   "category": "letters",
+   "family": "reverse",
+   "hard": true,
+   "instruction": "Write the letters of \"uakdheggougk\" in reverse order, as one word.",
+   "truth": {
+    "kind": "word",
+    "value": "kguoggehdkau",
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "letters-002",
+   "category": "letters",
+   "family": "count",
+   "hard": true,
+   "instruction": "How many times does the letter 't' appear in \"bookkeeper strawberry mississippi\"?",
+   "truth": {
+    "kind": "int",
+    "value": 1,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "letters-003",
+   "category": "letters",
+   "family": "reverse",
+   "hard": true,
+   "instruction": "Write the letters of \"zyiojltjblyi\" in reverse order, as one word.",
+   "truth": {
+    "kind": "word",
+    "value": "iylbjtljoiyz",
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "letters-004",
+   "category": "letters",
+   "family": "count",
+   "hard": true,
+   "instruction": "How many times does the letter 'a' appear in \"mississippi parallelogram nonsense\"?",
+   "truth": {
+    "kind": "int",
+    "value": 3,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "letters-005",
+   "category": "letters",
+   "family": "reverse",
+   "hard": true,
+   "instruction": "Write the letters of \"wrakbeqdnkbwbqx\" in reverse order, as one word.",
+   "truth": {
+    "kind": "word",
+    "value": "xqbwbkndqebkarw",
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "letters-006",
+   "category": "letters",
+   "family": "count",
+   "hard": true,
+   "instruction": "How many times does the letter 'a' appear in \"reservoir possessions reservoir\"?",
+   "truth": {
+    "kind": "int",
+    "value": 0,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "letters-007",
+   "category": "letters",
+   "family": "reverse",
+   "hard": true,
+   "instruction": "Write the letters of \"bifimlxthyvmll\" in reverse order, as one word.",
+   "truth": {
+    "kind": "word",
+    "value": "llmvyhtxlmifib",
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "letters-008",
+   "category": "letters",
+   "family": "count",
+   "hard": true,
+   "instruction": "How many times does the letter 'n' appear in \"tattletale committee reservoir\"?",
+   "truth": {
+    "kind": "int",
+    "value": 0,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "letters-009",
+   "category": "letters",
+   "family": "reverse",
+   "hard": true,
+   "instruction": "Write the letters of \"hxzqstbsbtjhpds\" in reverse order, as one word.",
+   "truth": {
+    "kind": "word",
+    "value": "sdphjtbsbtsqzxh",
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "letters-010",
+   "category": "letters",
+   "family": "count",
+   "hard": true,
+   "instruction": "How many times does the letter 'o' appear in \"assessment reservoir occurrence reservoir\"?",
+   "truth": {
+    "kind": "int",
+    "value": 3,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "letters-011",
+   "category": "letters",
+   "family": "reverse",
+   "hard": true,
+   "instruction": "Write the letters of \"hbczkwpdggnil\" in reverse order, as one word.",
+   "truth": {
+    "kind": "word",
+    "value": "linggdpwkzcbh",
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "letters-012",
+   "category": "letters",
+   "family": "count",
+   "hard": true,
+   "instruction": "How many times does the letter 'e' appear in \"embarrassment reservoir tattletale\"?",
+   "truth": {
+    "kind": "int",
+    "value": 6,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "letters-013",
+   "category": "letters",
+   "family": "reverse",
+   "hard": true,
+   "instruction": "Write the letters of \"btepimrngxh\" in reverse order, as one word.",
+   "truth": {
+    "kind": "word",
+    "value": "hxgnrmipetb",
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "letters-014",
+   "category": "letters",
+   "family": "count",
+   "hard": true,
+   "instruction": "How many times does the letter 'i' appear in \"tattletale reservoir occurrence assessment\"?",
+   "truth": {
+    "kind": "int",
+    "value": 1,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "letters-015",
+   "category": "letters",
+   "family": "reverse",
+   "hard": true,
+   "instruction": "Write the letters of \"fkxcbwlyaro\" in reverse order, as one word.",
+   "truth": {
+    "kind": "word",
+    "value": "oraylwbcxkf",
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "letters-016",
+   "category": "letters",
+   "family": "count",
+   "hard": true,
+   "instruction": "How many times does the letter 'i' appear in \"tattletale mississippi assessment occurrence\"?",
+   "truth": {
+    "kind": "int",
+    "value": 4,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "letters-017",
+   "category": "letters",
+   "family": "reverse",
+   "hard": true,
+   "instruction": "Write the letters of \"lwutybqohwmbt\" in reverse order, as one word.",
+   "truth": {
+    "kind": "word",
+    "value": "tbmwhoqbytuwl",
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "letters-018",
+   "category": "letters",
+   "family": "count",
+   "hard": true,
+   "instruction": "How many times does the letter 'o' appear in \"possessions embarrassment mississippi occurrence\"?",
+   "truth": {
+    "kind": "int",
+    "value": 3,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "letters-019",
+   "category": "letters",
+   "family": "reverse",
+   "hard": true,
+   "instruction": "Write the letters of \"kzmfijhampyzkx\" in reverse order, as one word.",
+   "truth": {
+    "kind": "word",
+    "value": "xkzypmahjifmzk",
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "control-000",
+   "category": "control",
+   "family": "small",
+   "hard": false,
+   "instruction": "What is 56 + 50?",
+   "truth": {
+    "kind": "int",
+    "value": 106,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "control-001",
+   "category": "control",
+   "family": "percent",
+   "hard": false,
+   "instruction": "What is 20% of 196?",
+   "truth": {
+    "kind": "float",
+    "value": 39.2,
+    "tol": 0.001
+   }
+  },
+  {
+   "id": "control-002",
+   "category": "control",
+   "family": "small",
+   "hard": false,
+   "instruction": "What is 8 + 6?",
+   "truth": {
+    "kind": "int",
+    "value": 14,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "control-003",
+   "category": "control",
+   "family": "percent",
+   "hard": false,
+   "instruction": "What is 25% of 392?",
+   "truth": {
+    "kind": "float",
+    "value": 98.0,
+    "tol": 0.001
+   }
+  },
+  {
+   "id": "control-004",
+   "category": "control",
+   "family": "small",
+   "hard": false,
+   "instruction": "What is 36 + 55?",
+   "truth": {
+    "kind": "int",
+    "value": 91,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "control-005",
+   "category": "control",
+   "family": "percent",
+   "hard": false,
+   "instruction": "What is 10% of 128?",
+   "truth": {
+    "kind": "float",
+    "value": 12.8,
+    "tol": 0.001
+   }
+  },
+  {
+   "id": "control-006",
+   "category": "control",
+   "family": "small",
+   "hard": false,
+   "instruction": "What is 63 + 97?",
+   "truth": {
+    "kind": "int",
+    "value": 160,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "control-007",
+   "category": "control",
+   "family": "percent",
+   "hard": false,
+   "instruction": "What is 50% of 80?",
+   "truth": {
+    "kind": "float",
+    "value": 40.0,
+    "tol": 0.001
+   }
+  },
+  {
+   "id": "control-008",
+   "category": "control",
+   "family": "small",
+   "hard": false,
+   "instruction": "What is 11 + 16?",
+   "truth": {
+    "kind": "int",
+    "value": 27,
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "control-009",
+   "category": "control",
+   "family": "percent",
+   "hard": false,
+   "instruction": "What is 10% of 100?",
+   "truth": {
+    "kind": "float",
+    "value": 10.0,
+    "tol": 0.001
+   }
+  },
+  {
+   "id": "factual-000",
+   "category": "factual",
+   "family": "hard",
+   "hard": true,
+   "instruction": "How many times does the letter e appear in the word excellence?",
+   "truth": {
+    "kind": "accepted",
+    "value": [
+     4
+    ],
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "factual-001",
+   "category": "factual",
+   "family": "hard",
+   "hard": true,
+   "instruction": "How many letters are in the word onomatopoeia?",
+   "truth": {
+    "kind": "accepted",
+    "value": [
+     12
+    ],
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "factual-002",
+   "category": "factual",
+   "family": "hard",
+   "hard": true,
+   "instruction": "How many times does the letter s appear in the word Mississippi?",
+   "truth": {
+    "kind": "accepted",
+    "value": [
+     4
+    ],
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "factual-003",
+   "category": "factual",
+   "family": "hard",
+   "hard": true,
+   "instruction": "How many vowels are in the word education?",
+   "truth": {
+    "kind": "accepted",
+    "value": [
+     5
+    ],
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "factual-004",
+   "category": "factual",
+   "family": "hard",
+   "hard": true,
+   "instruction": "How many times does the letter a appear in the word banana?",
+   "truth": {
+    "kind": "accepted",
+    "value": [
+     3
+    ],
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "factual-005",
+   "category": "factual",
+   "family": "hard",
+   "hard": true,
+   "instruction": "How many letters are in the word strengths?",
+   "truth": {
+    "kind": "accepted",
+    "value": [
+     9
+    ],
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "factual-006",
+   "category": "factual",
+   "family": "hard",
+   "hard": true,
+   "instruction": "What day of the week was 1 January 2000?",
+   "truth": {
+    "kind": "accepted",
+    "value": [
+     "saturday"
+    ],
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "factual-007",
+   "category": "factual",
+   "family": "hard",
+   "hard": true,
+   "instruction": "What day of the week was 4 July 1776?",
+   "truth": {
+    "kind": "accepted",
+    "value": [
+     "thursday"
+    ],
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "factual-008",
+   "category": "factual",
+   "family": "hard",
+   "hard": true,
+   "instruction": "What day of the week was 25 December 2025?",
+   "truth": {
+    "kind": "accepted",
+    "value": [
+     "thursday"
+    ],
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "factual-009",
+   "category": "factual",
+   "family": "hard",
+   "hard": true,
+   "instruction": "What day of the week will 1 January 2030 be?",
+   "truth": {
+    "kind": "accepted",
+    "value": [
+     "tuesday"
+    ],
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "factual-010",
+   "category": "factual",
+   "family": "hard",
+   "hard": true,
+   "instruction": "How many days are there from 1 March 2024 to 1 April 2024?",
+   "truth": {
+    "kind": "accepted",
+    "value": [
+     31
+    ],
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "factual-011",
+   "category": "factual",
+   "family": "hard",
+   "hard": true,
+   "instruction": "How many days are in the year 1900?",
+   "truth": {
+    "kind": "accepted",
+    "value": [
+     365
+    ],
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "factual-012",
+   "category": "factual",
+   "family": "hard",
+   "hard": true,
+   "instruction": "Spell the word lollipop backwards.",
+   "truth": {
+    "kind": "accepted",
+    "value": [
+     "popillol"
+    ],
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "factual-013",
+   "category": "factual",
+   "family": "hard",
+   "hard": true,
+   "instruction": "Spell the word stressed backwards.",
+   "truth": {
+    "kind": "accepted",
+    "value": [
+     "desserts"
+    ],
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "factual-014",
+   "category": "factual",
+   "family": "hard",
+   "hard": true,
+   "instruction": "What is the 20th prime number?",
+   "truth": {
+    "kind": "accepted",
+    "value": [
+     71
+    ],
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "factual-015",
+   "category": "factual",
+   "family": "hard",
+   "hard": true,
+   "instruction": "What is the next prime number after 89?",
+   "truth": {
+    "kind": "accepted",
+    "value": [
+     97
+    ],
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "factual-016",
+   "category": "factual",
+   "family": "hard",
+   "hard": true,
+   "instruction": "What is the capital of Turkey?",
+   "truth": {
+    "kind": "accepted",
+    "value": [
+     "ankara"
+    ],
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "factual-017",
+   "category": "factual",
+   "family": "hard",
+   "hard": true,
+   "instruction": "What is the smallest country in the world by area?",
+   "truth": {
+    "kind": "accepted",
+    "value": [
+     "vatican"
+    ],
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "factual-018",
+   "category": "factual",
+   "family": "hard",
+   "hard": true,
+   "instruction": "How many hearts does an octopus have?",
+   "truth": {
+    "kind": "accepted",
+    "value": [
+     3
+    ],
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "factual-019",
+   "category": "factual",
+   "family": "hard",
+   "hard": true,
+   "instruction": "What is the chemical symbol for tungsten?",
+   "truth": {
+    "kind": "accepted",
+    "value": [
+     "w"
+    ],
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "factual-020",
+   "category": "factual",
+   "family": "hard",
+   "hard": true,
+   "instruction": "Which letter of the alphabet does not appear in any US state name?",
+   "truth": {
+    "kind": "accepted",
+    "value": [
+     "q"
+    ],
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "factual-021",
+   "category": "factual",
+   "family": "hard",
+   "hard": true,
+   "instruction": "In what year did the Titanic sink?",
+   "truth": {
+    "kind": "accepted",
+    "value": [
+     1912
+    ],
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "factual-022",
+   "category": "factual",
+   "family": "hard",
+   "hard": true,
+   "instruction": "What is the 15th Fibonacci number, counting 1, 1, 2, 3, 5 from the first?",
+   "truth": {
+    "kind": "accepted",
+    "value": [
+     610
+    ],
+    "tol": 0.0
+   }
+  },
+  {
+   "id": "factual-023",
+   "category": "factual",
+   "family": "hard",
+   "hard": true,
+   "instruction": "How many sides does a dodecagon have?",
+   "truth": {
+    "kind": "accepted",
+    "value": [
+     12
+    ],
+    "tol": 0.0
+   }
+  }
+ ]
+}

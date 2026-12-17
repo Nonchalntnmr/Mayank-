@@ -4,12 +4,12 @@
 // rebuild the current turn from events are the terminal's (horizon/session.py); a test holds the two together.
 // Nothing here is animated without an event: a record lights because an event names it.
 
-export const STATES = ["pending", "sourced", "unsupported", "agreed", "disputed", "contested"];
-export const GLYPH = { pending: "·", sourced: "●", unsupported: "○", agreed: "◐", disputed: "✕", contested: "◆" };
+export const STATES = ["pending", "sourced", "unsupported", "agreed", "disputed", "contested", "computed"];
+export const GLYPH = { pending: "·", sourced: "●", unsupported: "○", agreed: "◐", disputed: "✕", contested: "◆", computed: "✓" };
 export const WORD = { pending: "checking", sourced: "near your records", unsupported: "unsupported", agreed: "models agree",
-                      disputed: "disputed", contested: "contested" };
+                      disputed: "disputed", contested: "contested", computed: "computed and checked" };
 const COLOUR = { pending: "var(--ink3)", sourced: "var(--ink)", unsupported: "var(--ink3)", agreed: "var(--cyan)",
-                 disputed: "var(--rose)", contested: "var(--rose)" };
+                 disputed: "var(--rose)", contested: "var(--rose)", computed: "var(--ink)" };
 
 export function blank() {
   return { origin: null, question: "", words: [], hits: [], about: 0, plan: null, checks: [], answer: null, claims: [],
@@ -22,11 +22,12 @@ export function reduce(t, ev) {
   else if (k === "retrieve") { t.hits = ev.hits || []; t.about = ev.about || 0; }
   else if (k === "orchestrate") {
     if (ev.purpose) t.checks.push({ by: ev.chosen, purpose: ev.purpose, done: false });
-    else { t.plan = { chosen: ev.chosen, fallbacks: ev.fallbacks || [], mode: ev.mode, tier: ev.tier, refused: ev.refused };
+    else { t.plan = { chosen: ev.chosen, fallbacks: ev.fallbacks || [], mode: ev.mode, tier: ev.tier, refused: ev.refused, why: ev.why ?? null };
            if (ev.pinned) t.plan.pinned = ev.pinned; }
   }
   else if (k === "answer") t.answer = { interaction: ev.interaction, text: ev.text, served_by: ev.served_by, cost_usd: ev.cost_usd,
-                                        sent: ev.sent || [], test_double: ev.test_double, withheld: ev.withheld, seconds: ev.seconds };
+                                        sent: ev.sent || [], test_double: ev.test_double, withheld: ev.withheld, seconds: ev.seconds,
+                                        status: ev.status ?? null, checks: ev.checks ?? null };
   else if (k === "claims") t.claims = (ev.claims || []).map((c, i) => ({ i, text: c, state: "pending", evidence: [], method: "", history: [] }));
   else if (k === "verify") {
     const c = t.claims[ev.i];

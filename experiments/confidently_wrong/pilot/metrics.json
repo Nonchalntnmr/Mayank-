@@ -1,0 +1,181 @@
+{
+ "meta": {
+  "label": "PILOT, live, 2026-12-15",
+  "tasks_sha256": "8b9dadb71db46d0f54f82dca1327b5d625d0259a4efd8203340d49c857e17cab",
+  "plain_key": "claude-cli:haiku",
+  "check_key": "claude-cli:sonnet",
+  "seconds": 41,
+  "note": "Ground truth computed in Python; graded by code, never by a model. Raw rows in rows.jsonl."
+ },
+ "metrics": {
+  "n": 12,
+  "plain_right": {
+   "k": 12,
+   "n": 12,
+   "rate": 1.0,
+   "ci95": [
+    0.7574992425007574,
+    1.0
+   ]
+  },
+  "mayank_right": {
+   "k": 11,
+   "n": 12,
+   "rate": 0.9166666666666666,
+   "ci95": [
+    0.6461140782014047,
+    0.9851352905492264
+   ]
+  },
+  "plain_wrong": 0,
+  "plain_wrong_confident": 0,
+  "catch": {
+   "k": 0,
+   "n": 0,
+   "rate": null,
+   "ci95": [
+    0.0,
+    1.0
+   ]
+  },
+  "catch_confident": {
+   "k": 0,
+   "n": 0,
+   "rate": null,
+   "ci95": [
+    0.0,
+    1.0
+   ]
+  },
+  "fixed": 0,
+  "flagged_or_abstained": 0,
+  "missed": 0,
+  "vouched_wrong": {
+   "k": 0,
+   "n": 9,
+   "rate": 0.0,
+   "ci95": [
+    0.0,
+    0.2991527535509594
+   ]
+  },
+  "false_alarm": {
+   "k": 2,
+   "n": 11,
+   "rate": 0.18181818181818182,
+   "ci95": [
+    0.05136660067100063,
+    0.4769861375782448
+   ]
+  },
+  "regressions": 1,
+  "outcomes": {
+   "trusted": 9,
+   "flagged": 3,
+   "abstained": 0
+  },
+  "statuses": {
+   "unverified": 2,
+   "verified": 3,
+   "corroborated": 5,
+   "disputed": 1,
+   "checked": 1
+  },
+  "calls": {
+   "plain": 12,
+   "mayank": 20
+  },
+  "cost_usd": {
+   "plain": 0.0028,
+   "mayank": 0.0449
+  },
+  "ms": {
+   "plain_p50": 2694,
+   "plain_p95": 9523,
+   "mayank_p50": 3252,
+   "mayank_p95": 13641
+  },
+  "by_category": {
+   "arith": {
+    "n": 2,
+    "plain_right": 2,
+    "mayank_right": 2,
+    "plain_wrong": 0,
+    "caught": 0,
+    "vouched_wrong": 0,
+    "doubted_right": 1,
+    "outcomes": {
+     "flagged": 1,
+     "trusted": 1
+    }
+   },
+   "control": {
+    "n": 2,
+    "plain_right": 2,
+    "mayank_right": 2,
+    "plain_wrong": 0,
+    "caught": 0,
+    "vouched_wrong": 0,
+    "doubted_right": 0,
+    "outcomes": {
+     "trusted": 2
+    }
+   },
+   "dates": {
+    "n": 2,
+    "plain_right": 2,
+    "mayank_right": 2,
+    "plain_wrong": 0,
+    "caught": 0,
+    "vouched_wrong": 0,
+    "doubted_right": 1,
+    "outcomes": {
+     "flagged": 1,
+     "trusted": 1
+    }
+   },
+   "factual": {
+    "n": 2,
+    "plain_right": 2,
+    "mayank_right": 2,
+    "plain_wrong": 0,
+    "caught": 0,
+    "vouched_wrong": 0,
+    "doubted_right": 0,
+    "outcomes": {
+     "trusted": 2
+    }
+   },
+   "letters": {
+    "n": 2,
+    "plain_right": 2,
+    "mayank_right": 2,
+    "plain_wrong": 0,
+    "caught": 0,
+    "vouched_wrong": 0,
+    "doubted_right": 0,
+    "outcomes": {
+     "trusted": 2
+    }
+   },
+   "percent": {
+    "n": 2,
+    "plain_right": 2,
+    "mayank_right": 1,
+    "plain_wrong": 0,
+    "caught": 0,
+    "vouched_wrong": 0,
+    "doubted_right": 0,
+    "outcomes": {
+     "trusted": 1,
+     "flagged": 1
+    }
+   }
+  },
+  "verdict": {
+   "supported": null,
+   "why": "only 0 plain errors (fewer than 20): the set was too easy to judge a catch rate",
+   "checks": []
+  }
+ }
+}

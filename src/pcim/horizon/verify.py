@@ -13,6 +13,8 @@ A claim's state says how it was checked, and the words are kept apart on purpose
                   the claim, never written over it.
     contested     a record that supports it is itself contested: ALTER detected a contradiction between it
                   and another memory. Both sides are shown.
+    computed      MAYANK's kernel computed it here and checked it a second, independent way (for example, recomputed
+                  with exact fractions); no model was asked. This is the one state backed by an independent method.
 
 No claim is called true. `sourced` means "your records say so", with the record named.
 """
@@ -23,7 +25,7 @@ import re
 
 import numpy as np
 
-STATES = ("pending", "sourced", "unsupported", "agreed", "disputed", "contested")
+STATES = ("pending", "sourced", "unsupported", "agreed", "disputed", "contested", "computed")
 MAX_CLAIMS = 12
 MIN_WORDS = 5
 SUPPORT = 0.5   # half way up the embedder's relevance band: the same bar as "about" in MAYANK's search
@@ -170,6 +172,8 @@ def uncertainty(c: dict) -> str:
         return "a second model did not dispute it; that is agreement between models, not evidence"
     if s == "disputed":
         return "a second model disputed it; see its reason and correction"
+    if s == "computed":
+        return "computed here and checked a second, independent way; no model was asked"
     if s == "unsupported":
         return "nothing of yours supports or contradicts it; it is the model's statement alone"
     return "not checked yet"

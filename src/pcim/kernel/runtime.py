@@ -89,12 +89,34 @@ class ScriptedModels:
         return text, {"model": arm, "cost_usd": cost, "latency_ms": ms}
 
 
+EVIDENCE = ("verified", "grounded", "checked", "tested")   # an independent check of the thing itself
+
+
+def verification_summary(ver: dict) -> dict:
+    """A verification, as a screen needs it: one word for how far it was checked, in the order _finish decides the run's
+    status, and each check. "corroborated" (two models agree) is kept apart from evidence (a computation, a source, a
+    test): agreement is not proof, and a screen must never draw it as if it were."""
+    label = ("verified" if ver.get("ok") else "tested" if ver.get("tested") else "checked" if ver.get("checked") else
+             "grounded" if ver.get("grounded") else "corroborated" if ver.get("corroborated") else
+             "disputed" if ver.get("disputed") else "unchecked" if ver.get("unchecked") else
+             "not in the files" if ver.get("abstained") else "failed" if ver.get("failed") else "unverified")
+    second = ver.get("second") if isinstance(ver.get("second"), dict) else None
+    return {"label": label, "evidence": label in EVIDENCE,
+            "checks": [{"name": str(c.get("name"))[:120], "ok": bool(c.get("ok")), "how": str(c.get("how") or "")[:240]}
+                       for c in (ver.get("checks") or [])[:12]],
+            "second": {"arm": second.get("arm"), "text": str(second.get("text") or "")[:600]} if second else None}
+
+
 class RunContext:
     """One run's shared state and the gates every agent goes through."""
 
     def __init__(self, kernel: "Kernel", run_id: str, instruction: str, *, allow_models: bool, allow_goals: bool,
-                 authorized: bool, files_root: Path | None, here, workers: int):
+                 authorized: bool, files_root: Path | None, here, workers: int, stop: threading.Event | None = None):
         self.kernel, self.run_id = kernel, run_id
+        # set to stop the run: no agent that has not begun begins, and no model call that has not begun is made; an agent
+        # or a model call already under way finishes (a thread cannot be stopped), and the run ends "cancelled"
+        self.stop = stop or threading.Event()
+        self.halted = False   # set when the stop actually kept an agent or a model call from beginning
         self.state: dict = {"instruction": instruction}
         self.lock = threading.Lock()
         self.store, self.bus, self.ci, self.uid = kernel.store, kernel.bus, kernel.ci, kernel.uid
@@ -122,6 +144,30 @@ class RunContext:
             raise PermissionError(f"{agent.spec.name} may not write {sorted(extra)}")
         with self.lock:
             self.state.update(out)
+        try:
+            self._cognitive_events(agent.spec.name, out)
+        except Exception:   # telling a screen what happened never changes what happened
+            pass
+
+    def _cognitive_events(self, name: str, out: dict) -> None:
+        """What the run now knows, as it comes to know it: what memory was used, the answer the moment it exists (before
+        it is checked), and how it was checked. A screen draws only these; nothing it shows is invented."""
+        if "context" in out:
+            c = out["context"] or {}
+            self.emit("memory.used", name, source=c.get("source"),
+                      items=[{"id": i.get("id"), "kind": i.get("kind"), "score": i.get("score"), "age_days": i.get("age_days"),
+                              "label": " ".join(str(i.get("text") or "").split())[:80]} for i in (c.get("items") or [])[:8]])
+        if "answer" in out and out["answer"]:
+            a = out["answer"]
+            self.emit("answer.ready", name, text=str(a.get("text") or "")[:6000], source=a.get("source"), arm=a.get("arm"))
+        if "verification" in out and out["verification"]:
+            self.emit("verify.result", name, **verification_summary(out["verification"]))
+        if "recovered" in out and (out["recovered"] or {}).get("answer"):
+            r = out["recovered"]
+            self.emit("answer.ready", name, text=str(r["answer"].get("text") or "")[:6000], source=r["answer"].get("source"),
+                      arm=r["answer"].get("arm"), revised=True)
+            if r.get("verification"):
+                self.emit("verify.result", name, revised=True, **verification_summary(r["verification"]))
 
     def emit(self, kind: str, agent: str | None = None, **data) -> None:
         if core.abandoned():
@@ -130,6 +176,9 @@ class RunContext:
 
     # models: permission, the run's allowance, the agent's budget, then ALTER
     def ask(self, agent, prompt: str, arm: str | None) -> tuple[str | None, dict]:
+        if self.stop.is_set():
+            self.halted = True
+            return None, {"error": "cancelled: no model call is made once the run is stopped"}
         name = agent.spec.name
         if "call_model" not in agent.spec.permissions or not self.allow_models:
             return None, {"error": "this run allows no model"}
@@ -163,6 +212,7 @@ class RunContext:
                 if used >= agent.spec.budget.model_calls or self.spent >= agent.spec.budget.usd:
                     return None, {"error": f"{name} has used its budget ({used} calls, ${self.spent:.2f})"}
                 self.calls[name] = used + 1
+        self.emit("model.start", name, arm=arm)   # a real call begins now (a cached or shared answer never says this)
         t0 = time.perf_counter()
         waited = time.perf_counter()
         self.kernel.model_slots.acquire()
@@ -360,13 +410,13 @@ class Kernel:
     def run(self, instruction: str, *, mode: str = "do", allow_models: bool = False, allow_goals: bool = False,
             authorized: bool = False, files_root: Path | None = None, here=None, workers: int | None = None,
             only=None, exclude=(), priority: str = "critical", force: dict | None = None, check: bool = False,
-            run_id: str | None = None) -> dict:
+            run_id: str | None = None, stop: threading.Event | None = None) -> dict:
         t0 = time.perf_counter()
         run_id = run_id or "run_" + uuid.uuid4().hex[:12]   # a background job names its run before it starts (kernel/queue.py)
         workers = int(workers or self.policy["workers"])
         self.store.add_run(run_id, instruction, mode)
         ctx = RunContext(self, run_id, instruction, allow_models=allow_models, allow_goals=allow_goals, authorized=authorized,
-                         files_root=Path(files_root).resolve() if files_root else None, here=here, workers=workers)
+                         files_root=Path(files_root).resolve() if files_root else None, here=here, workers=workers, stop=stop)
         ctx.force = force or None   # experiments only: a first route chosen in advance (Recovery is then measured on it)
         ctx.corroborate = bool(check)   # --check: a second, different model for short answers nothing could compute
         ctx.emit("run.start", None, mode=mode, instruction=instruction, models=ctx.allow_models, workers=workers)
@@ -420,6 +470,9 @@ class Kernel:
         from .core import Result
 
         def fn():
+            if ctx.stop.is_set():
+                ctx.halted = True
+                return Result(False, note="stopped: the run was cancelled before it began")
             if missing:
                 return Result(False, note=f"has no {', '.join(missing)}")
             r = agent.run(ctx)
@@ -438,6 +491,14 @@ class Kernel:
         ans = rec.get("answer") if better else s.get("answer")
         ver = rec.get("verification") if better else s.get("verification")
         verified = bool(ver and ver.get("ok"))
+        answers = None
+        second = (ver or {}).get("second")
+        if (ver or {}).get("disputed") and isinstance(second, dict) and second.get("text") and (ans or {}).get("text"):
+            # two models disagree: the person sees both, each by name, and that neither is checked, never one of them alone
+            first_by = (s.get("route") or {}).get("arm") or (ans or {}).get("arm") or "the first model"
+            answers = [{"by": first_by, "text": ans["text"]}, {"by": second.get("arm") or "a second model", "text": second["text"]}]
+            ans = {**ans, "text": "Two models disagree, and neither answer is checked:\n"
+                   + "\n".join(f"- {a['by']}: {' '.join(str(a['text']).split())[:400]}" for a in answers)}
         ran = [n for n, r in results.items() if r.attempts > 0]
         failed = {n: r.note for n, r in results.items() if not r.ok and r.attempts > 0}
         skipped = [n for n, r in results.items() if r.attempts == 0]
@@ -445,7 +506,7 @@ class Kernel:
         route = s.get("route") or {}
         body = {"instruction": s["instruction"], "answer": (ans or {}).get("text"), "source": (ans or {}).get("source"),
                 "plan": route.get("plan"), "arm": route.get("arm"), "verified": verified,
-                "checks": (ver or {}).get("checks", []), "coalition": choice.selected, "failed": failed}
+                "checks": (ver or {}).get("checks", []), "coalition": choice.selected, "failed": failed, "answers": answers}
         src = (ans or {}).get("source")
         if ans is None and failed:
             ans = {"text": "Not done: the run failed before it could act (" + "; ".join(f"{n}: {w}" for n, w in failed.items())[:300] + ").", "source": "failed"}
@@ -460,7 +521,14 @@ class Kernel:
                     "tried": [{k: v for k, v in t.items() if k != "said"} for t in tried], "referee": (ver or {}).get("referee"),
                     "said": ((ans or {}).get("code") or {}).get("said") or rec.get("said", ""), "backend": (ver or {}).get("backend")}
             body["code"] = code
-        status = "failed" if src == "failed" else ("thought" if mode == "think" else "verified" if verified and src not in ("clarify", "declined") else
+        # cancelled only if stopping it left something undone: a stop that came after every agent had finished changes nothing
+        stopped = ctx.stop.is_set() and ctx.halted   # an agent skipped for another reason (a failed input) is not a cancel
+        if stopped:
+            verified = body["verified"] = False
+            if ans is None or src == "failed":
+                ans = {"text": "Not done: cancelled before it finished.", "source": "cancelled"}
+                body["answer"], body["source"], src = ans["text"], "cancelled", "cancelled"
+        status = "cancelled" if stopped else "failed" if src == "failed" else ("thought" if mode == "think" else "verified" if verified and src not in ("clarify", "declined") else
                   "asked" if src == "clarify" else "declined" if src == "declined" else "needs a model" if src == "none" else
                   "not in the files" if (src == "cite" and (ver or {}).get("abstained")) else
                   "tested" if (ver or {}).get("tested") else "checked" if (ver or {}).get("checked") else
@@ -476,6 +544,6 @@ class Kernel:
             except Exception:
                 pass
         return {"run": ctx.run_id, "mode": mode, "status": status, "cls": ctx.cls, "plan": route.get("plan"), "arm": route.get("arm"),
-                "answer": (ans or {}).get("text"), "source": (ans or {}).get("source"), "verified": verified,
+                "answer": (ans or {}).get("text"), "source": (ans or {}).get("source"), "verified": verified, "answers": answers,
                 "checks": (ver or {}).get("checks", []), "code": code, "coalition": choice.selected, "trace": choice.trace, "ran": ran,
                 "failed": failed, "skipped": skipped, "ms": round(ms, 1), "cost": cost, "state": s}
