@@ -372,7 +372,8 @@ class PersonalCI:
         adapter = self._adapter(provider, model)
         interaction_id = new_id("int")
         queries, plan = None, None
-        if self.plan_context and self.embedder.planned_retrieval and getattr(adapter, "can_plan", True):
+        if (self.plan_context and self.embedder.planned_retrieval and getattr(adapter, "can_plan", True)
+                and self.memory.embeddings(user_id)[0]):   # a store with nothing to find needs no searches planned
             # The planner sees the request only, which this vendor receives anyway (planner.py).
             queries, plan = plan_queries(adapter, task)
             self.audit.append(user_id, "context.plan", interaction=interaction_id, provider=provider,
@@ -426,6 +427,7 @@ class PersonalCI:
             "candidates_considered": cs_len,
             "retrieval_plan": queries,
             "plan_usage": dataclasses.asdict(plan.usage) if plan is not None else None,
+            "plan_model": getattr(plan, "model", None) if plan is not None else None,
             "embedder": self.embedder.name,
             "selection": cx.explain,
             "out_of_scope": cx.out_of_scope,
@@ -591,6 +593,13 @@ class PersonalCI:
                                  "credential_problem": cred})
                 self.audit.append(user_id, "route.fallback", model=c.key, error=type(e).__name__, kind=kind,
                                   status=status, credential_problem=cred)
+                from .adapters.base import stream_sink
+                shown = stream_sink()
+                if shown is not None:   # what the failed attempt streamed is not the answer: clear it
+                    try:
+                        shown("")
+                    except Exception:  # noqa: BLE001 - a window that fails to draw must not stop the fallback
+                        pass
                 if kind in PROVIDER_WIDE_KINDS:  # same key / login / config: its other models cannot do better
                     dead[c.entry.provider] = f"{c.entry.provider} has a {'credential problem' if cred else 'setup problem'}"
         creds = sorted({a["model"].split(":")[0] for a in attempts if a.get("credential_problem")})

@@ -20,12 +20,26 @@ The steps of a question, in order:
 from __future__ import annotations
 
 import datetime as dt
+import json
+import re
 import threading
 import time
 from dataclasses import dataclass, field as dc_field
 
+from ..adapters.base import streaming
 from . import verify
 from .bus import Bus
+
+
+_DRAFT_GOAL = re.compile(r'"goal"\s*:\s*"((?:[^"\\]|\\.)*)"')
+_DRAFT_ACTION = re.compile(r'"action"\s*:\s*"((?:[^"\\]|\\.)*)"')
+
+
+def _unjson(s: str) -> str:
+    try:
+        return json.loads(f'"{s}"')[:200]
+    except ValueError:
+        return s[:200]
 
 
 def space(plan) -> dict:
@@ -55,6 +69,7 @@ class Turn:
     error: str | None = None
     done: bool = False
     first_answer_s: float | None = None
+    first_text_s: float | None = None   # when the first words of the answer appeared (streaming)
     check: dict | None = None
     raised: BaseException | None = None
 
@@ -86,11 +101,15 @@ class Runtime:
                 self._runs = False
         return {"ws": self.ws, "queue": self.queue, "ledger": self.ledger, "runs": self._runs or None}
 
-    def field(self) -> dict:
+    def field(self, project: bool = True) -> dict:
+        """The person's records as a field. `project=False` returns them at once without meaning space
+        (mayank.build), for the first frame; the projected field follows."""
         from .. import mayank
         with self._field_lock:
-            self._field = mayank.field(self.ci, self.uid, **self.field_kw())
-            return self._field
+            f = mayank.field(self.ci, self.uid, project=project, **self.field_kw())
+            if project or self._field is None or not self._field.get("projected"):
+                self._field = f
+            return f
 
     def entities(self) -> dict[str, dict]:
         f = self._field or self.field()
@@ -135,7 +154,8 @@ class Runtime:
             self.bus.emit("orchestrate", **t.plan)
 
             try:
-                a = mayank.ask(self.ci, self.uid, t.question, first=first, **({"pinned": pinned} if pinned else {}))
+                with streaming(self._shown(t)):
+                    a = mayank.ask(self.ci, self.uid, t.question, first=first, **({"pinned": pinned} if pinned else {}))
             except RoutingError as e:
                 t.raised = e
                 raise
@@ -171,6 +191,37 @@ class Runtime:
         if raise_errors and t.raised is not None:
             raise t.raised
         return t
+
+    def _shown(self, t: Turn):
+        """The answer as the model writes it, to this process's windows (bus.local "partial"), at most about 16
+        times a second; the `answer` event that follows carries all of it."""
+        last = {"at": 0.0}
+
+        def sink(text: str) -> None:
+            now = time.monotonic()
+            if text and now - last["at"] < 0.06:
+                return
+            last["at"] = now
+            if text and t.first_text_s is None:
+                t.first_text_s = round(now - t.started, 3)
+            self.bus.local("partial", text=text, seconds=round(now - t.started, 2))
+        return sink
+
+    def _drafting(self, t: Turn):
+        """While an objective is being written: the readings and steps the model has written so far, read from
+        its unfinished reply. A draft only: code checks the finished reply before it becomes the objective."""
+        last = {"at": 0.0}
+
+        def sink(text: str) -> None:
+            now = time.monotonic()
+            if text and now - last["at"] < 0.15:
+                return
+            last["at"] = now
+            readings = [_unjson(m) for m in _DRAFT_GOAL.findall(text)][:5]
+            steps = [_unjson(m) for m in _DRAFT_ACTION.findall(text)][:12]
+            self.bus.local("partial", text="", objective=True, readings=readings, steps=steps,
+                           chars=len(text), seconds=round(now - t.started, 2))
+        return sink
 
     def kernel_run(self, question: str, kernel, *, why: str = "", stop=None, sid: str | None = None) -> Turn:
         """A request the front door routes to the kernel (a calculation its solvers recognise, or one function to
@@ -308,8 +359,9 @@ class Runtime:
                       "for_you": self.for_you(md), "space": space(plan)}
             self.bus.emit("orchestrate", **t.plan)
             kw = {**({"pinned": pinned} if pinned else {}), **proj}   # in a project folder: compiled for that project,
-            rec = (ic.answer(self.ci, self.uid, answers_to, answers, **kw)   # its permissions and vendors
-                   if answers_to else ic.compile_intent(self.ci, self.uid, t.question, **kw))
+            with streaming(self._drafting(t)):
+                rec = (ic.answer(self.ci, self.uid, answers_to, answers, **kw)   # its permissions and vendors
+                       if answers_to else ic.compile_intent(self.ci, self.uid, t.question, **kw))
             ev = ob.event(rec)
             ev["seconds"] = round(time.monotonic() - started, 3)
             try:   # the compile call's cost lives on its interaction
@@ -534,7 +586,7 @@ class Runtime:
                               "unrated": d.get("unrated", 0)}
 
         def recent():
-            f = self.field()
+            f = self.field(project=False)   # kinds, labels and times only: never waits for meaning space
             now = dt.datetime.now(dt.timezone.utc)
             fresh = []
             for e in f["entities"]:

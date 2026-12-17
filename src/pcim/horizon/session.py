@@ -43,7 +43,14 @@ class Session:
                 t["plan"] = {x: ev.get(x) for x in ("chosen", "fallbacks", "mode", "tier", "refused", "why", "for_you", "space")}
                 if ev.get("pinned"):
                     t["plan"]["pinned"] = ev["pinned"]
+        elif k == "partial":   # local only (bus.LOCAL): the answer as it is written, until `answer` arrives
+            if ev.get("objective"):
+                if not t["objective"]:
+                    t["draft"] = {x: ev.get(x) for x in ("readings", "steps", "chars", "seconds")}
+            elif not t["answer"]:
+                t["partial"] = ev.get("text") or ""
         elif k == "answer":
+            t.pop("partial", None)
             t["answer"] = {x: ev.get(x) for x in ("interaction", "text", "served_by", "cost_usd", "sent", "test_double",
                                                    "withheld", "seconds", "status", "checks")}
         elif k == "claims":
@@ -63,6 +70,7 @@ class Session:
             if isinstance(i, int) and 0 <= i < len(t["claims"]):
                 t["claims"][i]["correction"] = {x: ev.get(x) for x in ("by", "why", "text")}
         elif k == "objective":
+            t.pop("draft", None)
             t["objective"] = {x: ev.get(x) for x in OBJ_KEYS}
         elif k == "learned":
             t["learned"] = {x: ev.get(x) for x in ("interaction", "worked", "corrected", "reward", "before", "after", "what")}

@@ -39,6 +39,8 @@ and is withheld entirely if it quotes the request.
 
 from __future__ import annotations
 
+import collections
+import copy
 import getpass
 import json
 import os
@@ -47,10 +49,16 @@ import secrets
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
 from pathlib import Path
 
-from .base import AgentStep, ModelResponse, ProviderError, RenderedPrompt, Usage, classify_status
+from .base import AgentStep, ModelResponse, ProviderError, RenderedPrompt, Usage, classify_status, stream_sink
+
+# Retrieval planning (planner.py) runs on the model E2 measured it with, Haiku: recall at 10 rose from 0.72 to
+# 0.86 (experiments/e2/CALIBRATION.md, finding 4). PCIM_PLANNER_MODEL overrides it.
+PLANNER_MODEL = "haiku"
+PLANNER_CHOICES = ("haiku", "sonnet", "opus", "same")
 
 PROTOCOL = """You are connected to CI through a text relay. You have no callable tools in this session. Your process's working directory is an empty sandbox, not the person's workspace.
 
@@ -292,7 +300,7 @@ class ClaudeCLIAdapter:
 
     def __init__(self, model: str = "opus", binary: str | None = None, workdir: str | Path | None = None,
                  timeout: float = 600.0, max_budget_usd: float = 1.0, effort: str | None = None, runner=None,
-                 isolate_identity: bool = True, require_isolation: bool | None = None):
+                 isolate_identity: bool = True, require_isolation: bool | None = None, popen=None):
         self.model = model
         self.binary = binary or os.environ.get("PCIM_CLAUDE_BIN", "claude")
         self.home = Path(os.environ.get("PCIM_HOME", Path.home() / ".pcim"))
@@ -302,6 +310,10 @@ class ClaudeCLIAdapter:
         self.max_budget_usd = max_budget_usd
         self.effort = effort
         self._run = runner or subprocess.run
+        # Streaming starts the CLI with Popen. A caller that injected a runner (tests, the probe) streams only
+        # if it injected a Popen too, so an injected runner always sees every call.
+        self._popen = popen or (subprocess.Popen if runner is None else None)
+        self._planner: "ClaudeCLIAdapter | None" = None
         self.calls = 0
         self.isolate_identity = isolate_identity
         # identity-sensitive use: refuse unless isolation is verified for the installed CLI
@@ -392,7 +404,87 @@ class ClaudeCLIAdapter:
         env["CLAUDE_CONFIG_DIR"] = str(cfg)
         return env, cfg
 
-    def _call(self, system: str, prompt: str) -> tuple[dict, float, dict]:
+    def planner(self) -> "ClaudeCLIAdapter":
+        """The adapter that writes retrieval searches (planner.py): this login, isolation and runner, on the model
+        E2 measured planning with (Haiku). It sees the request alone, which this vendor receives anyway.
+        PCIM_PLANNER_MODEL picks another of haiku | sonnet | opus, or `same` for the answering model."""
+        want = os.environ.get("PCIM_PLANNER_MODEL", PLANNER_MODEL).strip().lower()
+        if want not in PLANNER_CHOICES or want in ("same", self.model):
+            return self
+        if self._planner is None or self._planner.model != want:
+            p = copy.copy(self)
+            p.model, p.effort, p.calls, p._planner = want, None, 0, None
+            self._planner = p
+        return self._planner
+
+    def _stream(self, argv: list[str], prompt: str, workdir: Path, env: dict, sink) -> subprocess.CompletedProcess:
+        """The call with the answer shown as it is written: `sink(text so far)` after each piece. The CLI prints
+        stream-json, whose last line is the same result object --output-format json prints, so everything after
+        it (receipts, cost, errors) is unchanged. Only how the CLI prints changes, not what it sends
+        (cli_probe runs a streaming trial through the relay)."""
+        argv = list(argv)
+        argv[argv.index("--output-format") + 1] = "stream-json"
+        argv += ["--verbose", "--include-partial-messages"]
+        p = self._popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                        cwd=str(workdir), env=env)
+        err: list[str] = []
+        fired = threading.Event()
+
+        def feed():
+            try:
+                p.stdin.write(prompt)
+                p.stdin.close()
+            except (BrokenPipeError, OSError, ValueError):
+                pass
+
+        def kill():
+            fired.set()
+            p.kill()
+
+        threading.Thread(target=feed, daemon=True).start()
+        t_err = threading.Thread(target=lambda: err.append(p.stderr.read() or ""), daemon=True)
+        t_err.start()
+        timer = threading.Timer(self.timeout, kill)
+        timer.daemon = True
+        timer.start()
+        result, tail, text = None, collections.deque(maxlen=40), ""
+        try:
+            sink("")
+        except Exception:  # noqa: BLE001 - a window that fails to draw must not stop the call
+            pass
+        try:
+            for line in p.stdout:
+                tail.append(line)
+                try:
+                    d = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(d, dict):
+                    continue
+                if d.get("type") == "result":
+                    result = line
+                elif d.get("type") == "stream_event":
+                    ev = d.get("event") or {}
+                    delta = ev.get("delta") or {}
+                    if ev.get("type") == "content_block_delta" and delta.get("type") == "text_delta":
+                        text += str(delta.get("text") or "")
+                        try:
+                            sink(text)
+                        except Exception:  # noqa: BLE001
+                            pass
+            p.wait()
+        finally:
+            timer.cancel()
+            if p.poll() is None:
+                p.kill()
+                p.wait()
+        t_err.join(timeout=2)
+        if fired.is_set():
+            raise subprocess.TimeoutExpired(argv, self.timeout)
+        return subprocess.CompletedProcess(argv, p.returncode, stdout=result if result is not None else "".join(tail),
+                                           stderr="".join(err))
+
+    def _call(self, system: str, prompt: str, sink=None) -> tuple[dict, float, dict]:
         resolved_bin = _resolve_binary(self.binary)
         env = {k: v for k, v in os.environ.items() if k not in _DROP_ENV and not _reroutes(k)}
         for k, v in QUIET_ENV.items():
@@ -414,8 +506,11 @@ class ClaudeCLIAdapter:
                 fh.write(system)
             t0 = time.perf_counter()
             try:
-                proc = self._run(self._argv(sys_path, binary=resolved_bin), input=prompt, capture_output=True,
-                                 text=True, timeout=self.timeout, cwd=str(workdir), env=env)
+                if sink is not None and self._popen is not None:
+                    proc = self._stream(self._argv(sys_path, binary=resolved_bin), prompt, workdir, env, sink)
+                else:
+                    proc = self._run(self._argv(sys_path, binary=resolved_bin), input=prompt, capture_output=True,
+                                     text=True, timeout=self.timeout, cwd=str(workdir), env=env)
             except subprocess.TimeoutExpired:
                 raise ClaudeCLIError(f"claude CLI timed out after {self.timeout:g}s", retryable=True,
                                      kind="timeout") from None
@@ -469,7 +564,7 @@ class ClaudeCLIAdapter:
         return max(usage, key=lambda k: (usage[k] or {}).get("costUSD") or 0, default=self.model)
 
     def generate(self, prompt: RenderedPrompt, max_tokens: int | None = None) -> ModelResponse:
-        d, latency, iso = self._call(prompt.system, prompt.user)
+        d, latency, iso = self._call(prompt.system, prompt.user, sink=stream_sink())
         return ModelResponse(text=str(d.get("result", "")), usage=self._usage(d), cost_usd=d.get("total_cost_usd"),
                              latency_ms=latency, stop_reason=d.get("stop_reason") or "", model=self._served(d),
                              provider=self.provider, request_id=d.get("session_id"),

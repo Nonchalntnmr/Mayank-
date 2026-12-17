@@ -23,6 +23,11 @@ An event is a fact about the runtime, never an animation cue invented for the sc
     halt, resume  the stop-all switch, from either window
     error         a step failed; what failed and why, in one line
 
+One event is local (Bus.local): it reaches this process's windows and is never written to the log.
+
+    partial       the answer so far, while the model is still writing it (dozens a second; the `answer` event
+                  that follows carries the whole of it)
+
 `forget` removes the whole log (the person controls what is retained; `mayank forget session`).
 """
 from __future__ import annotations
@@ -35,6 +40,7 @@ STATE = "mayank.session"
 RING = 400
 KINDS = ("intent", "retrieve", "orchestrate", "answer", "claims", "verify", "contradiction", "correction",
          "execute", "complete", "halt", "resume", "error", "objective", "learned")
+LOCAL = ("partial",)
 TEXT_MAX = 1200
 _local = threading.Lock()
 
@@ -89,6 +95,18 @@ class Bus:
 
         with _local:
             self.ci.store.update_policy_state(self.uid, STATE, apply, note="MAYANK session")
+        for fn in list(self._listeners):
+            try:
+                fn(ev)
+            except Exception:   # a window that fails to draw must not stop the runtime
+                pass
+        return ev
+
+    def local(self, kind: str, **data) -> dict:
+        """An event for this process's windows only (LOCAL), never stored: it carries no seq."""
+        if kind not in LOCAL:
+            raise ValueError(f"unknown local event {kind!r}")
+        ev = {"kind": kind, "origin": self.origin, "local": True, **data}
         for fn in list(self._listeners):
             try:
                 fn(ev)

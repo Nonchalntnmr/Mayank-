@@ -161,6 +161,7 @@ class Nucleus:
         self.form = 0.0               # 0 the body, 1 the records by meaning
         self.form_target = 0.0
         self.pin_meaning = False      # a window showing records by meaning (search, a claim) holds that form
+        self.projected = True         # False until the records' places in meaning space are real (mayank.build)
         self.delay = np.zeros(0)
         self.anchor = np.zeros((0, 3))
         self.waves: list[list] = []   # [start time, strength]: real events in flight, as a band down the body
@@ -176,6 +177,7 @@ class Nucleus:
     def load(self, field: dict) -> None:
         now = dt.datetime.now(dt.timezone.utc)
         ents = [e for e in field.get("entities", []) if e.get("xyz")]
+        self.projected = bool(field.get("projected", True))
         old = dict(zip(self.ids, self.home)) if self.ids else {}
         self.ids = [e["id"] for e in ents]
         self.index = {i: k for k, i in enumerate(self.ids)}
@@ -318,7 +320,9 @@ class Nucleus:
             self.form_target = 0.0
         if self.body is None:
             self.form_target = 1.0
-        self.form = self.form_target if self.reduced else _ease(self.form, self.form_target, dt_s, 2.2)
+        # records by meaning only once their places are real: until then the body holds them (in their regions)
+        target = self.form_target if (self.projected or self.body is None) else 0.0
+        self.form = target if self.reduced else _ease(self.form, target, dt_s, 2.2)
         self.angle = sway * (1 - self.form) + self.spin * self.form
         self.waves = [w for w in self.waves if self.t - w[0] < 2.2]
         if self.objective is not None:

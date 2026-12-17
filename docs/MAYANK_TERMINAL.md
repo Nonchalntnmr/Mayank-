@@ -240,21 +240,46 @@ A source that cannot be read is named, never filled in. When nothing is waiting,
 
 All numbers were taken on 2026-12-17 on this machine: macOS 27.2, arm64, Python 3.14.
 
-**Start-up**, measured in a real pseudo-terminal on a throwaway demo store (`mayank`, 120×36):
+**Start-up**, measured in a real pseudo-terminal on a throwaway demo store (`mayank`, 120×36, MiniLM):
 
-| | hashing embedder | MiniLM (the default) |
+| | before | now |
 |---|---|---|
-| wordmark on screen | 0.10–0.11 s | 0.12 s |
-| composer usable | 0.10–0.11 s | 0.12 s |
-| nucleus built from the store | 0.15–0.16 s | 1.9 s |
+| wordmark on screen, composer usable | 0.18–0.19 s | 0.18–0.21 s |
+| your records on screen | 3.56–3.61 s | 0.28–0.33 s |
+| a question typed at once, answered (offline double) | after the records | 3.2–3.4 s |
+
+The records used to wait for meaning space: every start embedded every record again (2.4 s for 1,500 records,
+growing with the store) after importing the embedder (3.3 s). Now a memory's place comes from the vector the store
+already holds for it (sealed with your key, re-embedded by the engine whenever the embedder changes), the records
+are drawn at once in the body, and meaning space follows in the background. The view stays in the body until the
+places are real. The first question of a sitting still waits for the embedder to load, once.
 
 On exit the terminal is restored (exit status 0, alternate screen left).
 
-**One live question** on made-up research notes, with `claude-cli` routing to Opus:
+**One live question** on a demo store, pinned to `claude-cli:opus` ("In three short paragraphs, how should I plan
+a week of studying linear algebra?"):
 
-- first answer at 6.1 s and 8.7 s on two runs, costing $0.021 and $0.025
-- all claims matched to records within 41 ms of the answer
-- `/check` sent to `claude-cli:sonnet` disputed none of the 6 claims
+| | first words on screen | whole answer |
+|---|---|---|
+| before: planner on Opus, nothing shown until the end | — | 16.2 s (8.0–8.4 s on the other runs) |
+| now: planner on Haiku, the answer shown as it is written | 3.75 s and 4.49 s | 8.0 s and 8.4 s |
+
+Every question makes two calls: a retrieval planner writes up to four searches for your records, then the answer.
+E2 measured planning with Haiku (recall at 10 from 0.72 to 0.86); it had been running on the answering model. It
+now runs on Haiku through the same login (`PCIM_PLANNER_MODEL` changes it; `same` restores the old behaviour), and
+not at all when the store holds nothing it could find. The receipt names the planning model (`plan_model`). Run
+to run, the variation is large; these are single runs, not a benchmark.
+
+Earlier (2026-12-17, before these changes): first answer at 6.1 s and 8.7 s on two runs, costing $0.021 and $0.025;
+all claims matched to records within 41 ms of the answer; `/check` sent to `claude-cli:sonnet` disputed none of the
+6 claims.
+
+**Streaming and identity.** The answer is read from the CLI's stream-json output, whose last line is the same
+result object the plain call prints, so receipts and costs are unchanged; claims and checks wait for the whole
+answer. Only how the CLI prints changes. `python -m pcim.adapters.cli_probe` now rotates through an answer, an
+agent step and a streamed answer, recording each request through its relay: on CLI 2.1.316 all three were clean.
+An objective being compiled shows its draft (the most likely reading and the steps written so far) until code has
+checked the finished reply.
 
 **Frame cost** (`scripts/bench_horizon.py`, draw plus diff, synthetic fields):
 
@@ -279,7 +304,7 @@ If the measured frame time passes 60% of the frame budget, the number of structu
 
 ## Not done, and why
 
-- **The answer is not streamed token by token.** The governed `ask` path (consent, egress, audit, fallback) returns a whole answer. Streaming would have to go through every adapter and the egress check, and it does not exist yet. The answer appears the moment the model returns, and the steps before it appear as they happen.
+- **Streaming covers the `claude-cli` provider only.** The governed `ask` path (consent, egress, audit, fallback) is unchanged; the answer is shown as the CLI writes it. The Anthropic API, OpenAI-compatible, Google and local adapters still return a whole answer, which appears the moment it arrives. Agent steps and retrieval plans are never streamed.
 - **Gestures.** The cockpit is the page, so it keeps the page's camera-hands and XR as they are. Nothing new was added for gestures, and the terminal has none.
 - **No voice in the terminal.** `alter voice` exists, but the terminal view does not use it.
 - **The cockpit is the existing page plus a session panel.** It was not rebuilt; its renderer, shaders and body are unchanged.
