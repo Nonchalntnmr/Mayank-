@@ -16,7 +16,7 @@ def test_receipt_has_every_section_and_its_numbers_recompute(tmp_path, monkeypat
         assert f["sha256"] == hashlib.sha256((FIX / f["file"]).read_bytes()).hexdigest()
     n = len(r["facts"])
     assert rc["checks"]["quotes_found_word_for_word"] == f"{n} of {n}"
-    assert rc["checks"]["calculations_two_routes_agree"] == f"{len(r['calcs'])} of {len(r['calcs'])}"
+    assert rc["checks"]["calculations_two_evaluations_agree"].startswith(f"{len(r['calcs'])} of {len(r['calcs'])}")
     assert rc["checks"]["contradictions_recorded"] == 5 and rc["checks"]["contradictions_resolved_by_code"] == 0
     assert rc["cost"]["total_usd"] == 0.0 and rc["cost"]["model_calls"] == 0 and rc["cost"]["model"] is None
     assert rc["limits"] == runreceipt.LIMITS and rc["decisions_for_the_person"] == r["decisions"]

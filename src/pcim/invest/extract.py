@@ -34,6 +34,11 @@ UNIT_OF = {"gross_margin": "pct", "operating_margin": "pct", "price": "USD_per_s
 _KV = re.compile(r"^\s*(?:[-*]\s*)?(?P<label>[A-Za-z][A-Za-z &/\-]{1,48}?)\s*:\s*(?P<rest>\S.*)$")
 _NUM = re.compile(r"(?P<open>\()?(?P<neg>-)?\s*\$?\s*(?P<n>\d[\d,]*(?:\.\d+)?)\s*(?P<close>\))?\s*(?P<unit>%|billion|million|thousand|bn|m|k)?(?![A-Za-z0-9])", re.I)
 _PERIOD_TXT = re.compile(r"\bQ[1-4]\s*FY\s?\d{4}\b", re.I)
+WEAK = {"sales", "price", "shares"}      # bare labels that may mean something else than the company's own figure
+SCOPED = re.compile(r"segment|division|region|geograph|subsidiar|business unit|product line|\bonly\b|excluding", re.I)
+QUAL = re.compile(r"\b(prior|previous|last|year[- ]ago|ytd|year[- ]to[- ]date|ttm|trailing|full[- ]year|annual|half|h1|h2|"
+                  r"six months|nine months|twelve months|pro forma|adjusted|FY\s?\d{4})\b", re.I)
+_FOOT = re.compile(r"\[\d+\]")
 _SCALE = {"billion": Decimal(1000), "bn": Decimal(1000), "million": Decimal(1), "m": Decimal(1),
           "thousand": Decimal("0.001"), "k": Decimal("0.001")}
 
@@ -100,7 +105,10 @@ def _cells(line: str, sep: str) -> list[str]:
 def extract(docs: list[Doc]) -> dict:
     """All raw facts (before dedup), orphans and unmapped lines, in file and line order."""
     entities = sorted({d.front["entity"] for d in docs if d.front.get("entity")})
-    raw, orphans, unmapped = [], [], []
+    raw, orphans, unmapped, ambiguous = [], [], [], []
+
+    def amb(doc, i, metric, why):
+        ambiguous.append({"file": doc.name, "line": i, "quote": norm(doc.lines[i - 1]), "metric": metric, "why": why})
 
     def add(doc, i, entity, metric, period, value, unit, restated=False):
         raw.append(Fact("", entity, metric, period, value, unit, _span(doc, i), doc.klass, "rule", restated))
@@ -112,8 +120,13 @@ def extract(docs: list[Doc]) -> dict:
         ent0 = doc.front.get("entity")
         per0 = find_period(doc.front.get("period", ""))
         header = None   # (separator, [period per column])
+        section = ""
         for i in range(doc.body_from, len(doc.lines) + 1):
             line = doc.lines[i - 1]
+            h = re.match(r"\s*(#+)\s*(.*)", line)
+            if h:
+                section = h.group(2) if len(h.group(1)) >= 2 else ""
+                continue
             if not line.strip() or set(line.strip()) <= set("|-: "):
                 continue
             sep = "|" if line.lstrip().startswith("|") else ("," if doc.name.lower().endswith(".csv") and "," in line else None)
@@ -128,6 +141,9 @@ def extract(docs: list[Doc]) -> dict:
                 if metric is None or metric == "guidance":
                     if metric is None and len(cells) > 1 and cells[0] and any(_NUM.search(c) for c in cells[1:]):
                         unmapped.append({"file": doc.name, "line": i, "quote": norm(line), "label": cells[0]})
+                    continue
+                if SCOPED.search(section):
+                    amb(doc, i, metric, f"under the heading '{section}', which names a part of the company, not the whole")
                     continue
                 for k, c in enumerate(cells[1:], 1):
                     if not c or not _NUM.search(c):
@@ -159,6 +175,20 @@ def extract(docs: list[Doc]) -> dict:
                 if _NUM.search(_PERIOD_TXT.sub(" ", rest)) and len(label.split()) <= 6:
                     unmapped.append({"file": doc.name, "line": i, "quote": norm(line), "label": label})
                 continue
+            if SCOPED.search(section):
+                amb(doc, i, metric, f"under the heading '{section}', which names a part of the company, not the whole")
+                continue
+            if label.lower() in WEAK and ent == ent0 and not _entity_in(m.group("label").strip(), entities)[0]:
+                amb(doc, i, metric, f"the bare label `{label}` may not mean the company's own {metric}; name the company in the label")
+                continue
+            body = _FOOT.sub(" ", _PERIOD_TXT.sub(" ", rest))
+            if metric != "guidance":
+                if any(QUAL.search(g) for g in re.findall(r"\(([^)]*)\)", body)):
+                    amb(doc, i, metric, "the period is qualified (prior year, year to date, annual or similar), not a quarter this tool can place")
+                    continue
+                if len(list(_NUM.finditer(body))) > 1:
+                    amb(doc, i, metric, "two figures on one line; which one is meant is not clear")
+                    continue
             per = find_period(rest) or per0
             restated = bool(re.search(r"restated|revised", rest, re.I))
             if metric == "guidance":
@@ -180,7 +210,7 @@ def extract(docs: list[Doc]) -> dict:
                 orphans.append({"file": doc.name, "line": i, "quote": norm(line), "metric": metric, "why": why})
             else:
                 add(doc, i, ent, metric, per, v, unit, restated)
-    return {"raw": raw, "orphans": orphans, "unmapped": unmapped}
+    return {"raw": raw, "orphans": orphans, "unmapped": unmapped, "ambiguous": ambiguous}
 
 
 def dedupe(raw: list[Fact]) -> list[Fact]:

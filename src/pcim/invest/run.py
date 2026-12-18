@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import time
+from decimal import Decimal
 from pathlib import Path
 
 from . import FORMAT, calc as K, clarify, context, contradict, docs as DOCS, extract as X, memo as M, runreceipt, scoring as S
@@ -61,8 +62,8 @@ def run_memo(folder, question: str, *, given: dict | None = None, answer=None, y
     t = time.perf_counter()
     ex = X.extract(docs)
     facts = X.dedupe(ex["raw"])
-    R.update(facts=facts, orphans=ex["orphans"], unmapped=ex["unmapped"])
-    _stage(R, "extract facts with line provenance", t, f"{len(facts)} fact(s), {len(ex['orphans'])} orphan(s), {len(ex['unmapped'])} unmapped")
+    R.update(facts=facts, orphans=ex["orphans"], unmapped=ex["unmapped"], ambiguous=ex["ambiguous"])
+    _stage(R, "extract facts with line provenance", t, f"{len(facts)} fact(s), {len(ex['orphans'])} orphan(s), {len(ex['unmapped'])} unmapped, {len(ex['ambiguous'])} ambiguous")
     entities = sorted({f.entity for f in facts if f.metric == "revenue"})
     if len(entities) < 2:
         raise NotComparable("the folder needs revenue figures for two companies; found " + (", ".join(entities) or "none"))
@@ -148,7 +149,7 @@ def run_memo(folder, question: str, *, given: dict | None = None, answer=None, y
     t = time.perf_counter()
     ca, ma = calcs_for(A, period)
     cb, mb = calcs_for(B, period)
-    calcs = list(ca) + list(cb)
+    calcs = list(ca) + list(cb) + contradict.period_calcs(docs, A, B, period)
     by_a = {c.metric: c for c in ca}
     by_b = {c.metric: c for c in cb}
     interp = {}
@@ -165,7 +166,7 @@ def run_memo(folder, question: str, *, given: dict | None = None, answer=None, y
             row["calc"], row["leader_name"] = row["calc"].id, {"a": A, "b": B, "none": "neither"}[row["leader"]]
     R.update(calcs=calcs, missing=ma + mb, interp=interp,
              chosen_score=next(c for c in calcs if c.id == chosen["calc"]), leader=chosen["leader"])
-    _stage(R, "calculate (two routes each)", t, f"{len(calcs)} calculation(s), {sum(1 for c in calcs if c.agree)} agree, {len(R['missing'])} missing")
+    _stage(R, "calculate (each evaluated two ways)", t, f"{len(calcs)} calculation(s), {sum(1 for c in calcs if c.agree)} agree, {len(R['missing'])} missing")
     R["chosen_facts"] = [X.choose(facts, e, m, period)[0] for e in (A, B) for m in M.KEY_FACTS if X.choose(facts, e, m, period)[0]]
     # contradictions
     t = time.perf_counter()
@@ -184,6 +185,7 @@ def run_memo(folder, question: str, *, given: dict | None = None, answer=None, y
         counts[c.tag] = counts.get(c.tag, 0) + 1
     R["tag_counts"] = counts
     _stage(R, "write and tag claims (code sets every tag)", t, ", ".join(f"{k} {v}" for k, v in sorted(counts.items())))
+    R["cross_checks"] = cross_checks(facts, calcs)
     R["decisions"] = M.human_decisions(R)
     R["diff"] = context.diff(prev, R)
     R["finished"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
@@ -195,10 +197,27 @@ def run_memo(folder, question: str, *, given: dict | None = None, answer=None, y
     return R
 
 
+def cross_checks(facts, calcs) -> list[dict]:
+    """The few independent checks: a margin the filing's numbers give, against the margin a document states."""
+    out = []
+    for f in facts:
+        name = {"gross_margin": "gross_margin", "operating_margin": "op_margin"}.get(f.metric)
+        c = next((c for c in calcs if name and c.entity == f.entity and c.metric == name and c.period == f.period), None)
+        if c is not None:
+            out.append({"calc": c.id, "against_fact": f.id, "stated": str(f.value), "computed": str((c.value * 100).quantize(Decimal("0.1"))),
+                        "agree": abs(f.value - c.value * 100) <= contradict.PP})
+    for c in calcs:
+        if c.metric == "period_end_gap_days":
+            out.append({"calc": c.id, "against_fact": None, "stated": "two date algorithms", "computed": str(c.value), "agree": c.agree})
+    return out
+
+
 def write(R: dict, out) -> Path:
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "memo.md").write_text(M.render(R))
+    text = M.render(R)
+    R["recommendation_check"] = M.recommendation_check(text, R["claims"])
+    (out / "memo.md").write_text(text)
     (out / "memo.json").write_text(json.dumps(memo_json(R), indent=1, sort_keys=True))
     rc = runreceipt.build(R)
     (out / "receipt.json").write_text(json.dumps(plain(rc), indent=1, sort_keys=True))
@@ -209,7 +228,7 @@ def write(R: dict, out) -> Path:
 
 def memo_json(R: dict) -> dict:
     keys = ("format", "id", "question", "values", "assumptions", "pair", "period", "facts", "calcs", "missing", "orphans",
-            "unmapped", "contradictions", "hypotheses", "claims", "decisions", "plan", "tag_counts")
+            "unmapped", "ambiguous", "cross_checks", "contradictions", "hypotheses", "claims", "decisions", "plan", "tag_counts")
     d = {k: plain(R[k]) for k in keys if k in R}
     d["interpretations"] = {b: {str(h): {"calc": r["calc"], "leader": r["leader_name"]} for h, r in row.items()} for b, row in R["interp"].items()}
     return d

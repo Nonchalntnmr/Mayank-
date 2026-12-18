@@ -1,4 +1,4 @@
-"""pcim.invest.calc: calculations by code, two routes. Expected values are worked out by hand from the fictional fixtures."""
+"""pcim.invest.calc: calculations by code, evaluated two ways (Decimal and exact fractions). Expected values are worked out by hand from the fictional fixtures."""
 from decimal import Decimal as D
 
 from invest_support import BMD, NWQ, calc, run
@@ -20,12 +20,12 @@ def test_hand_computed_values(tmp_path, monkeypatch):
         assert K.display(calc(r, e, m)) == v, (e, m)
 
 
-def test_both_routes_agree_and_every_input_is_a_fact_with_a_span(tmp_path, monkeypatch):
+def test_both_evaluations_agree_and_every_input_is_a_fact_with_a_span(tmp_path, monkeypatch):
     r = run(tmp_path, monkeypatch)
     facts = {f.id: f for f in r["facts"]}
     assert r["calcs"] and all(c.agree for c in r["calcs"])
     for c in r["calcs"]:
-        assert abs(float(c.route_a) - float(c.route_b)) <= 1e-9 * max(1.0, abs(float(c.route_a)))
+        assert abs(float(c.decimal_value) - float(c.fraction_value)) <= 1e-9 * max(1.0, abs(float(c.decimal_value)))
         if not c.metric.startswith("score"):
             assert c.inputs and all(i in facts and facts[i].span.line_start >= 1 for i in c.inputs)
 
@@ -34,7 +34,7 @@ def test_a_disagreement_is_marked_and_cannot_support_a_claim(tmp_path, monkeypat
     from pcim.invest import audit
     r = run(tmp_path, monkeypatch)
     c = calc(r, NWQ, "growth_yoy")
-    c.route_b = c.route_a + D("0.5")
+    c.fraction_value = c.decimal_value + D("0.5")
     c.agree = False
     ctx = r["ctx"]
     tag, why, _ = audit.tag(f"Revenue growth is 17.8%. [{c.id}]", [], ctx)

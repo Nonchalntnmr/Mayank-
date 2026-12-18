@@ -77,6 +77,6 @@ def test_contested_flag_does_not_change_the_tag(rec):
 def test_every_claim_in_the_memo_was_tagged_by_the_auditor_and_rechecks_the_same(rec):
     assert rec["claims"]
     for k in rec["claims"]:
-        again = audit.tag(k.text, k.refs, {**rec["ctx"], "claims": {c.id: c for c in rec["claims"][: rec["claims"].index(k)]}}, k.origin)
+        again = audit.tag(k.asserts or k.text, k.refs, {**rec["ctx"], "claims": {c.id: c for c in rec["claims"][: rec["claims"].index(k)]}}, k.origin)
         assert (k.tag, k.flags) == (again[0], again[2]), k.text
     assert {k.tag for k in rec["claims"]} == {"computed", "sourced", "model-inference", "unsupported"}

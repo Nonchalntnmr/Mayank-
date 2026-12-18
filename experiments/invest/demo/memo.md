@@ -4,7 +4,7 @@
 
 > Every input document is labelled as synthetic data about fictional companies.
 
-This memo checks documents you supplied. It makes no call on what to do. Each line below starts with how it is known: **computed** (code, two routes), **sourced** (a quote found word for word in a named file and line), **model-inference** (a judgment on checked premises), **unsupported** (nothing in the folder backs it).
+This memo checks documents you supplied. It makes no call on what to do. Each line below starts with how it is known: **computed** (code, the formula evaluated two ways: Decimal and exact fractions), **sourced** (a quote found word for word in a named file and line), **model-inference** (a judgment on checked premises), **unsupported** (nothing in the folder backs it).
 
 ## Assumptions
 
@@ -59,8 +59,10 @@ This memo checks documents you supplied. It makes no call on what to do. Each li
 
 - **sourced** · Northwind Quillworks: revenue for Q2 FY2031 is 371.0 in one document and 365.0 in another (a later line restates a figure). [src:nwq_q3_filing_excerpt.md:12] [src:nwq_q3_call_transcript.md:14] [f20] [f16] [x01] · contested
 - **computed** · Northwind Quillworks: a document states gross margin of 41.0% for Q3 FY2031; the filing numbers give 38.1%. [src:nwq_q3_call_transcript.md:13] [f15] [c03] [x02] · contested
-- **computed** · Northwind Quillworks: a statement about gross margin points the opposite way to the numbers, which fell 1.4 percentage points year on year. The line reads "Our gross margin expanded again this quarter on better mix.". [src:nwq_q3_call_transcript.md:11] [x03] [c04] · contested
-- **computed** · Northwind Quillworks: a statement about operating margin points the opposite way to the numbers, which fell 2.7 percentage points year on year. The line reads "Operating margin improved as we kept costs flat.". [src:nwq_q3_call_transcript.md:12] [x04] [c06] · contested
+- **computed** · Northwind Quillworks: a statement about gross margin points the opposite way to the numbers, which fell 1.4 percentage points year on year. [src:nwq_q3_call_transcript.md:11] [x03] [c04] · contested
+- **sourced** · Quoted from nwq_q3_call_transcript.md (source text, not this memo's view): "Our gross margin expanded again this quarter on better mix." [src:nwq_q3_call_transcript.md:11]
+- **computed** · Northwind Quillworks: a statement about operating margin points the opposite way to the numbers, which fell 2.7 percentage points year on year. [src:nwq_q3_call_transcript.md:12] [x04] [c06] · contested
+- **sourced** · Quoted from nwq_q3_call_transcript.md (source text, not this memo's view): "Operating margin improved as we kept costs flat." [src:nwq_q3_call_transcript.md:12]
 - **sourced** · Northwind Quillworks: revenue for Q3 FY2031 was guided at 420 to 430 USD million but the document gives 412.6. [src:nwq_q3_call_transcript.md:15] [src:nwq_q3_filing_excerpt.md:11] [f18] [f17] [f19] [x05] · contested
 
 ## Hypotheses: bull and bear
@@ -98,15 +100,19 @@ Weights per metric under the chosen interpretation (valuation-led, 12 months), a
 
 ## Not supported by your documents
 
-- **unsupported** · Northwind Quillworks market share is rising in its core segment. [src:analyst_note.md:8] (the only mention is a note's assertion (analyst_note.md:8); no document supplies a figure or calculation for it)
-- **unsupported** · Estimated market share: 14% (my own guess, no source). [src:analyst_note.md:9] (no cited record supports the number(s) 14)
-- **unsupported** · The new product line should lift next year's results. [src:analyst_note.md:10] (the only mention is a note's assertion (analyst_note.md:10); no document supplies a figure or calculation for it)
+- **unsupported** · Quoted from analyst_note.md (source text, not this memo's view): "Northwind Quillworks market share is rising in its core segment." [src:analyst_note.md:8] (the only mention is a note's assertion (analyst_note.md:8); no document supplies a figure or calculation for it)
+- **unsupported** · Quoted from analyst_note.md (source text, not this memo's view): "Estimated market share: 14% (my own guess, no source)." [src:analyst_note.md:9] (no cited record supports the number(s) 14)
+- **unsupported** · Quoted from analyst_note.md (source text, not this memo's view): "The new product line should lift next year's results." [src:analyst_note.md:10] (the only mention is a note's assertion (analyst_note.md:10); no document supplies a figure or calculation for it)
 
 ## Orphan and unmapped numbers (listed, never used)
 
 - orphans.csv:2: no unit (say million or billion, or give units: in the front matter): Revenue,120
 - orphans.csv:3: no unit (say million or billion, or give units: in the front matter): Total debt,45
 - analyst_note.md:9: unmapped label `Estimated market share`: Estimated market share: 14% (my own guess, no source).
+
+## Ambiguous lines (listed, never used)
+
+(none)
 
 ## Calculations not possible
 
@@ -117,8 +123,8 @@ Weights per metric under the chosen interpretation (valuation-led, 12 months), a
 1. Confirm or override the assumed metric basis (valuation-led). It changes which side leads. Leader under each option: valuation-led: Brightmere Dynamics, growth-led: Northwind Quillworks, quality-led: neither.
 2. Settle x01 (restatement): Northwind Quillworks revenue for Q2 FY2031: nwq_q3_filing_excerpt.md:12 says 371.0, nwq_q3_call_transcript.md:14 says 365.0. The folder does not say which is right; a primary document would.
 3. Settle x02 (value): Northwind Quillworks gross_margin for Q3 FY2031: nwq_q3_call_transcript.md:13 states 41.0%, the filing numbers give 38.1% (c03). The folder does not say which is right; a primary document would.
-4. Settle x03 (direction): Northwind Quillworks: nwq_q3_call_transcript.md:11 says the gross margin moved up; the filing numbers give a year on year change of -1.4 percentage points (c04). The folder does not say which is right; a primary document would.
-5. Settle x04 (direction): Northwind Quillworks: nwq_q3_call_transcript.md:12 says the operating margin moved up; the filing numbers give a year on year change of -2.7 percentage points (c06). The folder does not say which is right; a primary document would.
+4. Settle x03 (direction): Northwind Quillworks: nwq_q3_call_transcript.md:11 says gross margin moved up; the filing numbers give a year on year change of -1.4 percentage points (c04). The folder does not say which is right; a primary document would.
+5. Settle x04 (direction): Northwind Quillworks: nwq_q3_call_transcript.md:12 says operating margin moved up; the filing numbers give a year on year change of -2.7 percentage points (c06). The folder does not say which is right; a primary document would.
 6. Settle x05 (guidance): Northwind Quillworks revenue for Q3 FY2031: guidance 420 to 430 (nwq_q3_call_transcript.md:15), actual 412.6 (nwq_q3_filing_excerpt.md:11). The folder does not say which is right; a primary document would.
 7. Decide how to weigh valuation against growth and quality. The weights here are a stated convention; the table of interpretations shows what each choice gives.
 8. Position size, timing, risk tolerance and whether to act at all are yours. Nothing here computes or suggests them, and this is not investment advice.

@@ -78,7 +78,7 @@ def main(argv: list[str]) -> int:
         if a.changes_outcome:
             print(f"  assumed {a.slot}: {a.value} ({a.source}); it changes which side leads: --{ {'metric_basis': 'basis'}.get(a.slot, a.slot) } overrides")
     print("  claims: " + ", ".join(f"{k} {v}" for k, v in sorted(rec["tag_counts"].items())) +
-          f"; contradictions recorded: {len(rec['contradictions'])}; calculations: {len(rec['calcs'])} (two routes each)")
+          f"; contradictions recorded: {len(rec['contradictions'])}; calculations: {len(rec['calcs'])} (each evaluated two ways)")
     print(f"  decisions left to you: {len(rec['decisions'])}")
     print(f"  memo: {out / 'memo.md'}\n  receipt: {out / 'receipt.md'}")
     return OK

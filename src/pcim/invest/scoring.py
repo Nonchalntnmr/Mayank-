@@ -48,7 +48,7 @@ def score_expression(rows: list) -> str:
 
 
 def score_calc(entity_a: str, entity_b: str, period: str, basis: str, horizon: int, result: dict) -> Calc:
-    """The score as a Calc, with its second route (exact evaluation of the weighted sum), so a claim can cite it."""
+    """The score as a Calc, evaluated two ways (Fraction sum and the expression in exact fractions), so a claim can cite it."""
     from decimal import Decimal
     expr = score_expression(result["rows"])
     b = Decimal(repr(safe_eval(expr, exact=True)))

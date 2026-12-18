@@ -1,4 +1,5 @@
 {
+ "ambiguous": [],
  "assumptions": [
   {
    "changes_outcome": false,
@@ -36,9 +37,11 @@
  "calcs": [
   {
    "agree": true,
+   "decimal_value": "0.178183894917190177041690462592804111936",
    "entity": "Northwind Quillworks",
    "expression": "412.6/350.2-1",
    "formula": "revenue now / revenue a year earlier - 1",
+   "fraction_value": "0.17818389491719017",
    "id": "c01",
    "inputs": [
     "f19",
@@ -47,16 +50,16 @@
    "inputs_contested": false,
    "metric": "growth_yoy",
    "period": "Q3 FY2031",
-   "route_a": "0.178183894917190177041690462592804111936",
-   "route_b": "0.17818389491719017",
    "unit": "ratio",
    "value": "0.178183894917190177041690462592804111936"
   },
   {
    "agree": true,
+   "decimal_value": "0.112129380053908355795148247978436657682",
    "entity": "Northwind Quillworks",
    "expression": "412.6/371.0-1",
    "formula": "revenue now / revenue a quarter earlier - 1",
+   "fraction_value": "0.11212938005390835",
    "id": "c02",
    "inputs": [
     "f19",
@@ -65,16 +68,16 @@
    "inputs_contested": false,
    "metric": "growth_qoq",
    "period": "Q3 FY2031",
-   "route_a": "0.112129380053908355795148247978436657682",
-   "route_b": "0.11212938005390835",
    "unit": "ratio",
    "value": "0.112129380053908355795148247978436657682"
   },
   {
    "agree": true,
+   "decimal_value": "0.3809985458070770722249151720794958797867",
    "entity": "Northwind Quillworks",
    "expression": "157.2/412.6",
    "formula": "gross profit / revenue",
+   "fraction_value": "0.3809985458070771",
    "id": "c03",
    "inputs": [
     "f22",
@@ -83,16 +86,16 @@
    "inputs_contested": false,
    "metric": "gross_margin",
    "period": "Q3 FY2031",
-   "route_a": "0.3809985458070770722249151720794958797867",
-   "route_b": "0.3809985458070771",
    "unit": "ratio",
    "value": "0.3809985458070770722249151720794958797867"
   },
   {
    "agree": true,
+   "decimal_value": "-0.0139186443699646182376776320324401567638",
    "entity": "Northwind Quillworks",
    "expression": "157.2/412.6-138.3/350.2",
    "formula": "gross margin now - gross margin a year earlier",
+   "fraction_value": "-0.013918644369964619",
    "id": "c04",
    "inputs": [
     "f22",
@@ -103,16 +106,16 @@
    "inputs_contested": false,
    "metric": "gross_margin_change_yoy",
    "period": "Q3 FY2031",
-   "route_a": "-0.0139186443699646182376776320324401567638",
-   "route_b": "-0.013918644369964619",
    "unit": "ratio",
    "value": "-0.0139186443699646182376776320324401567638"
   },
   {
    "agree": true,
+   "decimal_value": "0.1500242365487154629180804653417353368880",
    "entity": "Northwind Quillworks",
    "expression": "61.9/412.6",
    "formula": "operating income / revenue",
+   "fraction_value": "0.15002423654871547",
    "id": "c05",
    "inputs": [
     "f24",
@@ -121,16 +124,16 @@
    "inputs_contested": false,
    "metric": "op_margin",
    "period": "Q3 FY2031",
-   "route_a": "0.1500242365487154629180804653417353368880",
-   "route_b": "0.15002423654871547",
    "unit": "ratio",
    "value": "0.1500242365487154629180804653417353368880"
   },
   {
    "agree": true,
+   "decimal_value": "-0.0273030050275266844262941777193726014330",
    "entity": "Northwind Quillworks",
    "expression": "61.9/412.6-62.1/350.2",
    "formula": "operating margin now - operating margin a year earlier",
+   "fraction_value": "-0.027303005027526684",
    "id": "c06",
    "inputs": [
     "f24",
@@ -141,16 +144,16 @@
    "inputs_contested": false,
    "metric": "op_margin_change_yoy",
    "period": "Q3 FY2031",
-   "route_a": "-0.0273030050275266844262941777193726014330",
-   "route_b": "-0.027303005027526684",
    "unit": "ratio",
    "value": "-0.0273030050275266844262941777193726014330"
   },
   {
    "agree": true,
+   "decimal_value": "48.3",
    "entity": "Northwind Quillworks",
    "expression": "70.4-22.1",
    "formula": "operating cash flow - capital expenditures",
+   "fraction_value": "48.3",
    "id": "c07",
    "inputs": [
     "f26",
@@ -159,16 +162,16 @@
    "inputs_contested": false,
    "metric": "fcf",
    "period": "Q3 FY2031",
-   "route_a": "48.3",
-   "route_b": "48.3",
    "unit": "USD_m",
    "value": "48.3"
   },
   {
    "agree": true,
+   "decimal_value": "0.1170625302956858943286476005816771691711",
    "entity": "Northwind Quillworks",
    "expression": "(70.4-22.1)/412.6",
    "formula": "(operating cash flow - capital expenditures) / revenue",
+   "fraction_value": "0.11706253029568589",
    "id": "c08",
    "inputs": [
     "f26",
@@ -178,16 +181,16 @@
    "inputs_contested": false,
    "metric": "fcf_margin",
    "period": "Q3 FY2031",
-   "route_a": "0.1170625302956858943286476005816771691711",
-   "route_b": "0.11706253029568589",
    "unit": "ratio",
    "value": "0.1170625302956858943286476005816771691711"
   },
   {
    "agree": true,
+   "decimal_value": "60.0",
    "entity": "Northwind Quillworks",
    "expression": "240.0-180.0",
    "formula": "total debt - cash",
+   "fraction_value": "60.0",
    "id": "c09",
    "inputs": [
     "f29",
@@ -196,16 +199,16 @@
    "inputs_contested": false,
    "metric": "net_debt",
    "period": "Q3 FY2031",
-   "route_a": "60.0",
-   "route_b": "60.0",
    "unit": "USD_m",
    "value": "60.0"
   },
   {
    "agree": true,
+   "decimal_value": "4978.000",
    "entity": "Northwind Quillworks",
    "expression": "52.40*95.0",
    "formula": "share price x shares outstanding",
+   "fraction_value": "4978.0",
    "id": "c10",
    "inputs": [
     "f31",
@@ -214,16 +217,16 @@
    "inputs_contested": false,
    "metric": "market_cap",
    "period": "Q3 FY2031",
-   "route_a": "4978.000",
-   "route_b": "4978.0",
    "unit": "USD_m",
    "value": "4978.000"
   },
   {
    "agree": true,
+   "decimal_value": "5038.000",
    "entity": "Northwind Quillworks",
    "expression": "52.40*95.0+240.0-180.0",
    "formula": "share price x shares + debt - cash",
+   "fraction_value": "5038.0",
    "id": "c11",
    "inputs": [
     "f31",
@@ -234,16 +237,16 @@
    "inputs_contested": false,
    "metric": "ev",
    "period": "Q3 FY2031",
-   "route_a": "5038.000",
-   "route_b": "5038.0",
    "unit": "USD_m",
    "value": "5038.000"
   },
   {
    "agree": true,
+   "decimal_value": "3.052593310712554532234609791565681047019",
    "entity": "Northwind Quillworks",
    "expression": "(52.40*95.0+240.0-180.0)/(4*412.6)",
    "formula": "enterprise value / (4 x quarterly revenue)",
+   "fraction_value": "3.0525933107125547",
    "id": "c12",
    "inputs": [
     "f31",
@@ -255,16 +258,16 @@
    "inputs_contested": false,
    "metric": "ev_sales_ann",
    "period": "Q3 FY2031",
-   "route_a": "3.052593310712554532234609791565681047019",
-   "route_b": "3.0525933107125547",
    "unit": "multiple",
    "value": "3.052593310712554532234609791565681047019"
   },
   {
    "agree": true,
+   "decimal_value": "20.34733441033925686591276252019386106624",
    "entity": "Northwind Quillworks",
    "expression": "(52.40*95.0+240.0-180.0)/(4*61.9)",
    "formula": "enterprise value / (4 x quarterly operating income)",
+   "fraction_value": "20.347334410339258",
    "id": "c13",
    "inputs": [
     "f31",
@@ -276,16 +279,16 @@
    "inputs_contested": false,
    "metric": "ev_ebit_ann",
    "period": "Q3 FY2031",
-   "route_a": "20.34733441033925686591276252019386106624",
-   "route_b": "20.347334410339258",
    "unit": "multiple",
    "value": "20.34733441033925686591276252019386106624"
   },
   {
    "agree": true,
+   "decimal_value": "0.2423263327948303715670436187399030694669",
    "entity": "Northwind Quillworks",
    "expression": "(240.0-180.0)/(4*61.9)",
    "formula": "(debt - cash) / (4 x quarterly operating income)",
+   "fraction_value": "0.24232633279483037",
    "id": "c14",
    "inputs": [
     "f29",
@@ -295,16 +298,16 @@
    "inputs_contested": false,
    "metric": "net_debt_to_ebit_ann",
    "period": "Q3 FY2031",
-   "route_a": "0.2423263327948303715670436187399030694669",
-   "route_b": "0.24232633279483037",
    "unit": "multiple",
    "value": "0.2423263327948303715670436187399030694669"
   },
   {
    "agree": true,
+   "decimal_value": "0.060035523978685612788632326820603907638",
    "entity": "Brightmere Dynamics",
    "expression": "298.4/281.5-1",
    "formula": "revenue now / revenue a year earlier - 1",
+   "fraction_value": "0.06003552397868561",
    "id": "c15",
    "inputs": [
     "f01",
@@ -313,16 +316,16 @@
    "inputs_contested": false,
    "metric": "growth_yoy",
    "period": "Q3 FY2031",
-   "route_a": "0.060035523978685612788632326820603907638",
-   "route_b": "0.06003552397868561",
    "unit": "ratio",
    "value": "0.060035523978685612788632326820603907638"
   },
   {
    "agree": true,
+   "decimal_value": "0.043356643356643356643356643356643356643",
    "entity": "Brightmere Dynamics",
    "expression": "298.4/286.0-1",
    "formula": "revenue now / revenue a quarter earlier - 1",
+   "fraction_value": "0.043356643356643354",
    "id": "c16",
    "inputs": [
     "f01",
@@ -331,16 +334,16 @@
    "inputs_contested": false,
    "metric": "growth_qoq",
    "period": "Q3 FY2031",
-   "route_a": "0.043356643356643356643356643356643356643",
-   "route_b": "0.043356643356643354",
    "unit": "ratio",
    "value": "0.043356643356643356643356643356643356643"
   },
   {
    "agree": true,
+   "decimal_value": "0.4199061662198391420911528150134048257373",
    "entity": "Brightmere Dynamics",
    "expression": "125.3/298.4",
    "formula": "gross profit / revenue",
+   "fraction_value": "0.4199061662198391",
    "id": "c17",
    "inputs": [
     "f04",
@@ -349,16 +352,16 @@
    "inputs_contested": false,
    "metric": "gross_margin",
    "period": "Q3 FY2031",
-   "route_a": "0.4199061662198391420911528150134048257373",
-   "route_b": "0.4199061662198391",
    "unit": "ratio",
    "value": "0.4199061662198391420911528150134048257373"
   },
   {
    "agree": true,
+   "decimal_value": "0.0199061662198391420911528150134048257373",
    "entity": "Brightmere Dynamics",
    "expression": "125.3/298.4-112.6/281.5",
    "formula": "gross margin now - gross margin a year earlier",
+   "fraction_value": "0.019906166219839143",
    "id": "c18",
    "inputs": [
     "f04",
@@ -369,16 +372,16 @@
    "inputs_contested": false,
    "metric": "gross_margin_change_yoy",
    "period": "Q3 FY2031",
-   "route_a": "0.0199061662198391420911528150134048257373",
-   "route_b": "0.019906166219839143",
    "unit": "ratio",
    "value": "0.0199061662198391420911528150134048257373"
   },
   {
    "agree": true,
+   "decimal_value": "0.1400804289544235924932975871313672922252",
    "entity": "Brightmere Dynamics",
    "expression": "41.8/298.4",
    "formula": "operating income / revenue",
+   "fraction_value": "0.1400804289544236",
    "id": "c19",
    "inputs": [
     "f07",
@@ -387,16 +390,16 @@
    "inputs_contested": false,
    "metric": "op_margin",
    "period": "Q3 FY2031",
-   "route_a": "0.1400804289544235924932975871313672922252",
-   "route_b": "0.1400804289544236",
    "unit": "ratio",
    "value": "0.1400804289544235924932975871313672922252"
   },
   {
    "agree": true,
+   "decimal_value": "0.0150360239810665765075071786056124076781",
    "entity": "Brightmere Dynamics",
    "expression": "41.8/298.4-35.2/281.5",
    "formula": "operating margin now - operating margin a year earlier",
+   "fraction_value": "0.015036023981066576",
    "id": "c20",
    "inputs": [
     "f07",
@@ -407,16 +410,16 @@
    "inputs_contested": false,
    "metric": "op_margin_change_yoy",
    "period": "Q3 FY2031",
-   "route_a": "0.0150360239810665765075071786056124076781",
-   "route_b": "0.015036023981066576",
    "unit": "ratio",
    "value": "0.0150360239810665765075071786056124076781"
   },
   {
    "agree": true,
+   "decimal_value": "21.5",
    "entity": "Brightmere Dynamics",
    "expression": "52.0-30.5",
    "formula": "operating cash flow - capital expenditures",
+   "fraction_value": "21.5",
    "id": "c21",
    "inputs": [
     "f10",
@@ -425,16 +428,16 @@
    "inputs_contested": false,
    "metric": "fcf",
    "period": "Q3 FY2031",
-   "route_a": "21.5",
-   "route_b": "21.5",
    "unit": "USD_m",
    "value": "21.5"
   },
   {
    "agree": true,
+   "decimal_value": "0.07205093833780160857908847184986595174263",
    "entity": "Brightmere Dynamics",
    "expression": "(52.0-30.5)/298.4",
    "formula": "(operating cash flow - capital expenditures) / revenue",
+   "fraction_value": "0.07205093833780161",
    "id": "c22",
    "inputs": [
     "f10",
@@ -444,16 +447,16 @@
    "inputs_contested": false,
    "metric": "fcf_margin",
    "period": "Q3 FY2031",
-   "route_a": "0.07205093833780160857908847184986595174263",
-   "route_b": "0.07205093833780161",
    "unit": "ratio",
    "value": "0.07205093833780160857908847184986595174263"
   },
   {
    "agree": true,
+   "decimal_value": "-35.0",
    "entity": "Brightmere Dynamics",
    "expression": "60.0-95.0",
    "formula": "total debt - cash",
+   "fraction_value": "-35.0",
    "id": "c23",
    "inputs": [
     "f13",
@@ -462,16 +465,16 @@
    "inputs_contested": false,
    "metric": "net_debt",
    "period": "Q3 FY2031",
-   "route_a": "-35.0",
-   "route_b": "-35.0",
    "unit": "USD_m",
    "value": "-35.0"
   },
   {
    "agree": true,
+   "decimal_value": "2170.000",
    "entity": "Brightmere Dynamics",
    "expression": "31.00*70.0",
    "formula": "share price x shares outstanding",
+   "fraction_value": "2170.0",
    "id": "c24",
    "inputs": [
     "f32",
@@ -480,16 +483,16 @@
    "inputs_contested": false,
    "metric": "market_cap",
    "period": "Q3 FY2031",
-   "route_a": "2170.000",
-   "route_b": "2170.0",
    "unit": "USD_m",
    "value": "2170.000"
   },
   {
    "agree": true,
+   "decimal_value": "2135.000",
    "entity": "Brightmere Dynamics",
    "expression": "31.00*70.0+60.0-95.0",
    "formula": "share price x shares + debt - cash",
+   "fraction_value": "2135.0",
    "id": "c25",
    "inputs": [
     "f32",
@@ -500,16 +503,16 @@
    "inputs_contested": false,
    "metric": "ev",
    "period": "Q3 FY2031",
-   "route_a": "2135.000",
-   "route_b": "2135.0",
    "unit": "USD_m",
    "value": "2135.000"
   },
   {
    "agree": true,
+   "decimal_value": "1.788706434316353887399463806970509383378",
    "entity": "Brightmere Dynamics",
    "expression": "(31.00*70.0+60.0-95.0)/(4*298.4)",
    "formula": "enterprise value / (4 x quarterly revenue)",
+   "fraction_value": "1.788706434316354",
    "id": "c26",
    "inputs": [
     "f32",
@@ -521,16 +524,16 @@
    "inputs_contested": false,
    "metric": "ev_sales_ann",
    "period": "Q3 FY2031",
-   "route_a": "1.788706434316353887399463806970509383378",
-   "route_b": "1.788706434316354",
    "unit": "multiple",
    "value": "1.788706434316353887399463806970509383378"
   },
   {
    "agree": true,
+   "decimal_value": "12.76913875598086124401913875598086124402",
    "entity": "Brightmere Dynamics",
    "expression": "(31.00*70.0+60.0-95.0)/(4*41.8)",
    "formula": "enterprise value / (4 x quarterly operating income)",
+   "fraction_value": "12.769138755980862",
    "id": "c27",
    "inputs": [
     "f32",
@@ -542,16 +545,16 @@
    "inputs_contested": false,
    "metric": "ev_ebit_ann",
    "period": "Q3 FY2031",
-   "route_a": "12.76913875598086124401913875598086124402",
-   "route_b": "12.769138755980862",
    "unit": "multiple",
    "value": "12.76913875598086124401913875598086124402"
   },
   {
    "agree": true,
+   "decimal_value": "-0.2093301435406698564593301435406698564593",
    "entity": "Brightmere Dynamics",
    "expression": "(60.0-95.0)/(4*41.8)",
    "formula": "(debt - cash) / (4 x quarterly operating income)",
+   "fraction_value": "-0.20933014354066987",
    "id": "c28",
    "inputs": [
     "f13",
@@ -561,16 +564,16 @@
    "inputs_contested": false,
    "metric": "net_debt_to_ebit_ann",
    "period": "Q3 FY2031",
-   "route_a": "-0.2093301435406698564593301435406698564593",
-   "route_b": "-0.20933014354066987",
    "unit": "multiple",
    "value": "-0.2093301435406698564593301435406698564593"
   },
   {
    "agree": true,
+   "decimal_value": "-3",
    "entity": "Northwind Quillworks vs Brightmere Dynamics",
    "expression": "(3/1)*(-1)+(3/1)*(-1)+(3/2)*(1)+(3/2)*(1)+(1/2)*(-1)+(1/2)*(1)+(1/2)*(1)+(1/2)*(-1)",
    "formula": "sum of weight x (+1 if the first leads, -1 if the second, 0 tie)",
+   "fraction_value": "-3.0",
    "id": "c29",
    "inputs": [
     "",
@@ -593,16 +596,16 @@
    "inputs_contested": false,
    "metric": "score[valuation-led,6m]",
    "period": "Q3 FY2031",
-   "route_a": "-3",
-   "route_b": "-3.0",
    "unit": "score",
    "value": "-3"
   },
   {
    "agree": true,
+   "decimal_value": "-4",
    "entity": "Northwind Quillworks vs Brightmere Dynamics",
    "expression": "(3/1)*(-1)+(3/1)*(-1)+(1/1)*(1)+(1/1)*(1)+(1/1)*(-1)+(1/1)*(1)+(1/1)*(1)+(1/1)*(-1)",
    "formula": "sum of weight x (+1 if the first leads, -1 if the second, 0 tie)",
+   "fraction_value": "-4.0",
    "id": "c30",
    "inputs": [
     "",
@@ -625,16 +628,16 @@
    "inputs_contested": false,
    "metric": "score[valuation-led,12m]",
    "period": "Q3 FY2031",
-   "route_a": "-4",
-   "route_b": "-4.0",
    "unit": "score",
    "value": "-4"
   },
   {
    "agree": true,
+   "decimal_value": "-5",
    "entity": "Northwind Quillworks vs Brightmere Dynamics",
    "expression": "(3/1)*(-1)+(3/1)*(-1)+(1/2)*(1)+(1/2)*(1)+(3/2)*(-1)+(3/2)*(1)+(3/2)*(1)+(3/2)*(-1)",
    "formula": "sum of weight x (+1 if the first leads, -1 if the second, 0 tie)",
+   "fraction_value": "-5.0",
    "id": "c31",
    "inputs": [
     "",
@@ -657,16 +660,16 @@
    "inputs_contested": false,
    "metric": "score[valuation-led,36m]",
    "period": "Q3 FY2031",
-   "route_a": "-5",
-   "route_b": "-5.0",
    "unit": "score",
    "value": "-5"
   },
   {
    "agree": true,
+   "decimal_value": "7",
    "entity": "Northwind Quillworks vs Brightmere Dynamics",
    "expression": "(1/1)*(-1)+(1/1)*(-1)+(9/2)*(1)+(9/2)*(1)+(1/2)*(-1)+(1/2)*(1)+(1/2)*(1)+(1/2)*(-1)",
    "formula": "sum of weight x (+1 if the first leads, -1 if the second, 0 tie)",
+   "fraction_value": "7.0",
    "id": "c32",
    "inputs": [
     "",
@@ -689,16 +692,16 @@
    "inputs_contested": false,
    "metric": "score[growth-led,6m]",
    "period": "Q3 FY2031",
-   "route_a": "7",
-   "route_b": "7.0",
    "unit": "score",
    "value": "7"
   },
   {
    "agree": true,
+   "decimal_value": "4",
    "entity": "Northwind Quillworks vs Brightmere Dynamics",
    "expression": "(1/1)*(-1)+(1/1)*(-1)+(3/1)*(1)+(3/1)*(1)+(1/1)*(-1)+(1/1)*(1)+(1/1)*(1)+(1/1)*(-1)",
    "formula": "sum of weight x (+1 if the first leads, -1 if the second, 0 tie)",
+   "fraction_value": "4.0",
    "id": "c33",
    "inputs": [
     "",
@@ -721,16 +724,16 @@
    "inputs_contested": false,
    "metric": "score[growth-led,12m]",
    "period": "Q3 FY2031",
-   "route_a": "4",
-   "route_b": "4.0",
    "unit": "score",
    "value": "4"
   },
   {
    "agree": true,
+   "decimal_value": "1",
    "entity": "Northwind Quillworks vs Brightmere Dynamics",
    "expression": "(1/1)*(-1)+(1/1)*(-1)+(3/2)*(1)+(3/2)*(1)+(3/2)*(-1)+(3/2)*(1)+(3/2)*(1)+(3/2)*(-1)",
    "formula": "sum of weight x (+1 if the first leads, -1 if the second, 0 tie)",
+   "fraction_value": "1.0",
    "id": "c34",
    "inputs": [
     "",
@@ -753,16 +756,16 @@
    "inputs_contested": false,
    "metric": "score[growth-led,36m]",
    "period": "Q3 FY2031",
-   "route_a": "1",
-   "route_b": "1.0",
    "unit": "score",
    "value": "1"
   },
   {
    "agree": true,
+   "decimal_value": "1",
    "entity": "Northwind Quillworks vs Brightmere Dynamics",
    "expression": "(1/1)*(-1)+(1/1)*(-1)+(3/2)*(1)+(3/2)*(1)+(3/2)*(-1)+(3/2)*(1)+(3/2)*(1)+(3/2)*(-1)",
    "formula": "sum of weight x (+1 if the first leads, -1 if the second, 0 tie)",
+   "fraction_value": "1.0",
    "id": "c35",
    "inputs": [
     "",
@@ -785,16 +788,16 @@
    "inputs_contested": false,
    "metric": "score[quality-led,6m]",
    "period": "Q3 FY2031",
-   "route_a": "1",
-   "route_b": "1.0",
    "unit": "score",
    "value": "1"
   },
   {
    "agree": true,
+   "decimal_value": "0",
    "entity": "Northwind Quillworks vs Brightmere Dynamics",
    "expression": "(1/1)*(-1)+(1/1)*(-1)+(1/1)*(1)+(1/1)*(1)+(3/1)*(-1)+(3/1)*(1)+(3/1)*(1)+(3/1)*(-1)",
    "formula": "sum of weight x (+1 if the first leads, -1 if the second, 0 tie)",
+   "fraction_value": "0.0",
    "id": "c36",
    "inputs": [
     "",
@@ -817,16 +820,16 @@
    "inputs_contested": false,
    "metric": "score[quality-led,12m]",
    "period": "Q3 FY2031",
-   "route_a": "0",
-   "route_b": "0.0",
    "unit": "score",
    "value": "0"
   },
   {
    "agree": true,
+   "decimal_value": "-1",
    "entity": "Northwind Quillworks vs Brightmere Dynamics",
    "expression": "(1/1)*(-1)+(1/1)*(-1)+(1/2)*(1)+(1/2)*(1)+(9/2)*(-1)+(9/2)*(1)+(9/2)*(1)+(9/2)*(-1)",
    "formula": "sum of weight x (+1 if the first leads, -1 if the second, 0 tie)",
+   "fraction_value": "-1.0",
    "id": "c37",
    "inputs": [
     "",
@@ -849,14 +852,13 @@
    "inputs_contested": false,
    "metric": "score[quality-led,36m]",
    "period": "Q3 FY2031",
-   "route_a": "-1",
-   "route_b": "-1.0",
    "unit": "score",
    "value": "-1"
   }
  ],
  "claims": [
   {
+   "asserts": "",
    "flags": [],
    "id": "k01",
    "origin": "template",
@@ -866,9 +868,10 @@
    "section": "Summary",
    "tag": "computed",
    "text": "Under the valuation-led weighting at a 12 month horizon the weighted score difference is 4.0 in favour of Brightmere Dynamics; it counts metrics on which a side leads and is not a forecast. [c30]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [],
    "id": "k02",
    "origin": "template",
@@ -879,9 +882,10 @@
    "section": "Comparison",
    "tag": "computed",
    "text": "Enterprise value over annualised quarterly revenue: Northwind Quillworks 3.05x, Brightmere Dynamics 1.79x; Brightmere Dynamics leads. [c12] [c26]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [],
    "id": "k03",
    "origin": "template",
@@ -892,9 +896,10 @@
    "section": "Comparison",
    "tag": "computed",
    "text": "Enterprise value over annualised quarterly operating income: Northwind Quillworks 20.35x, Brightmere Dynamics 12.77x; Brightmere Dynamics leads. [c13] [c27]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [],
    "id": "k04",
    "origin": "template",
@@ -905,9 +910,10 @@
    "section": "Comparison",
    "tag": "computed",
    "text": "Revenue growth on the same quarter a year earlier: Northwind Quillworks 17.8%, Brightmere Dynamics 6.0%; Northwind Quillworks leads. [c01] [c15]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [
     "contested"
    ],
@@ -920,9 +926,10 @@
    "section": "Comparison",
    "tag": "computed",
    "text": "Revenue growth on the prior quarter: Northwind Quillworks 11.2%, Brightmere Dynamics 4.3%; Northwind Quillworks leads. [c02] [c16]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [
     "contested"
    ],
@@ -935,9 +942,10 @@
    "section": "Comparison",
    "tag": "computed",
    "text": "Gross margin: Northwind Quillworks 38.1%, Brightmere Dynamics 42.0%; Brightmere Dynamics leads. [c03] [c17]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [],
    "id": "k07",
    "origin": "template",
@@ -948,9 +956,10 @@
    "section": "Comparison",
    "tag": "computed",
    "text": "Operating margin: Northwind Quillworks 15.0%, Brightmere Dynamics 14.0%; Northwind Quillworks leads. [c05] [c19]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [],
    "id": "k08",
    "origin": "template",
@@ -961,9 +970,10 @@
    "section": "Comparison",
    "tag": "computed",
    "text": "Free cash flow as a share of revenue: Northwind Quillworks 11.7%, Brightmere Dynamics 7.2%; Northwind Quillworks leads. [c08] [c22]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [],
    "id": "k09",
    "origin": "template",
@@ -974,9 +984,10 @@
    "section": "Comparison",
    "tag": "computed",
    "text": "Net debt over annualised quarterly operating income: Northwind Quillworks 0.24x, Brightmere Dynamics -0.21x; Brightmere Dynamics leads. [c14] [c28]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [
     "contested"
    ],
@@ -988,9 +999,10 @@
    "section": "Comparison",
    "tag": "computed",
    "text": "Northwind Quillworks gross margin fell 1.4 percentage points on the same quarter a year earlier. [c04]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [],
    "id": "k11",
    "origin": "template",
@@ -1000,9 +1012,10 @@
    "section": "Comparison",
    "tag": "computed",
    "text": "Brightmere Dynamics gross margin rose 2.0 percentage points on the same quarter a year earlier. [c18]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [
     "contested"
    ],
@@ -1014,9 +1027,10 @@
    "section": "Comparison",
    "tag": "computed",
    "text": "Northwind Quillworks operating margin fell 2.7 percentage points on the same quarter a year earlier. [c06]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [],
    "id": "k13",
    "origin": "template",
@@ -1026,9 +1040,10 @@
    "section": "Comparison",
    "tag": "computed",
    "text": "Brightmere Dynamics operating margin rose 1.5 percentage points on the same quarter a year earlier. [c20]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [],
    "id": "k14",
    "origin": "template",
@@ -1041,6 +1056,7 @@
    "why_tag": "every number or quotation is in a cited quote, found word for word in its file"
   },
   {
+   "asserts": "",
    "flags": [],
    "id": "k15",
    "origin": "template",
@@ -1053,6 +1069,7 @@
    "why_tag": "every number or quotation is in a cited quote, found word for word in its file"
   },
   {
+   "asserts": "",
    "flags": [],
    "id": "k16",
    "origin": "template",
@@ -1065,6 +1082,7 @@
    "why_tag": "every number or quotation is in a cited quote, found word for word in its file"
   },
   {
+   "asserts": "",
    "flags": [],
    "id": "k17",
    "origin": "template",
@@ -1077,6 +1095,7 @@
    "why_tag": "every number or quotation is in a cited quote, found word for word in its file"
   },
   {
+   "asserts": "",
    "flags": [],
    "id": "k18",
    "origin": "template",
@@ -1089,6 +1108,7 @@
    "why_tag": "every number or quotation is in a cited quote, found word for word in its file"
   },
   {
+   "asserts": "",
    "flags": [],
    "id": "k19",
    "origin": "template",
@@ -1101,6 +1121,7 @@
    "why_tag": "every number or quotation is in a cited quote, found word for word in its file"
   },
   {
+   "asserts": "",
    "flags": [],
    "id": "k20",
    "origin": "template",
@@ -1113,6 +1134,7 @@
    "why_tag": "every number or quotation is in a cited quote, found word for word in its file"
   },
   {
+   "asserts": "",
    "flags": [],
    "id": "k21",
    "origin": "template",
@@ -1125,6 +1147,7 @@
    "why_tag": "every number or quotation is in a cited quote, found word for word in its file"
   },
   {
+   "asserts": "",
    "flags": [],
    "id": "k22",
    "origin": "template",
@@ -1137,6 +1160,7 @@
    "why_tag": "every number or quotation is in a cited quote, found word for word in its file"
   },
   {
+   "asserts": "",
    "flags": [],
    "id": "k23",
    "origin": "template",
@@ -1149,6 +1173,7 @@
    "why_tag": "every number or quotation is in a cited quote, found word for word in its file"
   },
   {
+   "asserts": "",
    "flags": [],
    "id": "k24",
    "origin": "template",
@@ -1161,6 +1186,7 @@
    "why_tag": "every number or quotation is in a cited quote, found word for word in its file"
   },
   {
+   "asserts": "",
    "flags": [],
    "id": "k25",
    "origin": "template",
@@ -1173,6 +1199,7 @@
    "why_tag": "every number or quotation is in a cited quote, found word for word in its file"
   },
   {
+   "asserts": "",
    "flags": [],
    "id": "k26",
    "origin": "template",
@@ -1185,6 +1212,7 @@
    "why_tag": "every number or quotation is in a cited quote, found word for word in its file"
   },
   {
+   "asserts": "",
    "flags": [],
    "id": "k27",
    "origin": "template",
@@ -1197,6 +1225,7 @@
    "why_tag": "every number or quotation is in a cited quote, found word for word in its file"
   },
   {
+   "asserts": "",
    "flags": [],
    "id": "k28",
    "origin": "template",
@@ -1209,6 +1238,7 @@
    "why_tag": "every number or quotation is in a cited quote, found word for word in its file"
   },
   {
+   "asserts": "",
    "flags": [],
    "id": "k29",
    "origin": "template",
@@ -1221,6 +1251,7 @@
    "why_tag": "every number or quotation is in a cited quote, found word for word in its file"
   },
   {
+   "asserts": "",
    "flags": [],
    "id": "k30",
    "origin": "template",
@@ -1233,6 +1264,7 @@
    "why_tag": "every number or quotation is in a cited quote, found word for word in its file"
   },
   {
+   "asserts": "",
    "flags": [],
    "id": "k31",
    "origin": "template",
@@ -1245,6 +1277,7 @@
    "why_tag": "every number or quotation is in a cited quote, found word for word in its file"
   },
   {
+   "asserts": "",
    "flags": [
     "contested"
    ],
@@ -1263,6 +1296,7 @@
    "why_tag": "every number or quotation is in a cited quote, found word for word in its file"
   },
   {
+   "asserts": "",
    "flags": [
     "contested"
    ],
@@ -1277,9 +1311,10 @@
    "section": "Evidence that disagrees",
    "tag": "computed",
    "text": "Northwind Quillworks: a document states gross margin of 41.0% for Q3 FY2031; the filing numbers give 38.1%. [src:nwq_q3_call_transcript.md:13] [f15] [c03] [x02]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [
     "contested"
    ],
@@ -1292,14 +1327,28 @@
    ],
    "section": "Evidence that disagrees",
    "tag": "computed",
-   "text": "Northwind Quillworks: a statement about gross margin points the opposite way to the numbers, which fell 1.4 percentage points year on year. The line reads \"Our gross margin expanded again this quarter on better mix.\". [src:nwq_q3_call_transcript.md:11] [x03] [c04]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "text": "Northwind Quillworks: a statement about gross margin points the opposite way to the numbers, which fell 1.4 percentage points year on year. [src:nwq_q3_call_transcript.md:11] [x03] [c04]",
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
+   "flags": [],
+   "id": "k35",
+   "origin": "template",
+   "refs": [
+    "src:nwq_q3_call_transcript.md:11"
+   ],
+   "section": "Evidence that disagrees",
+   "tag": "sourced",
+   "text": "Quoted from nwq_q3_call_transcript.md (source text, not this memo's view): \"Our gross margin expanded again this quarter on better mix.\" [src:nwq_q3_call_transcript.md:11]",
+   "why_tag": "quotes a line verbatim; the quotation is in the cited file"
+  },
+  {
+   "asserts": "",
    "flags": [
     "contested"
    ],
-   "id": "k35",
+   "id": "k36",
    "origin": "template",
    "refs": [
     "src:nwq_q3_call_transcript.md:12",
@@ -1308,14 +1357,28 @@
    ],
    "section": "Evidence that disagrees",
    "tag": "computed",
-   "text": "Northwind Quillworks: a statement about operating margin points the opposite way to the numbers, which fell 2.7 percentage points year on year. The line reads \"Operating margin improved as we kept costs flat.\". [src:nwq_q3_call_transcript.md:12] [x04] [c06]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "text": "Northwind Quillworks: a statement about operating margin points the opposite way to the numbers, which fell 2.7 percentage points year on year. [src:nwq_q3_call_transcript.md:12] [x04] [c06]",
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
+   "flags": [],
+   "id": "k37",
+   "origin": "template",
+   "refs": [
+    "src:nwq_q3_call_transcript.md:12"
+   ],
+   "section": "Evidence that disagrees",
+   "tag": "sourced",
+   "text": "Quoted from nwq_q3_call_transcript.md (source text, not this memo's view): \"Operating margin improved as we kept costs flat.\" [src:nwq_q3_call_transcript.md:12]",
+   "why_tag": "quotes a line verbatim; the quotation is in the cited file"
+  },
+  {
+   "asserts": "",
    "flags": [
     "contested"
    ],
-   "id": "k36",
+   "id": "k38",
    "origin": "template",
    "refs": [
     "src:nwq_q3_call_transcript.md:15",
@@ -1331,8 +1394,9 @@
    "why_tag": "every number or quotation is in a cited quote, found word for word in its file"
   },
   {
+   "asserts": "",
    "flags": [],
-   "id": "k37",
+   "id": "k39",
    "origin": "template",
    "refs": [
     "c12",
@@ -1341,11 +1405,12 @@
    "section": "Hypotheses: bull and bear",
    "tag": "computed",
    "text": "Bear for Northwind Quillworks: it trails Brightmere Dynamics on enterprise value over annualised quarterly revenue: 3.05x against 1.79x. [c12] [c26]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [],
-   "id": "k38",
+   "id": "k40",
    "origin": "template",
    "refs": [
     "c13",
@@ -1354,11 +1419,12 @@
    "section": "Hypotheses: bull and bear",
    "tag": "computed",
    "text": "Bear for Northwind Quillworks: it trails Brightmere Dynamics on enterprise value over annualised quarterly operating income: 20.35x against 12.77x. [c13] [c27]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [],
-   "id": "k39",
+   "id": "k41",
    "origin": "template",
    "refs": [
     "c01",
@@ -1367,13 +1433,14 @@
    "section": "Hypotheses: bull and bear",
    "tag": "computed",
    "text": "Bull for Northwind Quillworks: it leads Brightmere Dynamics on revenue growth on the same quarter a year earlier: 17.8% against 6.0%. [c01] [c15]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [
     "contested"
    ],
-   "id": "k40",
+   "id": "k42",
    "origin": "template",
    "refs": [
     "c02",
@@ -1382,13 +1449,14 @@
    "section": "Hypotheses: bull and bear",
    "tag": "computed",
    "text": "Bull for Northwind Quillworks: it leads Brightmere Dynamics on revenue growth on the prior quarter: 11.2% against 4.3%. [c02] [c16]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [
     "contested"
    ],
-   "id": "k41",
+   "id": "k43",
    "origin": "template",
    "refs": [
     "c03",
@@ -1397,11 +1465,12 @@
    "section": "Hypotheses: bull and bear",
    "tag": "computed",
    "text": "Bear for Northwind Quillworks: it trails Brightmere Dynamics on gross margin: 38.1% against 42.0%. [c03] [c17]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [],
-   "id": "k42",
+   "id": "k44",
    "origin": "template",
    "refs": [
     "c05",
@@ -1410,11 +1479,12 @@
    "section": "Hypotheses: bull and bear",
    "tag": "computed",
    "text": "Bull for Northwind Quillworks: it leads Brightmere Dynamics on operating margin: 15.0% against 14.0%. [c05] [c19]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [],
-   "id": "k43",
+   "id": "k45",
    "origin": "template",
    "refs": [
     "c08",
@@ -1423,11 +1493,12 @@
    "section": "Hypotheses: bull and bear",
    "tag": "computed",
    "text": "Bull for Northwind Quillworks: it leads Brightmere Dynamics on free cash flow as a share of revenue: 11.7% against 7.2%. [c08] [c22]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [],
-   "id": "k44",
+   "id": "k46",
    "origin": "template",
    "refs": [
     "c14",
@@ -1436,11 +1507,12 @@
    "section": "Hypotheses: bull and bear",
    "tag": "computed",
    "text": "Bear for Northwind Quillworks: it trails Brightmere Dynamics on net debt over annualised quarterly operating income: 0.24x against -0.21x. [c14] [c28]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [],
-   "id": "k45",
+   "id": "k47",
    "origin": "template",
    "refs": [
     "c26",
@@ -1449,11 +1521,12 @@
    "section": "Hypotheses: bull and bear",
    "tag": "computed",
    "text": "Bull for Brightmere Dynamics: it leads Northwind Quillworks on enterprise value over annualised quarterly revenue: 1.79x against 3.05x. [c26] [c12]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [],
-   "id": "k46",
+   "id": "k48",
    "origin": "template",
    "refs": [
     "c27",
@@ -1462,11 +1535,12 @@
    "section": "Hypotheses: bull and bear",
    "tag": "computed",
    "text": "Bull for Brightmere Dynamics: it leads Northwind Quillworks on enterprise value over annualised quarterly operating income: 12.77x against 20.35x. [c27] [c13]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [],
-   "id": "k47",
+   "id": "k49",
    "origin": "template",
    "refs": [
     "c15",
@@ -1475,13 +1549,14 @@
    "section": "Hypotheses: bull and bear",
    "tag": "computed",
    "text": "Bear for Brightmere Dynamics: it trails Northwind Quillworks on revenue growth on the same quarter a year earlier: 6.0% against 17.8%. [c15] [c01]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [
     "contested"
    ],
-   "id": "k48",
+   "id": "k50",
    "origin": "template",
    "refs": [
     "c16",
@@ -1490,13 +1565,14 @@
    "section": "Hypotheses: bull and bear",
    "tag": "computed",
    "text": "Bear for Brightmere Dynamics: it trails Northwind Quillworks on revenue growth on the prior quarter: 4.3% against 11.2%. [c16] [c02]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [
     "contested"
    ],
-   "id": "k49",
+   "id": "k51",
    "origin": "template",
    "refs": [
     "c17",
@@ -1505,11 +1581,12 @@
    "section": "Hypotheses: bull and bear",
    "tag": "computed",
    "text": "Bull for Brightmere Dynamics: it leads Northwind Quillworks on gross margin: 42.0% against 38.1%. [c17] [c03]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [],
-   "id": "k50",
+   "id": "k52",
    "origin": "template",
    "refs": [
     "c19",
@@ -1518,11 +1595,12 @@
    "section": "Hypotheses: bull and bear",
    "tag": "computed",
    "text": "Bear for Brightmere Dynamics: it trails Northwind Quillworks on operating margin: 14.0% against 15.0%. [c19] [c05]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [],
-   "id": "k51",
+   "id": "k53",
    "origin": "template",
    "refs": [
     "c22",
@@ -1531,11 +1609,12 @@
    "section": "Hypotheses: bull and bear",
    "tag": "computed",
    "text": "Bear for Brightmere Dynamics: it trails Northwind Quillworks on free cash flow as a share of revenue: 7.2% against 11.7%. [c22] [c08]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [],
-   "id": "k52",
+   "id": "k54",
    "origin": "template",
    "refs": [
     "c28",
@@ -1544,13 +1623,14 @@
    "section": "Hypotheses: bull and bear",
    "tag": "computed",
    "text": "Bull for Brightmere Dynamics: it leads Northwind Quillworks on net debt over annualised quarterly operating income: -0.21x against 0.24x. [c28] [c14]",
-   "why_tag": "every number is a cited calculation's value (both routes agree)"
+   "why_tag": "every number is a cited calculation's value (both evaluations agree)"
   },
   {
+   "asserts": "",
    "flags": [
     "contested"
    ],
-   "id": "k53",
+   "id": "k55",
    "origin": "template",
    "refs": [
     "c01",
@@ -1564,8 +1644,9 @@
    "why_tag": "a judgment resting on c01, c15, c02, c16; the premises are checked, the inference is not"
   },
   {
+   "asserts": "",
    "flags": [],
-   "id": "k54",
+   "id": "k56",
    "origin": "template",
    "refs": [
     "c12",
@@ -1579,10 +1660,11 @@
    "why_tag": "a judgment resting on c12, c26, c13, c27; the premises are checked, the inference is not"
   },
   {
+   "asserts": "",
    "flags": [
     "contested"
    ],
-   "id": "k55",
+   "id": "k57",
    "origin": "template",
    "refs": [
     "c15",
@@ -1596,8 +1678,9 @@
    "why_tag": "a judgment resting on c15, c01, c16, c02; the premises are checked, the inference is not"
   },
   {
+   "asserts": "",
    "flags": [],
-   "id": "k56",
+   "id": "k58",
    "origin": "template",
    "refs": [
     "c26",
@@ -1611,39 +1694,42 @@
    "why_tag": "a judgment resting on c26, c12, c27, c13; the premises are checked, the inference is not"
   },
   {
+   "asserts": "Northwind Quillworks market share is rising in its core segment.",
    "flags": [],
-   "id": "k57",
+   "id": "k59",
    "origin": "template",
    "refs": [
     "src:analyst_note.md:8"
    ],
    "section": "Not supported by your documents",
    "tag": "unsupported",
-   "text": "Northwind Quillworks market share is rising in its core segment. [src:analyst_note.md:8]",
+   "text": "Quoted from analyst_note.md (source text, not this memo's view): \"Northwind Quillworks market share is rising in its core segment.\" [src:analyst_note.md:8]",
    "why_tag": "the only mention is a note's assertion (analyst_note.md:8); no document supplies a figure or calculation for it"
   },
   {
+   "asserts": "Estimated market share: 14% (my own guess, no source).",
    "flags": [],
-   "id": "k58",
+   "id": "k60",
    "origin": "template",
    "refs": [
     "src:analyst_note.md:9"
    ],
    "section": "Not supported by your documents",
    "tag": "unsupported",
-   "text": "Estimated market share: 14% (my own guess, no source). [src:analyst_note.md:9]",
+   "text": "Quoted from analyst_note.md (source text, not this memo's view): \"Estimated market share: 14% (my own guess, no source).\" [src:analyst_note.md:9]",
    "why_tag": "no cited record supports the number(s) 14"
   },
   {
+   "asserts": "The new product line should lift next year's results.",
    "flags": [],
-   "id": "k59",
+   "id": "k61",
    "origin": "template",
    "refs": [
     "src:analyst_note.md:10"
    ],
    "section": "Not supported by your documents",
    "tag": "unsupported",
-   "text": "The new product line should lift next year's results. [src:analyst_note.md:10]",
+   "text": "Quoted from analyst_note.md (source text, not this memo's view): \"The new product line should lift next year's results.\" [src:analyst_note.md:10]",
    "why_tag": "the only mention is a note's assertion (analyst_note.md:10); no document supplies a figure or calculation for it"
   }
  ],
@@ -1705,7 +1791,7 @@
    },
    "b": null,
    "calc": "c04",
-   "detail": "Northwind Quillworks: nwq_q3_call_transcript.md:11 says the gross margin moved up; the filing numbers give a year on year change of -1.4 percentage points (c04). Word-list match, heuristic.",
+   "detail": "Northwind Quillworks: nwq_q3_call_transcript.md:11 says gross margin moved up; the filing numbers give a year on year change of -1.4 percentage points (c04). Word-list match with negation, heuristic.",
    "facts": [],
    "id": "x03",
    "kind": "direction",
@@ -1722,7 +1808,7 @@
    },
    "b": null,
    "calc": "c06",
-   "detail": "Northwind Quillworks: nwq_q3_call_transcript.md:12 says the operating margin moved up; the filing numbers give a year on year change of -2.7 percentage points (c06). Word-list match, heuristic.",
+   "detail": "Northwind Quillworks: nwq_q3_call_transcript.md:12 says operating margin moved up; the filing numbers give a year on year change of -2.7 percentage points (c06). Word-list match with negation, heuristic.",
    "facts": [],
    "id": "x04",
    "kind": "direction",
@@ -1757,12 +1843,21 @@
    "resolved": false
   }
  ],
+ "cross_checks": [
+  {
+   "against_fact": "f15",
+   "agree": false,
+   "calc": "c03",
+   "computed": "38.1",
+   "stated": "41.0"
+  }
+ ],
  "decisions": [
   "Confirm or override the assumed metric basis (valuation-led). It changes which side leads. Leader under each option: valuation-led: Brightmere Dynamics, growth-led: Northwind Quillworks, quality-led: neither.",
   "Settle x01 (restatement): Northwind Quillworks revenue for Q2 FY2031: nwq_q3_filing_excerpt.md:12 says 371.0, nwq_q3_call_transcript.md:14 says 365.0. The folder does not say which is right; a primary document would.",
   "Settle x02 (value): Northwind Quillworks gross_margin for Q3 FY2031: nwq_q3_call_transcript.md:13 states 41.0%, the filing numbers give 38.1% (c03). The folder does not say which is right; a primary document would.",
-  "Settle x03 (direction): Northwind Quillworks: nwq_q3_call_transcript.md:11 says the gross margin moved up; the filing numbers give a year on year change of -1.4 percentage points (c04). The folder does not say which is right; a primary document would.",
-  "Settle x04 (direction): Northwind Quillworks: nwq_q3_call_transcript.md:12 says the operating margin moved up; the filing numbers give a year on year change of -2.7 percentage points (c06). The folder does not say which is right; a primary document would.",
+  "Settle x03 (direction): Northwind Quillworks: nwq_q3_call_transcript.md:11 says gross margin moved up; the filing numbers give a year on year change of -1.4 percentage points (c04). The folder does not say which is right; a primary document would.",
+  "Settle x04 (direction): Northwind Quillworks: nwq_q3_call_transcript.md:12 says operating margin moved up; the filing numbers give a year on year change of -2.7 percentage points (c06). The folder does not say which is right; a primary document would.",
   "Settle x05 (guidance): Northwind Quillworks revenue for Q3 FY2031: guidance 420 to 430 (nwq_q3_call_transcript.md:15), actual 412.6 (nwq_q3_filing_excerpt.md:11). The folder does not say which is right; a primary document would.",
   "Decide how to weigh valuation against growth and quality. The weights here are a stated convention; the table of interpretations shows what each choice gives.",
   "Position size, timing, risk tolerance and whether to act at all are yours. Nothing here computes or suggests them, and this is not investment advice."
@@ -2941,7 +3036,7 @@
  "tag_counts": {
   "computed": 32,
   "model-inference": 4,
-  "sourced": 20,
+  "sourced": 22,
   "unsupported": 3
  },
  "unmapped": [

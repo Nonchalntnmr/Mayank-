@@ -1,9 +1,14 @@
-"""Calculations done by code, two ways. Never by a model.
+"""Calculations done by code, evaluated two ways. Never by a model.
 
-Route A is a Python function on Decimals. Route B writes the same quantity as an expression with the inputs as literals
-and evaluates it with the kernel's restricted evaluator in exact fractions (kernel.solvers.safe_eval, exact=True). A
-calculation whose routes disagree is marked `agree=False` and no claim may rest on it. A missing input, a zero divisor
-or a non-positive denominator for a multiple gives a Missing, never a number.
+The formula is written twice: once as a Python function on Decimals, once as an expression with the inputs as literals,
+evaluated in exact fractions (kernel.solvers.safe_eval, exact=True). The two evaluations must agree to 1e-9; a calculation
+whose evaluations disagree is marked `agree=False` and no claim may rest on it.
+
+What this does NOT show: both evaluations use the same formula and the same chosen input facts, so they catch an arithmetic
+or transcription slip, not a wrong input, a wrong formula, or periods that do not line up. They are not independent
+checks. The independent checks are separate and few: a date gap counted by two different algorithms (contradict.period_calcs)
+and a margin worked out from the filing compared with a margin a document states (run.cross_checks). A missing input, a zero
+divisor or a non-positive denominator gives a Missing, never a number.
 """
 from __future__ import annotations
 
@@ -14,7 +19,7 @@ from .extract import choose
 from .types import Calc, Fact, Missing, parse_period, period_name
 
 D = Decimal
-# name -> (formula text, [(metric, period shift)], expression with {0},{1}.. as the inputs, route A, unit, denominators>0)
+# name -> (formula text, [(metric, period shift)], expression with {0},{1}.. as the inputs, the Decimal evaluation, unit, denominators>0)
 REGISTRY = {
     "growth_yoy": ("revenue now / revenue a year earlier - 1", [("revenue", 0), ("revenue", -4)],
                    "{0}/{1}-1", lambda a, b: a / b - 1, "ratio", [1]),
@@ -98,6 +103,8 @@ def display(c: Calc) -> str:
     v = c.value
     if c.unit == "ratio":
         return f"{(v * 100).quantize(D('0.1'))}%"
+    if c.unit == "days":
+        return str(int(v))
     if c.unit == "multiple":
         return f"{v.quantize(D('0.01'))}x"
     return f"{v.quantize(D('0.1'))}"

@@ -12,20 +12,20 @@
    "model_calls": 0,
    "ms": 0.5,
    "name": "extract facts with line provenance",
-   "outcome": "32 fact(s), 2 orphan(s), 1 unmapped"
+   "outcome": "32 fact(s), 2 orphan(s), 1 unmapped, 0 ambiguous"
   },
   {
    "deterministic": true,
    "model_calls": 0,
-   "ms": 0.4,
+   "ms": 0.3,
    "name": "resolve consequential uncertainty (value of information)",
    "outcome": "1 question(s), 1 outcome-changing assumption(s) defaulted"
   },
   {
    "deterministic": true,
    "model_calls": 0,
-   "ms": 1.0,
-   "name": "calculate (two routes each)",
+   "ms": 0.8,
+   "name": "calculate (each evaluated two ways)",
    "outcome": "37 calculation(s), 37 agree, 0 missing"
   },
   {
@@ -38,24 +38,30 @@
   {
    "deterministic": true,
    "model_calls": 0,
-   "ms": 2.9,
+   "ms": 2.8,
    "name": "write and tag claims (code sets every tag)",
-   "outcome": "computed 32, model-inference 4, sourced 20, unsupported 3"
+   "outcome": "computed 32, model-inference 4, sourced 22, unsupported 3"
   }
  ],
  "checks": {
-  "calculations_two_routes_agree": "37 of 37",
+  "calculations_two_evaluations_agree": "37 of 37 (same formula and inputs, evaluated in Decimal and in exact fractions: catches arithmetic slips only)",
   "claims_by_tag": {
    "computed": 32,
    "model-inference": 4,
-   "sourced": 20,
+   "sourced": 22,
    "unsupported": 3
   },
   "contradictions_recorded": 5,
   "contradictions_resolved_by_code": 0,
+  "independent_cross_checks": "0 of 1 agree (a stated margin against the filing's numbers; a quarter-end gap counted by two date algorithms)",
   "network": "none: the package imports no network client",
   "quotes_found_word_for_word": "32 of 32",
-  "recommendation_words_in_memo": "none (tested)"
+  "recommendation_words": {
+   "checked_lines": 131,
+   "own_hits": [],
+   "passed": true,
+   "quoted_source_hits": []
+  }
  },
  "context": {
   "diff": {
@@ -78,7 +84,7 @@
     "usd": 0.0
    },
    {
-    "stage": "calculate (two routes each)",
+    "stage": "calculate (each evaluated two ways)",
     "usd": 0.0
    },
    {
@@ -99,13 +105,14 @@
   "Confirm or override the assumed metric basis (valuation-led). It changes which side leads. Leader under each option: valuation-led: Brightmere Dynamics, growth-led: Northwind Quillworks, quality-led: neither.",
   "Settle x01 (restatement): Northwind Quillworks revenue for Q2 FY2031: nwq_q3_filing_excerpt.md:12 says 371.0, nwq_q3_call_transcript.md:14 says 365.0. The folder does not say which is right; a primary document would.",
   "Settle x02 (value): Northwind Quillworks gross_margin for Q3 FY2031: nwq_q3_call_transcript.md:13 states 41.0%, the filing numbers give 38.1% (c03). The folder does not say which is right; a primary document would.",
-  "Settle x03 (direction): Northwind Quillworks: nwq_q3_call_transcript.md:11 says the gross margin moved up; the filing numbers give a year on year change of -1.4 percentage points (c04). The folder does not say which is right; a primary document would.",
-  "Settle x04 (direction): Northwind Quillworks: nwq_q3_call_transcript.md:12 says the operating margin moved up; the filing numbers give a year on year change of -2.7 percentage points (c06). The folder does not say which is right; a primary document would.",
+  "Settle x03 (direction): Northwind Quillworks: nwq_q3_call_transcript.md:11 says gross margin moved up; the filing numbers give a year on year change of -1.4 percentage points (c04). The folder does not say which is right; a primary document would.",
+  "Settle x04 (direction): Northwind Quillworks: nwq_q3_call_transcript.md:12 says operating margin moved up; the filing numbers give a year on year change of -2.7 percentage points (c06). The folder does not say which is right; a primary document would.",
   "Settle x05 (guidance): Northwind Quillworks revenue for Q3 FY2031: guidance 420 to 430 (nwq_q3_call_transcript.md:15), actual 412.6 (nwq_q3_filing_excerpt.md:11). The folder does not say which is right; a primary document would.",
   "Decide how to weigh valuation against growth and quality. The weights here are a stated convention; the table of interpretations shows what each choice gives.",
   "Position size, timing, risk tolerance and whether to act at all are yours. Nothing here computes or suggests them, and this is not investment advice."
  ],
  "evidence": {
+  "ambiguous": 0,
   "facts": 32,
   "files": [
    {
@@ -170,6 +177,8 @@
  "format": "invest-receipt/1",
  "limits": [
   "Only the documents in the folder named were read. No live market data, no network, no outside source.",
+  "The two evaluations of a calculation share a formula and inputs, so they do not detect a wrong input, a wrong formula or misaligned periods; the independent cross-checks are few (see checks).",
+  "`model-inference` claims in this build are fixed sentences chosen by code from the calculations; no model wrote them.",
   "Extraction reads the registry's metrics from `Label: value (period)` lines and period-headed tables; a number in other prose is not read (orphan and unmapped numbers are listed).",
   "A quarter's figures are compared; one comparison is not a trend. Multiples annualise the latest quarter (four times).",
   "The weighted comparison is a convention with printed weights, not a finding or a forecast.",
@@ -191,10 +200,10 @@
   }
  },
  "run": {
-  "finished": "2026-12-17T19:48:16-0600",
+  "finished": "2026-12-17T20:00:57-0600",
   "folder_sha_basis": "file sha256 list",
   "id": "memo-757a286541",
-  "started": "2026-12-17T19:48:16-0600"
+  "started": "2026-12-17T20:00:57-0600"
  },
  "uncertainties": [
   "metric_basis was assumed (valuation-led, default) and changes which side leads",

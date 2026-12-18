@@ -1,7 +1,7 @@
 """Claim tags are set here, by code, from what a claim cites and what the cited records actually contain. A model (or a
 template) may write the sentence and its [ids]; it cannot choose the tag.
 
-    computed         cites a calculation whose two routes agree, and every number in the sentence is that calculation's
+    computed         cites a calculation whose two evaluations (Decimal and exact fraction) agree, and every number in the sentence is that calculation's
                      value (or one of its inputs' values), to the digits shown. Direction words must match the sign.
     sourced          cites facts whose quotes are, word for word, in the files they name (kernel.grounding.found), whose
                      values are written in those quotes, and every number in the sentence is in a cited quote; or the
@@ -9,7 +9,7 @@ template) may write the sentence and its [ids]; it cannot choose the tag.
     model-inference  a judgment (suggests, likely, could ...) whose numbers are all accounted for and which rests on at
                      least one computed or sourced premise. The premises are listed.
     unsupported      anything else: a number nothing supports, a citation to an id that does not exist, a failed quote
-                     check, a calculation whose routes disagree, a sentence resting only on a note's assertion, or only on
+                     check, a calculation whose two evaluations disagree, a sentence resting only on a note's assertion, or only on
                      other inferences.
 
 A sentence touching a recorded contradiction or a contested input keeps its tag and gains the flag `contested`.
@@ -101,8 +101,10 @@ def tag(text: str, refs: list, ctx: dict, origin: str = "template") -> tuple[str
     if bad:
         return "unsupported", "the quote of " + ", ".join(f.id for f in bad) + " is not in its file", flags
     if any(not c.agree for c in cited_c):
-        return "unsupported", "a cited calculation's two routes disagree", flags
+        return "unsupported", "a cited calculation's two evaluations disagree", flags
     quoted = _QUOTED.findall(text)
+    if quoted and cited_c:
+        return "unsupported", "mixes a quotation with a calculation; a quoted source line is its own claim", flags
     for qt in quoted:
         spans = [f.span for f in cited_f] + [s for f in cited_f for s in f.also]
         if not any(read(sp.file) and G.found(qt, read(sp.file)) for sp in spans) and not _src_found(qt, src, read):
@@ -134,7 +136,7 @@ def tag(text: str, refs: list, ctx: dict, origin: str = "template") -> tuple[str
             return "model-inference", "a judgment resting on claim(s) " + ", ".join(k.id for k in cited_k if k.tag in ("computed", "sourced")), flags
         return "unsupported", "a judgment with no computed or sourced premise", flags
     if cited_c and (cmatched or origin == "template"):
-        return "computed", "every number is a cited calculation's value (both routes agree)" if cmatched else "states a cited calculation's result (both routes agree)", flags
+        return "computed", "every number is a cited calculation's value (both evaluations agree)" if cmatched else "states a cited calculation's result (both evaluations agree)", flags
     if cited_f and (nums or quoted):
         return "sourced", "every number or quotation is in a cited quote, found word for word in its file", flags
     if cited_f and origin == "template":
@@ -154,6 +156,8 @@ def _src_found(quote: str, src: list, read) -> bool:
     return False
 
 
-def make(cid: str, text: str, refs: list, ctx: dict, section: str = "", origin: str = "template") -> Claim:
-    t, why, flags = tag(text, refs, ctx, origin)
-    return Claim(cid, text, t, list(dict.fromkeys([*refs, *refs_in(text)])), why, flags, section, origin)
+def make(cid: str, text: str, refs: list, ctx: dict, section: str = "", origin: str = "template", asserts: str = "") -> Claim:
+    """`asserts`: for a quoted source sentence, the content whose backing is audited (the displayed text only quotes it)."""
+    allrefs = list(dict.fromkeys([*refs, *refs_in(text)]))
+    t, why, flags = tag(asserts or text, allrefs, ctx, origin)
+    return Claim(cid, text, t, allrefs, why, flags, section, origin, asserts)

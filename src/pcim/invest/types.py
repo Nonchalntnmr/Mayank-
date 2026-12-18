@@ -75,11 +75,11 @@ class Calc:
     formula: str
     inputs: list                   # fact ids, or calc ids
     value: Decimal
-    unit: str                      # ratio, multiple, USD_m, score
-    route_a: Decimal
-    route_b: Decimal
+    unit: str                      # ratio, multiple, USD_m, score, days
+    decimal_value: Decimal         # the formula evaluated with Decimal arithmetic
+    fraction_value: Decimal        # the same formula, as an expression, evaluated in exact fractions
     agree: bool
-    expression: str = ""           # route B: the expression evaluated with the inputs as literals
+    expression: str = ""           # the expression evaluated in exact fractions, inputs written as literals
     inputs_contested: bool = False
 
 
@@ -112,7 +112,7 @@ class Question:
 @dataclass
 class Contradiction:
     id: str
-    kind: str                      # value | restatement | direction | guidance
+    kind: str                      # value | restatement | direction | guidance | period | note
     detail: str
     a: Span | None = None
     b: Span | None = None
@@ -131,6 +131,7 @@ class Claim:
     flags: list = field(default_factory=list)
     section: str = ""
     origin: str = "template"       # template (written by code) | model
+    asserts: str = ""              # for a quoted source sentence: the content whose backing is audited
 
 
 @dataclass
