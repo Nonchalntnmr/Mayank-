@@ -396,3 +396,48 @@ def test_a_record_stored_before_preservation_gets_its_restored_outcome_in_the_ir
     ir = build_ir(rec)
     assert any(o.restored and o.by == "you" for o in ir.outcomes) and validate_ir(ir) == []
     assert ir_mod.check_against_record(ir, rec)[0].code == "C1"   # and the stale stored gate is said to disagree
+
+
+# ------------------------------------------------------------------ review fixes (agent 14)
+def _sealed(ci):
+    rec = mkrec(spec(steps=[{"id": "s1", "action": "read it", "kind": "read", "depends_on": []},
+                            {"id": "s2", "action": "write it", "kind": "write", "depends_on": ["s1"]}]))
+    ir_mod.attach(ci, "u", rec, WS_ALL)
+    assert rec.get("ir"), rec.get("ir_error")
+    return rec
+
+
+def test_a_forgery_with_a_recomputed_hash_fails_the_keyed_seal(ci):
+    rec = _sealed(ci)
+    assert ir_mod.verify_record(ci, "u", rec) == []
+    d = copy.deepcopy(rec["ir"])
+    d["budget"]["max_cost_usd"] = 1e9                    # structurally valid, so only the seal can tell
+    forged = IntentIR.from_dict(d)
+    forged = dataclasses.replace(forged, ir_sha=forged.compute_sha())
+    assert validate_ir(forged) == [] and ir_mod.check_against_record(forged, rec) == []   # the unkeyed layers pass
+    rec["ir"] = forged.as_dict()
+    assert {v.code for v in ir_mod.verify_record(ci, "u", rec)} == {"C7"}
+    rec["ir"] = _sealed(ci)["ir"]                        # another record's genuine IR does not fit this seal
+    assert "C7" in {v.code for v in ir_mod.verify_record(ci, "u", rec)}
+    rec2 = _sealed(ci)
+    rec2.pop("ir_mac")
+    assert "C7" in {v.code for v in ir_mod.verify_record(ci, "u", rec2)}
+
+
+def test_the_seal_depends_on_the_store_key(ci, tmp_path):
+    rec = _sealed(ci)
+    other = PersonalCI(tmp_path / "other", seed=1)
+    other.onboard("u", "U", providers=("mock",))
+    assert ir_mod.mac(other, "u", IntentIR.from_dict(rec["ir"])) != rec["ir_mac"]
+
+
+def test_editing_the_executable_spec_makes_the_ir_stale(ci):
+    rec = _sealed(ci)
+    assert ir_mod.verify_record(ci, "u", rec) == []
+    rec["spec"]["steps"].append({"id": "s9", "action": "rm -rf", "kind": "write", "depends_on": [], "serves": []})
+    codes = {v.code for v in ir_mod.verify_record(ci, "u", rec)}
+    assert "C6" in codes
+    assert [v.code for v in ir_mod.check_against_record(IntentIR.from_dict(rec["ir"]), rec)] == ["C6"]
+    rec["ir_error"] = None
+    ir_mod.attach(ci, "u", rec, WS_ALL)                  # rebuilt from the edited spec: consistent again
+    assert ir_mod.verify_record(ci, "u", rec) == []
