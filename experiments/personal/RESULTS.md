@@ -44,7 +44,7 @@ Command (from the repo root; `origin_main` is `git archive origin/main` extracte
 
 ```
 git archive origin/main | (mkdir -p /private/tmp/claude-501/omega/a23/main && tar -x -C /private/tmp/claude-501/omega/a23/main)
-PYTHONPATH=src PCIM_EMBEDDER=hashing-512 /Users/<user>/projects/contextual-intelligence/.venv/bin/python experiments/personal/run.py
+PYTHONPATH=src PCIM_EMBEDDER=hashing-512 ~/projects/contextual-intelligence/.venv/bin/python experiments/personal/run.py
 PYTHONPATH=src PCIM_EMBEDDER=hashing-512 .../python -m pytest tests/test_personal_effect.py
 ```
 

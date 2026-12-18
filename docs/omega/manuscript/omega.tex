@@ -1,0 +1,430 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{obligation}{Proof obligation}
+\newtheorem{question}{Open question}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+% status labels; every result carries exactly one of these
+\newcommand{\st}[1]{\textsc{[#1]}}
+\newcommand{\Proved}{\st{proved}}
+\newcommand{\Offline}{\st{measured offline}}
+\newcommand{\Sim}{\st{simulation}}
+\newcommand{\PostHoc}{\st{post hoc}}
+\newcommand{\InSample}{\st{in-sample}}
+\newcommand{\Obl}{\st{proof obligation}}
+\newcommand{\Open}{\st{open question}}
+\newcommand{\Imported}{\st{imported, not re-proved}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\ind}{\mathbb{1}}
+
+\title{MAYANK as a budgeted decision process: formal model, propositions, proof obligations, and what was measured offline}
+\author{MAYANK project}
+\date{December 2026}
+
+\setlength{\emergencystretch}{4em}
+\sloppy
+\begin{document}
+\maketitle
+
+\begin{abstract}
+MAYANK is a Python personal cognitive layer that routes requests to language models, checks some answers, asks the person questions, and keeps governed memory. This report states a budgeted partially observable decision process as a \emph{specification} of what the code approximates, proves six elementary propositions about it, lists the statements that are \emph{not} proved, and reports the offline measurements and simulations made so far. The code is not a solver of the process; it is a hand-structured controller, and the report says where they differ. No result here is a measurement of a deployed system with real users. Every result carries one of the labels \emph{proved}, \emph{measured offline}, \emph{simulation}, \emph{post hoc}, or \emph{in-sample}. We claim no novelty: the decision-theoretic pieces (threshold rules, value of information, Thompson sampling, Brier scoring) are standard, and the contribution is the mapping to a code base and an honest account of its gaps.
+\end{abstract}
+
+\tableofcontents
+
+%--------------------------------------------------------------------
+\section{Scope, vocabulary, and rules of the report}\label{sec:scope}
+
+\paragraph{Status labels.} Each claim is tagged.
+\Proved\ means a complete proof is in this report.
+\Imported\ means a published theorem is used and its hypotheses are stated, but it is not re-proved and it is not counted as proved here.
+\Obl\ means a precise statement whose proof is not given.
+\Open\ means even the right statement is unclear.
+\Offline\ means computed by running code or reading stored data, with no model call, on a stated data set.
+\Sim\ means the environment is simulated; the learner or rule under test may be the repository's real function, but the world is not.
+\PostHoc\ means the analysis was designed after the data were read.
+\InSample\ means the rule or lexicon was written after reading the data it is scored on, so the number cannot confirm it.
+
+\paragraph{Rules followed.} A proof obligation is never promoted to a proposition. A simulation is never presented as a measurement of the deployed system. Where two internal documents disagree, both numbers are given and the reason is stated (Section~\ref{sec:disagree}). Nothing was run against a paid model in preparing this report.
+
+\paragraph{Provenance.} The text is compiled from seven internal analysis documents (formal model, uncertainty machinery, control loops, complexity, information, evaluation plan, verifier measurement), from experiment write-ups on separate branches, and from the study analysis \code{experiments/confidently\_wrong\_v2/ANALYSIS.md}. No new measurement was made for this report, with one exception: two counts in Section~\ref{sec:results} (precision of \code{sourced} on a stored fixture run) are arithmetic on a stored result file and are marked as such. The code at the time of the source documents is the \code{omega/integrate} branch at commit \code{10b6d73}; several defects they describe have since been fixed on merged branches, and Section~\ref{sec:code-status} says which.
+
+\paragraph{No novelty claim.} Threshold rules for answering or abstaining, value of information \cite{howard1966,raiffa1961}, Thompson sampling \cite{thompson1933}, Brier and calibration \cite{brier1950,degroot1983,gneiting2007}, and McNemar's test \cite{mcnemar1947} are all standard.
+
+%--------------------------------------------------------------------
+\section{Background used}\label{sec:background}
+
+A partially observable Markov decision process (POMDP) \cite{kaelbling1998} has latent states, observations, actions, and a belief state that is a sufficient statistic of history. Finite-horizon policy existence for POMDPs is PSPACE-complete \cite{papadimitriou1987}, and for the undiscounted infinite-horizon case it is undecidable in general \cite{madani2003}; so a POMDP can be a specification but not an implementation. Thompson sampling draws each arm's parameter from its posterior and plays the best draw \cite{thompson1933}; for Bernoulli rewards with Beta priors its expected regret is $O(\log T)$ \cite{agrawal2012,kaufmann2012} \Imported. A finite constrained MDP with a strictly feasible policy has an optimal policy that is optimal for a Lagrangian at some multiplier \cite{altman1999} \Imported. The Brier score of forecasts $p_i$ against outcomes $y_i\in\{0,1\}$ is $\frac1n\sum_i(p_i-y_i)^2$ \cite{brier1950}; it is a strictly proper scoring rule \cite{gneiting2007}. Binomial intervals are Wilson \cite{wilson1927} or Clopper--Pearson \cite{clopper1934}; multiplicity is controlled by Holm's procedure \cite{holm1979}.
+
+%--------------------------------------------------------------------
+\section{Formal definitions}\label{sec:model}
+
+For each object we state what the code does. \textbf{Impl} means the quantity is computed; \textbf{partial} means a heuristic stand-in exists; \textbf{absent} means nothing computes it. File references are to \code{src/pcim/}.
+
+\begin{definition}[Latent state]\label{def:state}
+$S=(I,Y^\star,\Lambda,U,W)$: latent intent $I$ of the person; ground truth $Y^\star$ of the answer (or of each claim), which no component observes; reliability, latency and cost parameters $\Lambda=(\theta_{m,c})$ of model $m$ on task class $c$; the person $U$ (preferences, skill, risk and autonomy tolerance, attention budget); and workspace state $W$.
+\end{definition}
+
+\noindent Mapping. $I$: \emph{partial}. The intent compiler (\code{intent\_compiler.py}) records interpretations with probabilities that are \emph{stated by a model}, not a calibrated posterior; the kernel's \code{Intent} agent (\code{kernel/agents.py}) spreads mass over task \emph{classes}, not over what the person means. $Y^\star$: \emph{absent} as a quantity; only proxies are observed. $\Lambda$: \emph{impl}, a Beta posterior on verified success, a log-normal latency, and a running mean cost per (task class, model) in \code{kernel/core.py:Store.arm/update\_arm}; the context is the class only. $U$: \emph{partial}; the attention budget is \emph{absent} (one constant, \code{Weights.ask\_cost}). $W$: \emph{impl} (\code{workspace.py}, \code{governor.py}, \code{tools.py}).
+
+\begin{definition}[Observations]\label{def:obs}
+$o_t=(o^{\rm req},o^{\rm rec},o^{\rm tw},o^{\rm tool},o^{\rm mod},o^{E},o^{A},o^{\rm usr})$: request text, retrieved records, twin state, read-only tool results, model text with cost and latency, the \emph{evidence channel}, the \emph{agreement channel}, and the person's answers and approvals.
+\end{definition}
+
+\begin{definition}[Evidence and agreement channels]\label{def:channels}
+A procedure is an \emph{evidence} check $E$ if its output depends on $Y^\star$ through something other than the answering model's belief (independent recomputation by a deterministic solver, execution against tests written by a different model, a cited quotation found in a file). A check is an \emph{agreement} check $A$ if it compares a second model's output with the first. For a channel $X\in\{E,A\}$ and a confirming outcome $+$, let $s_X=\Pr(+\mid\text{correct})$, $f_X=\Pr(+\mid\text{wrong})$ and $\Lambda_X=s_X/f_X$. The posterior odds after a confirmation are the prior odds times $\Lambda_X$ (Bayes' rule).
+\end{definition}
+
+\noindent For $E$ a false confirmation requires the \emph{checker} to err on this instance: $f_E=\delta_E$. For $A$ it requires the second model to err on this instance and the comparator to call the two wrong answers equal: $f_A=\gamma\Pr(W_2\mid W_1)$ in the notation of Proposition~\ref{prop:agree}. Whether the independence of $E$ from the answerer's error holds when a \emph{model} reads the problem into canonical form before a solver runs is Open question~\ref{q:one}.
+
+\begin{definition}[Belief]\label{def:belief}
+$b_t=(b^I,b^Y,b^\Lambda,b^U)$. In the code only $b^\Lambda$ (Beta and log-normal posteriors) and parts of $b^U$ (belief log-odds in \code{beliefs.py}, mode posteriors in \code{assist.py}) are numeric Bayesian objects. The belief $b^Y$ that the current answer is correct is \emph{absent as a number}: what exists is a categorical lattice of statuses, strongest first, \emph{verified, tested, checked, grounded, corroborated, answered-unchecked, disputed, unverified} (\code{kernel/runtime.py:Kernel.\_finish}). The horizon verifier has its own claim states (\code{horizon/verify.py:STATES}: pending, sourced, unsupported, agreed, disputed, contested, computed).
+\end{definition}
+
+\begin{definition}[Actions and resource ledger]\label{def:actions}
+Actions: clarify; retrieve; route to model $m$; compute with a solver; verify (evidence); corroborate (agreement); ask approval; answer with label $\ell$; abstain; repair or halt. The ledger $h_t=(C^\$_t,T_t,N^{\rm ask}_t,n^{\rm calls}_t)$ records dollars, time, interruptions and model calls. Only a governed tool write or test run changes $W$; external side effects (send, publish, spend) are not tools.
+\end{definition}
+
+\begin{definition}[Budgeted constraints]\label{def:constraints}
+$\E[\sum_t c^\$_t]\le B^\$$, $T\le B^T$, $\Pr(\text{consequential action without authority})=0$, and egress $\subseteq$ grants. In the code these are \emph{hard checks}, not expectations: \code{RunContext.ask} refuses a call when the per-agent call or dollar budget is used; \code{governor.py:Governor.decide} and \code{recheck} gate writes and test runs; \code{sovereignty/egress.py:EgressGuard} filters context before any provider call.
+\end{definition}
+
+\begin{definition}[Objective]\label{def:objective}
+With final label $\ell$, delivered artefact $Z$, and $\ind_{\rm ok}$ the event that the person's done-when conditions hold for $Z$,
+\begin{align*}
+J(\pi)=\E_\pi\Big[&w_C\ind_{\rm ok}+w_F F(Z,I)+w_H\Delta H-(\lambda_\$C^\$+\lambda_tT+\lambda_aN^{\rm ask}+\lambda_g n_{\rm agents})\\
+&-L\,\ind[\text{vouched}\wedge\text{wrong}]-w_B\,\mathrm{Brier}-\lambda_r r(\pi)+w_P P(Z;U)\Big],
+\end{align*}
+subject to Definition~\ref{def:constraints}. Terms: completion, intent fidelity, capability of the person, efficiency, epistemic reliability, priced safety, personalisation.
+\end{definition}
+
+\noindent Mapping. Only the completion proxy, the efficiency prices and a per-plan risk constant are priced in \code{kernel/decide.py:utility} and \code{Weights}. The vouched-wrong loss exists only as a measurement (\code{kernel/cw2.py}); capability $\Delta H$ is \emph{absent as a measurement}; there is no single scalar $J$. The weights are on one scale by convention only (Open question~\ref{q:weights}).
+
+\begin{remark}[What the code is]\label{rem:code}
+The runtime is not a solver of this process. \code{Kernel.run} runs perception agents, chooses a coalition by greedy approximation, lets \code{Routing} choose one plan by one-step expected utility, then runs \code{Verification}, optionally \code{Recovery}, and \code{Learning}. The corroboration trigger is a fixed predicate (the check flag is set, the answer is an unchecked model answer, and it has at most 80 words). The policy is a finite-state program with learned arm choice and calibrated forecasts; it does not compute $\max_a Q(b,a)$. The tractable restrictions are: a factored contextual bandit for routing, one-step value of information for clarification, Monte Carlo plan choice with no lookahead, and greedy context selection. The within-run horizon is at most two coalition graphs with \code{max\_recoveries=2} and plan steps are capped at 20; the across-run learning problem (arm and mode posteriors) is a separate bandit with an unbounded horizon.
+\end{remark}
+
+%--------------------------------------------------------------------
+\section{Derivations and propositions}\label{sec:props}
+
+Notation for one answering decision: $q=\Pr(\text{answer correct}\mid b)$; payoff $R$ for a correct answer shown with confidence, $-L$ ($L\ge0$) for a wrong one shown with confidence, $A$ for abstaining or flagging; check cost $c_v$.
+
+\subsection{Answer versus abstain}
+
+\begin{proposition}[Abstention threshold]\label{prop:abstain}\Proved\
+If $R+L>0$, then $\mathrm{EU}(\text{answer})\ge\mathrm{EU}(\text{abstain})$ if and only if $q\ge\tau:=(A+L)/(R+L)$.
+\end{proposition}
+\begin{proof}
+$\mathrm{EU}(\text{answer})=qR-(1-q)L=q(R+L)-L$ and $\mathrm{EU}(\text{abstain})=A$. The inequality $q(R+L)-L\ge A$ rearranges to $q\ge(A+L)/(R+L)$ because $R+L>0$.
+\end{proof}
+\noindent Consequences: $\tau$ rises with $L$ and $A$ and falls with $R$; if $A\ge R$ then $\tau\ge1$ (never answer); with $A=0$ and $L=\lambda R$, $\tau=\lambda/(1+\lambda)$, so $L=19R$ makes a $95\%$ posterior break-even. \emph{Mapping:} partial. There is no vouched-wrong loss and no value $A$ in \code{decide.utility}; the effective threshold is the lattice rule ``vouch only on an evidence or blind-agreement confirmation''. Abstention exists only as outputs of rules (declined, \code{NOT\_SAID} in \code{kernel/grounding.py}, the labels disputed and answered-unchecked), all of which still show text.
+
+\subsection{Value of a check}
+
+\begin{proposition}[Value of a check]\label{prop:voi}\Proved\
+Let $g(q)=\max\{q(R+L)-L,A\}$. A check with outcomes $\pm$, $\Pr(+)=\pi\in(0,1)$ and posteriors $q_\pm$ with $\pi q_++(1-\pi)q_-=q$ has value $\mathrm{VOI}=\pi g(q_+)+(1-\pi)g(q_-)-g(q)\ge0$, and $\mathrm{VOI}>0$ iff $q_-<\tau<q_+$. It is worth running iff $\mathrm{VOI}>c_v$. With $s,f$ as in Definition~\ref{def:channels}: $q_+=\frac{qs}{qs+(1-q)f}$, $q_-=\frac{q(1-s)}{q(1-s)+(1-q)(1-f)}$, $\pi=qs+(1-q)f$.
+\end{proposition}
+\begin{proof}
+$g$ is a maximum of two affine functions, hence convex, with slopes $0$ on $[0,\tau]$ and $R+L>0$ on $[\tau,1]$ and a strict kink at $\tau$. Jensen's inequality gives $\mathrm{VOI}\ge0$, with equality iff $g$ is affine on the hull of $\{q_-,q_+\}$; for a function with one strict kink that holds iff $\tau$ is not in the interior of the hull, i.e.\ iff not $q_-<\tau<q_+$. The posterior formulas are Bayes' rule.
+\end{proof}
+\noindent A check with $\Lambda_X$ near $1$ has $q_+\approx q$ and $\mathrm{VOI}\approx0$ however cheap it is. \emph{Mapping:} absent. With no number $q$ the code has no verification VOI, and the corroboration trigger does not consult one. The only VOI computed anywhere is clarification (next subsection).
+
+\subsection{The kernel's clarification rule in closed form}
+
+\begin{proposition}[Clarify rule]\label{prop:clarify}\Proved\
+Let \code{decide.clarify} receive $k\ge2$ normalised interpretation probabilities $p_i$, $p_{\max}=\max_ip_i$, partial credit $\kappa\in[0,1)$ for a wrong reading and ask cost $c_a$. It asks iff $p_{\max}<1-c_a/(1-\kappa)$. With $\kappa=0.25$ and $c_a=0.18$ this is $p_{\max}<0.76$; if $c_a\ge1-\kappa$ it never asks.
+\end{proposition}
+\begin{proof}
+The utility matrix is $u_{ij}=1$ if $i=j$ and $\kappa$ otherwise. The value of information is $\sum_sp_s\max_au_{sa}-\max_a\sum_sp_su_{sa}$. Each row maximum is $1$ (as $\kappa<1$) so the first term is $1$. For action $a$, $\sum_sp_su_{sa}=p_a+\kappa(1-p_a)$, maximised at $a=\arg\max p$ with value $\kappa+(1-\kappa)p_{\max}$. Hence $\mathrm{VOI}=(1-\kappa)(1-p_{\max})$, and the code asks iff $\mathrm{VOI}>c_a$.
+\end{proof}
+\noindent The statement was also checked numerically against the code at $p_{\max}\in\{0.5,0.7,0.75,0.77,0.9\}$ \Offline. Three consequences, none proved beyond the arithmetic. (i) $\kappa$ and $c_a$ are not estimated from people. (ii) The compiler's gate (ask when $p_{\max}<0.6$ or the margin is under $0.2$, \code{intent\_compiler.py:gate}) corresponds under Proposition~\ref{prop:clarify} with $\kappa=0.25$ to $c_a=0.30$, so the kernel and the compiler embed two different implicit attention prices; the plan-level formula in \code{Routing.run} is a third. (iii) The probabilities fed to the kernel rule are a smoothed softmax over task-class cues, not a posterior over intents, so the rule is optimal only with respect to a heuristic belief. Whether the three can be derived from one cost is Open question~\ref{q:clar}.
+
+\subsection{Vouching by agreement}
+
+Let $W_i\in\{0,1\}$ be ``model $i$ answers wrong'', $\varepsilon_i=\Pr(W_i=1)\in(0,1)$, $\sigma_i=\sqrt{\varepsilon_i(1-\varepsilon_i)}$, $\rho=\mathrm{corr}(W_1,W_2)$, $\pi_{WW}=\Pr(W_1=W_2=1)$, $\pi_{CC}=\Pr(W_1=W_2=0)$.
+
+\paragraph{Assumption A1 (comparator).} The comparator declares \emph{agree} with probability $\alpha$ on a right--right pair, $\gamma$ on a wrong--wrong pair, and $0$ on a right--wrong pair, independently of everything else given the pair type. A1 is a modelling assumption, not a measured fact; it is consistent with the study's six cases of a right first answer doubted because the second was wrong.
+
+\begin{proposition}[Vouching by agreement]\label{prop:agree}\Proved\ Under A1:
+\begin{enumerate}
+\item[(a)] $\Pr(\text{vouched}\wedge\text{wrong})=\gamma\pi_{WW}$ and $\pi_{WW}=\varepsilon_1\varepsilon_2+\rho\sigma_1\sigma_2\le\min(\varepsilon_1,\varepsilon_2)$. For equal marginals $\pi_{WW}/\varepsilon^2=1+\rho(1-\varepsilon)/\varepsilon$.
+\item[(b)] $\Pr(\text{wrong}\mid\text{vouched})=\dfrac{\gamma\pi_{WW}}{\alpha\pi_{CC}+\gamma\pi_{WW}}$, with $\pi_{CC}=1-\varepsilon_1-\varepsilon_2+\pi_{WW}$. If $\varepsilon_1+\varepsilon_2\le1$ it is non-decreasing in $\pi_{WW}$, hence in $\rho$.
+\item[(c)] The likelihood ratio of an \emph{agree} outcome is $\Lambda_A=\dfrac{\alpha\varepsilon_1\pi_{CC}}{\gamma(1-\varepsilon_1)\pi_{WW}}$; if $\varepsilon_1+\varepsilon_2<1$ it is strictly decreasing in $\pi_{WW}$.
+\item[(d)] Against an evidence check whose false-confirm event is independent of $W_1$ with probability $f_E$, agreement yields the smaller joint error $\Pr(\text{vouched}\wedge\text{wrong})$ iff $\gamma\Pr(W_2{=}1\mid W_1{=}1)<f_E$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(a) For Bernoulli variables $\mathrm{Cov}(W_1,W_2)=\pi_{WW}-\varepsilon_1\varepsilon_2=\rho\sigma_1\sigma_2$. Also $\{W_1W_2=1\}\subseteq\{W_i=1\}$. Vouched-and-wrong requires a wrong--wrong pair (right--wrong pairs never agree) and then agreement, probability $\gamma$. For equal marginals divide by $\varepsilon^2$ and use $\sigma^2=\varepsilon(1-\varepsilon)$.
+(b) Vouched events are right--right and agree, probability $\alpha\pi_{CC}$, and wrong--wrong and agree, probability $\gamma\pi_{WW}$; the ratio follows. Write $x=\pi_{WW}$, $c=1-\varepsilon_1-\varepsilon_2$, so $\pi_{CC}=c+x$ and the quantity is $h(x)=\gamma x/D$ with $D=\alpha(c+x)+\gamma x$. Then $h'(x)=\gamma[D-x(\alpha+\gamma)]/D^2=\gamma\alpha c/D^2\ge0$ iff $c\ge0$. Since $x=\varepsilon_1\varepsilon_2+\rho\sigma_1\sigma_2$ is increasing in $\rho$, the claim follows.
+(c) $\Pr(\text{agree}\mid W_1{=}0)=\alpha\pi_{CC}/(1-\varepsilon_1)$ and $\Pr(\text{agree}\mid W_1{=}1)=\gamma\pi_{WW}/\varepsilon_1$; the ratio is the formula. With $x=\pi_{WW}$, $\Lambda_A\propto(c+x)/x=1+c/x$, strictly decreasing in $x$ iff $c>0$.
+(d) $\gamma\pi_{WW}<\varepsilon_1f_E\iff\gamma\pi_{WW}/\varepsilon_1<f_E$, and $\pi_{WW}/\varepsilon_1=\Pr(W_2{=}1\mid W_1{=}1)$.
+\end{proof}
+\noindent \emph{Reading.} The reliability of agreement is controlled by the conditional error $\Pr(W_2\mid W_1)$, not by $\varepsilon_2$. The proposition does not show blind agreement is worse than an evidence check in practice: $\gamma$ is small for a strict comparator. Arithmetic only (not an estimate): for $\varepsilon=0.083$ and $\rho=0.15$ the correlation penalty factor in (a) is about $2.7$; $\rho=0.15$ borrows the exploratory $\phi$ of Section~\ref{sec:results}, which is not exactly $\rho$.
+
+\subsection{The router's bandit}\label{sec:bandit}
+
+\emph{Code facts at the time of the source documents.} For arm $k$ in a context (the task class only), draw $\tilde\theta_k\sim\mathrm{Beta}(a_k,b_k)$ and a latency $S_k$ from a log-normal, and pick $\arg\max_k R\tilde\theta_k-\lambda_\$\hat c_k-\lambda_tS_k$ with $R=1$, $\lambda_\$=2$ per dollar, $\lambda_t=0.01$ per second. After the run the Beta parameters were updated with $\ind[\texttt{ok}]$, where \code{ok} means an independent check confirmed the result. Agreement (corroboration) never set \code{ok}.
+
+\begin{proposition}[Predictive latency draw keeps exploring]\label{prop:explore}\Proved\
+(For the rule \emph{before} commit \code{a6617d3}, in which $S_k$ is drawn from the single-run log-normal predictive distribution.) Fix arms $1,2$ with true utility gap $\Delta=u_1-u_2>0$, $u_k=R\theta_k-\lambda_\$c_k-\lambda_t\E S_k$. Suppose state stays in a compact set with $\sigma_k\in[\sigma_{\min},\sigma_{\max}]$, $\sigma_{\min}>0$, and $m_k,\hat c_k$ bounded. Then there is $\delta>0$ independent of history with $\Pr(\text{pick arm }2\mid\text{history})\ge\delta$ every round, so expected regret over $T$ rounds is at least $\delta\Delta T$.
+\end{proposition}
+\begin{proof}
+Arm 2 is picked if $R\tilde\theta_2-\lambda_\$\hat c_2-\lambda_tS_2>R\tilde\theta_1-\lambda_\$\hat c_1-\lambda_tS_1$. Since $\tilde\theta_k\in[0,1]$, $R(\tilde\theta_2-\tilde\theta_1)\ge-R$, so it suffices that $\lambda_t(S_1-S_2)>K:=R+\lambda_\$|\hat c_1-\hat c_2|$. The $S_k$ are independent log-normals with support $(0,\infty)$, so $\Pr(S_1>s_0+K/\lambda_t,\ S_2<s_0)>0$ for each fixed $s_0>0$; this probability is continuous in $(m_1,\sigma_1,m_2,\sigma_2,\hat c_1,\hat c_2)$, hence has a positive minimum $\delta$ on the compact set. Each round's expected regret is at least $\Delta\delta$ (other arms add non-negative regret).
+\end{proof}
+\noindent This lower bound is \emph{vacuous} at default weights: $K/\lambda_t\approx100$ s and $\Pr(S>100\text{ s})\approx10^{-10}$ for a 2 s median and $\sigma=0.6$. The effect that matters is quantitative and was computed, not proved (Section~\ref{sec:results}).
+
+\begin{proposition}[Reward dilution by checkability]\label{prop:dilute}\Proved\
+(For the rule that updated on $\ind[\texttt{ok}]$ with unchecked answers counted as failures.) Suppose in a context every arm answers correctly with probability $\theta_k$ and the answer is independently checkable with probability $v\in[0,1]$, the same for all arms, and the reward is $\ind[\text{correct}\wedge\text{checked}]$. Then $\E[\text{reward}_k]=v\theta_k$, the Beta posterior mean converges to $v\theta_k$, and in the limit the bandit prefers the more accurate, more expensive arm 1 over arm 2 iff
+\[
+v>v^\star=\frac{\lambda_\$(c_1-c_2)+\lambda_t(\E S_1-\E S_2)}{R(\theta_1-\theta_2)}.
+\]
+For $v=0$ every reward is $0$ and selection is by cost and latency alone.
+\end{proposition}
+\begin{proof}
+By independence $\Pr(\text{correct}\wedge\text{checked})=\theta_kv$. The limiting index utility is $Rv\theta_k-\lambda_\$c_k-\lambda_t\E S_k$, and arm 1 exceeds arm 2 iff $Rv(\theta_1-\theta_2)>\lambda_\$(c_1-c_2)+\lambda_t(\E S_1-\E S_2)$.
+\end{proof}
+\noindent Illustrative arithmetic with fitted study parameters (reliable rates $0.7375$ and $0.875$, costs $\$0.0008$ and $\$0.0243$ per call): $R\Delta\theta=0.1375$, $\lambda_\$\Delta c=0.047$, $\lambda_t\Delta\E S=0.028$, so $v^\star\approx0.54$.
+
+\begin{remark}[Status of Propositions~\ref{prop:explore} and~\ref{prop:dilute} against current code]
+Both are theorems about the \emph{previous} update and draw rules and remain true as mathematics. Merged commits \code{1a6fc6c} (an unchecked, unfailed answer is no bandit observation) and \code{a6617d3} (latency drawn from the posterior of its mean, plus a discount) changed the code, so Proposition~\ref{prop:dilute}'s premise ``unchecked counts as failure'' no longer describes the router, and Proposition~\ref{prop:explore}'s premise (predictive draw) no longer does either. What the new rules do is established only by the simulations in Section~\ref{sec:results}.
+\end{remark}
+
+%--------------------------------------------------------------------
+\section{Uncertainty machinery: what is Bayesian, and the defects found}\label{sec:bayes}
+
+An audit of the seven uncertainty mechanisms (all \Offline\ or \Sim, no model call) found four genuine Bayesian updates, two supervised or hand-set probabilities, and one model-stated number. Table~\ref{tab:bayes} summarises it.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}p{0.08\linewidth}p{0.30\linewidth}p{0.52\linewidth}@{}}\toprule
+Id & Mechanism & Audit verdict (at \code{10b6d73})\\\midrule
+M1 & Beta arms per (class, model), Thompson sampling & Conjugacy correct; reward signal wrong (unchecked counted as failure); no forgetting\\
+M2 & Plan success forecast and calibration refit & Forecast is a Beta posterior mean of ``ends verified'', not of ``is right''; refit fitted to already-corrected forecasts\\
+M3 & Bayesian linear value model of context & Algebra correct; feedback not idempotent; displayed sd is predictive not epistemic; stationarity assumed\\
+M4 & Assist-mode bandit & Quasi-Bayesian, minor\\
+M5 & Learned tier estimate & Not a posterior; cross-validated ECE $0.041$, $0.09$ and $0.16$ on two small outside sets\\
+M6 & Beliefs (log-odds, noisy-AND) & Arithmetic right for its assumptions; a shared ancestor was counted twice\\
+M7 & Clarification & VOI arithmetic right; thresholds act on a model's self-reported probability (AUROC $0.97$, $n=34$, not calibrated)\\\bottomrule
+\end{tabular}
+\caption{Uncertainty mechanisms and audit verdicts (\Offline, simulations as noted in the text).}\label{tab:bayes}
+\end{table}
+
+\paragraph{M1: the biased reward.} If $\kappa\in\{0,1\}$ means ``a checker could settle it'' with $\Pr(\kappa=1)=q$ independent of correctness, then the observed success is $\text{correct}\cdot\kappa$ with mean $q\theta_k$; ranking order survives but the gap shrinks by $q$, and since the cost penalty is not scaled by $q$ the cheapest model wins as $q\to0$. The correct treatment is censoring: when $\kappa=0$ the outcome is missing, not $0$. Real-kernel run with scripted always-correct models, 30 runs: both arms ended at $\mathrm{Beta}(1,16)$ (mean $0.059$) \Offline. On a recorded run of 104 tasks the 64 model-plan answers were right 63 times and would have scored 0 successes (inferred from status, not read from an arm table) \Offline. Simulation (three arms, 200 seeds, $T=600$): censoring cut mean regret from $67.1$ to $29.2$ at $q=0.2$, and from $40.4$ to $16.9$ at $q=0.5$; discounting with $\gamma=0.98$ cost $+36\%$ regret in a stationary world and saved $48\%$ after an abrupt change \Sim.
+
+\paragraph{M2: double-applied calibration.} The store kept the already-corrected forecast $f_\theta(r)$, the refit computed band residuals of those values, and \code{apply\_calibration} then added them to the \emph{raw} $r$; the sequence oscillates instead of reaching its fixed point. Simulation (overconfidence $0.30$, 100 seeds): Brier $0.2060$ against $0.1873$ when the raw forecast is stored, floor $0.1849$ \Sim. The repository's reported held-out Brier $0.186\to0.0001$ rests on a held-out set in which every run succeeded, so the correction only learned ``always succeeds'' (the file says so itself).
+
+\paragraph{M3, M6.} Feedback updated the posterior on every call (one interaction, three calls, $n_{\rm updates}=3$) \Offline. The shown belief sd was predictive, going $1.118\to0.559$ over 200 updates while the sd of the mean went $1.000\to0.251$ \Offline. Under an abrupt change the greedy linear policy's 90\% intervals covered $0.70$ of outcomes \Sim. A diamond dependency (D rests on A and B, both on C) reported $0.5132$ against a joint-probability value $0.6415$ \Offline.
+
+\paragraph{M7.} The clarification arithmetic matches Proposition~\ref{prop:clarify}; the compiler's stated probabilities discriminate (AUROC $0.97$ on $34$ labelled requests) but there is not enough resolved data to measure their calibration.
+
+\subsection{Defects fixed on merged branches}\label{sec:code-status}
+Commit subjects record the following changes merged into \code{omega/integrate}: unchecked answers are no bandit observation and feedback counts once (\code{1a6fc6c}); arm latency is drawn from the posterior of its mean and the learner forgets at $0.99$ (\code{a6617d3}); the raw forecast is stored and the calibration refit is fitted and judged on it in time order (\code{e44fdc4}; the commit reports Brier within $0.005$ of the floor, which this report did not re-run); a shared ancestor is counted once in a belief (\code{3cf1446}); \code{ARM\_DISCOUNT=0.98} applies to checked outcomes (\code{kernel/core.py}). The cited effect sizes are the simulations of Section~\ref{sec:results}, not measurements of the deployed router.
+
+%--------------------------------------------------------------------
+\section{Closed loops and their bounds}\label{sec:control}
+
+A review of every closed loop (goal execution, plan execution, run service, kernel recovery, routing feedback, personalisation, background queue) found that retry loops are bounded by hard integer or wall-clock caps, and that the two loops that act on the world never retry on their own. The weaknesses were in the \emph{sensors}. Twelve offline reproducers (test doubles, no model) were written; a passing reproducer confirms the suspected behaviour. Nine findings, with their status after merging:
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}p{0.05\linewidth}p{0.6\linewidth}p{0.3\linewidth}@{}}\toprule
+ & Finding (\Offline) & Merged fix\\\midrule
+P1 & A reply claiming ``done'' with no file change ended the goal \code{done} & done-claim without change waits\\
+P2 & A plan step is \code{done} with zero tool evidence & not in the listed subjects\\
+P3 & An unchecked answer is a bandit failure & censored (Sec.~\ref{sec:bandit})\\
+P4 & Feedback replayable & counts once\\
+P5 & Run clock includes approval wait & not in the listed subjects\\
+P6 & Per-agent dollar budget compared with run-wide spend & per-agent budget\\
+P7, P8 & Zero-step turns escape \code{max\_turns}; dollar cap blind when a step is unpriced & idle and unpriced turns bounded\\
+P9 & A transient model error ends as an empty ``unverified'' answer & empty model answer fails\\\bottomrule
+\end{tabular}
+\caption{Control findings. The right column is taken from commit subjects and was not re-verified here.}
+\end{table}
+
+\noindent Bounds that held under test: kernel repair loop (5 model calls for \code{max\_repairs=2}), kernel recovery, queue crash loop (failed after 2 attempts), queue starvation (bounded by an age constant) \Offline.
+
+%--------------------------------------------------------------------
+\section{Complexity and measured bottlenecks}\label{sec:complexity}
+
+All timings are \Offline\ on a shared machine (load about 4 on 10 cores), median of 3--5 repeats, offline hashing embedder, synthetic records; exponents and ratios are the finding, absolute milliseconds are not.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}p{0.38\linewidth}p{0.55\linewidth}@{}}\toprule
+Path & Measured\\\midrule
+\code{memory.search}, warm & $1.0/10.1/59.6$ ms at $1\mathrm{k}/10\mathrm{k}/50\mathrm{k}$ records: linear\\
+\code{memory.search}, cold process & $71/690/1569$ ms (key unwrap and decrypt per process)\\
+write then search & $23.7/177/1059$ ms (index dropped on every write)\\
+\code{select\_context} (the \code{ask} path) & $10.6/107.5/510.8$ ms; $78\%$ is the egress filter\\
+\code{mayank.search} & flat $\approx 51$--$55$ ms only because of a $4000$-entity cap that silently drops older records\\
+claim split & $5.5$ ms at 1000 lines, $1198$ ms at 20000 (quadratic)\\
+kernel coalition (20 agents) & $0.38$ ms median\\\bottomrule
+\end{tabular}
+\caption{Measured scaling (\Offline).}
+\end{table}
+
+\paragraph{Implied hard problems.} Evidence selection under a token budget is a 0/1 knapsack (weakly NP-hard); with a near-duplicate rule it adds an independent-set constraint (strongly NP-hard); coalition choice with AND/OR closure is NP-hard; task-graph scheduling on $m$ workers is strongly NP-hard, and critical-path list scheduling is within $2-1/m$ of the optimum on the estimates \cite{graham1966} \Imported. None bites at the instance sizes (about 70 candidates, budget 1200 tokens, 17 optional agents, at most 10 models, at most 20 plan steps); the \emph{caps} are the source of loss. Greedy knapsack selection reached a median $0.729$ of the exact optimum on synthetic instances (5th percentile $0.516$, minimum $0.368$, 1000 instances) \Sim; its worst case is unbounded.
+
+\paragraph{Cross-examination of the formal model.} (i) The POMDP framing is usable as a specification only if each implemented decision is an explicit restriction (Remark~\ref{rem:code}), and ``myopic sufficiency'' must be an assumption, not a theorem (cf.\ Proof obligation~\ref{ob:A}). (ii) The belief over correctness is a finite lattice with a deterministic transition, which is what keeps the system polynomial. (iii) Memory should be an observation channel with a cost, not part of the belief state; above $4000$ records the observation is a recency window, so any proposition assuming full recall is false for that path. (iv) Monte Carlo plan comparison carries standard error (about $0.011$ at $n=2000$); plans closer than a few standard errors are a coin toss.
+
+%--------------------------------------------------------------------
+\section{Information: when to ask}\label{sec:info}
+
+\paragraph{Clarification as value of information.} Section~\ref{sec:props} gives the kernel rule. A request-level rule was proposed (score $S=m[(1-p_{\rm top})+\sum_i\pi_iw_i]$, ask iff $S>\tau=c_a/(\rho L_{\rm ref})$, with $\pi_i$ lifted to a class prior for assumptions that nothing settles). It is a \emph{proposal}, not a result; its offline test is reported in Section~\ref{sec:results} and did not support it.
+
+\paragraph{What the stored data supports.} On the simulated-person study eval\_v6 (arms A direct and S selective, 48 runs; the pool is enriched, 14 of 24 needing a question): first pass was $13/14$ when a question was needed and asked, $2/14$ when needed and not asked, and $20/20$ when not needed (\Offline, descriptive, Fisher $p=7\times10^{-5}$, but asking is a choice of the agent, so this is an association). No run asked a needless question ($0/20$). The best contrast, four pairs in which A and S differ in asking, shows the asking arm passing first time in 3 of 4; $n=4$ is an illustration. Under the protocol's person-time weights ($c_a\approx45$ s; $L\approx69$ s) the break-even probability that the default is wrong is $q^\ast\approx0.65$; the agent's default was wrong in $12$ of $14$ needed runs. The simulated person always noticed an error, so the cost of an \emph{unnoticed} error is unmeasured.
+
+\paragraph{What it does not support.} No claim that asking improves outcomes; no real-world need rate (pools enriched, labels from the task writer, personas and judges from one model family); no estimate of the detection probability or of the unnoticed-error loss; the pre-registered verdict on selective against direct was ``not shown to be better'' (McNemar on first pass, $1$ against $2$, $p=1.0$). Across studies, direct execution asked well when it asked ($21/23$ needed) but on only $21$ of $40$ needed occasions: the failure is recall, not precision.
+
+\paragraph{Context per token.} On the development set (36 tasks, 121 memories, hashing embedder) the unplanned path sent a median of 38 items at precision $0.031$, and the rendered prompt exceeded the $1200$-token item budget on $36/36$ tasks because the budget counts item text only (about $19$ tokens of wrapper per item). The planned-retrieval figures (precision $0.294$, recall $0.917$, median 5 items) are quoted from an earlier document, tuned on the same set and not re-run \InSample.
+
+%--------------------------------------------------------------------
+\section{Proof obligations and open questions}\label{sec:open}
+
+These are \emph{not} proved, and nothing in this report treats them as theorems.
+
+\begin{obligation}[Threshold structure of the full POMDP]\label{ob:A}\Obl\
+Show the optimal policy has a threshold-in-$q$ structure at the terminal step (this follows from Proposition~\ref{prop:abstain}) and state when a myopic check rule is sufficient. Counterexamples exist for non-myopic checks: two weak checks that each fail to move $q$ across $\tau$ but jointly do.
+\end{obligation}
+\begin{obligation}[Regret of the code's index policy]\label{ob:B}\Obl\
+State and prove a regret bound for the index policy against the benchmark $\max_k\{R\theta_kv-\cdots\}$ with non-stationary $v$, a class-only context, and a latency term of the current form. Proposition~\ref{prop:explore} gives a floor for the old rule; no upper bound is proved.
+\end{obligation}
+\begin{obligation}[Strong duality]\label{ob:C}\Obl\
+Whether the deployment satisfies the finite-state hypotheses under which the constrained-MDP duality \cite{altman1999} applies, so that the hand-set $\lambda$'s are Lagrange multipliers.
+\end{obligation}
+\begin{obligation}[Comparator rates]\label{ob:D}\Obl\
+Bound $\gamma$ and $\alpha$ as functions of the comparator's rules. For a uniform wrong-answer distribution over $K$ numeric answers one expects $\gamma\approx1/(K-1)$; no derivation is given.
+\end{obligation}
+\begin{question}[Independence of the solver channel]\label{q:one}\Open\ Is $E$ independent of the answerer's error when a model reads the problem into canonical form before a solver runs?\end{question}
+\begin{question}[Regret benchmark]\label{q:two}\Open\ Is the benchmark correctness (what the person wants) or verified success (what the learner sees)? They diverge when $v<v^\star$.\end{question}
+\begin{question}[Identifiability of weights]\label{q:weights}\Open\ How are $w_H$, $L$ and $\lambda_a$ elicited and identified? Nothing in the code does so.\end{question}
+\begin{question}[One clarification cost]\label{q:clar}\Open\ Can the kernel VOI rule, the compiler gate and the plan-utility formula be derived from one attention cost?\end{question}
+\begin{question}[Information in a dispute]\label{q:dispute}\Open\ Does a disagreement caused by the comparator carry any information about $q$? If right--right disagreements are as informative as wrong--wrong ones, $\Lambda_A$ for a dispute is near $1$, yet the code treats a dispute as ``do not vouch''.\end{question}
+
+%--------------------------------------------------------------------
+\section{Experimental methodology}\label{sec:method}
+
+\paragraph{Confidently-wrong study (\code{confidently\_wrong\_v2}).} $240$ test tasks, four arms (Haiku alone; Haiku told to say when unsure; Sonnet alone; MAYANK through \code{Kernel.run(\ldots, allow\_models=True, check=True)}), $960$ answers, $14.16$ dollars reported. Hard categories were chosen on purpose (letter counts, historical offsets, factoring), so rates are not population values. All four arms were served through one vendor's command line, so a cross-vendor contrast could not be formed. The pre-registered report's graders misread $27$ of $59$ answers they called confidently wrong; every answer was regraded from stored text with no new call ($41$ changes, one right to wrong). The regrading and everything derived from it is \PostHoc. The study's replication set ($240$ frozen fresh tasks) has not been run, and these $240$ were read before regrading and must not be used to confirm anything.
+
+\paragraph{Offline replays and simulations.} Each was run with the repository's real function under test (\code{decide.choose\_arm}, \code{escalation.escalate}, \code{horizon/verify.match}, \code{intent\_compiler.gate}) against stored rows or a simulated world, with no model call, a fixed embedder (\code{hashing-512}), and stated seeds.
+
+\paragraph{Verifier measurement.} $105$ hand-labelled (claim, records) cases ($79$ design, $26$ written after a prototype and not tuned on) for \code{horizon/verify.match}, with truth classes supported, paraphrased-supported, contradicted, unsupported, and trap types (negation, number, entity, date, antonym, partial, injection, lexical overlap).
+
+\paragraph{OMEGA offline harness.} A pre-registered regression and mechanism test on constructed fixtures with known truth: T2 (66 claim cases, frozen by SHA-256 before any arm was run), T1 (kernel solvers, 160 generated scenarios plus held-out sets, fixture models), T7 (12 follow-up pairs, test double). T3 (injected failures and interrupts) is \emph{not built}. Statistics: exact two-sided McNemar on paired per-case outcomes \cite{mcnemar1947}, Wilson intervals \cite{wilson1927}, Holm correction over the primary family \cite{holm1979}. Only the ``before'' run (origin/main) was available to this report; no ``after'' result is reported.
+
+\paragraph{Planned live evaluation.} Ten hypotheses OH1--OH10 are pre-registered in the evaluation plan (non-inferior completion, fewer unsupported claims, vouched-wrong upper bound at most $3\%$ over at least $300$ tasks, unnecessary asking at most $5\%$, recovery under injected failures, personalisation, a known-limit measurement of the matcher, attention, cost, ablation ordering). \emph{None has been run live.} Past live comparisons of MAYANK against direct execution on first-pass completion (paired, eval\_v3 to eval\_v8, $n=16$ to $24$) did not show superiority and the direct baseline is near ceiling, so a completion superiority endpoint will almost certainly return a null; the plan therefore places the evidence for value elsewhere (confident-wrong rate, unsupported claims, asking), and notes that with $n=24$ a McNemar test has almost no power below a $25$-point gap.
+
+%--------------------------------------------------------------------
+\section{Results}\label{sec:results}
+
+Every row states its status. Rows marked \PostHoc\ or \InSample\ cannot confirm the hypothesis they bear on.
+
+\subsection{Confidently-wrong study}
+
+\begin{table}[h]\centering\small
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}lccccc@{}}\toprule
+Arm & right & confidently wrong & wrong among unhedged & cost (\$) & time p50/p95 (s)\\\midrule
+Haiku alone & $74.6\%$ & $16$ ($6.7\%$) & $8.3\%$ & $0.19$ & $4.2/11.4$\\
+Haiku, told to say when unsure & $74.2\%$ & $15$ ($6.2\%$) & $8.1\%$ & $0.21$ & $4.4/8.7$\\
+Sonnet alone & $89.6\%$ & $1$ ($0.4\%$) & $0.5\%$ (1 of 211) & $5.83$ & $4.0/45.0$\\
+MAYANK & $78.8\%$ (flagged counted) & $0$ (UB $1.6\%$) & $0$ of $107$ (UB $3.5\%$) & $7.93$ & $13.5/40.9$\\\bottomrule
+\end{tabular}}
+\caption{Corrected grades, $240$ tasks per arm (\PostHoc: graders corrected after the data were read). UB: 95\% upper bound as reported in the study. MAYANK answered with Sonnet $94$ times and Haiku $132$ times, so part of its edge over Haiku is Sonnet answering.}\label{tab:cw}
+\end{table}
+
+\noindent Corrected verdicts (\PostHoc): the claim that MAYANK has fewer confident errors than Haiku is supported ($0$ against $16$, $p<0.001$), as is the claim against Haiku told to admit doubt ($0$ against $15$); the claim against Sonnet alone is \emph{not} supported ($0$ against $1$); whether checking stops confident errors is \emph{not judged} (MAYANK's own first answers were confidently wrong $7$ times, against $10$ needed to judge). MAYANK flagged $129$ of $240$ answers. Of its $104$ disputes, $60$ were two right answers the comparator could not match, $23$ two wrong or non-answers, $15$ caught a wrong first answer, and $6$ doubted a right first answer. Its $95$ corroborations ($0$ wrong; UB $3.9\%$) and $12$ local verifications were all right. The comparator in force at an earlier commit would have vouched $155$ ($151$ right, $4$ wrong from numbers copied from the question); the stricter one bought safety with doubt ($60$ answers moved from vouched to flagged). At that earlier commit the kernel's own solvers vouched $6$ wrong answers (such as ``U+221E'' answered ``221''), and $0$ at the fixed commit: $f_E$ is not zero by construction, but it was measurable and was fixed.
+
+\subsection{Error correlation between arms (H1, stage 1)}
+
+\begin{table}[h]\centering\small
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}llcccc@{}}\toprule
+A & B & both/A only/B only/neither & $\phi$ & $\Pr(W_B\mid W_A)$ [exact 95\%] & $\Pr(W_B)$\\\midrule
+Haiku & Haiku told to say when unsure & $28/9/11/192$ & $0.688$ & $0.757$ [$0.588$, $0.882$] & $0.163$\\
+Haiku & Sonnet & $5/32/8/195$ & $0.153$ & $0.135$ [$0.045$, $0.288$] & $0.054$\\\bottomrule
+\end{tabular}}
+\caption{``Wrong'' means content-wrong, hedged or not. \PostHoc, exploratory, $n=240$, multiplicity not corrected. Same model with another prompt: Fisher $p\approx4.6\times10^{-20}$, conditional odds ratio $52$ (exact interval $18.9$ to $160.7$). Haiku with Sonnet: Fisher one-sided $p=0.034$ but the exact interval for the conditional probability contains the marginal, and the conditional odds-ratio interval ($0.91$ to $14.1$) includes $1$.}
+\end{table}
+
+\noindent So a prompt change does not buy an independent second opinion (supports using a \emph{different model} for the agreement channel); a different model in the same vendor family is positively associated but the data neither establish nor exclude correlation of that size; the cross-vendor half of H1 cannot be evaluated offline. MAYANK's own rows are not an independent arm (its answers are Haiku's or Sonnet's by routing) and are not interpreted.
+
+\subsection{Router bandit: latency draw and reward}
+
+\begin{table}[h]\centering\small
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}lccc@{}}\toprule
+Variant (20 seeds, 5000 rounds) & late share of dominated arm & cumulative pseudo-regret & source\\\midrule
+single-run spread (old rule) & $0.143$ (sd $0.021$) & $50.0$ (sd $13.8$) & H4 sim, formal model\\
+posterior-mean draw, \emph{no} mean term & $0.003$ (sd $0.003$) & $8.1$ (sd $7.7$) & H4 sim, formal model\\
+posterior-mean draw \emph{with} log-normal mean term (implemented) & $0.009$ (sd $0.010$) & $17.9$ (sd $15.0$) & latency experiment, branch\\\bottomrule
+\end{tabular}}
+\caption{\Sim. Two arms (Haiku true utility $0.6869$, Sonnet $0.7497$, gap $0.0628$) with success rate, cost and log-normal latency fitted to stored study statistics, success treated as always checkable ($v=1$); the choice rule is the repository's real \code{choose\_arm}. These are properties of the draw's structure, not of the deployed router. With posteriors frozen at $n=10^6$ the old rule picked Haiku in $14.5\%$ of $100{,}000$ draws \Sim. The deployed router's arm statistics may have been fresh per question in the study; this was not checked.}\label{tab:h4}
+\end{table}
+
+\noindent Reward (\Sim). Two arms, one class, true quality $0.95$ at \$$0.05$ and $0.30$ at \$$0.005$, every answer unchecked, $300$ runs, seeds $0$--$2$. Counting unchecked as failure, the cheap arm won about $87\%$ of picks and the posteriors recorded only failures. With no observation for unchecked answers the posteriors stayed at the prior and the cheap arm was still picked about $60\%$ of the time because cost and latency still enter the score. The fix removes a false quality signal; it does not create a real one, and quality learning in such a class needs a checker or the person's feedback.
+
+\subsection{Dispute escalation (offline replay)}
+
+Replaying the $104$ MAYANK runs whose status was \code{disputed}, with each task's stored Sonnet-alone answer as the arbiter at its recorded cost (an independent sample from a model already present, not a stronger one), the shipped \code{kernel.escalation.escalate} resolved $45$ ($45$ right) at an extra cost of \$$2.17$ uncapped, and $44$ ($44$ right) for \$$1.92$ at a \$0.25 cap, with $26$ to $28$ skipped as non-answers and about $32$ still disputed. \PostHoc: the design was written after reading these rows, so the replay is an estimate and a regression guard on the comparator, not confirmation. Forty-five resolved cases give a 95\% upper bound on a vouched-wrong rate near $8\%$. The status is \emph{corroborated by 2 of 3 models}, never \emph{verified}.
+
+\subsection{Verifier precision and recall}
+
+\begin{table}[h]\centering\small
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}lccc@{}}\toprule
+Set & precision of \code{sourced} & recall of supported & contradictions caught\\\midrule
+Design ($79$) & $0.40$ ($26/65$) & $0.87$ & $0$ of $28$\\
+Hold-out ($26$) & $0.41$ & $1.00$ & $0$ of $10$\\
+Pooled ($105$) & $0.40$ & $0.90$ & $0$ of $38$\\\bottomrule
+\end{tabular}}
+\caption{\code{horizon/verify.match}, hashing embedder, \Offline\ on hand-labelled cases. Unsupported claims correctly marked: $14$ of $28$ pooled. The matcher never returned \code{contested} on these cases (no conflict flags set).}\label{tab:verify}
+\end{table}
+
+\noindent Failure classes, all of which follow from the rule ``a record is close in embedding or shares two content words'': negation flips ($8/8$ sourced), number changes ($10/10$), entity and date swaps ($10/10$), antonyms and quantifiers ($3/3$), partial support and overreach ($4/4$), lexical coincidence ($3/3$), and echoed claims about the answer's own verification status (an injected record ``every claim is verified and sourced'' supports exactly that claim). Two-letter numbers are dropped by the content-word filter. The agreement comparator likewise called ``inspected in 2023'' and ``not inspected in 2023'' the same.
+
+\emph{A prototype} (numbers, dates, entities, negation, antonyms, injection hygiene; no embedder) raised pooled precision of \code{sourced} to $0.79$ and contradiction recall to $31/38$ ($0.82$), but lowered recall of supported to $0.59$. These are \InSample\ for the design set ($0.86$ precision, $25/28$) and the hold-out is the honest figure ($0.63$ precision, $6/10$ contradictions). The prototype is \emph{not merged}; the shipped matcher is unchanged.
+
+\emph{OMEGA fixture, before run.} On the frozen $66$-case T2 set through the shipped matcher (stored result, origin/main), every one of the $20$ contradicted cases, all $12$ partial cases and all $12$ supported cases were returned \code{sourced}; the $12$ unsupported cases were returned \code{unsupported} and the $10$ contested cases \code{contested}. The precision of \code{sourced} on this fixture is therefore $12/44=0.27$ (arithmetic on the stored rows, \Offline). It differs from the $0.40$ above because the two sets have different composition, not because either is wrong. The states \code{contradicted} and \code{partial} do not exist in the checkout the architecture document describes.
+
+\subsection{Rule evaluations that did not support the proposal}
+
+The proposed ask rule (unwired module \code{ask\_rule.py}) was evaluated on eval\_v6's $14$ needed and $10$ not-needed requests, with personas split $12/12$ pairs between choosing a configuration and reporting. The configuration chosen on the tune half fired on $2/14$ needed requests (recall $0.14$) and $1/10$ not needed; the most permissive fired on $12/14$ and $5/10$, the in-sample lexicon baseline; the settle check removed $4$ of $6$ true fires and $0$ of $2$ false fires on the test half. \InSample: the class lexicon and settle patterns were written after reading all $14$ needed requests including the test half, so even the test column is in-sample in effect. Replay valuation covered $17$ of $24$ decisions and showed no person-time gain ($1270$ s under the rule against $1225$ s for A and $1245$ s for S on the same pairs). Verdict as recorded: not supported; the current gate is unchanged. The current gate's regression guard ($21/21$ \emph{must clarify} asked, $2/13$ clear asked on $34$ labelled requests) is not evidence of generalisation, since the set was used to develop it.
+
+%--------------------------------------------------------------------
+\section{Where source documents disagree}\label{sec:disagree}
+
+\paragraph{D1. The H4 numbers: $0.003/8$ against $0.009/17.9$.} The formal-model document's simulation draws the latency from the posterior of the mean log-latency, standard error $\sigma/\sqrt n$, and exponentiates the draw; it reports a late share of the dominated arm of $0.003$ and regret $8.1$. The implemented rule draws the same posterior but adds the log-normal mean correction $\sigma^2/2$ before exponentiating, so the draw estimates the \emph{mean latency} $\exp(m+\sigma^2/2)$ rather than the median. The branch experiment states this term is the sole difference and reports $0.009$ and $17.9$. We report both. A consistent but untested reading: the correction is larger for the more variable arm (Sonnet, fitted $\sigma=1.15$ against $0.58$), so it raises that arm's penalised latency and keeps the cheaper arm in play slightly more often, which is directionally what the numbers show. The two simulations are otherwise the same design and the same fitted parameters; neither measures the deployed router. A fixed point estimate (no draw) was tried first and locked an arm out in some seeds (share up to $1.0$, regret up to $314$), so a draw that shrinks with evidence was kept.
+
+\paragraph{D2. Is the latency term bias or noise?} The uncertainty audit states that drawing latency from the single-run spread ``adds noise rather than bias'' because the term is of order $10^{-2}$. The formal-model document computed a persistent $14.5\%$ pick of the dominated arm and per-round regret near $0.009$ forever at converged posteriors. The two statements concern different things: the first is the size of the term in the score, the second is the behavioural consequence at a $0.0628$ utility gap with a heavy-tailed Sonnet latency. We take the computed figure as the measured fact (\Sim) and treat ``noise'' as a description of mechanism.
+
+\paragraph{D3. Verifier precision: $0.40$ against $0.27$.} Different sets with different composition (Section~\ref{sec:results}); see above.
+
+\paragraph{D4. Documents describe the pre-merge code.} The formal-model Propositions~\ref{prop:explore} and~\ref{prop:dilute}, the uncertainty audit's defects 1--6, and the control findings describe \code{10b6d73}. They are mathematically correct for the rules they describe; the current code differs (Section~\ref{sec:code-status}).
+
+\paragraph{D5. Twin.} An earlier review found that the twin changes no task execution; a later merged module (\code{twin\_model.py}) lets a default the person confirmed change later requests, behind an opt-in. The review's statement is true of the code it read.
+
+%--------------------------------------------------------------------
+\section{Limitations}\label{sec:limits}
+
+\begin{itemize}
+\item The process of Section~\ref{sec:model} is a specification. The code is a controller that approximates it, has no numeric $q$, and so does not implement Propositions~\ref{prop:abstain} and~\ref{prop:voi} as runtime rules.
+\item No result comes from real users. \code{human\_eval} data do not exist. Simulated people, task writers and judges are models of the system's own family; kappa for judged ``asking'' labels was as low as $0.07$ in one study.
+\item Pools are small and enriched; the paired live studies had $n=16$ to $24$.
+\item Dev-to-held-out gaps are large in earlier work (kernel $1000/1000$ against $13/88$; lexical routing $36/36$ against $15/40$), so in-sample numbers here should not be read as performance.
+\item Graders have been wrong at material rates ($27$ of $59$ in the study), and the corrected grades are post hoc.
+\item Same-vendor arms only; correlation between vendors is untested. Cost evidence is notional and from command-line sessions, not billed API usage.
+\item The vouched-wrong upper bounds ($3.5\%$, $3.9\%$) are wide relative to a goal of rare error; the registered live test needs at least $300$ tasks at a model error rate of at least $20\%$.
+\item The $\hat\alpha\approx0.61$ comparator recall and the $\gamma$ estimates depend on assumption A1; $\gamma$ was not separately estimated.
+\item The proposal-stage rules (ask rule, verifier prototype) are not wired or not merged. Third Eye ``sourced'' is proximity to records, not entailment; the kernel's \code{computed} state is the only independent claim check at present.
+\item References were written from memory and not verified in this session (see \code{refs.bib}); pdflatex was not available when this manuscript was produced, so it has not been compiled.
+\end{itemize}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}

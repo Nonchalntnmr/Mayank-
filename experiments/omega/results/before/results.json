@@ -1,6 +1,6 @@
 {
  "label": "before",
- "src": "/Users/<user>/projects/omega-eval/src",
+ "src": "~/projects/omega-eval/src",
  "head": "ff2c39b47ad689934f124a844689c11d8ef7cc50",
  "seed": 7,
  "embedder": "hashing-512",
