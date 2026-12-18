@@ -547,7 +547,7 @@ class PersonalCI:
     def ask_routed(self, user_id: str, task: str, *, mode: str | None = None, pinned: str | None = None,
                    project_id: str | None = None, project_vendors: set[str] | None = None,
                    budget_tokens: int | None = None, include_test_doubles: bool | None = None,
-                   min_tier: int | None = None) -> AskResult:
+                   min_tier: int | None = None, classify_as: str | None = None) -> AskResult:
         """Resolve the mode, route, ask; on a provider failure try the next candidate. Each attempt
         re-runs context selection for its own vendor, so a fallback never sends what that vendor
         may not see. Raises RoutingError when routing refuses or every candidate fails."""
@@ -557,8 +557,10 @@ class PersonalCI:
             # Fail closed: project memory may only reach vendors the project allows.
             from .workspace import Workspace
             project_vendors = set(Workspace(self).provider_vendors(user_id, project_id))
-        md = self.resolve_mode(user_id, task, mode)
-        plan = self.route(user_id, task, mode=md.mode, pinned=pinned, project_vendors=project_vendors,
+        # classify_as: the person's own words when `task` also carries earlier turns (conversation.py), so a
+        # follow-up is classified and routed as what was asked, not as the conversation around it
+        md = self.resolve_mode(user_id, classify_as or task, mode)
+        plan = self.route(user_id, classify_as or task, mode=md.mode, pinned=pinned, project_vendors=project_vendors,
                           budget_tokens=budget_tokens, include_test_doubles=include_test_doubles, min_tier=min_tier)
         self.audit.append(user_id, "route.plan", chosen=plan.chosen.key if plan.chosen else None,
                           tier=plan.requirement.tier_name, mode=md.mode, refused=plan.refused is not None,

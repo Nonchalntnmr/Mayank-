@@ -239,3 +239,21 @@ def test_the_terminal_and_the_page_show_what_went_with_a_follow_up(ci):
     assert s.turn["answer"]["follows"] == {"turns": 1, "left_out": []}
     js = open(__import__("pcim").__path__[0] + "/dashboard/mayank-session.js").read()
     assert "follows: ev.follows ?? null" in js and "following on from" in js and "read_as: ev.read_as ?? null" in js
+
+
+def test_a_follow_up_is_classified_and_routed_as_what_was_asked(ci, monkeypatch):
+    """The earlier turns go to the model, not to the classifier: a short code follow-up stays a code request, and the
+    plan shown is the plan used (both read the person's own words)."""
+    import pcim.engine as eng
+    seen = []
+    real = eng.PersonalCI.resolve_mode
+
+    def spy(self, uid, task, mode=None):
+        seen.append(task)
+        return real(self, uid, task, mode)
+    monkeypatch.setattr(eng.PersonalCI, "resolve_mode", spy)
+    rt = Runtime(ci, "ana")
+    rt.ask("Explain the history of the Austin plant supplier in detail", follow=True)
+    seen.clear()
+    rt.ask("write a python function that parses its price", follow=True)
+    assert seen and all(s == "write a python function that parses its price" for s in seen)

@@ -155,8 +155,8 @@ class Runtime:
                                             for r in t.hits[:16]],
                           about=sum(1 for r in t.hits if r["about"]), embedder=res.get("embedder"))
 
-            md = self.ci.resolve_mode(self.uid, request)   # what mayank.ask routes on, so the plan shown is the one used
-            plan = self.ci.route(self.uid, request, mode=md.mode, pinned=pinned)
+            md = self.ci.resolve_mode(self.uid, t.question)   # classified and routed on what was asked (classify_as)
+            plan = self.ci.route(self.uid, t.question, mode=md.mode, pinned=pinned)
             t.plan = {"chosen": plan.chosen.key if plan.chosen else None,
                       "fallbacks": [c.key for c in plan.candidates[1:]], "mode": md.mode,
                       "tier": plan.requirement.tier_name, "refused": plan.refused,
@@ -169,7 +169,8 @@ class Runtime:
 
             try:
                 with streaming(self._shown(t)):
-                    a = mayank.ask(self.ci, self.uid, request, first=first, **({"pinned": pinned} if pinned else {}))
+                    a = mayank.ask(self.ci, self.uid, request, first=first, **({"pinned": pinned} if pinned else {}),
+                                   **({"classify_as": t.question} if request != t.question else {}))
             except RoutingError as e:
                 t.raised = e
                 raise
