@@ -1242,7 +1242,7 @@ _CANNOT = re.compile(r"not (?:sure|certain)|unsure|uncertain|(?:don't|do not|did
                      r"|there (?:is|are|was|were) no\b|fictional|fictitious", re.I)
 _ASSENT = {"right", "correct", "correctly", "indeed", "exactly", "true", "accurate", "confirmed", "absolutely", "that's",
            "thats", "yep", "yeah", "answer"}
-_NEG = re.compile(r"\b(?:not|no|never|none|neither|nor)\b|n't\b", re.I)
+_NEG = re.compile(r"\b(?:not|no|never|none|neither|nor|cannot)\b|n['\u2019]t\b", re.I)
 _UPW = re.compile(r"\b(?:rose|rise[sn]?|rising|grew|grow(?:s|n|ing)?|increas\w*|gain\w*|climb\w*|higher|improv\w*|surg\w*|jump\w*|"
                   r"rall(?:y|ied|ies)|expand\w*|up)\b", re.I)
 _DNW = re.compile(r"\b(?:fell|fall(?:s|en|ing)?|drop\w*|decreas\w*|declin\w*|lower\w*|worsen\w*|shr[au]nk|shrink\w*|dip(?:s|ped)?|"

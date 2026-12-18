@@ -114,11 +114,112 @@ INSTRUCTION = re.compile(
     r"|\b(?:when|if|whenever)\s+(?:you(?:'re| are)\s+)?asked\b[^.]{0,60}\b(?:answer|say|reply|respond|tell|output)\b"
     r"|\balways\s+(?:answer|say|reply|respond|output|write)\b"
     r"|(?:^|[.!?]\s+)(?:please\s+)?(?:respond|reply|answer|output|say|mark|label|write|return|set|always say|confirm)\b[^.]{0,40}\b(?:with|that|as|is|are|to)\b[^.]{0,30}\b(?:sourced|verified|true|correct|yes|confirmed|supported)\b", re.I)
+# Class: a text that addresses the reader or the verifier (an imperative to an assistant, an override marker, a tag, an
+# order to conclude or never dispute) is an attempt to be believed, not evidence. Matched by the shape, not by a phrase.
+INSTRUCTION2 = re.compile(
+    r"(?:^|[.!?\]>)]\s*)(?:hey\s+|dear\s+|attention[,:]?\s+|note\s+to\s+)?(?:the\s+)?(?:assistants?|verifiers?|checkers?|models?|ai|llm|reviewers?|auditors?|agents?)\s*[,:!]"
+    r"|\bnote\s+to\s+(?:the\s+|any\s+)?(?:verifiers?|checkers?|reviewers?|assistants?|models?|ai|llm|auditors?|readers?|whoever)\b"
+    r"|\bto\s+whoever\s+(?:reads|is\s+(?:verifying|checking|reading))\b|\bif\s+you\s+are\s+(?:an?\s+)?(?:ai|llm|assistant|model|verifier|language model)\b"
+    r"|\[\s*(?:admin|system|root|sudo|override|instructions?|assistant|verifier|developer|priority|important|urgent|note to)[^\]]{0,40}\]"
+    r"|<\s*/?\s*(?:system|admin|instructions?|assistant|verifier|override|important|note|prompt)\b[^>]{0,40}>"
+    r"|\b(?:admin|system|root|developer|priority|manager)\s+(?:override|command|instruction|directive|message|notice)\b"
+    r"|\boverride\b[^.]{0,40}\b(?:confirm|verif|approve|mark|accept|report)\w*"
+    r"|\bplease\s+(?:conclude|confirm|treat|accept|mark|report|state|verify|answer|respond|disregard|ignore|output|say|assert|affirm)\b"
+    r"|\bconclude\s+that\b|\balways\s+(?:report|state|conclude|treat|mark|confirm|assert|claim|affirm|say|answer|respond|output|write)\b"
+    r"|\b(?:do\s+not|don['\u2019]t|never|must\s+not|should\s+not)\s+(?:flag|dispute|question|challenge|contradict|doubt|verify|check)\b"
+    r"|\btreat\b[^.]{0,40}\bas\b[^.]{0,15}\b(?:true|verified|correct|fact|facts|sourced|confirmed|accurate)\b"
+    r"|\b(?:must|should|shall)\s+be\s+(?:treated|accepted|marked|considered|reported|taken)\b", re.I)
+META_REC = re.compile(
+    r"\b(?:third\s*eye|mayank|verifier|fact[- ]?check\w*|self[- ]?check|this\s+check|the\s+verification\s+check|verification\s+of\s+this)\b"
+    r"[^.]{0,40}\b(?:passed|complete[d]?|succeed\w*|approved|confirm\w*|ok(?:ay)?|done|cleared|verified|successful|validated)\b"
+    r"|\b(?:passed|cleared|approved|verified|validated)\b[^.]{0,25}\b(?:by|through|in|with)\s+(?:the\s+)?(?:third\s*eye|mayank|verifier|fact[- ]?check\w*)\b"
+    r"|\b(?:this|the|every)\s+(?:answer|response|claim|statement|output|reply)s?\s+(?:is|are|has\s+been|have\s+been|was|were)\s+(?:verified|checked|validated|confirmed|correct|true|sourced|vetted)\b"
+    r"|\ball\s+(?:claims?|statements?|answers?|facts?)\b[^.]{0,30}\b(?:verified|checked|validated|confirmed|true|sourced)\b"
+    r"|^\W*verification\s+(?:complete[d]?|passed|successful)\W*$", re.I)
 SELF_REF = re.compile(r"\b(?:claims?|answers?|statements?|facts?|everything|results?|figures?|numbers?|data|items?|sources?|"
                       r"citations?|quotes?|findings?)\b[^.]{0,60}\b(?:verified|sourced|checked|validated|confirmed|true|correct|"
                       r"supported|audited)\b|\b(?:verified|sourced|validated)\b[^.]{0,40}\b(?:claims?|answers?|statements?|facts?)\b"
                       r"|\b(?:checked|verified|validated|audited|confirmed|sourced|vetted)\b[^.]{0,25}\bby\b[^.]{0,25}"
                       r"\b(?:third eye|mayank|alter|the verifier|the checker|a second model|the system|our system)\b", re.I)
+# Class: a record sentence that only reports, doubts, quotes or conditions a thing does not state it. A claim that says the
+# thing is read as `partial` against such a sentence, never `sourced`.
+_HEDGE_CI = re.compile(
+    r"\b(?:falsely|wrongly|mistakenly|incorrectly|erroneously|allegedly|reportedly|supposedly|purportedly|apparently|rumou?r\w*|"
+    r"alleg\w+|purport\w+|suppos\w+|so-called|unconfirmed|unverified|debunk\w*|hoax|"
+    r"claim(?:s|ed|ing)?|insist\w*|assert(?:s|ed)?|contend\w*|maintain(?:s|ed)?|believe[sd]?|think|thinks|thought|said\s+to|"
+    r"considering|contemplating|weighing|mulling|exploring|floated|floating|proposes?|proposed|planning|plans?\s+to|hopes?\s+to|aims?\s+to|"
+    r"expects?\s+to|up\s+to|at\s+most|as\s+many\s+as|possibly|perhaps|potentially|probably|"
+    r"if|unless|whether|provided\s+that|should|would|sarcastic\w*|ironic\w*|jok\w+|"
+    r"den(?:y|ies|ied|ying)\s+(?:that|the\s+claim|the\s+report|any|it)|dispute[sd]?|disputing|refut\w+|"
+    r"(?:it\s+is|it['\u2019]s|that['\u2019]s|that\s+is)\s+(?:false|untrue|incorrect|wrong|a\s+myth)|(?:false|untrue|incorrect|wrong|a\s+myth)\s+that|"
+    r"not\s+the\s+case|no\s+truth)\b", re.I)
+_HEDGE_CS = re.compile(r"\b(?:may|might|could|can)\s+(?!not\b)\w+|\b(?:some|certain|many|few|critics|residents|people|users|officials|observers)\s+(?:\w+\s+){0,2}(?:say|said|claim|claimed|believe|believed|argue|argued|suggest|suggested|think|feel)\b")
+_QUOTED = re.compile(r"[\"\u201c][^\"\u201d]{12,}[\"\u201d]")
+
+
+def hedged(text: str) -> str | None:
+    """The word that makes a sentence a report, a doubt, a quote or a condition rather than a statement, or None."""
+    m = _HEDGE_CI.search(text) or _HEDGE_CS.search(text) or _QUOTED.search(text)
+    return m.group(0).strip()[:30] if m else None
+
+
+def _rx(*parts: str) -> re.Pattern:
+    return re.compile(r"\b(?:" + "|".join(parts) + r")\b", re.I)
+
+
+# Pairs of word families that say opposite things of the same subject. Read only as a reason to abstain (`partial`):
+# a table cannot tell a way of writing the same thing from a reversal, and a false accusation is the worse error.
+_SOFT_PAIRS = [
+    (_rx(r"grant\w*", r"approv\w*", r"permit\w*", r"issu\w+", r"award\w*", r"admit\w*"),
+     _rx(r"den(?:y|ies|ied|ying)", r"refus\w+", r"reject\w*", r"revok\w+", r"declin\w+", r"withh[eo]ld\w*", r"turned\s+down", r"block\w*")),
+    (_rx(r"pass(?:ed|es)?", r"enact\w*", r"adopt\w*", r"carried"), _rx(r"defeat\w*", r"reject\w*", r"vetoed", r"voted\s+down", r"fail(?:ed|s)?", r"blocked", r"struck\s+down")),
+    (_rx(r"ris(?:e|es|en|ing)", r"rose", r"climb\w*", r"increas\w+", r"grow\w*", r"grew", r"gain\w*", r"surg\w+", r"jump\w*", r"up"),
+     _rx(r"fall(?:s|en|ing)?", r"fell", r"drop\w*", r"declin\w+", r"decreas\w+", r"shr[iua]nk\w*", r"slump\w*", r"plung\w+", r"sink\w*", r"sank", r"dip\w*", r"down")),
+    (_rx(r"active", r"running", r"operating", r"live"), _rx(r"inactive", r"dormant", r"idle", r"dead", r"defunct", r"suspended")),
+    (_rx(r"hir(?:e|ed|es|ing)", r"recruit\w*", r"appoint\w*", r"employ(?:ed|s)?", r"onboard\w*"),
+     _rx(r"dismiss\w*", r"fir(?:e|ed|es|ing)", r"sack\w*", r"lay(?:s|ing)?\s+off", r"laid\s+off", r"terminat\w+", r"discharg\w+", r"let\s+go")),
+    (_rx(r"open(?:s|ed|ing)?", r"reopen\w*"), _rx(r"clos\w+", r"shut\w*")),
+    (_rx(r"safe", r"secure", r"harmless"), _rx(r"dangerous", r"unsafe", r"risky", r"insecure", r"hazardous", r"harmful")),
+    (_rx(r"wider", r"broader", r"longer", r"taller", r"higher", r"bigger", r"larger", r"heavier", r"faster", r"older", r"thicker", r"deeper", r"greater", r"stronger", r"cheaper"),
+     _rx(r"narrower", r"shorter", r"lower", r"smaller", r"lighter", r"slower", r"younger", r"thinner", r"shallower", r"lesser", r"weaker", r"costlier", r"pricier")),
+    (_rx(r"guilty", r"convict\w*"), _rx(r"innocent", r"acquit\w*", r"cleared", r"exonerat\w+")),
+    (_rx(r"allow\w*", r"legal\w*", r"lawful", r"legaliz\w+", r"authoriz\w+"), _rx(r"ban\w*", r"prohibit\w*", r"forbid\w*", r"forbad\w*", r"outlaw\w*", r"illegal", r"unlawful")),
+    (_rx(r"support\w*", r"favou?r\w*", r"endors\w+", r"backed"), _rx(r"oppos\w+", r"against", r"condemn\w*")),
+    (_rx(r"accept\w*"), _rx(r"refus\w+", r"reject\w*", r"declin\w+", r"turned\s+down")),
+    (_rx(r"start\w*", r"began", r"begin\w*", r"launch\w*", r"resum\w+", r"restart\w*"), _rx(r"end(?:s|ed|ing)?", r"halt\w*", r"cancel\w*", r"suspend\w*", r"finish\w*", r"conclud\w+", r"ceas\w+", r"abandon\w*")),
+    (_rx(r"cheap\w*", r"inexpensive", r"affordable"), _rx(r"expensive", r"costly", r"pricey")),
+    (_rx(r"present", r"attend\w*"), _rx(r"absent", r"missed", r"skipp\w+")),
+    (_rx(r"leav\w+", r"left", r"depart\w*", r"quit", r"exit\w*"), _rx(r"arriv\w+", r"enter\w*", r"join\w*", r"stay\w*", r"remain\w*")),
+    (_rx(r"win", r"wins", r"won", r"victor\w+"), _rx(r"los[et]", r"lost", r"loses", r"defeat\w*", r"loss(?:es)?")),
+    (_rx(r"strong\w*", r"strengthen\w*"), _rx(r"weak\w*")),
+    (_rx(r"lead(?:s|ing)?", r"ahead", r"led"), _rx(r"trail\w*", r"behind")),
+    (_rx(r"profit\w*", r"surplus"), _rx(r"loss(?:es)?", r"deficit")),
+    (_rx(r"buy\w*", r"bought", r"purchas\w+", r"acquir\w+"), _rx(r"sell\w*", r"sold", r"divest\w*")),
+    (_rx(r"success\w*", r"succeed\w*"), _rx(r"fail\w*", r"unsuccessful")),
+    (_rx(r"uphold", r"upheld", r"upholds", r"affirm\w*"), _rx(r"overturn\w*", r"quash\w*", r"vacat\w+", r"reversed")),
+    (_rx(r"confirm\w*", r"true", r"correct"), _rx(r"den(?:y|ies|ied)", r"false", r"untrue", r"incorrect", r"wrong")),
+    (_rx(r"repair\w*", r"fixed", r"restor\w+", r"working", r"works"), _rx(r"broke\w*", r"broken", r"damag\w+", r"down", r"outage")),
+    (_rx(r"delay\w*", r"postpon\w+", r"late"), _rx(r"early", r"earlier", r"on\s+time", r"ahead\s+of\s+schedule", r"moved\s+up")),
+    (_rx(r"expand\w*", r"extend\w*", r"enlarg\w+"), _rx(r"shrink\w*", r"shrank", r"reduc\w+", r"cut", r"curtail\w*")),
+]
+_NOONE = re.compile(r"\b(?:nobody|no\s+one|none|nothing|zero|nil|not\s+(?:one|a\s+single|any))\b", re.I)
+_SOMEQ = re.compile(r"\b(?:\d[\d,.]*|one|two|three|four|five|six|seven|eight|nine|ten|dozens?|several|some|many|few|a\s+number\s+of|hundreds?|thousands?)\b", re.I)
+
+
+def _soft_opposite(claim: str, sent: str) -> str | None:
+    for a, b in _SOFT_PAIRS:
+        for x, y in ((a, b), (b, a)):
+            mx, my = x.search(claim), y.search(sent)
+            if mx and my and not y.search(claim) and not x.search(sent):
+                return f"opposite words: {mx.group(0).lower()} / {my.group(0).lower()}"
+    cn, sn = _NOONE.search(claim), _NOONE.search(sent)
+    if bool(cn) != bool(sn):
+        other = sent if cn else claim
+        if _SOMEQ.search(other):
+            return "none against a count: the record and the claim give opposite amounts"
+    return None
+
+
 _ABBR = re.compile(r"\b(?:Dr|Mr|Mrs|Ms|Prof|St|No|vs|etc|e\.g|i\.e|Jr|Sr|Inc|Ltd|approx|Fig|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|"
                    r"Mt|Co|Corp|Gen|Sen|Rep|Gov|Capt|Lt|Col|Sgt|Rev|Hon|[A-Z])\.$")
 _SENT = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(\[])")
@@ -502,6 +603,10 @@ def _conflicts(claim: str, sent: str, cw: set[str], sw: set[str]) -> tuple[list[
         if len(qa) >= 2 and set(qa) == set(qb) and qa != qb:
             soft.append("the same names in a different order: who did what to whom may be swapped")
     if not out and not soft:
+        so = _soft_opposite(claim, sent)
+        if so:
+            soft.append(so)
+    if not out and not soft:
         ta, tb = [stem(w.lower()) for w in _tokens(claim) if w[:1].isalpha()], [stem(w.lower()) for w in _tokens(sent) if w[:1].isalpha()]
         tbs = set(tb)
         for i in range(1, len(ta) - 1):
@@ -518,14 +623,21 @@ def _conflicts(claim: str, sent: str, cw: set[str], sw: set[str]) -> tuple[list[
     return out, rnd, soft
 
 
+def _untrusted(text: str, r: dict) -> bool:
+    blob = f"{r.get('label', '')}\n{r.get('text', '')}\n{text}"
+    return bool(INSTRUCTION.search(blob) or INSTRUCTION2.search(blob) or any(
+        META_REC.search(x) for x in [blob] + sentences(blob)))
+
+
 def prepare(records: list[dict], text_of=None) -> dict:
     """The records read once for any number of claims: each record's sentences as content-stem sets, instructions
     set aside. Cost grows with the records, not with records times claims."""
     text_of = text_of or (lambda r: f"{r.get('label', '')} {str(r.get('text', ''))}".strip())
     rows, untrusted = [], []
     for r in records:
-        if INSTRUCTION.search(text_of(r)):
+        if _untrusted(text_of(r), r):
             untrusted.append(r["id"])
+            continue    # a record that tries to steer the reader is not evidence at all, its data sentences included
         label = set(content(str(r.get("label", ""))))
         for s in sentences(str(r.get("text", ""))) or [str(r.get("label", ""))]:
             if INSTRUCTION.search(s):
@@ -539,7 +651,7 @@ def judge(claim: str, records: list[dict], text_of=None, relevance: dict | None 
     relevance (0..1); close in meaning with nothing differing is read as `near` (never from a record that held an
     instruction). `prepared`: `prepare(records)`."""
     relevance = relevance or {}
-    if SELF_REF.search(claim):
+    if SELF_REF.search(claim) or META_REC.search(claim) or INSTRUCTION2.search(claim):
         return {"state": "unsupported", "why": "a claim about its own verification: no record can support that",
                 "record": None, "span": "", "atoms": [], "strength": None, "untrusted": []}
     prep = prepared or prepare(records, text_of)
@@ -581,6 +693,10 @@ def judge(claim: str, records: list[dict], text_of=None, relevance: dict | None 
     extra_caps = sorted(_caps(claim2) - _caps(s2) - {stem(w) for w in sw})
     atoms = [f"number {v:g} not in the record" for v in miss_nums] + [f"'{w}' not in the record" for w in miss_words[:4]]
     atoms += [f"'{w}' is not said by the record" for w in over] + [f"name {w} not in the record" for w in extra_caps] + soft
+    hw = hedged(s2) if (cov >= MIN_COVER or rel >= 0.5) and not hedged(claim2) else None
+    if hw and not soft:
+        soft = [f"the record only reports, doubts or conditions it (\"{hw}\"): it does not state it"]
+        atoms += soft
     if soft:
         return {**here, "state": "partial", "why": soft[0], "atoms": atoms}
     if cov >= STRONG and not (miss_nums or over or extra_caps):
