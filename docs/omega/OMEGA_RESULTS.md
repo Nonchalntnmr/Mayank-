@@ -10,7 +10,7 @@ cross-examinations are listed in `docs/omega/OMEGA_COORDINATION.md`. The startin
 
 | Check | Before (10b6d73) | After (omega/integrate) |
 |---|---|---|
-| Full suite, hashing-512 | 2145 passed, 1 failed (an untracked docs file), 17 skipped | see "Gate run" below |
+| Full suite, hashing-512 | 2145 passed, 1 failed (an untracked docs file), 17 skipped | 2606 passed, 0 failed, 17 skipped, 2 xfailed (strict xfails mark security S4 and S11) |
 | Syntax gate (ruff E9, F63, F7, F82 over src, tests, scripts, experiments) | clean | clean |
 | `scripts/e2e_terminal.py` (37 local end-to-end checks, fake `claude`) | 37/37 | 37/37 |
 | Identity scan, `scripts/scan_identity.py 10b6d73 --untracked` | — | 0 in the final tree. Two earlier commits on this branch (6025fd4, aee81cd) carried the home path in a result file; the files are fixed, the commits are not rewritten (only matters if the branch is pushed) |
@@ -124,4 +124,5 @@ not preregistered, with both questions in the conversation: 12/12 (0/12 plain). 
 
 ## Gate run
 
-(filled from the final full-suite run)
+Full suite on omega/integrate at 0ce8dbf plus the docs commit: `2606 passed, 17 skipped, 2 xfailed, 8 warnings in
+313.45s`, PCIM_EMBEDDER=hashing-512, a temporary PCIM_HOME. Syntax gate clean; `scripts/e2e_terminal.py` 37/37.
