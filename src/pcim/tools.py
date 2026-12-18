@@ -255,8 +255,10 @@ class Executor:
         return True
 
     def run(self, task_id: str, tool: str, args: dict, spec: dict, exclude=(), *,
-            test_lock_fd: int | None = None, stop_requested=None) -> dict:
-        """`exclude`: resolved paths search_code must skip (files this caller may not read). `stop_requested`: asked
+            test_lock_fd: int | None = None, stop_requested=None, on_intent=None) -> dict:
+        """`on_intent(dict)`: write_file reports what it is about to do (path, before/intended hashes, backup) just
+        before the file is replaced, so a crash in the window leaves a record the queue can reconcile.
+        `exclude`: resolved paths search_code must skip (files this caller may not read). `stop_requested`: asked
         about once a second while tests run, so a cancel from another process stops them too."""
         root = Path(spec["root"]).resolve()
         if tool == "read_file":
@@ -323,6 +325,11 @@ class Executor:
             # A new temp file, never an existing name: a fixed name could already be in the
             # workspace as a symlink (a cloned repo can carry one) and take the write outside it.
             tmp = p.with_name(f".{p.name}.{secrets.token_hex(6)}.ci-tmp")
+            if on_intent is not None:
+                on_intent({"path": args["path"], "abs_path": str(p), "created": before is None,
+                           "sha256_before": _sha(before) if before is not None else None,
+                           "sha256_intended": _sha(content.encode()), "bytes": len(content.encode()),
+                           "backup": text})
             fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o666)
             try:
                 with os.fdopen(fd, "wb") as f:

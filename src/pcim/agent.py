@@ -413,6 +413,7 @@ class Agent:
             st = self._load(user_id, project_id, sid)  # again under the lock: a concurrent turn may have advanced it
             st["turn_withheld"] = []
             w = _Withholder(st)
+            self._complete_inflight(user_id, project_id, sid, st, w)
             if st["pending"]:
                 p = st["pending"]
                 tasks = {tu: self.queue.get(user_id, tid) for tu, tid in p["tasks"].items()}
@@ -490,6 +491,30 @@ class Agent:
                 claims = kept
             b["claims"] = claims
         return b
+
+    def _complete_inflight(self, user_id: str, project_id: str, sid: str, st: dict, w: _Withholder) -> None:
+        """A crash inside a tool round left the assistant's tool_use message saved with no results. Answer each call from
+        the task recorded under (session, tool_use_id): never ask the model to repeat an action that may have run."""
+        ids = st.get("inflight")
+        if not ids:
+            return
+        results = {}
+        for tu in ids:
+            rows = self.queue.store.query("SELECT id FROM tasks WHERE session_id=? AND tool_use_id=? AND user_id=?",
+                                          (sid, tu, user_id))
+            t = self.queue.get(user_id, rows[0]["id"]) if rows else None
+            if t is None:
+                results[tu] = {"type": "tool_result", "tool_use_id": tu, "is_error": True,
+                               "content": "not run: the process stopped before this action was proposed; "
+                                          "propose it again only if it is still needed"}
+            elif t.status in ("awaiting_approval", "approved", "running"):
+                results[tu] = {"type": "tool_result", "tool_use_id": tu, "is_error": True,
+                               "content": f"interrupted: the process stopped while this action was {t.status}; "
+                                          f"its outcome is not confirmed [{t.id}]. Check before repeating it."}
+            else:
+                results[tu] = self._result_block(t, w)
+        st["messages"].append({"role": "user", "content": [results[tu] for tu in ids]})
+        st["inflight"] = None
 
     def _result_block(self, t: Task, w: _Withholder) -> dict:
         # The task id lets the model cite this result as evidence in record_claim. Every string in it
@@ -577,6 +602,8 @@ class Agent:
             lim = self.limits
             room = min(lim.max_tool_calls_per_step, max(0, lim.max_tool_calls - turn["tool_calls"]))
             results, pending = {}, {}
+            st["inflight"] = [tu["id"] for tu in step.tool_uses]
+            self._save(user_id, project_id, sid, st)  # the round's identity is durable before any action runs
             for i, tu in enumerate(step.tool_uses):
                 if i >= room:  # every tool_use still gets a result, so the transcript stays valid
                     results[tu["id"]] = {"type": "tool_result", "tool_use_id": tu["id"], "is_error": True,
@@ -604,6 +631,7 @@ class Agent:
                     results[tu["id"]] = self._result_block(t, w)
             self._note_withheld(user_id, project_id, sid, st, w)
             turn["tool_calls"] += min(room, len(step.tool_uses))
+            st["inflight"] = None
             if pending:
                 st["pending"] = {"order": [tu["id"] for tu in step.tool_uses], "results": results, "tasks": pending}
                 self._save(user_id, project_id, sid, st)
