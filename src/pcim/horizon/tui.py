@@ -56,9 +56,11 @@ from .nucleus import Nucleus, STATE_LABEL, CLAIM_COLOUR
 from .screen import Screen, color_depth
 from .session import Session
 
-GLYPH = {"pending": "·", "sourced": "●", "unsupported": "○", "agreed": "◐", "disputed": "✕", "contested": "◆", "computed": "✓"}
+GLYPH = {"pending": "·", "sourced": "●", "unsupported": "○", "agreed": "◐", "disputed": "✕", "contested": "◆", "computed": "✓",
+         "contradicted": "≠", "partial": "◔"}
 WORD = {"pending": "checking", "sourced": "near your records", "unsupported": "unsupported", "agreed": "models agree",
-        "disputed": "disputed", "contested": "contested", "computed": "computed and checked"}
+        "disputed": "disputed", "contested": "contested", "computed": "computed and checked",
+        "contradicted": "differs from your records", "partial": "partly in your records"}
 KIND_WORD = {"memory": "memory", "project": "project", "goal": "goal", "task": "action", "run": "run", "agent": "agent",
              "claim": "claim", "hypothesis": "hypothesis", "skill": "skill", "plan": "plan", "exchange": "request",
              "decision": "decision", "note": "note", "model": "model", "knowledge": "knowledge", "commit": "commit"}

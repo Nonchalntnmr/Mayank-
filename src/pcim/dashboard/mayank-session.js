@@ -4,12 +4,13 @@
 // rebuild the current turn from events are the terminal's (horizon/session.py); a test holds the two together.
 // Nothing here is animated without an event: a record lights because an event names it.
 
-export const STATES = ["pending", "sourced", "unsupported", "agreed", "disputed", "contested", "computed"];
-export const GLYPH = { pending: "·", sourced: "●", unsupported: "○", agreed: "◐", disputed: "✕", contested: "◆", computed: "✓" };
+export const STATES = ["pending", "sourced", "unsupported", "agreed", "disputed", "contested", "computed", "contradicted", "partial"];
+export const GLYPH = { pending: "·", sourced: "●", unsupported: "○", agreed: "◐", disputed: "✕", contested: "◆", computed: "✓", contradicted: "≠", partial: "◔" };
 export const WORD = { pending: "checking", sourced: "near your records", unsupported: "unsupported", agreed: "models agree",
-                      disputed: "disputed", contested: "contested", computed: "computed and checked" };
+                      disputed: "disputed", contested: "contested", computed: "computed and checked",
+                      contradicted: "differs from your records", partial: "partly in your records" };
 const COLOUR = { pending: "var(--ink3)", sourced: "var(--ink)", unsupported: "var(--ink3)", agreed: "var(--cyan)",
-                 disputed: "var(--rose)", contested: "var(--rose)", computed: "var(--ink)" };
+                 disputed: "var(--rose)", contested: "var(--rose)", computed: "var(--ink)", contradicted: "var(--rose)", partial: "var(--ink3)" };
 
 const OBJ_KEYS = ["plan", "status", "status_words", "error", "goal", "request", "readings", "outcomes", "criteria", "steps",
                   "assumed", "questions", "reasons", "yours", "missing", "unsupported", "served_by", "interaction", "parent",
