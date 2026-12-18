@@ -18,6 +18,7 @@ import re
 import threading
 from pathlib import Path
 
+from ..recall import recall
 from . import coding, decide, grounding, solvers, writing
 from .core import Agent, Budget, Result, Spec, current_attempt, in_attempt, key_of
 
@@ -277,7 +278,8 @@ def _constraints(text: str) -> dict:
 
 class Context(Agent):
     spec = Spec(2, "Context", "cognition", "Retrieves what the person's own memory holds about this (ALTER's memory and "
-                "beliefs), ranked by similarity halved every half-life of its age.",
+                "beliefs), current records only, ranked by similarity; a note that can go stale (an episode, an inferred "
+                "item) is halved every half-life of its age, a constraint or something the person said is not.",
                 needs=("instruction", "intent"), gives=("context",), permissions=frozenset({"read_memory", "read_beliefs"}), budget=FAST)
 
     def run(self, ctx) -> Result:
@@ -287,11 +289,15 @@ class Context(Agent):
         if ctx.ci is not None and ctx.uid:
             source = "ALTER memory"
             try:
-                for item, score in ctx.ci.memory.search(ctx.uid, ctx.get("instruction"), k=8):
+                from ..memory import is_standing
+                for h in recall(ctx.ci, ctx.uid, ctx.get("instruction"), k=8, now=now):
+                    item = ctx.ci.store.get_item(h.item_id)
                     rec = item.recorded_at if item.recorded_at.tzinfo else item.recorded_at.replace(tzinfo=dt.timezone.utc)
                     age = (now - rec).total_seconds() / 86400
-                    items.append({"id": item.id, "text": item.content[:400], "kind": item.kind, "age_days": round(age, 1),
-                                  "similarity": round(float(score), 4), "score": round(decide.relevance(float(score), age, half), 4)})
+                    score = h.similarity if is_standing(item) else decide.relevance(h.similarity, age, half)
+                    items.append({"id": h.item_id, "text": h.text[:400], "kind": h.kind, "age_days": round(age, 1),
+                                  "similarity": round(h.similarity, 4), "score": round(score, 4),
+                                  "trust": h.trust, "source": h.source, "conflicted": h.conflicted})
             except Exception as e:
                 source = f"ALTER memory (unavailable: {type(e).__name__})"
             if ctx.get("intent")["cls"] in ("whatif", "recall", "plan", "chat"):

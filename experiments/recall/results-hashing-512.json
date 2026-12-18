@@ -1,0 +1,128 @@
+{
+ "embedder": "hashing-512",
+ "retrieval": {
+  "before: memory.search": {
+   "dev": {
+    "n": 20,
+    "recall@5": 0.517,
+    "mrr": 0.464
+   },
+   "held": {
+    "n": 8,
+    "recall@5": 0.438,
+    "mrr": 0.268
+   },
+   "all": {
+    "n": 28,
+    "recall@5": 0.494,
+    "mrr": 0.408
+   },
+   "changed_fact_mrr": 0.361,
+   "stale_in_top5": 0
+  },
+  "before: mayank.search (history included, as on main)": {
+   "dev": {
+    "n": 20,
+    "recall@5": 0.592,
+    "mrr": 0.438
+   },
+   "held": {
+    "n": 8,
+    "recall@5": 0.375,
+    "mrr": 0.24
+   },
+   "all": {
+    "n": 28,
+    "recall@5": 0.53,
+    "mrr": 0.381
+   },
+   "changed_fact_mrr": 0.215,
+   "stale_in_top5": 9
+  },
+  "after: mayank.search (current only)": {
+   "dev": {
+    "n": 20,
+    "recall@5": 0.592,
+    "mrr": 0.471
+   },
+   "held": {
+    "n": 8,
+    "recall@5": 0.375,
+    "mrr": 0.24
+   },
+   "all": {
+    "n": 28,
+    "recall@5": 0.53,
+    "mrr": 0.405
+   },
+   "changed_fact_mrr": 0.361,
+   "stale_in_top5": 0
+  },
+  "after: recall": {
+   "dev": {
+    "n": 20,
+    "recall@5": 0.592,
+    "mrr": 0.481
+   },
+   "held": {
+    "n": 8,
+    "recall@5": 0.438,
+    "mrr": 0.386
+   },
+   "all": {
+    "n": 28,
+    "recall@5": 0.548,
+    "mrr": 0.454
+   },
+   "changed_fact_mrr": 0.361,
+   "stale_in_top5": 0
+  },
+  "after: recall, lexical fusion off": {
+   "dev": {
+    "n": 20,
+    "recall@5": 0.517,
+    "mrr": 0.464
+   },
+   "held": {
+    "n": 8,
+    "recall@5": 0.438,
+    "mrr": 0.268
+   },
+   "all": {
+    "n": 28,
+    "recall@5": 0.494,
+    "mrr": 0.408
+   },
+   "changed_fact_mrr": 0.361,
+   "stale_in_top5": 0
+  }
+ },
+ "context": {
+  "before: no compaction": {
+   "relevant_present": 0.964,
+   "avg_tokens": 507.9,
+   "avg_items": 36.7,
+   "diet_notes_sent_on_food_queries": [
+    3,
+    3
+   ],
+   "peanut_present": [
+    true,
+    true
+   ]
+  },
+  "after: compact": {
+   "relevant_present": 0.964,
+   "avg_tokens": 507.9,
+   "avg_items": 36.7,
+   "diet_notes_sent_on_food_queries": [
+    3,
+    3
+   ],
+   "peanut_present": [
+    true,
+    true
+   ]
+  }
+ }
+}

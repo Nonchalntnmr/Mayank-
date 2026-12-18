@@ -245,8 +245,10 @@ def _result(session: Session, a: dict) -> dict:
 def _memory(session: Session, a: dict) -> dict:
     if not session.may_see_content():
         return {"ok": False, "error": "your consent does not let the voice model's vendor see your memory"}
-    hits = session.ci.memory.search(session.uid, a["query"], k=5)
-    return {"ok": True, "items": [{"text": item.content[:300], "kind": item.kind} for item, _score in hits]}
+    from ..recall import recall
+    hits = recall(session.ci, session.uid, a["query"], k=5)
+    return {"ok": True, "items": [{"text": h.text[:300], "kind": h.kind, "trust": h.trust, "recorded_at": h.recorded_at[:10],
+                                   "conflicted": h.conflicted} for h in hits]}
 
 
 def _approval(session: Session, a: dict) -> dict:
