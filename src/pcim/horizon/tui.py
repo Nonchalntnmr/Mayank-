@@ -564,7 +564,8 @@ class App:
                 text = label[: W - 20]
             s.put(1, W - 3 - len(text), text, P.amber if halted or label == "contradiction" else P.ink3)
         from .status import status_line
-        s.put(2, 3, status_line(self, W - 6), P.ink3)
+        if not (self.boot_error and self.runtime is None):
+            s.put(2, 3, status_line(self, W - 6), P.ink3)
         self.nucleus.pin_meaning = self.mode in ("memory", "entity", "claim") or (self.focus == "list" and self.mode == "answer")
         nuc, content = self.layout()
         if nuc:
