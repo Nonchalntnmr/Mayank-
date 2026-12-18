@@ -37,8 +37,14 @@ HIGH_NAMES = ("makefile", "gnumakefile", "dockerfile", "containerfile", "docker-
               "cargo.toml", "cargo.lock", "go.mod", "go.sum", "gemfile", "gemfile.lock", "build.gradle*",
               "settings.gradle*", "pom.xml", "cmakelists.txt", "meson.build", ".pre-commit-config.yaml",
               ".gitlab-ci.yml", ".travis.yml", "jenkinsfile", "azure-pipelines.yml", "bitbucket-pipelines.yml",
-              ".envrc", "*.sh", "*.bash", "*.zsh", "*.ps1", "*.bat", "*.cmd", ".bashrc", ".zshrc", ".profile")
-HIGH_DIRS = {".github", ".circleci", ".husky", ".devcontainer", ".gitlab", ".buildkite", "bin", "scripts", "hooks"}
+              ".envrc", "*.sh", "*.bash", "*.zsh", "*.ps1", "*.bat", "*.cmd", ".bashrc", ".zshrc", ".profile",
+              # what a test runner or toolchain loads and runs before the first test (S2)
+              "*.config.js", "*.config.ts", "*.config.mjs", "*.config.cjs", "*.config.mts", "*.config.cts",
+              "*.conf.js", "karma.conf*", ".babelrc*", ".mocharc*", "sitecustomize.py", "usercustomize.py", "*.pth",
+              ".coveragerc", "build.rs", "phpunit.xml*", "mypy.ini", ".eslintrc*", "*.gradle", "*.gradle.kts",
+              "*.mk", "*.csproj", "*.sln", "directory.build.props", "directory.build.targets")
+HIGH_DIRS = {".github", ".circleci", ".husky", ".devcontainer", ".gitlab", ".buildkite", "bin", "scripts", "hooks",
+             ".cargo", ".mvn", ".yarn", ".vscode"}
 DOC_SUFFIX = {".md", ".rst", ".txt", ".adoc"}
 BIG_NEW_LINES = 400
 REWRITE = 0.5        # more than half of an existing file's lines replaced or removed
@@ -57,6 +63,8 @@ def _high_path(rel: Path) -> str | None:
     n = rel.name.lower()
     if any(fnmatch.fnmatch(n, pat) for pat in HIGH_NAMES):
         return f"{rel.name} runs code or decides what gets installed or run"
+    if n == "__init__.py" and _is_test(rel):
+        return "a test package's __init__.py runs when the tests are collected"
     if rel.parts and rel.parts[0].lower() in HIGH_DIRS:
         return f"{rel.parts[0]}/ holds files that run code (build, CI, hooks or scripts)"
     return None
@@ -119,6 +127,8 @@ def assess_run(*, wrote_since_last_run: int, confined: bool) -> dict:
         return {"level": "low", "reasons": ["the tests run confined (no network, only the project folder)"],
                 "reversible": False}
     if wrote_since_last_run:
+        # Medium, not high: the run cannot read MAYANK's home or the person's credential folders (S1,
+        # kernel.confine.deny_private) and cannot approve or grant anything (api.py approver secret).
         return {"level": "medium", "reasons": [f"it runs code MAYANK just wrote ({wrote_since_last_run} change"
                                                f"{'s' if wrote_since_last_run != 1 else ''} since the last run) on this "
                                                "computer, unconfined; a test run cannot be undone"],

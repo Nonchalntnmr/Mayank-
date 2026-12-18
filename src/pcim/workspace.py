@@ -29,6 +29,7 @@ from __future__ import annotations
 import dataclasses
 import datetime as dt
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -78,6 +79,18 @@ def _home_is_git_repo() -> bool:
         return False
 
 
+_SYSTEM_DIRS = tuple(Path(x) for x in ("/etc", "/private/etc", "/usr", "/bin", "/sbin", "/System", "/Library",
+                                       "/dev", "/proc", "/sys", "/boot", "/root"))
+
+
+def _own_homes() -> list[Path]:
+    """MAYANK's data folders: $PCIM_HOME (the token, keys, databases) and the default ones."""
+    homes = [Path.home() / ".pcim", Path.home() / ".alter"]
+    if os.environ.get("PCIM_HOME"):
+        homes.append(Path(os.environ["PCIM_HOME"]).expanduser())
+    return [h.resolve() for h in homes]
+
+
 def validate_root(root: str | Path) -> Path:
     """A workspace root must be an existing directory that is not /, $HOME, or an ancestor of $HOME."""
     p = Path(root).expanduser().resolve()
@@ -86,6 +99,12 @@ def validate_root(root: str | Path) -> Path:
         raise WorkspaceError(f"{p} is not a directory")
     if p == Path("/") or p == home or p in home.parents:
         raise WorkspaceError(f"{p} is too broad to authorize; choose a project directory")
+    from .governor import SECRET_DIRS
+    if p.is_relative_to(home) and any(part.lower() in SECRET_DIRS for part in p.relative_to(home).parts):
+        raise WorkspaceError(f"{p} holds credentials or MAYANK's own data; it cannot be a workspace")   # S8
+    if any(p == s or p.is_relative_to(s) for s in _SYSTEM_DIRS) or any(p == q or p.is_relative_to(q) or q.is_relative_to(p)
+                                                                      for q in _own_homes()):
+        raise WorkspaceError(f"{p} is a system folder or MAYANK's own data; choose a project directory")
     return p
 
 

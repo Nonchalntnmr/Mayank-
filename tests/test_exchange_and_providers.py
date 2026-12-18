@@ -342,3 +342,22 @@ def test_mcp_briefing_respects_project_provider_access(tmp_path):
     ws.revoke_provider("u", p.id, "anthropic")
     out = briefing()
     assert out.startswith("error:") and "rho(J)" not in out
+
+
+def test_evidence_with_a_credential_is_withheld_from_the_verifier(tmp_path, repo):
+    """S3 (agent 16): the tool gate lets `DB_PASSWORD = ...` through a read; the exchange path must still not send it."""
+    (repo / "cfg.py").write_text('DB_PASSWORD = "hunter2hunter2xyz"\nMODE = "alpha"\n')
+    ci, ws, ledger, q, agent, gw = make(tmp_path)
+    p = ws.create_project("u", "P", objective="ship it")
+    ws.authorize_workspace("u", p.id, str(repo))
+    read = q.propose("u", p.id, "read_file", {"path": "cfg.py"})
+    assert read.status == "succeeded"
+    c = ledger.add("u", p.id, "cfg sets alpha", evidence_refs=read.id,
+                   author={"kind": "model", "provider": "anthropic", "model": "claude-opus-5-5"})
+    verifier = MockAgentAdapter(script=[{"tool_uses": [{"id": "v1", "name": "submit_assessment", "input": {
+        "verdict": "supported", "rationale": "x", "counter_claim": "", "check": ""}}]}])
+    agent.set_adapter("mock", None, verifier)
+    out = gw.verify_claim("u", p.id, c["id"], "mock")
+    assert "hunter2hunter2xyz" not in verifier.requests[0]["messages"][0]["content"]
+    assert out["assessment"]["evidence_sent"] == []
+    assert "credential" in out["assessment"]["evidence_withheld"][0]["reason"]

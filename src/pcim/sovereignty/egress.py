@@ -1,4 +1,7 @@
-"""The egress guard — the only path by which personal context reaches a model provider.
+"""The egress guard for memory items: every model call that carries personal memory goes through it.
+
+(Other paths have their own checks and are listed in docs/SECURITY_WHAT_LEAVES.md section 5: the exchange gateway,
+the phone tools, the research watchers.)
 
 Every candidate item passes these checks, in order, and every decision (allowed and
 blocked, with a reason code) is written to the audit log before anything is sent:

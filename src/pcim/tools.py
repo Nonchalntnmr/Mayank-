@@ -345,7 +345,14 @@ class Executor:
         if spec.get("test_confinement", "none") != "required":
             # ALTER's default test path, as in V1: the approved command runs on the host. The
             # receipt says so, and confined-evidence gates (orchestration.verified_test) refuse it.
-            result = self._run_test_command(task_id, root, spec, test_lock_fd, spec["run_argv"], confined=False,
+            # S1: the host run may not read or write this MAYANK home (token, keys, databases) or the person's
+            # credential folders, so approved test code cannot take the token and approve or grant for itself.
+            from .kernel.confine import PrivateDirsUnavailable, deny_private
+            try:
+                argv = deny_private(list(spec["run_argv"]))
+            except PrivateDirsUnavailable as error:
+                raise ToolError(str(error)) from None
+            result = self._run_test_command(task_id, root, spec, test_lock_fd, argv, confined=False,
                                             stop_requested=stop_requested)
             result["confinement"] = dict(HOST_TEST_RECEIPT)
             return result

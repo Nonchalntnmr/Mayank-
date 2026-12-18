@@ -12,7 +12,7 @@ observers watch every call:
 - socket sampling of the CLI process tree.
 
 Sections 1 to 4 cover only the `claude` CLI path, as measured. Sections 5 to 8 cover every other
-path that sends data off the machine in 0.3.0a1, including ALTER's: the Anthropic API key adapter,
+path that sends data off the machine (written for 0.3.0a1, extended for the phone, research, install and exchange paths), including ALTER's: the Anthropic API key adapter,
 OpenAI-compatible and Gemini adapters, local models, `gh`, the vault and the ALTER brief. They come
 from reading the code on 2026-11-21 (`docs/release/SAFETY_AUDIT_0.3.0a1.md`), not from a network
 measurement.
@@ -112,6 +112,14 @@ the agent checks it again before every model step.
 | vault (Third Eye) | none: the notes are read on this Mac. Reading an iCloud placeholder makes macOS download that note from iCloud (bounded to 20 s, or 120 s with `alter vault download`) | nothing by itself. Matching sections go to the model inside the brief (§6), only to the vendors the opt-in names (`vault.providers`). Never read at all: a note marked `private: true`, the `vault.exclude` folders, a symlink out of the vault | `alter permissions vault on [--provider P …]` (off by default); `alter config set vault.exclude "…"` | `alter.source`; `alter.vault_vendors` (the vendors, when set or held); `alter.context` with `vault_notes`, the count of vault pieces |
 | ALTER brief (`alter`, `alter goals`, `alter ask`) | the goal's provider, or for `alter ask` the routed model. With vault sections in it, only a vendor in `vault.providers`: a goal for another vendor gets none, and `alter ask` routes only among the listed vendors | §6 | a goal starts only with a non-test provider granted to the project | `alter.context` (sources, piece count, vault notes); `alter.ask`; the goal's sealed record keeps the brief text and its citations |
 | GitHub, the repository itself | `github.com` | only what the owner pushes. The repository is **public** (§8) | `git push` | GitHub |
+| Phone call (`mayank voice`) | Twilio (the call) and OpenAI Realtime (over SIP, with the model's tool results) | the call audio, to both. What the voice tools hand back to OpenAI is memory text only after it passes the egress guard for the `openai` vendor, else statuses and ids (fixed on `omega/privacy`, 6d1a9f3) | `mayank voice setup`, an allowed caller and a PIN | `phone` rows in the store |
+| OpenAlex research watch (`papers.py`) | `api.openalex.org` | search queries a model wrote from the hypothesis and its assumptions, shown to the person first; no note, record or name. The User-Agent is `alter-research-watch`, with no identifier (changed on `omega/privacy`) | the watch's papers switch | the watch's state |
+| Crossref retraction check (`retractions.py`) | `api.crossref.org` | DOIs found in notes, in batches of 40. User-Agent `alter-research-watch` | `mayank.retractions_on` | the watch's state |
+| `mayank update` | the `origin` git remote (`git fetch origin`) | nothing of yours but your IP address and the repository name | you run it | none |
+| Voice install (`voice.py`) | a GitHub release | nothing sent; the model files are downloaded and checked against a pinned SHA-256 | `alter voice install` | none |
+| Embedder (`embed.py`) | Hugging Face Hub | nothing sent; a one-time download of the embedding model, then `HF_HUB_OFFLINE=1` | the `semantic` extra | none |
+| `mesh` bench (`mesh.py`) | a local or LAN OpenAI-compatible server you name | the benchmark prompts. A LAN host is not this machine: the `local` provider is refused for any non-loopback host, but `mesh` is not that provider | you run it | none |
+| Exchange gateway (`exchange.py`) | the verifier's vendor | the claim and the evidence the recipient may see, scanned for credential-shaped values first | verifying a claim against another model | `exchange.send` |
 
 Proxies: the Anthropic, OpenAI and Gemini clients honour `HTTPS_PROXY`/`ALL_PROXY`, as httpx does.
 A proxy sees the destination host, not the TLS content. `local` ignores them, so a loopback request
@@ -183,6 +191,17 @@ the rest of it and never sent.
   that line names and `alter goals show` points to. A run that ends cleanly leaves no crash file.
   `alter goals forget` removes all three files.
 - The vault is only read. ALTER writes nothing to it.
+- MAYANK's kernel keeps `kernel/history` (the runs and their answers), `kernel/queue.log` and
+  `kernel/queue.crash` (a worker's status lines and its traceback) in `$PCIM_HOME`.
+- `phone.json` (settings; numbers only as salted hashes; the PIN as a scrypt hash), and `handoff/` (the SHA-256 of
+  a sign-in code, for 60 seconds).
+- The pilot folder keeps what the pilot recorded. `erase` does not remove it.
+- `erase` removes the owner's `kernel/history`, `master.key`, `phone.json`, `token` and `handoff/`, but not the pilot
+  folder.
+- A backup made with `--with-key` holds the master key beside the data, so restoring it brings back items deleted
+  since. Keep such a backup as you would the key.
+- Test processes: a host `run_tests` on macOS cannot read or write `$PCIM_HOME` or the credential folders (a Seatbelt
+  deny, `kernel/confine.deny_private`); it can read the rest of your files and reach the network.
 
 ## 8. The repository is public
 
