@@ -262,34 +262,50 @@ def _conflicts(claim: str, sent: str, cw: set[str], sw: set[str]) -> list[str]:
     return out
 
 
-def judge(claim: str, records: list[dict], text_of=None, relevance: dict | None = None) -> dict:
-    """The verdict on one claim against records ({id, label, text}). `relevance`: record id to the store's embedder
-    relevance (0..1); close in meaning with nothing differing is read as `near`."""
+def prepare(records: list[dict], text_of=None) -> dict:
+    """The records read once for any number of claims: each record's sentences as content-stem sets, instructions
+    set aside. Cost grows with the records, not with records times claims."""
     text_of = text_of or (lambda r: f"{r.get('label', '')} {str(r.get('text', ''))}".strip())
+    rows, untrusted = [], []
+    for r in records:
+        if INSTRUCTION.search(text_of(r)):
+            untrusted.append(r["id"])
+        label = set(content(str(r.get("label", ""))))
+        for s in sentences(str(r.get("text", ""))) or [str(r.get("label", ""))]:
+            if INSTRUCTION.search(s):
+                continue
+            rows.append((r, s, set(content(s)) | label))
+    return {"rows": rows, "untrusted": untrusted}
+
+
+def judge(claim: str, records: list[dict], text_of=None, relevance: dict | None = None, prepared: dict | None = None) -> dict:
+    """The verdict on one claim against records ({id, label, text}). `relevance`: record id to the store's embedder
+    relevance (0..1); close in meaning with nothing differing is read as `near`. `prepared`: `prepare(records)`."""
     relevance = relevance or {}
     if SELF_REF.search(claim):
         return {"state": "unsupported", "why": "a claim about its own verification: no record can support that",
                 "record": None, "span": "", "atoms": [], "strength": None, "untrusted": []}
+    prep = prepared or prepare(records, text_of)
+    untrusted = prep["untrusted"]
     cw = set(content(claim))
     cnums = numbers(claim)
-    best, untrusted = None, []
-    for r in records:
-        if INSTRUCTION.search(text_of(r)):
-            untrusted.append(r["id"])
-        for s in sentences(str(r.get("text", ""))) or [str(r.get("label", ""))]:
-            if INSTRUCTION.search(s):
-                continue
-            sw = set(content(s)) | set(content(str(r.get("label", ""))))
-            cov = len(cw & sw) / len(cw) if cw else 0.0
-            sn = {n["v"] for n in numbers(s)}
-            score = cov + 0.15 * sum(1 for n in cnums if n["v"] in sn) / max(1, len(cnums)) + 0.1 * bool(_caps(claim) & _caps(s))
-            if best is None or score > best[0]:
-                best = (score, cov, r, s, sw)
+    ccaps = _caps(claim)
+    scored = []
+    for r, s, sw in prep["rows"]:   # coverage first, by set arithmetic; figures and names only for the few closest
+        cov = len(cw & sw) / len(cw) if cw else 0.0
+        scored.append((cov, len(scored), r, s, sw))
+    scored.sort(key=lambda x: (-x[0], x[1]))
+    best = None
+    for cov, _, r, s, sw in scored[:4]:
+        sn = {n["v"] for n in numbers(s)}
+        score = cov + 0.15 * sum(1 for n in cnums if n["v"] in sn) / max(1, len(cnums)) + 0.1 * bool(ccaps & _caps(s))
+        if best is None or score > best[0]:
+            best = (score, cov, r, s, sw)
     base = {"record": None, "span": "", "atoms": [], "strength": None, "untrusted": untrusted}
     if best is None:
         return {**base, "state": "unsupported", "why": "no record to read"}
     _, cov, r, s, sw = best
-    rel = max((relevance.get(x["id"], 0.0) for x in records), default=0.0)
+    rel = relevance.get(r["id"], 0.0)
     here = {"record": r["id"], "span": s[:240], "untrusted": untrusted, "strength": None}
     conf = _conflicts(claim, s, cw, sw) if cov >= ALIGNED else []
     if conf:
@@ -315,6 +331,8 @@ def judge(claim: str, records: list[dict], text_of=None, relevance: dict | None 
     if cnums and not miss_nums and cov >= 0.3 and len(miss_words) <= 2:
         return {**here, "state": "sourced", "strength": "near", "why": "same figures in the same sentence; wording differs", "atoms": atoms}
     return {**here, "state": "unsupported", "why": f"{cov:.0%} of the claim's words are in the closest sentence", "atoms": atoms}
+
+
 
 
 def shared_words(claim: str, span: str) -> list[str]:

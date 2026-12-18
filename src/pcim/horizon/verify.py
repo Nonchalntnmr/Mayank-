@@ -103,7 +103,9 @@ def split_claims(text: str) -> list[str]:
                     continue
                 if p not in out:
                     out.append(p)
-    return out[:MAX_CLAIMS]
+                    if len(out) >= MAX_CLAIMS:   # the cap is reached: the rest of a long text is never read
+                        return out
+    return out
 
 
 def _words(text: str, stems: set) -> list[str]:
@@ -126,22 +128,23 @@ def match(ci, claims: list[str], records: list[dict]) -> list[dict]:
     date, name, negation or opposite that differs). A record close in meaning that does not differ is `sourced` with
     strength `near`: close, not saying it. A claim about its own verification, or a record sentence that gives an
     instruction, is never evidence."""
-    from ..mayank import _text_of
+    from ..mayank import _text_of, _vectors_for
     from . import claimcheck
     if not claims:
         return []
     lo, hi = _band(ci)
     rv = None
     if records:
-        rv = np.asarray(ci.embedder.embed([_text_of(r) for r in records]), dtype=np.float32)
+        rv = _vectors_for(ci, [_text_of(r) for r in records])   # once per record text per process
     cv = np.asarray(ci.embedder.embed(claims), dtype=np.float32)
     ename = getattr(ci.embedder, "name", type(ci.embedder).__name__)
     by_id = {r["id"]: k for k, r in enumerate(records)}
+    prepared = claimcheck.prepare(records, _text_of)
     out = []
     for i, c in enumerate(claims):
         sims = rv @ cv[i] if rv is not None else []
         rel = {r["id"]: max(0.0, min(1.0, (float(s) - lo) / (hi - lo) if hi > lo else 0.0)) for r, s in zip(records, sims)}
-        v = claimcheck.judge(c, records, _text_of, rel)
+        v = claimcheck.judge(c, records, _text_of, rel, prepared)
         state, support = v["state"], []
         if v["record"] is not None and state != "unsupported":
             r = records[by_id[v["record"]]]
