@@ -103,7 +103,7 @@ class ConsentLedger:
         return g
 
     def revoke(self, user_id: str, grant_id: str) -> bool:
-        ok = self.store.revoke_grant(grant_id, utcnow())
+        ok = self.store.revoke_grant(grant_id, utcnow(), user_id)
         if ok:
             self.audit.append(user_id, "consent.revoke", grant=grant_id)
         return ok

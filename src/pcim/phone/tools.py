@@ -245,8 +245,15 @@ def _result(session: Session, a: dict) -> dict:
 def _memory(session: Session, a: dict) -> dict:
     if not session.may_see_content():
         return {"ok": False, "error": "your consent does not let the voice model's vendor see your memory"}
-    hits = session.ci.memory.search(session.uid, a["query"], k=5)
-    return {"ok": True, "items": [{"text": item.content[:300], "kind": item.kind} for item, _score in hits]}
+    # privacy finding 1: the same guard as every other path to a vendor (SECRET, sensitivity ceiling, source grants,
+    # instruction holds, lineage), then the credential tripwire; only what passes goes to the voice model.
+    from ..sovereignty.credentials import find_credentials
+    hits = session.ci.memory.search(session.uid, a["query"], k=25)
+    dec = session.ci.egress.filter(session.uid, [item for item, _score in hits], VENDOR, "realtime",
+                                   ref=f"phone:{session.call_id}"[:60])
+    ok = [i for i in dec.allowed if not find_credentials(i.content)][:5]
+    return {"ok": True, "items": [{"text": i.content[:300], "kind": i.kind} for i in ok],
+            "withheld": len(hits) - len(ok)}
 
 
 def _approval(session: Session, a: dict) -> dict:

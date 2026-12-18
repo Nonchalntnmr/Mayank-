@@ -614,11 +614,13 @@ class Store:
         with self._lock:
             return [dict(r) for r in self._db.execute(q, args)]
 
-    def resolve_conflict(self, conflict_id: str, resolution: str) -> None:
+    def resolve_conflict(self, conflict_id: str, resolution: str, user_id: str) -> bool:
+        # privacy finding 9: the owner is part of the statement
         with self._lock:
-            self._db.execute(
-                "UPDATE conflicts SET status='resolved', resolution=? WHERE id=?", (resolution, conflict_id)
-            )
+            return self._db.execute(
+                "UPDATE conflicts SET status='resolved', resolution=? WHERE id=? AND user_id=?",
+                (resolution, conflict_id, user_id)
+            ).rowcount > 0
 
     # ---------------------------------------------------------------- grants
     def insert_grant(self, g: dict) -> None:
@@ -637,10 +639,12 @@ class Store:
                 "SELECT * FROM grants WHERE user_id=? ORDER BY granted_at", (user_id,)
             )]
 
-    def revoke_grant(self, grant_id: str, when: dt.datetime) -> bool:
+    def revoke_grant(self, grant_id: str, when: dt.datetime, user_id: str) -> bool:
+        # privacy finding 9: the owner is part of the statement
         with self._lock:
             cur = self._db.execute(
-                "UPDATE grants SET revoked_at=? WHERE id=? AND revoked_at IS NULL", (_ts(when), grant_id)
+                "UPDATE grants SET revoked_at=? WHERE id=? AND user_id=? AND revoked_at IS NULL",
+                (_ts(when), grant_id, user_id)
             )
             return cur.rowcount > 0
 
@@ -660,7 +664,9 @@ class Store:
 
     def list_audit(self, user_id: str | None = None, limit: int | None = None) -> list[dict]:
         q, args = "SELECT * FROM audit", []
-        if user_id:
+        if user_id is not None:   # privacy finding 9: "" is a user (none), not "everyone"
+            if not user_id:
+                raise ValueError("an empty user id is not a user; pass None for the whole chain")
             q += " WHERE user_id=?"
             args.append(user_id)
         q += " ORDER BY seq"
@@ -767,9 +773,13 @@ class Store:
 
     def delete_policy_states(self, user_id: str, name: str) -> int:
         with self._lock:
-            return self._db.execute(
+            n = self._db.execute(
                 "DELETE FROM policy_states WHERE user_id=? AND name=?", (user_id, name)
             ).rowcount
+            # privacy finding 7: these states are sealed with the user key, which is not destroyed, so a page copy left
+            # in the WAL would stay readable. Every forget path goes through here.
+            self._flush_deleted()
+            return n
 
     def update_policy_state(self, user_id: str, name: str, fn, note: str = "") -> int:
         """Read-modify-write of the active version under a database write lock (BEGIN IMMEDIATE),
