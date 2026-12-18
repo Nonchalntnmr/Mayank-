@@ -99,7 +99,7 @@ CREATE INDEX IF NOT EXISTS events_run ON events(run);
 CREATE TABLE IF NOT EXISTS arms (ctx TEXT, arm TEXT, a REAL, b REAL, n INTEGER, lat_n INTEGER,
     lat_mean REAL, lat_m2 REAL, cost REAL, PRIMARY KEY (ctx, arm));
 CREATE TABLE IF NOT EXISTS durations (agent TEXT PRIMARY KEY, n INTEGER, mean REAL, m2 REAL);
-CREATE TABLE IF NOT EXISTS forecasts (run TEXT PRIMARY KEY, t REAL, cls TEXT, p REAL, outcome INTEGER, plan TEXT);
+CREATE TABLE IF NOT EXISTS forecasts (run TEXT PRIMARY KEY, t REAL, cls TEXT, p REAL, outcome INTEGER, plan TEXT, p_raw REAL);
 CREATE TABLE IF NOT EXISTS value (agent TEXT, cls TEXT, n INTEGER, gain REAL, PRIMARY KEY (agent, cls));
 CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, t REAL, data BLOB);
 CREATE TABLE IF NOT EXISTS policies (version INTEGER PRIMARY KEY, t REAL, data TEXT, active INTEGER, note TEXT);
@@ -290,9 +290,10 @@ class Store:
         return min(600_000.0, w * est + (1 - w) * prior_ms)
 
     # forecasts: the kernel's own probability of success, scored once the outcome is known
-    def add_forecast(self, run: str, cls: str, p: float, plan: str | None = None) -> None:
-        self.x("INSERT OR REPLACE INTO forecasts (run, t, cls, p, outcome, plan) VALUES (?,?,?,?,NULL,?)",
-               (run, time.time(), cls, p, plan))
+    def add_forecast(self, run: str, cls: str, p: float, plan: str | None = None, raw: float | None = None) -> None:
+        """`p` is the forecast as published (after any calibration); `raw` is what the correction is fitted to and applied to."""
+        self.x("INSERT OR REPLACE INTO forecasts (run, t, cls, p, outcome, plan, p_raw) VALUES (?,?,?,?,NULL,?,?)",
+               (run, time.time(), cls, p, plan, p if raw is None else raw))
 
     def plan_record(self, plan: str) -> tuple[int, int]:
         """How the settled runs of this plan ended: (verified, not)."""
@@ -310,6 +311,8 @@ class Store:
         cols = {r[1] for r in self.db.execute("PRAGMA table_info(forecasts)")}
         if "plan" not in cols:
             self.db.execute("ALTER TABLE forecasts ADD COLUMN plan TEXT")
+        if "p_raw" not in cols:
+            self.db.execute("ALTER TABLE forecasts ADD COLUMN p_raw REAL")   # older rows: NULL, read back as the published p
         for (run,) in self.db.execute("SELECT run FROM forecasts WHERE plan IS NULL").fetchall():
             try:
                 plan = (self.run(run) or {}).get("plan")
@@ -321,8 +324,12 @@ class Store:
         self.x("UPDATE forecasts SET outcome=? WHERE run=?", (int(outcome), run))
 
     def forecasts(self, cls: str | None = None) -> list[tuple[float, int]]:
-        q = "SELECT p, outcome FROM forecasts WHERE outcome IS NOT NULL" + (" AND cls=?" if cls else "")
+        q = "SELECT p, outcome FROM forecasts WHERE outcome IS NOT NULL" + (" AND cls=?" if cls else "") + " ORDER BY t, rowid"
         return [(r[0], r[1]) for r in self.x(q, (cls,) if cls else ())]
+
+    def raw_forecasts(self) -> list[tuple[float, int]]:
+        """(raw forecast, outcome) in time order: what `decide.calibrate` must be fitted to, because the correction is applied to raw values."""
+        return [(r[0], r[1]) for r in self.x("SELECT COALESCE(p_raw, p), outcome FROM forecasts WHERE outcome IS NOT NULL ORDER BY t, rowid")]
 
     # each agent's measured value, per class of task
     def credit(self, agent: str, cls: str, gain: float) -> None:

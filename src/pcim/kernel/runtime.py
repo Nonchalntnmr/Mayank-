@@ -266,7 +266,7 @@ class RunContext:
         for key in self.kernel.models.arms():
             s = self.store.arm(context or self.arm_context(), key)
             sd = math.sqrt(s["lat_m2"] / (s["lat_n"] - 1)) if s["lat_n"] > 1 else 0.6
-            out.append(decide.Arm(key, s["a"], s["b"], s["lat_mean"] if s["lat_n"] else math.log(_tier_ms(key)), sd, s["cost"], True))
+            out.append(decide.Arm(key, s["a"], s["b"], s["lat_mean"] if s["lat_n"] else math.log(_tier_ms(key)), sd, s["cost"], True, s["lat_n"]))
         return out
 
     def step_estimate(self, kind: str, cls: str, ok: bool | None = None) -> decide.StepEst:

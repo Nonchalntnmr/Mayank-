@@ -675,12 +675,12 @@ class Routing(Agent):
         if any(s["name"] == best["name"] and next(p for p in plans if p["name"] == best["name"]).get("needs_model") for s in scored) or best["name"] == "model":
             arm, arm_scores = decide.choose_arm(ctx.arm_views(), ctx.rng, w)
             arm = (ctx.force or {}).get("arm") or arm
+        ok, failed = ctx.store.plan_record(best["name"])
+        raw_forecast = decide.check_rate(best["name"], ok, failed)   # kept beside the published value: calibration is fitted on this
         forecast = ((ctx.get("prediction") or {}).get("verified") or {}).get(best["name"])
         if forecast is None:                  # without the Prediction agent: the same, from the route's own estimate
-            ok, failed = ctx.store.plan_record(best["name"])
-            forecast = round(decide.apply_calibration(decide.check_rate(best["name"], ok, failed),
-                                                      ctx.policy.get("calibration")), 4)
-        ctx.store.add_forecast(ctx.run_id, ctx.cls, forecast, plan=best["name"])
+            forecast = round(decide.apply_calibration(raw_forecast, ctx.policy.get("calibration")), 4)
+        ctx.store.add_forecast(ctx.run_id, ctx.cls, forecast, plan=best["name"], raw=raw_forecast)
         return Result(True, {"route": {"plan": best["name"], "arm": arm, "eu": best["eu"], "p": best["p"], "scored": scored,
                                        "front": [o["name"] for o in front], "rejected": rej, "arm_scores": arm_scores}})
 
@@ -1502,13 +1502,14 @@ class Optimization(Agent):
 
 
 def optimize(store, policy: dict, min_n: int = 20) -> dict:
-    pairs = store.forecasts()
+    pairs = store.raw_forecasts()   # raw, in time order: the correction is applied to raw forecasts, so it is fitted and judged on them
     if len(pairs) < min_n:
         return {"applied": False, "note": f"waiting for {min_n} scored forecasts (have {len(pairs)})"}
     cut = int(len(pairs) * 0.7)
     fit, held = pairs[:cut], pairs[cut:]
     cal = decide.calibrate(fit)
-    before = decide.brier(held)
+    current = policy.get("calibration")
+    before = decide.brier([(decide.apply_calibration(p, current), o) for p, o in held])
     after = decide.brier([(decide.apply_calibration(p, cal), o) for p, o in held])
     if after is not None and before is not None and after < before - 1e-4:
         v = store.save_policy({**policy, "calibration": cal}, f"calibration refit: held-out Brier {before:.4f} -> {after:.4f}", activate=True)

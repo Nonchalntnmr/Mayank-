@@ -48,6 +48,7 @@ class Arm:
     lat_sd: float = 0.6
     cost: float = 0.0               # usd per call
     available: bool = True
+    lat_n: int = 0                  # latencies behind lat_mean
 
 
 def choose_arm(arms: list[Arm], rng: random.Random, w: Weights) -> tuple[str | None, dict]:
@@ -56,7 +57,12 @@ def choose_arm(arms: list[Arm], rng: random.Random, w: Weights) -> tuple[str | N
         if not arm.available:
             continue
         p = rng.betavariate(max(arm.a, 1e-3), max(arm.b, 1e-3))
-        secs = math.exp(rng.gauss(arm.lat_mean, max(arm.lat_sd, 1e-3))) / 1000
+        # Latency is drawn from the posterior of its mean (sd / sqrt(n)), not from the spread of single runs: that spread is
+        # observation noise, not uncertainty about the arm, and it kept a dominated arm in play. The draw still shrinks with
+        # evidence, so a bad early timing cannot lock an arm out (a fixed point estimate did, in simulation:
+        # experiments/routing/MEAN_LATENCY.md). Exploration is quality uncertainty plus this shrinking term.
+        sd_mean = max(arm.lat_sd, 1e-3) / math.sqrt(max(arm.lat_n, 1))
+        secs = math.exp(rng.gauss(arm.lat_mean, sd_mean) + max(arm.lat_sd, 1e-3) ** 2 / 2) / 1000
         scores[arm.key] = round(p * w.reward - w.per_usd * arm.cost - w.per_second * secs, 4)
     if not scores:
         return None, {}

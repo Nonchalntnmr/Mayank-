@@ -617,3 +617,12 @@ def test_a_number_written_with_thousands_separators_is_one_number():
     assert solvers.find_expression("What is 1,234,567 + 2,000?") == "1234567 + 2000"
     assert solvers.solve("What is the exact sum of 5,492,168, 9,607,516, 3,000,001?").value == 5492168 + 9607516 + 3000001
     assert solvers.find_expression("compute 1,2 + 3") != "12 + 3"                     # not a thousands group: kept apart
+
+
+def test_with_concentrated_quality_posteriors_the_choice_is_deterministic():
+    """Latency enters at its expected value, so exploration comes only from quality uncertainty (08_bayes.md, H4)."""
+    w = decide.Weights()
+    arms = [decide.Arm("slow", a=900, b=100, lat_mean=math.log(20000), lat_sd=1.0, cost=0.01, lat_n=400),
+            decide.Arm("fast", a=900, b=100, lat_mean=math.log(2000), lat_sd=1.0, cost=0.01, lat_n=400)]
+    picks = {decide.choose_arm(arms, random.Random(s), w)[0] for s in range(300)}
+    assert picks == {"fast"}
