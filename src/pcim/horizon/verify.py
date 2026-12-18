@@ -2,6 +2,10 @@
 
 A claim's state says how it was checked, and the words are kept apart on purpose:
 
+    contradicted  the closest record sentence is about the same thing and differs in a number, date, name, negation or
+                  an opposite word (claimcheck.py). Not called false: your records say something else, and the
+                  difference is named.
+    partial       part of the claim is in a record; the rest is not, and what is missing is named.
     sourced       it rests on a record of yours: one of the records sent with the question is close to the claim
                   in meaning (the store's embedder, its calibrated relevance band) or shares two or more of the
                   words that carry its subject. Close in meaning is not the same as saying it: the record is named
@@ -25,7 +29,7 @@ import re
 
 import numpy as np
 
-STATES = ("pending", "sourced", "unsupported", "agreed", "disputed", "contested", "computed")
+STATES = ("pending", "sourced", "unsupported", "agreed", "disputed", "contested", "computed", "contradicted", "partial")
 MAX_CLAIMS = 12
 MIN_WORDS = 5
 SUPPORT = 0.5   # half way up the embedder's relevance band: the same bar as "about" in MAYANK's search
@@ -39,9 +43,38 @@ def _plain(s: str) -> str:
     return " ".join(_MD.sub("", s).split())
 
 
+_ABBR = re.compile(r"\b(?:Dr|Mr|Mrs|Ms|Prof|St|No|vs|etc|e\.g|i\.e|Jr|Sr|Inc|Ltd|approx|Fig)\.$")
+_JOIN = re.compile(r";\s+|,\s+(?:but|and|while|whereas)\s+|\s+and\s+(?=(?:the|it|he|she|they|we|this|that|[A-Z][a-z]+\s+[a-z]+s?\b))")
+_FILLER = re.compile(r"^(?:sure|ok|okay|yes|no|thanks|thank you|hope|i hope|let me|here|great|certainly|of course)\b", re.I)
+_STOPS = set("the a an and or of to in on for with by at from is are be was were it this that these those".split())
+
+
+def _sentences(line: str) -> list[str]:
+    out, cur = [], ""
+    for part in _SENT.split(line):
+        cur = f"{cur} {part}".strip() if cur else part
+        if _ABBR.search(cur):   # "Dr. Weiss" is not two sentences
+            continue
+        out.append(cur)
+        cur = ""
+    return out + ([cur] if cur else [])
+
+
+def _worth(s: str) -> bool:
+    """Five words, or three or four that carry a figure, a name or two content words: "The bridge passed." is a claim."""
+    n = len(s.split())
+    if n >= MIN_WORDS:
+        return True
+    if n < 3 or _FILLER.match(s):
+        return False
+    body = s.split()
+    return bool(re.search(r"\d", s) or any(w[:1].isupper() for w in body[1:])
+                or sum(1 for w in body if w.lower().strip(".,") not in _STOPS) >= 2)
+
+
 def split_claims(text: str) -> list[str]:
-    """Declarative sentences of an answer that say something checkable. Code, tables, headings and
-    questions are not claims. At most MAX_CLAIMS, in the answer's order."""
+    """Declarative sentences of an answer that say something checkable, a sentence of two clauses split into its
+    two claims. Code, tables, headings and questions are not claims. At most MAX_CLAIMS, in the answer's order."""
     out, fence = [], False
     for raw in str(text or "").splitlines():
         line = raw.strip()
@@ -52,12 +85,24 @@ def split_claims(text: str) -> list[str]:
             continue
         line = re.sub(r"^([-*+]|\d+[.)])\s+", "", line)
         line = re.sub(r"^\[\d+\]\s*", "", line)
-        for s in _SENT.split(line):
+        for s in _sentences(line):
             s = _plain(s).strip()
-            if len(s.split()) < MIN_WORDS or s.endswith("?") or s.endswith(":"):
-                continue
-            if s not in out:
-                out.append(s)
+            pieces, last = [], 0
+            for m in _JOIN.finditer(s):   # only where both sides are whole statements of four words or more
+                left, right = s[last:m.start()], s[m.end():]
+                if len(left.split()) >= 4 and len(right.rstrip(".!?").split()) >= 4:
+                    pieces.append(left)
+                    last = m.end()
+            pieces.append(s[last:])
+            for p in pieces:
+                p = p.strip()
+                if len(pieces) > 1 and p:   # a clause cut from its sentence stands as one
+                    p = p[0].upper() + p[1:]
+                    p += "" if p[-1] in ".!?" else "."
+                if not _worth(p) or p.endswith("?") or p.endswith(":"):
+                    continue
+                if p not in out:
+                    out.append(p)
     return out[:MAX_CLAIMS]
 
 
@@ -76,9 +121,13 @@ def _band(ci) -> tuple[float, float]:
 
 
 def match(ci, claims: list[str], records: list[dict]) -> list[dict]:
-    """Each claim against the records that were sent with the question. A record supports a claim when
-    it is close in meaning (relevance at or above SUPPORT) or shares two or more subject words with it."""
-    from ..mayank import content_words, _text_of
+    """Each claim against the records that were sent with the question, read the way claimcheck reads them: the
+    closest record sentence, and whether it says the claim, says part of it, or says something different (a number,
+    date, name, negation or opposite that differs). A record close in meaning that does not differ is `sourced` with
+    strength `near`: close, not saying it. A claim about its own verification, or a record sentence that gives an
+    instruction, is never evidence."""
+    from ..mayank import _text_of
+    from . import claimcheck
     if not claims:
         return []
     lo, hi = _band(ci)
@@ -86,29 +135,29 @@ def match(ci, claims: list[str], records: list[dict]) -> list[dict]:
     if records:
         rv = np.asarray(ci.embedder.embed([_text_of(r) for r in records]), dtype=np.float32)
     cv = np.asarray(ci.embedder.embed(claims), dtype=np.float32)
+    ename = getattr(ci.embedder, "name", type(ci.embedder).__name__)
+    by_id = {r["id"]: k for k, r in enumerate(records)}
     out = []
     for i, c in enumerate(claims):
-        cw = content_words(c)
-        support = []
-        if rv is not None:
-            sims = rv @ cv[i]
-            for r, s in zip(records, sims):
-                rel = (float(s) - lo) / (hi - lo) if hi > lo else 0.0
-                shared = cw & content_words(_text_of(r))
-                if rel >= SUPPORT or len(shared) >= 2:
-                    support.append({"id": r["id"], "kind": r.get("kind"), "label": r.get("label", "")[:160],
-                                    "similarity": round(float(s), 3), "band": [round(lo, 3), round(hi, 3)],
-                                    "relevance": round(max(0.0, min(1.0, rel)), 3),
-                                    "shared": _words(_text_of(r), shared)[:5],
-                                    "conflict": bool((r.get("meta") or {}).get("conflict"))})
-        support.sort(key=lambda x: -x["similarity"])
-        state = "sourced" if support else "unsupported"
-        if any(s["conflict"] for s in support):
+        sims = rv @ cv[i] if rv is not None else []
+        rel = {r["id"]: max(0.0, min(1.0, (float(s) - lo) / (hi - lo) if hi > lo else 0.0)) for r, s in zip(records, sims)}
+        v = claimcheck.judge(c, records, _text_of, rel)
+        state, support = v["state"], []
+        if v["record"] is not None and state != "unsupported":
+            r = records[by_id[v["record"]]]
+            s = float(sims[by_id[v["record"]]])
+            support.append({"id": r["id"], "kind": r.get("kind"), "label": r.get("label", "")[:160],
+                            "similarity": round(s, 3), "band": [round(lo, 3), round(hi, 3)],
+                            "relevance": round(rel[r["id"]], 3), "shared": claimcheck.shared_words(c, v["span"]),
+                            "conflict": bool((r.get("meta") or {}).get("conflict")),
+                            "span": v["span"], "strength": v["strength"], "reason": v["why"], "differs": v["atoms"]})
+        if state in ("sourced", "partial") and any(e["conflict"] for e in support):
             state = "contested"
-        out.append({"i": i, "text": c, "state": state, "evidence": support[:4],
-                    "method": ("your records, by the store's embedder "
-                               f"({getattr(ci.embedder, 'name', type(ci.embedder).__name__)}) and shared subject words")
-                    if support else "no record of yours was close to it",
+        method = ("your records, read sentence by sentence: " + v["why"] + f" (store's embedder {ename})") if support \
+            else ("nothing of the claim is in your records: " + v["why"] if v["record"] else "no record of yours was close to it")
+        if v["untrusted"]:
+            method += f"; {len(v['untrusted'])} record(s) held instructions, which are not evidence"
+        out.append({"i": i, "text": c, "state": state, "evidence": support, "method": method,
                     "history": [{"state": state, "by": "records"}]})
     return out
 
@@ -136,15 +185,20 @@ def parse_check(text: str, claims: list[dict], served_by: str) -> list[dict]:
         verdicts = json.loads(m.group(0))["claims"] if m else None
     except (ValueError, KeyError, TypeError):
         verdicts = None
-    if not isinstance(verdicts, list):
+    if not isinstance(verdicts, list):   # said on every claim, so a failed check is never mistaken for a quiet one
+        for c in claims:
+            c["history"].append({"state": c["state"], "by": served_by, "note": "the second model's reply could not be read: unchecked"})
         return []
     changed = []
     by_n = {int(v.get("n", 0)): v for v in verdicts if isinstance(v, dict) and str(v.get("n", "")).isdigit()}
     for c in claims:
         v = by_n.get(c["i"] + 1)
         if v is None:
+            c["history"].append({"state": c["state"], "by": served_by, "note": "the second model gave no verdict on this claim"})
             continue
-        if v.get("dispute"):
+        if v.get("dispute") and c["state"] == "contradicted":   # your records already differ; the second view sits beside it
+            c["correction"] = {"by": served_by, "why": str(v.get("why") or "")[:600], "text": str(v.get("correction") or "")[:600]}
+        elif v.get("dispute"):
             c["state"] = "disputed"
             c["correction"] = {"by": served_by, "why": str(v.get("why") or "")[:600],
                                "text": str(v.get("correction") or "")[:600]}
@@ -159,6 +213,17 @@ def parse_check(text: str, claims: list[dict], served_by: str) -> list[dict]:
 def uncertainty(c: dict) -> str:
     """What is known about how sure to be, in words: no number is invented for a claim."""
     s = c["state"]
+    if s == "contradicted":
+        ev = c["evidence"][0] if c["evidence"] else {}
+        return ("a record of yours says something different: " + str(ev.get("reason") or "see the record")
+                + ". Open it and read; the claim is not called false, only different from your records")
+    if s == "partial":
+        ev = c["evidence"][0] if c["evidence"] else {}
+        return ("only part of it is in your records (" + str(ev.get("reason") or "the rest is the model's own")
+                + "); the part not found is unchecked")
+    if s == "sourced" and c["evidence"] and c["evidence"][0].get("strength") == "near":
+        return ("close in meaning to a record of yours, which may not say it; read the record. "
+                "A paraphrase is not shown as supported")
     if s == "sourced":
         ev = c["evidence"][0] if c["evidence"] else {}
         lo, hi = ev.get("band") or (None, None)

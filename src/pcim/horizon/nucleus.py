@@ -46,7 +46,8 @@ STATE_LABEL = {
     "execute": "executing", "complete": "", "halted": "halted", "error": "", "objective": "objective",
 }
 CLAIM_COLOUR = {"pending": P.ink3, "sourced": P.plat, "unsupported": P.ink3, "agreed": P.cyan,
-                "disputed": P.amber, "contested": P.amber, "computed": P.ink}
+                "disputed": P.amber, "contested": P.amber, "computed": P.ink,
+                "contradicted": P.amber, "partial": P.ink3}
 
 
 def _ease(cur: float, target: float, dt_s: float, rate: float) -> float:
@@ -337,7 +338,7 @@ class Nucleus:
         for b in self.branches:
             b["grow"] = min(1.0, b["grow"] + dt_s / (0.01 if self.reduced else 0.5))
         for c in self.claims:
-            want = 1.0 if c["state"] in ("disputed", "contested") else 0.0
+            want = 1.0 if c["state"] in ("disputed", "contested", "contradicted") else 0.0
             c["split"] = _ease(c["split"], want, dt_s, 3.0)
         for p in self.paths:
             p[1] -= dt_s / 1.4

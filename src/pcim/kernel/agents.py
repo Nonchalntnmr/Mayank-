@@ -1099,11 +1099,11 @@ def corroborate(ctx, agent, ans: dict, v: dict) -> dict:
     first = ans.get("arm") or (ctx.get("route") or {}).get("arm")
     others = [a.key for a in ctx.arm_views() if a.available and a.key != first]
     if not others:
-        return {**v, "checks": v["checks"] + [{"name": "a second model", "ok": True, "how": "no other model is available to ask"}]}
+        return {**v, "checks": v["checks"] + [{"name": "a second model", "ok": None, "how": "not checked: no other model is available to ask"}]}
     second = sorted(others, key=lambda k: (k.split(":")[-1] == (first or "").split(":")[-1], k))[0]
     text, meta = ctx.ask(agent, ctx.get("objective")["original"] + "\n\nAnswer as briefly as you can.", second)
     if not text:
-        return {**v, "checks": v["checks"] + [{"name": "a second model", "ok": True, "how": f"{second} could not be asked"}]}
+        return {**v, "checks": v["checks"] + [{"name": "a second model", "ok": None, "how": f"not checked: {second} could not be asked"}]}
     same, how = agree(ans.get("text") or "", text, ctx.get("objective")["original"])
     if same is None:   # the second answer neither confirms nor contradicts the first: it stays unchecked, and says why
         check = {"name": "a second model, asked separately, could not confirm it", "ok": False,
@@ -1303,10 +1303,13 @@ def agree(a: str, b: str, question: str = "") -> tuple[bool | None, str]:
     yb = re.match(r"^\W*(yes|no)\b", b, re.I)
     if ya and yb and ya.group(1).lower() != yb.group(1).lower():
         return False, "one says yes, the other no"
+    negates = bool(_NEG.search(a)) != bool(_NEG.search(b)) and not (ya and yb)
     if ta or tb:
         if ta != tb:
             return False, "different dates, code points or times"
         if not (na or nb):
+            if negates:
+                return False, "one negates what the other states"
             return True, "the same " + ("date" if next(iter(ta)).startswith("d:") else "value")
     capa = [c for c in _CAPS.findall(a) if c not in q]
     capb = [c for c in _CAPS.findall(b) if c not in q]
@@ -1321,6 +1324,8 @@ def agree(a: str, b: str, question: str = "") -> tuple[bool | None, str]:
         else:
             small, big = (na, nb) if len(na) < len(nb) else (nb, na)
             hit = near(na[0], nb[0]) and all(any(near(x, y) for y in big) for x in small)
+        if hit and negates:   # "inspected in 2023" and "not inspected in 2023" share every number and say opposite things
+            return False, "the same numbers, but one negates what the other states"
         return hit, "the same numbers" if hit else "different numbers"
     if bool(_NEG.search(a)) != bool(_NEG.search(b)) and not (ya and yb):
         return False, "one negates what the other states"
