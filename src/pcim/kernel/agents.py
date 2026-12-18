@@ -1445,7 +1445,9 @@ class Learning(Agent):
             ctx.store.update_arm("read", rd["arm"], bool((ctx.get("math") or {}).get("solved") and ok), rd.get("ms"), float(rd.get("cost") or 0.0))
             updated.append(f"reader {rd['arm']}")
         if route.get("arm") and ans.get("source") in ("model", "parts"):
-            ctx.store.update_arm(ctx.arm_context(), route["arm"], bool(ver["ok"]), ans.get("ms"), float(ans.get("cost") or 0.0))
+            # an answer nothing could check is no observation of success (None), not a failure
+            seen = None if (ver.get("unchecked") and not ver.get("failed")) else bool(ver["ok"])
+            ctx.store.update_arm(ctx.arm_context(), route["arm"], seen, ans.get("ms"), float(ans.get("cost") or 0.0))
             updated.append(f"model {route['arm']}")
         if ans.get("source") == "cite":   # an answerer is credited for a first answer whose quotations were all found (or an honest "not said")
             first = ctx.get("answer") or {}

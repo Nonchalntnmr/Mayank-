@@ -126,6 +126,7 @@ class RunContext:
         self.gains: dict[str, float] = {}
         self.calls: dict[str, int] = {}
         self.spent = 0.0
+        self.spent_by: dict[str, float] = {}   # per agent: its own budget is read against its own spend
         self.cls = "chat"
         self._inflight: dict[str, threading.Event] = {}
         self.force: dict | None = None
@@ -197,8 +198,8 @@ class RunContext:
                 return hit["text"], {**hit["meta"], "cached": True}
             if mine:
                 used = self.calls.get(name, 0)
-                if used >= agent.spec.budget.model_calls or self.spent >= agent.spec.budget.usd:
-                    return None, {"error": f"{name} has used its budget ({used} calls, ${self.spent:.2f})"}
+                if used >= agent.spec.budget.model_calls or self.spent_by.get(name, 0.0) >= agent.spec.budget.usd:
+                    return None, {"error": f"{name} has used its budget ({used} calls, ${self.spent_by.get(name, 0.0):.2f})"}
                 self.calls[name] = used + 1
                 ev = self._inflight[key] = threading.Event()
         if not mine:
@@ -209,8 +210,8 @@ class RunContext:
                 return hit["text"], {**hit["meta"], "cached": True}
             with self.lock:   # the other ask came back empty: this one is a call of its own, within the budget
                 used = self.calls.get(name, 0)
-                if used >= agent.spec.budget.model_calls or self.spent >= agent.spec.budget.usd:
-                    return None, {"error": f"{name} has used its budget ({used} calls, ${self.spent:.2f})"}
+                if used >= agent.spec.budget.model_calls or self.spent_by.get(name, 0.0) >= agent.spec.budget.usd:
+                    return None, {"error": f"{name} has used its budget ({used} calls, ${self.spent_by.get(name, 0.0):.2f})"}
                 self.calls[name] = used + 1
         self.emit("model.start", name, arm=arm)   # a real call begins now (a cached or shared answer never says this)
         t0 = time.perf_counter()
@@ -231,6 +232,7 @@ class RunContext:
         meta.setdefault("latency_ms", ms)
         with self.lock:
             self.spent += float(meta.get("cost_usd") or 0.0)
+            self.spent_by[name] = self.spent_by.get(name, 0.0) + float(meta.get("cost_usd") or 0.0)
         self.emit("model.call", name, arm=arm, model=meta.get("model"), ms=round(float(meta.get("latency_ms") or ms), 1),
                   cost=meta.get("cost_usd", 0.0), ok=bool(text), error=meta.get("error"), queued_ms=round(waited, 1))
         return text, meta
@@ -491,6 +493,10 @@ class Kernel:
         ans = rec.get("answer") if better else s.get("answer")
         ver = rec.get("verification") if better else s.get("verification")
         verified = bool(ver and ver.get("ok"))
+        if (ans or {}).get("source") == "model" and not str(ans.get("text") or "").strip():   # the model gave nothing: a failure, not an empty answer
+            ans = {"text": "Not done: the model returned no answer" + (f" ({str(ans.get('note'))[:120]})" if ans.get("note") else "") + ".",
+                   "source": "failed"}
+            verified = False
         answers = None
         second = (ver or {}).get("second")
         if (ver or {}).get("disputed") and isinstance(second, dict) and second.get("text") and (ans or {}).get("text"):

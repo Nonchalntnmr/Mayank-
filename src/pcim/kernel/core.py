@@ -138,6 +138,9 @@ def open_store(home: Path, *, use_alter: bool = True) -> "Store":
     return Store(home / "kernel" / "kernel.db", ring, former)
 
 
+ARM_DISCOUNT = 0.98   # per checked outcome: evidence older than ~50 outcomes counts for little
+
+
 class Store:
     """kernel.db. One connection shared by the scheduler's threads, guarded by a lock."""
 
@@ -238,11 +241,15 @@ class Store:
         a, b, n, ln, lm, l2, c = rows[0]
         return {"a": a, "b": b, "n": n, "lat_n": ln, "lat_mean": lm, "lat_m2": l2, "cost": c}
 
-    def update_arm(self, ctx: str, arm: str, ok: bool, ms: float | None, cost: float) -> dict:
+    def update_arm(self, ctx: str, arm: str, ok: bool | None, ms: float | None, cost: float) -> dict:
+        """`ok` is True or False for a checked outcome. None means nothing could check it: no observation of success,
+        so a and b stay as they were (latency and cost are still measured). A checked outcome first discounts the
+        evidence already held toward the prior (ARM_DISCOUNT), so a model that changed is learned again."""
         with self.lock:
             s = self.arm(ctx, arm)
-            s["a"] += 1.0 if ok else 0.0
-            s["b"] += 0.0 if ok else 1.0
+            if ok is not None:
+                s["a"] = 1.0 + ARM_DISCOUNT * (s["a"] - 1.0) + (1.0 if ok else 0.0)
+                s["b"] = 1.0 + ARM_DISCOUNT * (s["b"] - 1.0) + (0.0 if ok else 1.0)
             s["n"] += 1
             s["cost"] += (cost - s["cost"]) / s["n"]
             if ms is not None and ms > 0:

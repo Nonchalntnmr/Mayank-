@@ -461,6 +461,8 @@ class PersonalCI:
         rec = self.store.get_interaction(interaction_id, with_payload=False)
         if rec is None or rec["user_id"] != user_id:
             raise KeyError(interaction_id)
+        if rec.get("reward") is not None:   # one interaction teaches the policy once: a replay would count it again
+            raise ValueError(f"feedback already recorded for {interaction_id}")
         r = reward_from_signals(signals)
         self.store.set_feedback(interaction_id, signals, r)
         if r is not None and rec.get("x_vector") is not None:
