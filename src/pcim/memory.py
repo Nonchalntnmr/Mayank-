@@ -251,12 +251,13 @@ class TemporalMemory:
     def _current_with_key(self, user_id: str, key: str, now: dt.datetime) -> list[MemoryItem]:
         return [i for i in self.store.list_items(user_id) if i.key == key and i.is_current(now)]
 
-    def all(self, user_id: str) -> list[MemoryItem]:
-        return self.store.list_items(user_id)
+    def all(self, user_id: str, limit: int | None = None) -> list[MemoryItem]:
+        return self.store.list_items(user_id, limit) if limit is not None else self.store.list_items(user_id)
 
-    def current(self, user_id: str, now: dt.datetime | None = None) -> list[MemoryItem]:
+    def current(self, user_id: str, now: dt.datetime | None = None, *, copy_items: bool = True) -> list[MemoryItem]:
+        """`copy_items=False`: the store's own objects, for a read-only caller (engine.select_context)."""
         now = now or utcnow()
-        return [i for i in self.store.list_items(user_id) if i.is_current(now)]
+        return [i for i in self.store.list_items(user_id, copy_items=copy_items) if i.is_current(now)]
 
     def as_of(self, user_id: str, system_time: dt.datetime) -> list[MemoryItem]:
         """What CI believed, at `system_time`, to be true at `system_time`.

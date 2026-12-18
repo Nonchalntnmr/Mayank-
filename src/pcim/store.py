@@ -505,15 +505,25 @@ class Store:
             row = self._db.execute("SELECT * FROM items WHERE id=?", (item_id,)).fetchone()
             return self._row_to_item(row) if row else None
 
-    def list_items(self, user_id: str) -> list[MemoryItem]:
+    def list_items(self, user_id: str, limit: int | None = None, *, copy_items: bool = True) -> list[MemoryItem]:
+        """`limit`: only the newest `limit` items (by recorded_at), oldest first. Without the full list already
+        cached it reads just those rows, and does not fill the cache."""
         with self._lock:
             self.items_generation()  # drops the cache if another connection wrote
             cached = self._items_cache.get(user_id)
+            if limit is not None and cached is not None:
+                return [copy.copy(i) for i in (cached[-limit:] if limit > 0 else [])]
+            if limit is not None:
+                rows = self._db.execute("SELECT * FROM items WHERE user_id=? ORDER BY recorded_at DESC LIMIT ?",
+                                        (user_id, max(0, int(limit)))).fetchall()
+                return [self._row_to_item(r) for r in reversed(rows)]
             if cached is None:
                 rows = self._db.execute(
                     "SELECT * FROM items WHERE user_id=? ORDER BY recorded_at", (user_id,)
                 ).fetchall()
                 cached = self._items_cache[user_id] = [self._row_to_item(r) for r in rows]
+            if not copy_items:
+                return list(cached)
             return [copy.copy(i) for i in cached]  # callers may mutate their copies
 
     def item_embeddings(self, user_id: str) -> tuple[list[str], np.ndarray | None]:
@@ -717,7 +727,14 @@ class Store:
             row = self._db.execute("SELECT * FROM interactions WHERE id=?", (interaction_id,)).fetchone()
             return self._row_to_interaction(row, with_payload) if row else None
 
-    def list_interactions(self, user_id: str, with_payload: bool = False, limit: int | None = None) -> list[dict]:
+    def list_interactions(self, user_id: str, with_payload: bool = False, limit: int | None = None,
+                          newest: int | None = None) -> list[dict]:
+        """`newest`: only the last `newest` interactions by ts, oldest first (what `[-n:]` on the full list gave)."""
+        if newest is not None:
+            with self._lock:
+                rows = self._db.execute("SELECT * FROM interactions WHERE user_id=? ORDER BY ts DESC LIMIT ?",
+                                        (user_id, max(0, int(newest)))).fetchall()
+                return [self._row_to_interaction(r, with_payload) for r in reversed(rows)]
         q = "SELECT * FROM interactions WHERE user_id=? ORDER BY ts"
         if limit:
             q += f" LIMIT {int(limit)}"

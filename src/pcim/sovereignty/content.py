@@ -6,6 +6,7 @@ may also supply exact synthetic/private markers. Consent never overrides a secre
 from __future__ import annotations
 
 import dataclasses
+import hashlib
 import json
 import re
 from collections.abc import Mapping
@@ -28,7 +29,37 @@ class ContentBlocked(ValueError):
         super().__init__("content withheld: " + ", ".join(self.labels))
 
 
+_MEMO: dict[bytes, tuple[str, ...]] = {}
+_MEMO_VERSION: tuple = ()
+_MEMO_MAX = 200_000
+
+
+def _patterns_version() -> tuple:
+    # the memo is valid only for the patterns it was computed with: any change to a pattern, its flags,
+    # the placeholder rule or the set of labels starts a new memo
+    return (tuple((k, rx.pattern, rx.flags) for k, rx in _PATTERNS.items()), _PLACEHOLDER.pattern, _PLACEHOLDER.flags)
+
+
 def labels(text: str, markers: Mapping[str, str] | None = None) -> list[str]:
+    """Thin memo over `_labels`. Text is immutable, so for a given pattern set the answer for a text never
+    changes; calls with caller markers are never memoised."""
+    global _MEMO_VERSION
+    if markers or not isinstance(text, str):
+        return _labels(text, markers)
+    ver = _patterns_version()
+    if ver != _MEMO_VERSION:
+        _MEMO.clear()
+        _MEMO_VERSION = ver
+    key = hashlib.blake2b(text.encode("utf-8", "surrogatepass"), digest_size=16).digest()
+    hit = _MEMO.get(key)
+    if hit is None:
+        if len(_MEMO) >= _MEMO_MAX:
+            _MEMO.clear()
+        hit = _MEMO[key] = tuple(_labels(text))
+    return list(hit)
+
+
+def _labels(text: str, markers: Mapping[str, str] | None = None) -> list[str]:
     hits = set()
     for label, rx in _PATTERNS.items():
         for match in rx.finditer(text):

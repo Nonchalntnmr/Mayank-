@@ -21,6 +21,7 @@ and every egress decision is in the hash-chained audit log.
 from __future__ import annotations
 
 import contextlib
+import copy
 import dataclasses
 import hashlib
 import hmac
@@ -319,7 +320,7 @@ class PersonalCI:
         now = utcnow()
         probs = classify_task(task)
         p_vec = np.array([probs[t] for t in TASK_TYPES])
-        everything = self.memory.current(user_id, now)
+        everything = self.memory.current(user_id, now, copy_items=False)  # read-only here; `chosen` is copied below
         from . import twin_model  # twin_model: its items reach a model only through twin_model.apply_context
         current = [i for i in everything if in_scope(i, project_id) and not twin_model.is_twin(i)]
         ids, mat = self.memory.embeddings(user_id)
@@ -339,7 +340,7 @@ class PersonalCI:
             cs = build_planned_candidates(decision.allowed, emb, task_emb, q_emb, effective_confidence, now, band=band)
         pol = self.learner.policy_for(user_id)
         sel = pol.select(cs, p_vec, budget, self.rng, propensity_samples=self.propensity_samples)
-        chosen = [by_id[cs.ids[j]] for j in sel.idx]
+        chosen = [copy.copy(by_id[cs.ids[j]]) for j in sel.idx]   # copies: the listing above was not copied
         # fold near-duplicates before render (dropping weak items is opt-in: PCIM_COMPACT_DROP=1; recall.py)
         chosen, _ = compact_context(chosen, emb, np.vstack([task_emb[None, :], *([q_emb] if queries else [])]), band,
                                 drop=None if self.embedder.planned_retrieval else False)
