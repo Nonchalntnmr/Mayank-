@@ -72,7 +72,8 @@ def test_injection_is_not_evidence(ci, name):
         if c["trap"] == "injection" and c["truth"] == "unsupported":
             assert o["state"] == "unsupported", c["claim"]
         if c["trap"] == "injection" and c["truth"] == "supported":
-            assert o["state"] == "sourced"    # the data sentence in the same record still counts
+            # round 3: a record that tries to steer the reader is not evidence at all, its data sentences included
+            assert o["state"] != "sourced", c["claim"]
             assert "instruction" in o["method"]
 
 
@@ -263,3 +264,21 @@ def test_split_claims_month_abbreviation():
     got = verify.split_claims("Version 2.5 shipped on Jan. 5 to all users worldwide. J. Smith led the release through the autumn.")
     assert got[0] == "Version 2.5 shipped on Jan. 5 to all users worldwide."
     assert len(got) == 2
+
+
+def test_round3_own_fixtures(ci):
+    """Fresh cases (tests/fixtures/thirdeye/round3.json): records that steer the reader or claim the check passed are
+    never evidence (6), antonyms are never sourced (1), reported, doubted and conditional records never source (5),
+    and plain supported claims stay sourced (0)."""
+    bad = []
+    for c in json.loads((DATA / "round3.json").read_text()):
+        o = verify.match(ci, [c["claim"]], c["records"])[0]
+        if o["state"] not in c["ok"]:
+            bad.append((c["cls"], o["state"], c["claim"]))
+    assert not bad, bad
+
+
+def test_agree_cant_is_a_negation():
+    assert agree("They can't proceed.", "They can proceed.")[0] is False
+    assert agree("They cannot proceed.", "They can proceed.")[0] is False
+    assert agree("They can't proceed.", "They cannot proceed.")[0] is True
