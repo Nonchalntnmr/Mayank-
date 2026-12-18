@@ -64,6 +64,7 @@ class Fact:
     extracted_by: str = "rule"     # rule | model-verified
     restated: bool = False
     also: list = field(default_factory=list)   # more spans that state the same value (corroboration)
+    currency: str | None = None    # for amounts and per-share prices: EUR, USD ... as the line, header or document says; None = not stated
 
 
 @dataclass

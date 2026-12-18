@@ -23,6 +23,15 @@ _PER = re.compile(r"\bQ[1-4]\s*FY\s?\d{4}\b", re.I)
 SCALE = {"billion": D(1000), "bn": D(1000), "million": D(1), "m": D(1), "thousand": D("0.001")}
 
 
+FWD = re.compile(r"\b(expects?|expected|expecting|guidance|outlook|will|anticipat\w+|forecasts?|projects?|projected|plans? to|aims? to|"
+                 r"intends? to|going to|target for|next (?:year|quarter|fiscal)|by the end of next)\b", re.I)
+
+
+def is_forward(line: str) -> bool:
+    """A guidance or forward-looking sentence: never compared as a fact with a reported figure."""
+    return bool(FWD.search(line))
+
+
 def entity_in(sentence: str, entities: list[str], default: str | None):
     low = sentence.lower()
     hit = [e for e in entities if e.lower() in low]

@@ -91,7 +91,7 @@ def scan(facts: list[Fact], calcs: list[Calc], docs: list[Doc]) -> list[Contradi
             continue
         top = choose(facts, e, m, p)[0]
         for f in fs:
-            if f.value != top.value:
+            if f.value != top.value and f.currency == top.currency:
                 kind = "restatement" if f.restated else "value"
                 add(kind, f"{e} {m} for {p}: {top.span.file}:{top.span.line_start} says {top.value}, "
                           f"{f.span.file}:{f.span.line_start} says {f.value}", top.span, f.span, fs=[top.id, f.id])
@@ -112,7 +112,7 @@ def scan(facts: list[Fact], calcs: list[Calc], docs: list[Doc]) -> list[Contradi
         per0 = find_period(per0 or "")
         for i in range(d.body_from, len(d.lines) + 1):
             line = d.lines[i - 1]
-            if (d.name, i) in fact_lines or line.lstrip().startswith(("#", "|")) or len(line.split()) < 4:
+            if (d.name, i) in fact_lines or line.lstrip().startswith(("#", "|")) or len(line.split()) < 4 or N.is_forward(line):
                 continue
             sp = Span(d.name, d.sha256, i, i, norm(line), d.pages[i - 1] if d.pages else None)
             r = N.check(line, entities, ent0, per0, facts, calcs)

@@ -88,6 +88,13 @@ This memo checks documents you supplied. It makes no call on what to do. Each li
 - **model-inference** · Bear for Brightmere Dynamics: slower growth than the peer may point to weaker demand, though one quarter does not show a trend. [c15] [c01] [c16] [c02] · contested
 - **model-inference** · Bull for Brightmere Dynamics: a lower multiple suggests less is paid per unit of sales or earnings, which may also reflect lower expected growth. [c26] [c12] [c27] [c13]
 
+## Guidance and forward-looking statements
+
+Statements about the future are shown as quoted text. They are never compared with reported figures.
+
+- **sourced** · Quoted from analyst_note.md (source text, not this memo's view): "The new product line should lift next year's results." [src:analyst_note.md:10]
+- **sourced** · Quoted from nwq_q3_call_transcript.md (source text, not this memo's view): "We expect continued demand through the year." [src:nwq_q3_call_transcript.md:16]
+
 ## Interpretations: who leads under each choice
 
 | basis | 6 months | 12 months | 36 months |
@@ -102,15 +109,20 @@ Weights per metric under the chosen interpretation (valuation-led, 12 months), a
 
 - **unsupported** · Quoted from analyst_note.md (source text, not this memo's view): "Northwind Quillworks market share is rising in its core segment." [src:analyst_note.md:8] (the only mention is a note's assertion (analyst_note.md:8); no document supplies a figure or calculation for it)
 - **unsupported** · Quoted from analyst_note.md (source text, not this memo's view): "Estimated market share: 14% (my own guess, no source)." [src:analyst_note.md:9] (no cited record supports the number(s) 14)
-- **unsupported** · Quoted from analyst_note.md (source text, not this memo's view): "The new product line should lift next year's results." [src:analyst_note.md:10] (the only mention is a note's assertion (analyst_note.md:10); no document supplies a figure or calculation for it)
 
 ## Orphan and unmapped numbers (listed, never used)
 
-- orphans.csv:2: no unit (say million or billion, or give units: in the front matter): Revenue,120
-- orphans.csv:3: no unit (say million or billion, or give units: in the front matter): Total debt,45
-- analyst_note.md:9: unmapped label `Estimated market share`: Estimated market share: 14% (my own guess, no source).
+- Quoted from orphans.csv:2 (source text, not this memo's view): "Revenue,120" (no unit (say million or billion, or give units: in the front matter))
+- Quoted from orphans.csv:3 (source text, not this memo's view): "Total debt,45" (no unit (say million or billion, or give units: in the front matter))
+- Quoted from analyst_note.md:9 (source text, not this memo's view): "Estimated market share: 14% (my own guess, no source)." (unmapped label `Estimated market share`)
 
 ## Ambiguous lines (listed, never used)
+
+(none)
+
+## Not compared: different currencies
+
+Amounts in different currencies (or one unstated) are never combined; no conversion is done.
 
 (none)
 
@@ -129,4 +141,4 @@ Weights per metric under the chosen interpretation (valuation-led, 12 months), a
 7. Decide how to weigh valuation against growth and quality. The weights here are a stated convention; the table of interpretations shows what each choice gives.
 8. Position size, timing, risk tolerance and whether to act at all are yours. Nothing here computes or suggests them, and this is not investment advice.
 
-Run memo-757a286541. The receipt (receipt.md) lists the files read, their sha256, every check and the cost.
+Run memo-c1aed24d59. The receipt (receipt.md) lists the files read, their sha256, every check and the cost.

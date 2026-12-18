@@ -108,8 +108,8 @@ def test_the_receipt_runs_a_real_recommendation_check(tmp_path, monkeypatch):
 
 def test_the_check_fails_when_the_memos_own_voice_recommends():
     assert M.recommendation_check("A line.\nWe recommend this stock.\n", [])["passed"] is False
-    ok = M.recommendation_check('> Question: is it a buy?\nThe note says: "clearly a buy at this price".\n', [])
-    assert ok["passed"] is True and ok["own_hits"] == []
+    ok = M.recommendation_check(f'> Question: is it a buy?\n- Quoted from n.md:3 {M.ATTRIB}: "clearly a buy at this price"\n', [])
+    assert ok["passed"] is True and ok["own_hits"] == [] and ok["quoted_source_hits"][0]["words"] == ["buy"]
 
 
 def test_quoted_buy_language_is_shown_as_attributed_source_text_in_the_memo(tmp_path, monkeypatch):

@@ -77,6 +77,11 @@ def compute(facts: list[Fact], entity: str, period: str, names=None) -> tuple[li
         if why:
             missing.append(Missing(entity, name, period, why))
             continue
+        cur = {g[0].currency if g[0].unit in ("USD_m", "USD_per_share") else "n/a" for g in got} - {"n/a"}
+        if len(cur) > 1:
+            shown = ", ".join(sorted(c or "currency not stated" for c in cur))
+            missing.append(Missing(entity, name, period, f"not compared: different currencies ({shown}); no conversion is done"))
+            continue
         vals = [g[0].value for g in got]
         if any(vals[i] <= 0 for i in dens):
             missing.append(Missing(entity, name, period, "a denominator is zero or not positive"))

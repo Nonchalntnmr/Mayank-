@@ -43,7 +43,7 @@ def test_unsupported_claims_are_kept_out_of_the_body_and_listed_apart(tmp_path, 
     text = (out / "memo.md").read_text()
     body, tail = text.split("## Not supported by your documents")
     body = body.split("## Summary")[1]
-    assert "**unsupported**" not in body and tail.count("**unsupported**") == r["tag_counts"]["unsupported"] == 3
+    assert "**unsupported**" not in body and tail.count("**unsupported**") == r["tag_counts"]["unsupported"] == 2
     assert "Orphan and unmapped" in tail
 
 

@@ -19,11 +19,29 @@ CMP = {"growth_yoy": "revenue growth on the same quarter a year earlier", "growt
        "ev_ebit_ann": "enterprise value over annualised quarterly operating income",
        "net_debt_to_ebit_ann": "net debt over annualised quarterly operating income"}
 KEY_FACTS = ("revenue", "gross_profit", "operating_income", "cfo", "capex", "cash", "debt", "shares", "price")
-SECTIONS = ("Summary", "Comparison", "Facts from your documents", "Evidence that disagrees", "Hypotheses: bull and bear")
+SECTIONS = ("Summary", "Comparison", "Facts from your documents", "Evidence that disagrees", "Hypotheses: bull and bear",
+            "Guidance and forward-looking statements")
+ATTRIB = "(source text, not this memo's view)"
+FWD_SECTION = "Guidance and forward-looking statements"
+CURRENCY_REASON = "not compared: different currencies"
+
+
+def unit_text(f) -> str:
+    """The unit of a fact in words, with the currency the line, header or document gave (or that none was stated)."""
+    base = UNIT[f.unit]
+    if f.unit in ("USD_m", "USD_per_share"):
+        return base.replace("USD", f.currency or "(currency not stated)")
+    return base
+
+
+def echo(file: str, line: int, quote: str, why: str = "") -> str:
+    """A raw source line shown in the memo: always attributed, never in the memo's own voice."""
+    return f'- Quoted from {file}:{line} {ATTRIB}: "{quote}"' + (f" ({why})" if why else "")
 FORBID = re.compile(r"\b(buy|sell|hold|target|recommend\w*)\b", re.I)
 
 
 def build(R: dict, ctx: dict) -> list[Claim]:
+    from . import notes as N
     A, B = R["pair"]
     calcs = R["calcs"]
     by = {(c.entity, c.metric): c for c in calcs if c.period == R["period"] and c.entity in (A, B)}
@@ -61,7 +79,7 @@ def build(R: dict, ctx: dict) -> list[Claim]:
         for m in KEY_FACTS:
             f = next((x for x in R["chosen_facts"] if x.entity == e and x.metric == m), None)
             if f:
-                add(f"{e} {LABEL[m]} for {f.period} is {f.value} {UNIT[f.unit]}, as the {f.source_class.replace('_', ' ')} states it. [{f.id}]",
+                add(f"{e} {LABEL[m]} for {f.period} is {f.value} {unit_text(f)}, as the {f.source_class.replace('_', ' ')} states it. [{f.id}]",
                     [], "Facts from your documents")
     # contradictions: each is a code-found statement; a quoted source line is a separate, sourced claim
     def quote_claim(sp, section="Evidence that disagrees"):
@@ -98,7 +116,7 @@ def build(R: dict, ctx: dict) -> list[Claim]:
             quote_claim(x.b)
         elif x.kind == "guidance":
             lo, hi, act = (next(f for f in R["facts"] if f.id == i) for i in x.facts)
-            add(f"{lo.entity}: {LABEL.get(lo.metric[9:-4], lo.metric)} for {lo.period} was guided at {lo.value} to {hi.value} {UNIT[lo.unit]} but the document gives {act.value}. "
+            add(f"{lo.entity}: {LABEL.get(lo.metric[9:-4], lo.metric)} for {lo.period} was guided at {lo.value} to {hi.value} {unit_text(lo)} but the document gives {act.value}. "
                 f"{srcs} [{lo.id}] [{hi.id}] [{act.id}] [{x.id}]", [], sec)
         elif x.kind in ("value", "restatement") and len(x.facts) == 2:
             fa, fb = (next(f for f in R["facts"] if f.id == i) for i in x.facts)
@@ -136,10 +154,18 @@ def build(R: dict, ctx: dict) -> list[Claim]:
             c = add(f"{'Bull' if net > 0 else 'Bear'} for {e}: {reads[(g, net > 0)]}. {refs}", [], "Hypotheses: bull and bear")
             hyps.append(Hypothesis(f"h{len(hyps) + 1:02d}", "bull" if net > 0 else "bear", e, c.text,
                                    [x for m in ms for x in (by[(e, m)].id, by[(other, m)].id)]))
-    # notes: each sentence is shown as quoted source text, attributed; its content is audited against the documents
-    from . import notes as N
-    ents = sorted({f.entity for f in R["facts"]})
+    # guidance and forward-looking sentences: shown as quoted text, never compared with reported figures
     fl = {(f.span.file, f.span.line_start) for f in R["facts"]}
+    fwd = set()
+    for d in R["docs"]:
+        for i in range(d.body_from, len(d.lines) + 1):
+            ln = d.lines[i - 1].strip()
+            if len(ln.split()) < 4 or ln.startswith(("|", "#", "FICTIONAL", "---")) or (d.name, i) in fl or not N.is_forward(ln):
+                continue
+            fwd.add((d.name, i))
+            add(f'Quoted from {d.name} (source text, not this memo\'s view): "{ln}" [src:{d.name}:{i}]', [], FWD_SECTION)
+    # notes: each sentence is shown as quoted source text, attributed; its content is audited against the documents
+    ents = sorted({f.entity for f in R["facts"]})
     xa = {(x.a.file, x.a.line_start): x for x in R["contradictions"] if x.a and x.kind in ("note", "direction")}
     for d in R["docs"]:
         if d.klass not in ("analyst_note", "user_note"):
@@ -149,6 +175,8 @@ def build(R: dict, ctx: dict) -> list[Claim]:
             ln = d.lines[i - 1].strip()
             if len(ln.split()) < 5 or ln.startswith(("|", "#")) or (d.name, i) in fl or ln.startswith(("FICTIONAL", "---")):
                 continue
+            if (d.name, i) in fwd:
+                continue                                  # shown under guidance and forward-looking statements
             if (d.name, i) in xa and xa[(d.name, i)].kind == "direction":
                 continue                                  # already shown with the contradiction
             sent = ln.lstrip("-* ").strip()
@@ -156,7 +184,7 @@ def build(R: dict, ctx: dict) -> list[Claim]:
             r = N.check(sent, ents, d.front.get("entity"), find_period(d.front.get("period", "")), R["facts"], calcs)
             if r and r[0] == "agrees":                  # the note's figure is the filing's: said in the memo's words, not quoted
                 ref = r[1]
-                what = f"{LABEL[ref.metric]} figure for {ref.period} agrees with the filing's {ref.value} {UNIT[ref.unit]}" if hasattr(ref, "span") \
+                what = f"{LABEL[ref.metric]} figure for {ref.period} agrees with the filing's {ref.value} {unit_text(ref)}" if hasattr(ref, "span") \
                     else f"{ref.metric.replace('op_margin', 'operating margin').replace('_', ' ')} figure for {ref.period} agrees with the calculated {display(ref)}"
                 add(f"{ref.entity}: a note's {what}. [src:{d.name}:{i}] [{ref.id}]", [], "Facts from your documents")
                 continue
@@ -176,6 +204,10 @@ def human_decisions(R: dict) -> list[str]:
             out.append(f"Confirm or override the assumed {a.slot.replace('_', ' ')} ({a.value}). It changes which side leads. {alts}")
     for x in R["contradictions"]:
         out.append(f"Settle {x.id} ({x.kind}): {x.detail.split('. Word')[0]}. The folder does not say which is right; a primary document would.")
+    cm = [m for m in R["missing"] if m.reason.startswith(CURRENCY_REASON)]
+    if cm:
+        out.append(f"{len(cm)} calculation(s) were not compared because their inputs are in different currencies (or one is not stated). "
+                   "State the currency in the document or give figures in one currency; no conversion is done here.")
     if R["missing"]:
         out.append("Decide whether the " + str(len(R["missing"])) + " calculation(s) that could not be done matter; each needed an input the folder lacks (listed in the receipt).")
     if R["ambiguous"]:
@@ -215,7 +247,10 @@ def render(R: dict) -> str:
         return f"- **{c.tag}** · {c.text}{fl}"
 
     for s in SECTIONS:
-        L += block(s, [c for c in byname.get(s, []) if c.tag != "unsupported"])
+        blk = block(s, [c for c in byname.get(s, []) if c.tag != "unsupported"])
+        if s == FWD_SECTION:
+            blk[2:2] = ["Statements about the future are shown as quoted text. They are never compared with reported figures.", ""]
+        L += blk
     L += ["## Interpretations: who leads under each choice", "", "| basis | 6 months | 12 months | 36 months |", "|---|---|---|---|"]
     for b, row in R["interp"].items():
         L.append(f"| {b} | " + " | ".join(f"{row[h]['leader_name']} ({row[h]['calc']})" for h in sorted(row)) + " |")
@@ -229,33 +264,35 @@ def render(R: dict) -> str:
     un = [c for c in R["claims"] if c.tag == "unsupported"]
     L += [line(c) + f" ({c.why_tag})" for c in un] or ["(none)"]
     L += ["", "## Orphan and unmapped numbers (listed, never used)", ""]
-    L += [f"- {o['file']}:{o['line']}: {o['why']}: {o['quote']}" for o in R["orphans"]]
-    L += [f"- {o['file']}:{o['line']}: unmapped label `{o['label']}`: {o['quote']}" for o in R["unmapped"]]
+    L += [echo(o["file"], o["line"], o["quote"], o["why"]) for o in R["orphans"]]
+    L += [echo(o["file"], o["line"], o["quote"], f"unmapped label `{o['label']}`") for o in R["unmapped"]]
     if not R["orphans"] and not R["unmapped"]:
         L.append("(none)")
     L += ["", "## Ambiguous lines (listed, never used)", ""]
-    L += [f"- {o['file']}:{o['line']}: {o['why']}: {o['quote']}" for o in R["ambiguous"]] or ["(none)"]
-    L += ["", "## Calculations not possible", ""] + ([f"- {m.entity} {m.metric} for {m.period}: {m.reason}" for m in R["missing"]] or ["(none)"])
+    L += [echo(o["file"], o["line"], o["quote"], o["why"]) for o in R["ambiguous"]] or ["(none)"]
+    cm = [m for m in R["missing"] if m.reason.startswith(CURRENCY_REASON)]
+    L += ["", "## Not compared: different currencies", "",
+          "Amounts in different currencies (or one unstated) are never combined; no conversion is done.", ""]
+    L += [f"- {m.entity} {m.metric} for {m.period}: {m.reason}" for m in cm] or ["(none)"]
+    L += ["", "## Calculations not possible", ""] + ([f"- {m.entity} {m.metric} for {m.period}: {m.reason}" for m in R["missing"] if m not in cm] or ["(none)"])
     L += ["", "## Decisions left for you", ""] + [f"{i}. {d}" for i, d in enumerate(R["decisions"], 1)]
     L += ["", f"Run {R['id']}. The receipt (receipt.md) lists the files read, their sha256, every check and the cost.", ""]
     return "\n".join(L)
 
 
-_Q = re.compile(r'"[^"\n]*"')
-
-
 def recommendation_check(text: str, claims: list) -> dict:
-    """A real check: the words a recommendation uses, searched in the memo's own text (every line outside quotation marks,
-    and not the person's question). Words inside quoted source text are listed apart, with the source, because the memo
-    shows them as attributed quotations and never as its own view."""
-    own = []
+    """A real check, not tied to quotation marks (a source author could add or remove them). Every memo line that shows
+    source text carries the attribution marker; those lines are searched apart and listed as quoted source passages. Every
+    other line (the memo's own words, except the person's question) is searched for the words a recommendation uses."""
+    own, quoted = [], []
     lines = [ln for ln in text.splitlines() if not ln.startswith("> Question:")]
     for ln in lines:
-        for m in FORBID.finditer(_Q.sub(" ", ln)):
+        if ATTRIB in ln:
+            words = sorted({m.group(0).lower() for m in FORBID.finditer(ln.split(ATTRIB, 1)[1])})
+            if words:
+                m = re.search(r"\[src:([^\]]+)\]", ln) or re.search(r"Quoted from ([^ ]+) ", ln)
+                quoted.append({"words": words, "source": m.group(1) if m else None, "line": ln[:140]})
+            continue
+        for m in FORBID.finditer(ln):
             own.append({"word": m.group(0), "line": ln[:140]})
-    quoted = []
-    for c in claims:
-        words = sorted({m.group(0).lower() for q in _Q.findall(c.text) for m in FORBID.finditer(q)})
-        if words:
-            quoted.append({"claim": c.id, "words": words, "source": next((r[4:] for r in c.refs if r.startswith("src:")), None)})
     return {"checked_lines": len(lines), "own_hits": own, "quoted_source_hits": quoted, "passed": not own}
