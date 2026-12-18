@@ -153,3 +153,61 @@ def test_plan_cancel_from_another_process_stops_the_executor(world):
     rec = ic.get(ci, "u", plan)
     assert rec["status"] == "cancelled" and rec["steps_state"]["s2"]["status"] == "cancelled"
     assert not px._stop_marker(ci, plan).exists()
+
+
+# ---- P5: the run clock does not count the wait for the person
+
+@pytest.fixture
+def approval_world(tmp_path, monkeypatch):
+    monkeypatch.setenv("PCIM_EMBEDDER", "hashing-512")
+    monkeypatch.setenv("PCIM_HOME", str(tmp_path / "home"))
+    rc, out = child("setup_noauto", tmp_path)
+    assert rc == 0, out
+    return tmp_path
+
+
+def _advance_to_approval(world):
+    cc, (ci, ws, pid, q, agent, repo) = open_world(world, [
+        {"text": "w", "tool_uses": [{"id": "w1", "name": "write_file",
+                                      "input": {"path": "a.txt", "content": "v1\n", "reason": "r"}}]}, {"text": "done"}])
+    from pcim.run_service import RunService
+    svc = RunService(ci, agent=agent)
+    run = svc.start("u", pid, "g", {"mock"}, provider="mock", work=[{"id": "w1", "role": "builder", "objective": "o"}])
+    run = svc.advance("u", pid, run["id"])
+    assert run["status"] == "awaiting_approval"
+    return svc, pid, run, repo
+
+
+def _age(svc, pid, run, minutes):
+    import datetime as dt
+    shift = dt.timedelta(minutes=minutes)
+    stored = svc.state.get("u", pid, run["id"])
+    stored["created_at"] = (dt.datetime.fromisoformat(stored["created_at"]) - shift).isoformat()
+    for a in stored["attempts"]:
+        a["started_at"] = (dt.datetime.fromisoformat(a["started_at"]) - shift).isoformat()
+        if a.get("segment_start"):
+            a["segment_start"] = (dt.datetime.fromisoformat(a["segment_start"]) - shift).isoformat()
+    svc.state.save("u", pid, run["id"], stored, stored["revision"])
+
+
+def test_waiting_16_minutes_for_an_approval_does_not_exhaust_the_run(approval_world):
+    from pcim.orchestration import remaining
+    svc, pid, run, repo = _advance_to_approval(approval_world)
+    _age(svc, pid, run, 16)  # created and started 16 minutes ago; the attempt itself ran for a moment
+    stored = svc.state.get("u", pid, run["id"])
+    assert remaining(stored)["seconds"] > 800  # used to be -60: the wait counted
+    tid = stored["attempts"][-1]["pending"][0]
+    out = svc.resolve("u", pid, run["id"], tid, approve=True)
+    assert out["status"] != "exhausted" and out["attempts"][-1]["status"] in ("incomplete", "succeeded")
+    assert (repo / "a.txt").read_text() == "v1\n"
+
+
+def test_approving_after_the_budget_is_spent_returns_an_exhausted_run_never_an_exception(approval_world):
+    svc, pid, run, repo = _advance_to_approval(approval_world)
+    stored = svc.state.get("u", pid, run["id"])
+    stored["usage"]["steps"] = stored["limits"]["max_model_steps"]
+    svc.state.save("u", pid, run["id"], stored, stored["revision"])
+    tid = stored["attempts"][-1]["pending"][0]
+    out = svc.resolve("u", pid, run["id"], tid, approve=True)
+    assert out["status"] == "exhausted"
+    assert svc.queue.get("u", tid).status == "cancelled" and not (repo / "a.txt").exists()

@@ -16,9 +16,33 @@ def event(run, kind, **data):
     run['events'].append({'id': new_id('evt'), 'at': utcnow().isoformat(), 'kind': kind, **data})
 
 
+def close_segment(attempt):
+    """End the attempt's current stretch of work, adding it to its active time."""
+    start = attempt.get('segment_start')
+    if start:
+        attempt['active_s'] = attempt.get('active_s', 0.0) + max(
+            0.0, (utcnow() - dt.datetime.fromisoformat(start)).total_seconds())
+        attempt['segment_start'] = None
+
+
+def active_seconds(run):
+    """Time the run spent working. Waiting for the person (an approval) is not work and does not use the clock."""
+    now = utcnow()
+    total = 0.0
+    for a in run['attempts']:
+        if 'segment_start' in a or 'active_s' in a:
+            total += a.get('active_s', 0.0)
+            if a.get('segment_start'):
+                total += (now - dt.datetime.fromisoformat(a['segment_start'])).total_seconds()
+        elif a.get('started_at') and a['status'] != 'awaiting_approval':  # recorded before active time was tracked
+            end = dt.datetime.fromisoformat(a['finished_at']) if a.get('finished_at') else now
+            total += (end - dt.datetime.fromisoformat(a['started_at'])).total_seconds()
+    return total
+
+
 def remaining(run):
     limits = run['limits']
-    age = (utcnow() - dt.datetime.fromisoformat(run['created_at'])).total_seconds()
+    age = active_seconds(run)
     return {'steps': limits['max_model_steps'] - run['usage']['steps'],
             'tools': limits['max_tool_calls'] - run['usage']['tool_calls'],
             'seconds': limits['max_seconds'] - age}
@@ -129,6 +153,7 @@ class Coordinator:
                                    max_seconds=min(base.max_seconds, left['seconds']))
 
     def finish_turn(self, uid, pid, run, work, attempt, turn):
+        close_segment(attempt)
         attempt['session_id'] = turn.session_id
         attempt['pending'] = list(turn.pending)
         attempt['pending_detail'] = [self.queue.get(uid, tid).public() for tid in turn.pending]
@@ -220,7 +245,9 @@ class Coordinator:
             return save(run)
         w = ready[0]
         a = {'id': new_id('attempt'), 'work_id': w['id'], 'specialist_id': run['id'] + ':' + w['id'],
-             'role': w['role'], 'status': 'running', 'started_at': utcnow().isoformat(), 'pending': []}
+             'role': w['role'], 'status': 'running', 'started_at': utcnow().isoformat(), 'pending': [],
+             'active_s': 0.0}
+        a['segment_start'] = a['started_at']
         try:
             limits = self.limits(run)
             route = select(w['role'], set(run['vendors']), provider=run['provider'], model=run['model'])
@@ -260,6 +287,7 @@ class Coordinator:
         except KeyboardInterrupt:
             # Ctrl-C: record it truthfully (no worker is left), then let it propagate.
             a['status'] = w['status'] = run['status'] = 'interrupted'
+            close_segment(a)
             a['error_type'] = 'KeyboardInterrupt'
             event(run, 'work.interrupted', attempt_id=a['id'], error_type='KeyboardInterrupt', reason='interrupted by you (Ctrl-C)')
             save(run)
@@ -267,6 +295,7 @@ class Coordinator:
         except Exception as e:
             # Unknown effects are not retried automatically.
             a['status'] = w['status'] = run['status'] = 'interrupted'
+            close_segment(a)
             a['error_type'] = type(e).__name__
             event(run, 'work.interrupted', attempt_id=a['id'], error_type=type(e).__name__)
         finally:

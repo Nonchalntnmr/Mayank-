@@ -9,7 +9,7 @@ import dataclasses
 
 from .agent import Agent
 from .governor import Governor
-from .orchestration import Coordinator, event
+from .orchestration import Coordinator, close_segment, event
 from .tasks import TaskQueue
 from .types import new_id, utcnow
 from .work_contracts import RunLimits, default_plan, validate_work
@@ -286,8 +286,25 @@ class RunService:
             self.ws.require_provider(uid, project_id, a['route']['provider'])
             w = next(w for w in run['work'] if w['id'] == a['work_id'])
             base = self.agent.limits
-            limits = self.coordinator.limits(run)
+            try:
+                limits = self.coordinator.limits(run)
+            except RuntimeError as error:
+                # The run's working time or step budget is spent: stop cleanly, never leave the person's approval
+                # hanging on an exception. Nothing runs: the waiting actions are cancelled with the session closed.
+                self.agent.close_session(uid, project_id, a['session_id'])
+                for tid in a.get('pending', []):
+                    if self.queue.get(uid, tid).status in ('awaiting_approval', 'approved'):
+                        self.queue.cancel(uid, tid)
+                close_segment(a)
+                a['pending'] = []
+                a['evidence'] = self.coordinator.evidence(uid, project_id, w, a)
+                a['finished_at'] = utcnow().isoformat()
+                a['status'] = w['status'] = 'incomplete'
+                run['status'] = 'exhausted'
+                event(run, 'run.exhausted', reason=str(error), via='approval')
+                return self._save(uid, project_id, run)
             a['status'] = w['status'] = run['status'] = 'running'
+            a['segment_start'] = utcnow().isoformat()  # the wait for the person is over: the clock runs again
             run = self._save(uid, project_id, run)
             a, w = run['attempts'][-1], next(x for x in run['work'] if x['id'] == w['id'])
             self.agent.limits = limits
@@ -298,6 +315,7 @@ class RunService:
                 self.coordinator.finish_turn(uid, project_id, run, w, a, turn)
             except Exception as e:
                 a['status'] = w['status'] = run['status'] = 'interrupted'
+                close_segment(a)
                 event(run, 'work.interrupted', error_type=type(e).__name__)
             finally:
                 self.agent.limits = base
