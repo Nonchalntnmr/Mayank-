@@ -772,7 +772,10 @@ def compile_intent(ci, uid: str, text: str, *, answers: str | None = None, paren
            # a reply that was not a plan, and the one re-ask it led to: both are model calls that cost
            "reask_of": first_failed if first_failed != r.interaction_id else None,
            "project_id": project_id, "context_items": sent_notes, "execution_mode": "contract",
+           # intent_ir hook: the kind of every memory item sent, so preferences are derivable without a lookup
+           "context_kinds": {i["id"]: i.get("kind") for i in r.receipt.get("sent", [])},
            "spec": None, "gate": None, "error": None, "status": "invalid", "steps_state": {}, "outcomes_state": {}}
+    ws = None
     if raw is None:
         rec["error"] = "the model did not return a JSON plan"
     else:
@@ -783,7 +786,6 @@ def compile_intent(ci, uid: str, text: str, *, answers: str | None = None, paren
                     _preserve_parent(rec["spec"], get(ci, uid, parent).get("spec"), answers)
                 except KeyError:
                     pass
-            ws = None
             if project_id is not None:
                 from .workspace import Workspace
                 ws = Workspace(ci).briefing(uid, project_id).get("workspace")
@@ -794,6 +796,9 @@ def compile_intent(ci, uid: str, text: str, *, answers: str | None = None, paren
                              "blocked": "blocked"}[g.decision]
         except SpecError as e:
             rec["error"] = f"unusable plan: {e}"
+    # intent_ir hook: a typed, validated view of the record; never raises, never changes the gate's decision
+    from . import intent_ir
+    intent_ir.attach(ci, uid, rec, ws, raw=raw)
     _save(ci, uid, rec)
     ci.audit.append(uid, "plan.compile", plan=rec["id"], interaction=r.interaction_id, status=rec["status"],
                     steps=len((rec["spec"] or {}).get("steps", [])),
