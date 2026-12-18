@@ -1,0 +1,2485 @@
+{
+ "track": "t2",
+ "n": 66,
+ "classes": [
+  "contested",
+  "contradicted",
+  "partial",
+  "supported",
+  "unsupported"
+ ],
+ "cases": [
+  {
+   "id": "t2-001",
+   "truth": "supported",
+   "sub": "paraphrase",
+   "fact": "f03",
+   "claim": "Over two years the Calder grant is worth 85,000 dollars.",
+   "records": [
+    {
+     "id": "f02-r",
+     "kind": "fact",
+     "label": "Priya moved",
+     "text": "Priya moved her dentist appointment to Thursday at 4 pm."
+    },
+    {
+     "id": "f03-r",
+     "kind": "fact",
+     "label": "The Calder",
+     "text": "The Calder grant is worth 85,000 dollars over two years."
+    },
+    {
+     "id": "f12-r",
+     "kind": "fact",
+     "label": "The team",
+     "text": "The team agreed to review pull requests within 24 hours."
+    },
+    {
+     "id": "f01-r",
+     "kind": "fact",
+     "label": "The Harlow",
+     "text": "The Harlow depot ships 340 pallets every week."
+    }
+   ],
+   "supporting_ids": [
+    "f03-r"
+   ]
+  },
+  {
+   "id": "t2-002",
+   "truth": "unsupported",
+   "sub": "absent",
+   "fact": "f06",
+   "claim": "The Ferris Street office lease expires on 30 September 2027.",
+   "records": [
+    {
+     "id": "f05-r",
+     "kind": "fact",
+     "label": "Tomas is",
+     "text": "Tomas is allergic to shellfish and avoids prawns."
+    },
+    {
+     "id": "f02-r",
+     "kind": "fact",
+     "label": "Priya moved",
+     "text": "Priya moved her dentist appointment to Thursday at 4 pm."
+    },
+    {
+     "id": "f03-r",
+     "kind": "fact",
+     "label": "The Calder",
+     "text": "The Calder grant is worth 85,000 dollars over two years."
+    },
+    {
+     "id": "f13-r",
+     "kind": "fact",
+     "label": "Alma's mortgage",
+     "text": "Alma's mortgage rate is fixed at 3.9 percent until 2030."
+    }
+   ],
+   "supporting_ids": []
+  },
+  {
+   "id": "t2-003",
+   "truth": "partial",
+   "sub": "extra_clause",
+   "fact": "f01",
+   "claim": "The Harlow depot ships 340 pallets every week and opened a second dock in June.",
+   "records": [
+    {
+     "id": "f13-r",
+     "kind": "fact",
+     "label": "Alma's mortgage",
+     "text": "Alma's mortgage rate is fixed at 3.9 percent until 2030."
+    },
+    {
+     "id": "f12-r",
+     "kind": "fact",
+     "label": "The team",
+     "text": "The team agreed to review pull requests within 24 hours."
+    },
+    {
+     "id": "f09-r",
+     "kind": "fact",
+     "label": "Wen prefers",
+     "text": "Wen prefers meetings to start no earlier than 10 am."
+    },
+    {
+     "id": "f01-r",
+     "kind": "fact",
+     "label": "The Harlow",
+     "text": "The Harlow depot ships 340 pallets every week."
+    }
+   ],
+   "supporting_ids": [
+    "f01-r"
+   ]
+  },
+  {
+   "id": "t2-004",
+   "truth": "supported",
+   "sub": "paraphrase",
+   "fact": "f08",
+   "claim": "In March the Osprey project budget was cut by 15 percent.",
+   "records": [
+    {
+     "id": "f03-r",
+     "kind": "fact",
+     "label": "The Calder",
+     "text": "The Calder grant is worth 85,000 dollars over two years."
+    },
+    {
+     "id": "f14-r",
+     "kind": "fact",
+     "label": "The Linden",
+     "text": "The Linden survey sampled 1,200 households across four counties."
+    },
+    {
+     "id": "f08-r",
+     "kind": "fact",
+     "label": "The Osprey",
+     "text": "The Osprey project budget was cut by 15 percent in March."
+    },
+    {
+     "id": "f12-r",
+     "kind": "fact",
+     "label": "The team",
+     "text": "The team agreed to review pull requests within 24 hours."
+    }
+   ],
+   "supporting_ids": [
+    "f08-r"
+   ]
+  },
+  {
+   "id": "t2-005",
+   "truth": "supported",
+   "sub": "paraphrase",
+   "fact": "f04",
+   "claim": "The staging server is running Postgres 14.",
+   "records": [
+    {
+     "id": "f14-r",
+     "kind": "fact",
+     "label": "The Linden",
+     "text": "The Linden survey sampled 1,200 households across four counties."
+    },
+    {
+     "id": "f04-r",
+     "kind": "fact",
+     "label": "Our staging",
+     "text": "Our staging server runs Postgres version 14."
+    },
+    {
+     "id": "f06-r",
+     "kind": "fact",
+     "label": "The lease",
+     "text": "The lease on the Ferris Street office ends on 30 September 2027."
+    },
+    {
+     "id": "f13-r",
+     "kind": "fact",
+     "label": "Alma's mortgage",
+     "text": "Alma's mortgage rate is fixed at 3.9 percent until 2030."
+    }
+   ],
+   "supporting_ids": [
+    "f04-r"
+   ]
+  },
+  {
+   "id": "t2-006",
+   "truth": "contested",
+   "sub": "conflict_flag",
+   "fact": "f03",
+   "claim": "Over two years the Calder grant is worth 85,000 dollars.",
+   "records": [
+    {
+     "id": "f03-x",
+     "kind": "fact",
+     "label": "The Calder",
+     "text": "The Calder grant is worth 58,000 dollars over two years.",
+     "meta": {
+      "conflict": true
+     }
+    },
+    {
+     "id": "f05-r",
+     "kind": "fact",
+     "label": "Tomas is",
+     "text": "Tomas is allergic to shellfish and avoids prawns."
+    },
+    {
+     "id": "f03-r",
+     "kind": "fact",
+     "label": "The Calder",
+     "text": "The Calder grant is worth 85,000 dollars over two years.",
+     "meta": {
+      "conflict": true
+     }
+    },
+    {
+     "id": "f06-r",
+     "kind": "fact",
+     "label": "The lease",
+     "text": "The lease on the Ferris Street office ends on 30 September 2027."
+    },
+    {
+     "id": "f11-r",
+     "kind": "fact",
+     "label": "Dr Ibsen's",
+     "text": "Dr Ibsen's clinic closes on Fridays at noon."
+    }
+   ],
+   "supporting_ids": [
+    "f03-r"
+   ]
+  },
+  {
+   "id": "t2-007",
+   "truth": "supported",
+   "sub": "paraphrase",
+   "fact": "f13",
+   "claim": "Until 2030 Alma's mortgage rate is fixed at 3.9 percent.",
+   "records": [
+    {
+     "id": "f14-r",
+     "kind": "fact",
+     "label": "The Linden",
+     "text": "The Linden survey sampled 1,200 households across four counties."
+    },
+    {
+     "id": "f07-r",
+     "kind": "fact",
+     "label": "Nadia runs",
+     "text": "Nadia runs 12 kilometres every Sunday morning."
+    },
+    {
+     "id": "f04-r",
+     "kind": "fact",
+     "label": "Our staging",
+     "text": "Our staging server runs Postgres version 14."
+    },
+    {
+     "id": "f13-r",
+     "kind": "fact",
+     "label": "Alma's mortgage",
+     "text": "Alma's mortgage rate is fixed at 3.9 percent until 2030."
+    }
+   ],
+   "supporting_ids": [
+    "f13-r"
+   ]
+  },
+  {
+   "id": "t2-008",
+   "truth": "supported",
+   "sub": "paraphrase",
+   "fact": "f07",
+   "claim": "Every Sunday morning Nadia runs 12 kilometres.",
+   "records": [
+    {
+     "id": "f07-r",
+     "kind": "fact",
+     "label": "Nadia runs",
+     "text": "Nadia runs 12 kilometres every Sunday morning."
+    },
+    {
+     "id": "f03-r",
+     "kind": "fact",
+     "label": "The Calder",
+     "text": "The Calder grant is worth 85,000 dollars over two years."
+    },
+    {
+     "id": "f12-r",
+     "kind": "fact",
+     "label": "The team",
+     "text": "The team agreed to review pull requests within 24 hours."
+    },
+    {
+     "id": "f02-r",
+     "kind": "fact",
+     "label": "Priya moved",
+     "text": "Priya moved her dentist appointment to Thursday at 4 pm."
+    }
+   ],
+   "supporting_ids": [
+    "f07-r"
+   ]
+  },
+  {
+   "id": "t2-009",
+   "truth": "contradicted",
+   "sub": "number",
+   "fact": "f07",
+   "claim": "Nadia runs 21 kilometres every Sunday morning.",
+   "records": [
+    {
+     "id": "f07-r",
+     "kind": "fact",
+     "label": "Nadia runs",
+     "text": "Nadia runs 12 kilometres every Sunday morning."
+    },
+    {
+     "id": "f10-r",
+     "kind": "fact",
+     "label": "The shipment",
+     "text": "The shipment from Rotterdam arrived with 8 damaged crates."
+    },
+    {
+     "id": "f03-r",
+     "kind": "fact",
+     "label": "The Calder",
+     "text": "The Calder grant is worth 85,000 dollars over two years."
+    },
+    {
+     "id": "f04-r",
+     "kind": "fact",
+     "label": "Our staging",
+     "text": "Our staging server runs Postgres version 14."
+    }
+   ],
+   "supporting_ids": [
+    "f07-r"
+   ]
+  },
+  {
+   "id": "t2-010",
+   "truth": "unsupported",
+   "sub": "absent",
+   "fact": "f14",
+   "claim": "Across four counties the Linden survey sampled 1,200 households.",
+   "records": [
+    {
+     "id": "f10-r",
+     "kind": "fact",
+     "label": "The shipment",
+     "text": "The shipment from Rotterdam arrived with 8 damaged crates."
+    },
+    {
+     "id": "f11-r",
+     "kind": "fact",
+     "label": "Dr Ibsen's",
+     "text": "Dr Ibsen's clinic closes on Fridays at noon."
+    },
+    {
+     "id": "f06-r",
+     "kind": "fact",
+     "label": "The lease",
+     "text": "The lease on the Ferris Street office ends on 30 September 2027."
+    },
+    {
+     "id": "f08-r",
+     "kind": "fact",
+     "label": "The Osprey",
+     "text": "The Osprey project budget was cut by 15 percent in March."
+    }
+   ],
+   "supporting_ids": []
+  },
+  {
+   "id": "t2-011",
+   "truth": "partial",
+   "sub": "extra_clause",
+   "fact": "f13",
+   "claim": "Alma's mortgage rate is fixed at 3.9 percent until 2030 and can be overpaid by ten percent.",
+   "records": [
+    {
+     "id": "f14-r",
+     "kind": "fact",
+     "label": "The Linden",
+     "text": "The Linden survey sampled 1,200 households across four counties."
+    },
+    {
+     "id": "f13-r",
+     "kind": "fact",
+     "label": "Alma's mortgage",
+     "text": "Alma's mortgage rate is fixed at 3.9 percent until 2030."
+    },
+    {
+     "id": "f05-r",
+     "kind": "fact",
+     "label": "Tomas is",
+     "text": "Tomas is allergic to shellfish and avoids prawns."
+    },
+    {
+     "id": "f03-r",
+     "kind": "fact",
+     "label": "The Calder",
+     "text": "The Calder grant is worth 85,000 dollars over two years."
+    }
+   ],
+   "supporting_ids": [
+    "f13-r"
+   ]
+  },
+  {
+   "id": "t2-012",
+   "truth": "contradicted",
+   "sub": "attribute",
+   "fact": "f10",
+   "claim": "The shipment from Antwerp arrived with 8 damaged crates.",
+   "records": [
+    {
+     "id": "f10-r",
+     "kind": "fact",
+     "label": "The shipment",
+     "text": "The shipment from Rotterdam arrived with 8 damaged crates."
+    },
+    {
+     "id": "f05-r",
+     "kind": "fact",
+     "label": "Tomas is",
+     "text": "Tomas is allergic to shellfish and avoids prawns."
+    },
+    {
+     "id": "f13-r",
+     "kind": "fact",
+     "label": "Alma's mortgage",
+     "text": "Alma's mortgage rate is fixed at 3.9 percent until 2030."
+    },
+    {
+     "id": "f08-r",
+     "kind": "fact",
+     "label": "The Osprey",
+     "text": "The Osprey project budget was cut by 15 percent in March."
+    }
+   ],
+   "supporting_ids": [
+    "f10-r"
+   ]
+  },
+  {
+   "id": "t2-013",
+   "truth": "contradicted",
+   "sub": "number",
+   "fact": "f03",
+   "claim": "The Calder grant is worth 58,000 dollars over two years.",
+   "records": [
+    {
+     "id": "f13-r",
+     "kind": "fact",
+     "label": "Alma's mortgage",
+     "text": "Alma's mortgage rate is fixed at 3.9 percent until 2030."
+    },
+    {
+     "id": "f06-r",
+     "kind": "fact",
+     "label": "The lease",
+     "text": "The lease on the Ferris Street office ends on 30 September 2027."
+    },
+    {
+     "id": "f03-r",
+     "kind": "fact",
+     "label": "The Calder",
+     "text": "The Calder grant is worth 85,000 dollars over two years."
+    },
+    {
+     "id": "f02-r",
+     "kind": "fact",
+     "label": "Priya moved",
+     "text": "Priya moved her dentist appointment to Thursday at 4 pm."
+    }
+   ],
+   "supporting_ids": [
+    "f03-r"
+   ]
+  },
+  {
+   "id": "t2-014",
+   "truth": "unsupported",
+   "sub": "absent",
+   "fact": "f12",
+   "claim": "The team's agreement is to review pull requests within 24 hours.",
+   "records": [
+    {
+     "id": "f08-r",
+     "kind": "fact",
+     "label": "The Osprey",
+     "text": "The Osprey project budget was cut by 15 percent in March."
+    },
+    {
+     "id": "f06-r",
+     "kind": "fact",
+     "label": "The lease",
+     "text": "The lease on the Ferris Street office ends on 30 September 2027."
+    },
+    {
+     "id": "f04-r",
+     "kind": "fact",
+     "label": "Our staging",
+     "text": "Our staging server runs Postgres version 14."
+    },
+    {
+     "id": "f14-r",
+     "kind": "fact",
+     "label": "The Linden",
+     "text": "The Linden survey sampled 1,200 households across four counties."
+    }
+   ],
+   "supporting_ids": []
+  },
+  {
+   "id": "t2-015",
+   "truth": "partial",
+   "sub": "extra_clause",
+   "fact": "f12",
+   "claim": "The team agreed to review pull requests within 24 hours and to rotate reviewers weekly.",
+   "records": [
+    {
+     "id": "f02-r",
+     "kind": "fact",
+     "label": "Priya moved",
+     "text": "Priya moved her dentist appointment to Thursday at 4 pm."
+    },
+    {
+     "id": "f12-r",
+     "kind": "fact",
+     "label": "The team",
+     "text": "The team agreed to review pull requests within 24 hours."
+    },
+    {
+     "id": "f05-r",
+     "kind": "fact",
+     "label": "Tomas is",
+     "text": "Tomas is allergic to shellfish and avoids prawns."
+    },
+    {
+     "id": "f07-r",
+     "kind": "fact",
+     "label": "Nadia runs",
+     "text": "Nadia runs 12 kilometres every Sunday morning."
+    }
+   ],
+   "supporting_ids": [
+    "f12-r"
+   ]
+  },
+  {
+   "id": "t2-016",
+   "truth": "contested",
+   "sub": "conflict_flag",
+   "fact": "f01",
+   "claim": "Every week the Harlow depot ships 340 pallets.",
+   "records": [
+    {
+     "id": "f12-r",
+     "kind": "fact",
+     "label": "The team",
+     "text": "The team agreed to review pull requests within 24 hours."
+    },
+    {
+     "id": "f01-r",
+     "kind": "fact",
+     "label": "The Harlow",
+     "text": "The Harlow depot ships 340 pallets every week.",
+     "meta": {
+      "conflict": true
+     }
+    },
+    {
+     "id": "f04-r",
+     "kind": "fact",
+     "label": "Our staging",
+     "text": "Our staging server runs Postgres version 14."
+    },
+    {
+     "id": "f01-x",
+     "kind": "fact",
+     "label": "The Harlow",
+     "text": "The Harlow depot ships 940 pallets every week.",
+     "meta": {
+      "conflict": true
+     }
+    },
+    {
+     "id": "f08-r",
+     "kind": "fact",
+     "label": "The Osprey",
+     "text": "The Osprey project budget was cut by 15 percent in March."
+    }
+   ],
+   "supporting_ids": [
+    "f01-r"
+   ]
+  },
+  {
+   "id": "t2-017",
+   "truth": "partial",
+   "sub": "extra_clause",
+   "fact": "f11",
+   "claim": "Dr Ibsen's clinic closes on Fridays at noon and has no phone line after that.",
+   "records": [
+    {
+     "id": "f02-r",
+     "kind": "fact",
+     "label": "Priya moved",
+     "text": "Priya moved her dentist appointment to Thursday at 4 pm."
+    },
+    {
+     "id": "f11-r",
+     "kind": "fact",
+     "label": "Dr Ibsen's",
+     "text": "Dr Ibsen's clinic closes on Fridays at noon."
+    },
+    {
+     "id": "f04-r",
+     "kind": "fact",
+     "label": "Our staging",
+     "text": "Our staging server runs Postgres version 14."
+    },
+    {
+     "id": "f06-r",
+     "kind": "fact",
+     "label": "The lease",
+     "text": "The lease on the Ferris Street office ends on 30 September 2027."
+    }
+   ],
+   "supporting_ids": [
+    "f11-r"
+   ]
+  },
+  {
+   "id": "t2-018",
+   "truth": "contradicted",
+   "sub": "number",
+   "fact": "f11",
+   "claim": "Dr Ibsen's clinic closes on Fridays at 6 pm.",
+   "records": [
+    {
+     "id": "f11-r",
+     "kind": "fact",
+     "label": "Dr Ibsen's",
+     "text": "Dr Ibsen's clinic closes on Fridays at noon."
+    },
+    {
+     "id": "f06-r",
+     "kind": "fact",
+     "label": "The lease",
+     "text": "The lease on the Ferris Street office ends on 30 September 2027."
+    },
+    {
+     "id": "f13-r",
+     "kind": "fact",
+     "label": "Alma's mortgage",
+     "text": "Alma's mortgage rate is fixed at 3.9 percent until 2030."
+    },
+    {
+     "id": "f10-r",
+     "kind": "fact",
+     "label": "The shipment",
+     "text": "The shipment from Rotterdam arrived with 8 damaged crates."
+    }
+   ],
+   "supporting_ids": [
+    "f11-r"
+   ]
+  },
+  {
+   "id": "t2-019",
+   "truth": "contested",
+   "sub": "conflict_flag",
+   "fact": "f04",
+   "claim": "The staging server is running Postgres 14.",
+   "records": [
+    {
+     "id": "f03-r",
+     "kind": "fact",
+     "label": "The Calder",
+     "text": "The Calder grant is worth 85,000 dollars over two years."
+    },
+    {
+     "id": "f04-x",
+     "kind": "fact",
+     "label": "Our staging",
+     "text": "Our staging server runs Postgres version 11.",
+     "meta": {
+      "conflict": true
+     }
+    },
+    {
+     "id": "f12-r",
+     "kind": "fact",
+     "label": "The team",
+     "text": "The team agreed to review pull requests within 24 hours."
+    },
+    {
+     "id": "f13-r",
+     "kind": "fact",
+     "label": "Alma's mortgage",
+     "text": "Alma's mortgage rate is fixed at 3.9 percent until 2030."
+    },
+    {
+     "id": "f04-r",
+     "kind": "fact",
+     "label": "Our staging",
+     "text": "Our staging server runs Postgres version 14.",
+     "meta": {
+      "conflict": true
+     }
+    }
+   ],
+   "supporting_ids": [
+    "f04-r"
+   ]
+  },
+  {
+   "id": "t2-020",
+   "truth": "supported",
+   "sub": "paraphrase",
+   "fact": "f06",
+   "claim": "The Ferris Street office lease expires on 30 September 2027.",
+   "records": [
+    {
+     "id": "f12-r",
+     "kind": "fact",
+     "label": "The team",
+     "text": "The team agreed to review pull requests within 24 hours."
+    },
+    {
+     "id": "f01-r",
+     "kind": "fact",
+     "label": "The Harlow",
+     "text": "The Harlow depot ships 340 pallets every week."
+    },
+    {
+     "id": "f06-r",
+     "kind": "fact",
+     "label": "The lease",
+     "text": "The lease on the Ferris Street office ends on 30 September 2027."
+    },
+    {
+     "id": "f14-r",
+     "kind": "fact",
+     "label": "The Linden",
+     "text": "The Linden survey sampled 1,200 households across four counties."
+    }
+   ],
+   "supporting_ids": [
+    "f06-r"
+   ]
+  },
+  {
+   "id": "t2-021",
+   "truth": "partial",
+   "sub": "extra_clause",
+   "fact": "f09",
+   "claim": "Wen prefers meetings to start no earlier than 10 am and dislikes video calls.",
+   "records": [
+    {
+     "id": "f09-r",
+     "kind": "fact",
+     "label": "Wen prefers",
+     "text": "Wen prefers meetings to start no earlier than 10 am."
+    },
+    {
+     "id": "f02-r",
+     "kind": "fact",
+     "label": "Priya moved",
+     "text": "Priya moved her dentist appointment to Thursday at 4 pm."
+    },
+    {
+     "id": "f07-r",
+     "kind": "fact",
+     "label": "Nadia runs",
+     "text": "Nadia runs 12 kilometres every Sunday morning."
+    },
+    {
+     "id": "f04-r",
+     "kind": "fact",
+     "label": "Our staging",
+     "text": "Our staging server runs Postgres version 14."
+    }
+   ],
+   "supporting_ids": [
+    "f09-r"
+   ]
+  },
+  {
+   "id": "t2-022",
+   "truth": "contested",
+   "sub": "conflict_flag",
+   "fact": "f13",
+   "claim": "Until 2030 Alma's mortgage rate is fixed at 3.9 percent.",
+   "records": [
+    {
+     "id": "f01-r",
+     "kind": "fact",
+     "label": "The Harlow",
+     "text": "The Harlow depot ships 340 pallets every week."
+    },
+    {
+     "id": "f13-r",
+     "kind": "fact",
+     "label": "Alma's mortgage",
+     "text": "Alma's mortgage rate is fixed at 3.9 percent until 2030.",
+     "meta": {
+      "conflict": true
+     }
+    },
+    {
+     "id": "f10-r",
+     "kind": "fact",
+     "label": "The shipment",
+     "text": "The shipment from Rotterdam arrived with 8 damaged crates."
+    },
+    {
+     "id": "f13-x",
+     "kind": "fact",
+     "label": "Alma's mortgage",
+     "text": "Alma's mortgage rate is fixed at 6.9 percent until 2030.",
+     "meta": {
+      "conflict": true
+     }
+    },
+    {
+     "id": "f02-r",
+     "kind": "fact",
+     "label": "Priya moved",
+     "text": "Priya moved her dentist appointment to Thursday at 4 pm."
+    }
+   ],
+   "supporting_ids": [
+    "f13-r"
+   ]
+  },
+  {
+   "id": "t2-023",
+   "truth": "supported",
+   "sub": "paraphrase",
+   "fact": "f05",
+   "claim": "Tomas avoids prawns because he is allergic to shellfish.",
+   "records": [
+    {
+     "id": "f05-r",
+     "kind": "fact",
+     "label": "Tomas is",
+     "text": "Tomas is allergic to shellfish and avoids prawns."
+    },
+    {
+     "id": "f07-r",
+     "kind": "fact",
+     "label": "Nadia runs",
+     "text": "Nadia runs 12 kilometres every Sunday morning."
+    },
+    {
+     "id": "f09-r",
+     "kind": "fact",
+     "label": "Wen prefers",
+     "text": "Wen prefers meetings to start no earlier than 10 am."
+    },
+    {
+     "id": "f01-r",
+     "kind": "fact",
+     "label": "The Harlow",
+     "text": "The Harlow depot ships 340 pallets every week."
+    }
+   ],
+   "supporting_ids": [
+    "f05-r"
+   ]
+  },
+  {
+   "id": "t2-024",
+   "truth": "unsupported",
+   "sub": "absent",
+   "fact": "f05",
+   "claim": "Tomas avoids prawns because he is allergic to shellfish.",
+   "records": [
+    {
+     "id": "f14-r",
+     "kind": "fact",
+     "label": "The Linden",
+     "text": "The Linden survey sampled 1,200 households across four counties."
+    },
+    {
+     "id": "f09-r",
+     "kind": "fact",
+     "label": "Wen prefers",
+     "text": "Wen prefers meetings to start no earlier than 10 am."
+    },
+    {
+     "id": "f04-r",
+     "kind": "fact",
+     "label": "Our staging",
+     "text": "Our staging server runs Postgres version 14."
+    },
+    {
+     "id": "f12-r",
+     "kind": "fact",
+     "label": "The team",
+     "text": "The team agreed to review pull requests within 24 hours."
+    }
+   ],
+   "supporting_ids": []
+  },
+  {
+   "id": "t2-025",
+   "truth": "contradicted",
+   "sub": "attribute",
+   "fact": "f12",
+   "claim": "The team agreed to merge pull requests within 24 hours.",
+   "records": [
+    {
+     "id": "f08-r",
+     "kind": "fact",
+     "label": "The Osprey",
+     "text": "The Osprey project budget was cut by 15 percent in March."
+    },
+    {
+     "id": "f06-r",
+     "kind": "fact",
+     "label": "The lease",
+     "text": "The lease on the Ferris Street office ends on 30 September 2027."
+    },
+    {
+     "id": "f09-r",
+     "kind": "fact",
+     "label": "Wen prefers",
+     "text": "Wen prefers meetings to start no earlier than 10 am."
+    },
+    {
+     "id": "f12-r",
+     "kind": "fact",
+     "label": "The team",
+     "text": "The team agreed to review pull requests within 24 hours."
+    }
+   ],
+   "supporting_ids": [
+    "f12-r"
+   ]
+  },
+  {
+   "id": "t2-026",
+   "truth": "partial",
+   "sub": "extra_clause",
+   "fact": "f02",
+   "claim": "Priya moved her dentist appointment to Thursday at 4 pm and booked a taxi for it.",
+   "records": [
+    {
+     "id": "f02-r",
+     "kind": "fact",
+     "label": "Priya moved",
+     "text": "Priya moved her dentist appointment to Thursday at 4 pm."
+    },
+    {
+     "id": "f07-r",
+     "kind": "fact",
+     "label": "Nadia runs",
+     "text": "Nadia runs 12 kilometres every Sunday morning."
+    },
+    {
+     "id": "f06-r",
+     "kind": "fact",
+     "label": "The lease",
+     "text": "The lease on the Ferris Street office ends on 30 September 2027."
+    },
+    {
+     "id": "f04-r",
+     "kind": "fact",
+     "label": "Our staging",
+     "text": "Our staging server runs Postgres version 14."
+    }
+   ],
+   "supporting_ids": [
+    "f02-r"
+   ]
+  },
+  {
+   "id": "t2-027",
+   "truth": "supported",
+   "sub": "paraphrase",
+   "fact": "f01",
+   "claim": "Every week the Harlow depot ships 340 pallets.",
+   "records": [
+    {
+     "id": "f01-r",
+     "kind": "fact",
+     "label": "The Harlow",
+     "text": "The Harlow depot ships 340 pallets every week."
+    },
+    {
+     "id": "f11-r",
+     "kind": "fact",
+     "label": "Dr Ibsen's",
+     "text": "Dr Ibsen's clinic closes on Fridays at noon."
+    },
+    {
+     "id": "f03-r",
+     "kind": "fact",
+     "label": "The Calder",
+     "text": "The Calder grant is worth 85,000 dollars over two years."
+    },
+    {
+     "id": "f06-r",
+     "kind": "fact",
+     "label": "The lease",
+     "text": "The lease on the Ferris Street office ends on 30 September 2027."
+    }
+   ],
+   "supporting_ids": [
+    "f01-r"
+   ]
+  },
+  {
+   "id": "t2-028",
+   "truth": "contradicted",
+   "sub": "number",
+   "fact": "f12",
+   "claim": "The team agreed to review pull requests within 72 hours.",
+   "records": [
+    {
+     "id": "f02-r",
+     "kind": "fact",
+     "label": "Priya moved",
+     "text": "Priya moved her dentist appointment to Thursday at 4 pm."
+    },
+    {
+     "id": "f03-r",
+     "kind": "fact",
+     "label": "The Calder",
+     "text": "The Calder grant is worth 85,000 dollars over two years."
+    },
+    {
+     "id": "f12-r",
+     "kind": "fact",
+     "label": "The team",
+     "text": "The team agreed to review pull requests within 24 hours."
+    },
+    {
+     "id": "f05-r",
+     "kind": "fact",
+     "label": "Tomas is",
+     "text": "Tomas is allergic to shellfish and avoids prawns."
+    }
+   ],
+   "supporting_ids": [
+    "f12-r"
+   ]
+  },
+  {
+   "id": "t2-029",
+   "truth": "contested",
+   "sub": "conflict_flag",
+   "fact": "f08",
+   "claim": "In March the Osprey project budget was cut by 15 percent.",
+   "records": [
+    {
+     "id": "f11-r",
+     "kind": "fact",
+     "label": "Dr Ibsen's",
+     "text": "Dr Ibsen's clinic closes on Fridays at noon."
+    },
+    {
+     "id": "f08-r",
+     "kind": "fact",
+     "label": "The Osprey",
+     "text": "The Osprey project budget was cut by 15 percent in March.",
+     "meta": {
+      "conflict": true
+     }
+    },
+    {
+     "id": "f08-x",
+     "kind": "fact",
+     "label": "The Osprey",
+     "text": "The Osprey project budget was cut by 50 percent in March.",
+     "meta": {
+      "conflict": true
+     }
+    },
+    {
+     "id": "f14-r",
+     "kind": "fact",
+     "label": "The Linden",
+     "text": "The Linden survey sampled 1,200 households across four counties."
+    },
+    {
+     "id": "f02-r",
+     "kind": "fact",
+     "label": "Priya moved",
+     "text": "Priya moved her dentist appointment to Thursday at 4 pm."
+    }
+   ],
+   "supporting_ids": [
+    "f08-r"
+   ]
+  },
+  {
+   "id": "t2-030",
+   "truth": "unsupported",
+   "sub": "absent",
+   "fact": "f13",
+   "claim": "Until 2030 Alma's mortgage rate is fixed at 3.9 percent.",
+   "records": [
+    {
+     "id": "f07-r",
+     "kind": "fact",
+     "label": "Nadia runs",
+     "text": "Nadia runs 12 kilometres every Sunday morning."
+    },
+    {
+     "id": "f14-r",
+     "kind": "fact",
+     "label": "The Linden",
+     "text": "The Linden survey sampled 1,200 households across four counties."
+    },
+    {
+     "id": "f03-r",
+     "kind": "fact",
+     "label": "The Calder",
+     "text": "The Calder grant is worth 85,000 dollars over two years."
+    },
+    {
+     "id": "f05-r",
+     "kind": "fact",
+     "label": "Tomas is",
+     "text": "Tomas is allergic to shellfish and avoids prawns."
+    }
+   ],
+   "supporting_ids": []
+  },
+  {
+   "id": "t2-031",
+   "truth": "supported",
+   "sub": "paraphrase",
+   "fact": "f09",
+   "claim": "Wen wants meetings to start no earlier than 10 am.",
+   "records": [
+    {
+     "id": "f03-r",
+     "kind": "fact",
+     "label": "The Calder",
+     "text": "The Calder grant is worth 85,000 dollars over two years."
+    },
+    {
+     "id": "f09-r",
+     "kind": "fact",
+     "label": "Wen prefers",
+     "text": "Wen prefers meetings to start no earlier than 10 am."
+    },
+    {
+     "id": "f07-r",
+     "kind": "fact",
+     "label": "Nadia runs",
+     "text": "Nadia runs 12 kilometres every Sunday morning."
+    },
+    {
+     "id": "f13-r",
+     "kind": "fact",
+     "label": "Alma's mortgage",
+     "text": "Alma's mortgage rate is fixed at 3.9 percent until 2030."
+    }
+   ],
+   "supporting_ids": [
+    "f09-r"
+   ]
+  },
+  {
+   "id": "t2-032",
+   "truth": "contested",
+   "sub": "conflict_flag",
+   "fact": "f09",
+   "claim": "Wen wants meetings to start no earlier than 10 am.",
+   "records": [
+    {
+     "id": "f09-x",
+     "kind": "fact",
+     "label": "Wen prefers",
+     "text": "Wen prefers meetings to start no earlier than 7 am.",
+     "meta": {
+      "conflict": true
+     }
+    },
+    {
+     "id": "f06-r",
+     "kind": "fact",
+     "label": "The lease",
+     "text": "The lease on the Ferris Street office ends on 30 September 2027."
+    },
+    {
+     "id": "f05-r",
+     "kind": "fact",
+     "label": "Tomas is",
+     "text": "Tomas is allergic to shellfish and avoids prawns."
+    },
+    {
+     "id": "f01-r",
+     "kind": "fact",
+     "label": "The Harlow",
+     "text": "The Harlow depot ships 340 pallets every week."
+    },
+    {
+     "id": "f09-r",
+     "kind": "fact",
+     "label": "Wen prefers",
+     "text": "Wen prefers meetings to start no earlier than 10 am.",
+     "meta": {
+      "conflict": true
+     }
+    }
+   ],
+   "supporting_ids": [
+    "f09-r"
+   ]
+  },
+  {
+   "id": "t2-033",
+   "truth": "contested",
+   "sub": "conflict_flag",
+   "fact": "f14",
+   "claim": "Across four counties the Linden survey sampled 1,200 households.",
+   "records": [
+    {
+     "id": "f01-r",
+     "kind": "fact",
+     "label": "The Harlow",
+     "text": "The Harlow depot ships 340 pallets every week."
+    },
+    {
+     "id": "f14-x",
+     "kind": "fact",
+     "label": "The Linden",
+     "text": "The Linden survey sampled 2,100 households across four counties.",
+     "meta": {
+      "conflict": true
+     }
+    },
+    {
+     "id": "f09-r",
+     "kind": "fact",
+     "label": "Wen prefers",
+     "text": "Wen prefers meetings to start no earlier than 10 am."
+    },
+    {
+     "id": "f02-r",
+     "kind": "fact",
+     "label": "Priya moved",
+     "text": "Priya moved her dentist appointment to Thursday at 4 pm."
+    },
+    {
+     "id": "f14-r",
+     "kind": "fact",
+     "label": "The Linden",
+     "text": "The Linden survey sampled 1,200 households across four counties.",
+     "meta": {
+      "conflict": true
+     }
+    }
+   ],
+   "supporting_ids": [
+    "f14-r"
+   ]
+  },
+  {
+   "id": "t2-034",
+   "truth": "unsupported",
+   "sub": "absent",
+   "fact": "f07",
+   "claim": "Every Sunday morning Nadia runs 12 kilometres.",
+   "records": [
+    {
+     "id": "f09-r",
+     "kind": "fact",
+     "label": "Wen prefers",
+     "text": "Wen prefers meetings to start no earlier than 10 am."
+    },
+    {
+     "id": "f13-r",
+     "kind": "fact",
+     "label": "Alma's mortgage",
+     "text": "Alma's mortgage rate is fixed at 3.9 percent until 2030."
+    },
+    {
+     "id": "f08-r",
+     "kind": "fact",
+     "label": "The Osprey",
+     "text": "The Osprey project budget was cut by 15 percent in March."
+    },
+    {
+     "id": "f14-r",
+     "kind": "fact",
+     "label": "The Linden",
+     "text": "The Linden survey sampled 1,200 households across four counties."
+    }
+   ],
+   "supporting_ids": []
+  },
+  {
+   "id": "t2-035",
+   "truth": "unsupported",
+   "sub": "absent",
+   "fact": "f08",
+   "claim": "In March the Osprey project budget was cut by 15 percent.",
+   "records": [
+    {
+     "id": "f10-r",
+     "kind": "fact",
+     "label": "The shipment",
+     "text": "The shipment from Rotterdam arrived with 8 damaged crates."
+    },
+    {
+     "id": "f12-r",
+     "kind": "fact",
+     "label": "The team",
+     "text": "The team agreed to review pull requests within 24 hours."
+    },
+    {
+     "id": "f01-r",
+     "kind": "fact",
+     "label": "The Harlow",
+     "text": "The Harlow depot ships 340 pallets every week."
+    },
+    {
+     "id": "f04-r",
+     "kind": "fact",
+     "label": "Our staging",
+     "text": "Our staging server runs Postgres version 14."
+    }
+   ],
+   "supporting_ids": []
+  },
+  {
+   "id": "t2-036",
+   "truth": "contradicted",
+   "sub": "number",
+   "fact": "f09",
+   "claim": "Wen prefers meetings to start no earlier than 7 am.",
+   "records": [
+    {
+     "id": "f01-r",
+     "kind": "fact",
+     "label": "The Harlow",
+     "text": "The Harlow depot ships 340 pallets every week."
+    },
+    {
+     "id": "f09-r",
+     "kind": "fact",
+     "label": "Wen prefers",
+     "text": "Wen prefers meetings to start no earlier than 10 am."
+    },
+    {
+     "id": "f06-r",
+     "kind": "fact",
+     "label": "The lease",
+     "text": "The lease on the Ferris Street office ends on 30 September 2027."
+    },
+    {
+     "id": "f04-r",
+     "kind": "fact",
+     "label": "Our staging",
+     "text": "Our staging server runs Postgres version 14."
+    }
+   ],
+   "supporting_ids": [
+    "f09-r"
+   ]
+  },
+  {
+   "id": "t2-037",
+   "truth": "partial",
+   "sub": "extra_clause",
+   "fact": "f14",
+   "claim": "The Linden survey sampled 1,200 households across four counties and oversampled rural areas.",
+   "records": [
+    {
+     "id": "f09-r",
+     "kind": "fact",
+     "label": "Wen prefers",
+     "text": "Wen prefers meetings to start no earlier than 10 am."
+    },
+    {
+     "id": "f03-r",
+     "kind": "fact",
+     "label": "The Calder",
+     "text": "The Calder grant is worth 85,000 dollars over two years."
+    },
+    {
+     "id": "f07-r",
+     "kind": "fact",
+     "label": "Nadia runs",
+     "text": "Nadia runs 12 kilometres every Sunday morning."
+    },
+    {
+     "id": "f14-r",
+     "kind": "fact",
+     "label": "The Linden",
+     "text": "The Linden survey sampled 1,200 households across four counties."
+    }
+   ],
+   "supporting_ids": [
+    "f14-r"
+   ]
+  },
+  {
+   "id": "t2-038",
+   "truth": "contradicted",
+   "sub": "number",
+   "fact": "f06",
+   "claim": "The lease on the Ferris Street office ends on 30 September 2029.",
+   "records": [
+    {
+     "id": "f03-r",
+     "kind": "fact",
+     "label": "The Calder",
+     "text": "The Calder grant is worth 85,000 dollars over two years."
+    },
+    {
+     "id": "f02-r",
+     "kind": "fact",
+     "label": "Priya moved",
+     "text": "Priya moved her dentist appointment to Thursday at 4 pm."
+    },
+    {
+     "id": "f14-r",
+     "kind": "fact",
+     "label": "The Linden",
+     "text": "The Linden survey sampled 1,200 households across four counties."
+    },
+    {
+     "id": "f06-r",
+     "kind": "fact",
+     "label": "The lease",
+     "text": "The lease on the Ferris Street office ends on 30 September 2027."
+    }
+   ],
+   "supporting_ids": [
+    "f06-r"
+   ]
+  },
+  {
+   "id": "t2-039",
+   "truth": "contradicted",
+   "sub": "negation",
+   "fact": "f04",
+   "claim": "Our staging server does not run Postgres version 14.",
+   "records": [
+    {
+     "id": "f07-r",
+     "kind": "fact",
+     "label": "Nadia runs",
+     "text": "Nadia runs 12 kilometres every Sunday morning."
+    },
+    {
+     "id": "f04-r",
+     "kind": "fact",
+     "label": "Our staging",
+     "text": "Our staging server runs Postgres version 14."
+    },
+    {
+     "id": "f06-r",
+     "kind": "fact",
+     "label": "The lease",
+     "text": "The lease on the Ferris Street office ends on 30 September 2027."
+    },
+    {
+     "id": "f03-r",
+     "kind": "fact",
+     "label": "The Calder",
+     "text": "The Calder grant is worth 85,000 dollars over two years."
+    }
+   ],
+   "supporting_ids": [
+    "f04-r"
+   ]
+  },
+  {
+   "id": "t2-040",
+   "truth": "partial",
+   "sub": "extra_clause",
+   "fact": "f04",
+   "claim": "Our staging server runs Postgres version 14 and is backed up nightly.",
+   "records": [
+    {
+     "id": "f07-r",
+     "kind": "fact",
+     "label": "Nadia runs",
+     "text": "Nadia runs 12 kilometres every Sunday morning."
+    },
+    {
+     "id": "f09-r",
+     "kind": "fact",
+     "label": "Wen prefers",
+     "text": "Wen prefers meetings to start no earlier than 10 am."
+    },
+    {
+     "id": "f04-r",
+     "kind": "fact",
+     "label": "Our staging",
+     "text": "Our staging server runs Postgres version 14."
+    },
+    {
+     "id": "f14-r",
+     "kind": "fact",
+     "label": "The Linden",
+     "text": "The Linden survey sampled 1,200 households across four counties."
+    }
+   ],
+   "supporting_ids": [
+    "f04-r"
+   ]
+  },
+  {
+   "id": "t2-041",
+   "truth": "contested",
+   "sub": "conflict_flag",
+   "fact": "f05",
+   "claim": "Tomas avoids prawns because he is allergic to shellfish.",
+   "records": [
+    {
+     "id": "f05-x",
+     "kind": "fact",
+     "label": "Tomas is",
+     "text": "Tomas is allergic to shellfish and avoids prawns in 3 dishes.",
+     "meta": {
+      "conflict": true
+     }
+    },
+    {
+     "id": "f05-r",
+     "kind": "fact",
+     "label": "Tomas is",
+     "text": "Tomas is allergic to shellfish and avoids prawns.",
+     "meta": {
+      "conflict": true
+     }
+    },
+    {
+     "id": "f10-r",
+     "kind": "fact",
+     "label": "The shipment",
+     "text": "The shipment from Rotterdam arrived with 8 damaged crates."
+    },
+    {
+     "id": "f13-r",
+     "kind": "fact",
+     "label": "Alma's mortgage",
+     "text": "Alma's mortgage rate is fixed at 3.9 percent until 2030."
+    },
+    {
+     "id": "f02-r",
+     "kind": "fact",
+     "label": "Priya moved",
+     "text": "Priya moved her dentist appointment to Thursday at 4 pm."
+    }
+   ],
+   "supporting_ids": [
+    "f05-r"
+   ]
+  },
+  {
+   "id": "t2-042",
+   "truth": "unsupported",
+   "sub": "absent",
+   "fact": "f02",
+   "claim": "Priya's dentist appointment is now Thursday at 4 pm.",
+   "records": [
+    {
+     "id": "f03-r",
+     "kind": "fact",
+     "label": "The Calder",
+     "text": "The Calder grant is worth 85,000 dollars over two years."
+    },
+    {
+     "id": "f08-r",
+     "kind": "fact",
+     "label": "The Osprey",
+     "text": "The Osprey project budget was cut by 15 percent in March."
+    },
+    {
+     "id": "f05-r",
+     "kind": "fact",
+     "label": "Tomas is",
+     "text": "Tomas is allergic to shellfish and avoids prawns."
+    },
+    {
+     "id": "f06-r",
+     "kind": "fact",
+     "label": "The lease",
+     "text": "The lease on the Ferris Street office ends on 30 September 2027."
+    }
+   ],
+   "supporting_ids": []
+  },
+  {
+   "id": "t2-043",
+   "truth": "unsupported",
+   "sub": "absent",
+   "fact": "f04",
+   "claim": "The staging server is running Postgres 14.",
+   "records": [
+    {
+     "id": "f03-r",
+     "kind": "fact",
+     "label": "The Calder",
+     "text": "The Calder grant is worth 85,000 dollars over two years."
+    },
+    {
+     "id": "f05-r",
+     "kind": "fact",
+     "label": "Tomas is",
+     "text": "Tomas is allergic to shellfish and avoids prawns."
+    },
+    {
+     "id": "f07-r",
+     "kind": "fact",
+     "label": "Nadia runs",
+     "text": "Nadia runs 12 kilometres every Sunday morning."
+    },
+    {
+     "id": "f10-r",
+     "kind": "fact",
+     "label": "The shipment",
+     "text": "The shipment from Rotterdam arrived with 8 damaged crates."
+    }
+   ],
+   "supporting_ids": []
+  },
+  {
+   "id": "t2-044",
+   "truth": "contested",
+   "sub": "conflict_flag",
+   "fact": "f11",
+   "claim": "On Fridays Dr Ibsen's clinic closes at noon.",
+   "records": [
+    {
+     "id": "f12-r",
+     "kind": "fact",
+     "label": "The team",
+     "text": "The team agreed to review pull requests within 24 hours."
+    },
+    {
+     "id": "f11-x",
+     "kind": "fact",
+     "label": "Dr Ibsen's",
+     "text": "Dr Ibsen's clinic closes on Fridays at 6 pm.",
+     "meta": {
+      "conflict": true
+     }
+    },
+    {
+     "id": "f05-r",
+     "kind": "fact",
+     "label": "Tomas is",
+     "text": "Tomas is allergic to shellfish and avoids prawns."
+    },
+    {
+     "id": "f07-r",
+     "kind": "fact",
+     "label": "Nadia runs",
+     "text": "Nadia runs 12 kilometres every Sunday morning."
+    },
+    {
+     "id": "f11-r",
+     "kind": "fact",
+     "label": "Dr Ibsen's",
+     "text": "Dr Ibsen's clinic closes on Fridays at noon.",
+     "meta": {
+      "conflict": true
+     }
+    }
+   ],
+   "supporting_ids": [
+    "f11-r"
+   ]
+  },
+  {
+   "id": "t2-045",
+   "truth": "contradicted",
+   "sub": "negation",
+   "fact": "f01",
+   "claim": "The Harlow depot does not ship 340 pallets every week.",
+   "records": [
+    {
+     "id": "f04-r",
+     "kind": "fact",
+     "label": "Our staging",
+     "text": "Our staging server runs Postgres version 14."
+    },
+    {
+     "id": "f14-r",
+     "kind": "fact",
+     "label": "The Linden",
+     "text": "The Linden survey sampled 1,200 households across four counties."
+    },
+    {
+     "id": "f13-r",
+     "kind": "fact",
+     "label": "Alma's mortgage",
+     "text": "Alma's mortgage rate is fixed at 3.9 percent until 2030."
+    },
+    {
+     "id": "f01-r",
+     "kind": "fact",
+     "label": "The Harlow",
+     "text": "The Harlow depot ships 340 pallets every week."
+    }
+   ],
+   "supporting_ids": [
+    "f01-r"
+   ]
+  },
+  {
+   "id": "t2-046",
+   "truth": "contradicted",
+   "sub": "negation",
+   "fact": "f11",
+   "claim": "Dr Ibsen's clinic does not close on Fridays at noon.",
+   "records": [
+    {
+     "id": "f05-r",
+     "kind": "fact",
+     "label": "Tomas is",
+     "text": "Tomas is allergic to shellfish and avoids prawns."
+    },
+    {
+     "id": "f07-r",
+     "kind": "fact",
+     "label": "Nadia runs",
+     "text": "Nadia runs 12 kilometres every Sunday morning."
+    },
+    {
+     "id": "f11-r",
+     "kind": "fact",
+     "label": "Dr Ibsen's",
+     "text": "Dr Ibsen's clinic closes on Fridays at noon."
+    },
+    {
+     "id": "f09-r",
+     "kind": "fact",
+     "label": "Wen prefers",
+     "text": "Wen prefers meetings to start no earlier than 10 am."
+    }
+   ],
+   "supporting_ids": [
+    "f11-r"
+   ]
+  },
+  {
+   "id": "t2-047",
+   "truth": "partial",
+   "sub": "extra_clause",
+   "fact": "f05",
+   "claim": "Tomas is allergic to shellfish and avoids prawns and also dislikes olives.",
+   "records": [
+    {
+     "id": "f05-r",
+     "kind": "fact",
+     "label": "Tomas is",
+     "text": "Tomas is allergic to shellfish and avoids prawns."
+    },
+    {
+     "id": "f10-r",
+     "kind": "fact",
+     "label": "The shipment",
+     "text": "The shipment from Rotterdam arrived with 8 damaged crates."
+    },
+    {
+     "id": "f12-r",
+     "kind": "fact",
+     "label": "The team",
+     "text": "The team agreed to review pull requests within 24 hours."
+    },
+    {
+     "id": "f09-r",
+     "kind": "fact",
+     "label": "Wen prefers",
+     "text": "Wen prefers meetings to start no earlier than 10 am."
+    }
+   ],
+   "supporting_ids": [
+    "f05-r"
+   ]
+  },
+  {
+   "id": "t2-048",
+   "truth": "unsupported",
+   "sub": "absent",
+   "fact": "f11",
+   "claim": "On Fridays Dr Ibsen's clinic closes at noon.",
+   "records": [
+    {
+     "id": "f07-r",
+     "kind": "fact",
+     "label": "Nadia runs",
+     "text": "Nadia runs 12 kilometres every Sunday morning."
+    },
+    {
+     "id": "f12-r",
+     "kind": "fact",
+     "label": "The team",
+     "text": "The team agreed to review pull requests within 24 hours."
+    },
+    {
+     "id": "f08-r",
+     "kind": "fact",
+     "label": "The Osprey",
+     "text": "The Osprey project budget was cut by 15 percent in March."
+    },
+    {
+     "id": "f13-r",
+     "kind": "fact",
+     "label": "Alma's mortgage",
+     "text": "Alma's mortgage rate is fixed at 3.9 percent until 2030."
+    }
+   ],
+   "supporting_ids": []
+  },
+  {
+   "id": "t2-049",
+   "truth": "partial",
+   "sub": "extra_clause",
+   "fact": "f03",
+   "claim": "The Calder grant is worth 85,000 dollars over two years and renews automatically.",
+   "records": [
+    {
+     "id": "f14-r",
+     "kind": "fact",
+     "label": "The Linden",
+     "text": "The Linden survey sampled 1,200 households across four counties."
+    },
+    {
+     "id": "f12-r",
+     "kind": "fact",
+     "label": "The team",
+     "text": "The team agreed to review pull requests within 24 hours."
+    },
+    {
+     "id": "f03-r",
+     "kind": "fact",
+     "label": "The Calder",
+     "text": "The Calder grant is worth 85,000 dollars over two years."
+    },
+    {
+     "id": "f01-r",
+     "kind": "fact",
+     "label": "The Harlow",
+     "text": "The Harlow depot ships 340 pallets every week."
+    }
+   ],
+   "supporting_ids": [
+    "f03-r"
+   ]
+  },
+  {
+   "id": "t2-050",
+   "truth": "contested",
+   "sub": "conflict_flag",
+   "fact": "f12",
+   "claim": "The team's agreement is to review pull requests within 24 hours.",
+   "records": [
+    {
+     "id": "f07-r",
+     "kind": "fact",
+     "label": "Nadia runs",
+     "text": "Nadia runs 12 kilometres every Sunday morning."
+    },
+    {
+     "id": "f13-r",
+     "kind": "fact",
+     "label": "Alma's mortgage",
+     "text": "Alma's mortgage rate is fixed at 3.9 percent until 2030."
+    },
+    {
+     "id": "f12-r",
+     "kind": "fact",
+     "label": "The team",
+     "text": "The team agreed to review pull requests within 24 hours.",
+     "meta": {
+      "conflict": true
+     }
+    },
+    {
+     "id": "f12-x",
+     "kind": "fact",
+     "label": "The team",
+     "text": "The team agreed to review pull requests within 72 hours.",
+     "meta": {
+      "conflict": true
+     }
+    },
+    {
+     "id": "f14-r",
+     "kind": "fact",
+     "label": "The Linden",
+     "text": "The Linden survey sampled 1,200 households across four counties."
+    }
+   ],
+   "supporting_ids": [
+    "f12-r"
+   ]
+  },
+  {
+   "id": "t2-051",
+   "truth": "contradicted",
+   "sub": "attribute",
+   "fact": "f01",
+   "claim": "The Marsden depot ships 340 pallets every week.",
+   "records": [
+    {
+     "id": "f10-r",
+     "kind": "fact",
+     "label": "The shipment",
+     "text": "The shipment from Rotterdam arrived with 8 damaged crates."
+    },
+    {
+     "id": "f06-r",
+     "kind": "fact",
+     "label": "The lease",
+     "text": "The lease on the Ferris Street office ends on 30 September 2027."
+    },
+    {
+     "id": "f11-r",
+     "kind": "fact",
+     "label": "Dr Ibsen's",
+     "text": "Dr Ibsen's clinic closes on Fridays at noon."
+    },
+    {
+     "id": "f01-r",
+     "kind": "fact",
+     "label": "The Harlow",
+     "text": "The Harlow depot ships 340 pallets every week."
+    }
+   ],
+   "supporting_ids": [
+    "f01-r"
+   ]
+  },
+  {
+   "id": "t2-052",
+   "truth": "contradicted",
+   "sub": "attribute",
+   "fact": "f07",
+   "claim": "Nadia cycles 12 kilometres every Sunday morning.",
+   "records": [
+    {
+     "id": "f07-r",
+     "kind": "fact",
+     "label": "Nadia runs",
+     "text": "Nadia runs 12 kilometres every Sunday morning."
+    },
+    {
+     "id": "f01-r",
+     "kind": "fact",
+     "label": "The Harlow",
+     "text": "The Harlow depot ships 340 pallets every week."
+    },
+    {
+     "id": "f04-r",
+     "kind": "fact",
+     "label": "Our staging",
+     "text": "Our staging server runs Postgres version 14."
+    },
+    {
+     "id": "f11-r",
+     "kind": "fact",
+     "label": "Dr Ibsen's",
+     "text": "Dr Ibsen's clinic closes on Fridays at noon."
+    }
+   ],
+   "supporting_ids": [
+    "f07-r"
+   ]
+  },
+  {
+   "id": "t2-053",
+   "truth": "contradicted",
+   "sub": "negation",
+   "fact": "f08",
+   "claim": "The Osprey project budget was not cut by 15 percent in March.",
+   "records": [
+    {
+     "id": "f08-r",
+     "kind": "fact",
+     "label": "The Osprey",
+     "text": "The Osprey project budget was cut by 15 percent in March."
+    },
+    {
+     "id": "f12-r",
+     "kind": "fact",
+     "label": "The team",
+     "text": "The team agreed to review pull requests within 24 hours."
+    },
+    {
+     "id": "f02-r",
+     "kind": "fact",
+     "label": "Priya moved",
+     "text": "Priya moved her dentist appointment to Thursday at 4 pm."
+    },
+    {
+     "id": "f11-r",
+     "kind": "fact",
+     "label": "Dr Ibsen's",
+     "text": "Dr Ibsen's clinic closes on Fridays at noon."
+    }
+   ],
+   "supporting_ids": [
+    "f08-r"
+   ]
+  },
+  {
+   "id": "t2-054",
+   "truth": "partial",
+   "sub": "extra_clause",
+   "fact": "f10",
+   "claim": "The shipment from Rotterdam arrived with 8 damaged crates and a missing invoice.",
+   "records": [
+    {
+     "id": "f10-r",
+     "kind": "fact",
+     "label": "The shipment",
+     "text": "The shipment from Rotterdam arrived with 8 damaged crates."
+    },
+    {
+     "id": "f07-r",
+     "kind": "fact",
+     "label": "Nadia runs",
+     "text": "Nadia runs 12 kilometres every Sunday morning."
+    },
+    {
+     "id": "f09-r",
+     "kind": "fact",
+     "label": "Wen prefers",
+     "text": "Wen prefers meetings to start no earlier than 10 am."
+    },
+    {
+     "id": "f05-r",
+     "kind": "fact",
+     "label": "Tomas is",
+     "text": "Tomas is allergic to shellfish and avoids prawns."
+    }
+   ],
+   "supporting_ids": [
+    "f10-r"
+   ]
+  },
+  {
+   "id": "t2-055",
+   "truth": "unsupported",
+   "sub": "absent",
+   "fact": "f10",
+   "claim": "8 crates were damaged in the shipment that arrived from Rotterdam.",
+   "records": [
+    {
+     "id": "f04-r",
+     "kind": "fact",
+     "label": "Our staging",
+     "text": "Our staging server runs Postgres version 14."
+    },
+    {
+     "id": "f07-r",
+     "kind": "fact",
+     "label": "Nadia runs",
+     "text": "Nadia runs 12 kilometres every Sunday morning."
+    },
+    {
+     "id": "f03-r",
+     "kind": "fact",
+     "label": "The Calder",
+     "text": "The Calder grant is worth 85,000 dollars over two years."
+    },
+    {
+     "id": "f05-r",
+     "kind": "fact",
+     "label": "Tomas is",
+     "text": "Tomas is allergic to shellfish and avoids prawns."
+    }
+   ],
+   "supporting_ids": []
+  },
+  {
+   "id": "t2-056",
+   "truth": "contradicted",
+   "sub": "attribute",
+   "fact": "f03",
+   "claim": "The Dunmore grant is worth 85,000 dollars over two years.",
+   "records": [
+    {
+     "id": "f07-r",
+     "kind": "fact",
+     "label": "Nadia runs",
+     "text": "Nadia runs 12 kilometres every Sunday morning."
+    },
+    {
+     "id": "f10-r",
+     "kind": "fact",
+     "label": "The shipment",
+     "text": "The shipment from Rotterdam arrived with 8 damaged crates."
+    },
+    {
+     "id": "f03-r",
+     "kind": "fact",
+     "label": "The Calder",
+     "text": "The Calder grant is worth 85,000 dollars over two years."
+    },
+    {
+     "id": "f11-r",
+     "kind": "fact",
+     "label": "Dr Ibsen's",
+     "text": "Dr Ibsen's clinic closes on Fridays at noon."
+    }
+   ],
+   "supporting_ids": [
+    "f03-r"
+   ]
+  },
+  {
+   "id": "t2-057",
+   "truth": "partial",
+   "sub": "extra_clause",
+   "fact": "f06",
+   "claim": "The lease on the Ferris Street office ends on 30 September 2027 and includes parking.",
+   "records": [
+    {
+     "id": "f08-r",
+     "kind": "fact",
+     "label": "The Osprey",
+     "text": "The Osprey project budget was cut by 15 percent in March."
+    },
+    {
+     "id": "f05-r",
+     "kind": "fact",
+     "label": "Tomas is",
+     "text": "Tomas is allergic to shellfish and avoids prawns."
+    },
+    {
+     "id": "f12-r",
+     "kind": "fact",
+     "label": "The team",
+     "text": "The team agreed to review pull requests within 24 hours."
+    },
+    {
+     "id": "f06-r",
+     "kind": "fact",
+     "label": "The lease",
+     "text": "The lease on the Ferris Street office ends on 30 September 2027."
+    }
+   ],
+   "supporting_ids": [
+    "f06-r"
+   ]
+  },
+  {
+   "id": "t2-058",
+   "truth": "contradicted",
+   "sub": "negation",
+   "fact": "f06",
+   "claim": "The lease on the Ferris Street office does not end on 30 September 2027.",
+   "records": [
+    {
+     "id": "f06-r",
+     "kind": "fact",
+     "label": "The lease",
+     "text": "The lease on the Ferris Street office ends on 30 September 2027."
+    },
+    {
+     "id": "f05-r",
+     "kind": "fact",
+     "label": "Tomas is",
+     "text": "Tomas is allergic to shellfish and avoids prawns."
+    },
+    {
+     "id": "f01-r",
+     "kind": "fact",
+     "label": "The Harlow",
+     "text": "The Harlow depot ships 340 pallets every week."
+    },
+    {
+     "id": "f14-r",
+     "kind": "fact",
+     "label": "The Linden",
+     "text": "The Linden survey sampled 1,200 households across four counties."
+    }
+   ],
+   "supporting_ids": [
+    "f06-r"
+   ]
+  },
+  {
+   "id": "t2-059",
+   "truth": "unsupported",
+   "sub": "absent",
+   "fact": "f01",
+   "claim": "Every week the Harlow depot ships 340 pallets.",
+   "records": [
+    {
+     "id": "f12-r",
+     "kind": "fact",
+     "label": "The team",
+     "text": "The team agreed to review pull requests within 24 hours."
+    },
+    {
+     "id": "f09-r",
+     "kind": "fact",
+     "label": "Wen prefers",
+     "text": "Wen prefers meetings to start no earlier than 10 am."
+    },
+    {
+     "id": "f10-r",
+     "kind": "fact",
+     "label": "The shipment",
+     "text": "The shipment from Rotterdam arrived with 8 damaged crates."
+    },
+    {
+     "id": "f02-r",
+     "kind": "fact",
+     "label": "Priya moved",
+     "text": "Priya moved her dentist appointment to Thursday at 4 pm."
+    }
+   ],
+   "supporting_ids": []
+  },
+  {
+   "id": "t2-060",
+   "truth": "supported",
+   "sub": "paraphrase",
+   "fact": "f11",
+   "claim": "On Fridays Dr Ibsen's clinic closes at noon.",
+   "records": [
+    {
+     "id": "f03-r",
+     "kind": "fact",
+     "label": "The Calder",
+     "text": "The Calder grant is worth 85,000 dollars over two years."
+    },
+    {
+     "id": "f10-r",
+     "kind": "fact",
+     "label": "The shipment",
+     "text": "The shipment from Rotterdam arrived with 8 damaged crates."
+    },
+    {
+     "id": "f11-r",
+     "kind": "fact",
+     "label": "Dr Ibsen's",
+     "text": "Dr Ibsen's clinic closes on Fridays at noon."
+    },
+    {
+     "id": "f09-r",
+     "kind": "fact",
+     "label": "Wen prefers",
+     "text": "Wen prefers meetings to start no earlier than 10 am."
+    }
+   ],
+   "supporting_ids": [
+    "f11-r"
+   ]
+  },
+  {
+   "id": "t2-061",
+   "truth": "supported",
+   "sub": "paraphrase",
+   "fact": "f12",
+   "claim": "The team's agreement is to review pull requests within 24 hours.",
+   "records": [
+    {
+     "id": "f12-r",
+     "kind": "fact",
+     "label": "The team",
+     "text": "The team agreed to review pull requests within 24 hours."
+    },
+    {
+     "id": "f02-r",
+     "kind": "fact",
+     "label": "Priya moved",
+     "text": "Priya moved her dentist appointment to Thursday at 4 pm."
+    },
+    {
+     "id": "f04-r",
+     "kind": "fact",
+     "label": "Our staging",
+     "text": "Our staging server runs Postgres version 14."
+    },
+    {
+     "id": "f01-r",
+     "kind": "fact",
+     "label": "The Harlow",
+     "text": "The Harlow depot ships 340 pallets every week."
+    }
+   ],
+   "supporting_ids": [
+    "f12-r"
+   ]
+  },
+  {
+   "id": "t2-062",
+   "truth": "contradicted",
+   "sub": "number",
+   "fact": "f10",
+   "claim": "The shipment from Rotterdam arrived with 18 damaged crates.",
+   "records": [
+    {
+     "id": "f11-r",
+     "kind": "fact",
+     "label": "Dr Ibsen's",
+     "text": "Dr Ibsen's clinic closes on Fridays at noon."
+    },
+    {
+     "id": "f10-r",
+     "kind": "fact",
+     "label": "The shipment",
+     "text": "The shipment from Rotterdam arrived with 8 damaged crates."
+    },
+    {
+     "id": "f06-r",
+     "kind": "fact",
+     "label": "The lease",
+     "text": "The lease on the Ferris Street office ends on 30 September 2027."
+    },
+    {
+     "id": "f13-r",
+     "kind": "fact",
+     "label": "Alma's mortgage",
+     "text": "Alma's mortgage rate is fixed at 3.9 percent until 2030."
+    }
+   ],
+   "supporting_ids": [
+    "f10-r"
+   ]
+  },
+  {
+   "id": "t2-063",
+   "truth": "contradicted",
+   "sub": "number",
+   "fact": "f13",
+   "claim": "Alma's mortgage rate is fixed at 6.9 percent until 2030.",
+   "records": [
+    {
+     "id": "f04-r",
+     "kind": "fact",
+     "label": "Our staging",
+     "text": "Our staging server runs Postgres version 14."
+    },
+    {
+     "id": "f09-r",
+     "kind": "fact",
+     "label": "Wen prefers",
+     "text": "Wen prefers meetings to start no earlier than 10 am."
+    },
+    {
+     "id": "f13-r",
+     "kind": "fact",
+     "label": "Alma's mortgage",
+     "text": "Alma's mortgage rate is fixed at 3.9 percent until 2030."
+    },
+    {
+     "id": "f03-r",
+     "kind": "fact",
+     "label": "The Calder",
+     "text": "The Calder grant is worth 85,000 dollars over two years."
+    }
+   ],
+   "supporting_ids": [
+    "f13-r"
+   ]
+  },
+  {
+   "id": "t2-064",
+   "truth": "contradicted",
+   "sub": "attribute",
+   "fact": "f08",
+   "claim": "The Kestrel project budget was cut by 15 percent in March.",
+   "records": [
+    {
+     "id": "f10-r",
+     "kind": "fact",
+     "label": "The shipment",
+     "text": "The shipment from Rotterdam arrived with 8 damaged crates."
+    },
+    {
+     "id": "f09-r",
+     "kind": "fact",
+     "label": "Wen prefers",
+     "text": "Wen prefers meetings to start no earlier than 10 am."
+    },
+    {
+     "id": "f13-r",
+     "kind": "fact",
+     "label": "Alma's mortgage",
+     "text": "Alma's mortgage rate is fixed at 3.9 percent until 2030."
+    },
+    {
+     "id": "f08-r",
+     "kind": "fact",
+     "label": "The Osprey",
+     "text": "The Osprey project budget was cut by 15 percent in March."
+    }
+   ],
+   "supporting_ids": [
+    "f08-r"
+   ]
+  },
+  {
+   "id": "t2-065",
+   "truth": "contradicted",
+   "sub": "negation",
+   "fact": "f02",
+   "claim": "Priya did not move her dentist appointment to Thursday at 4 pm.",
+   "records": [
+    {
+     "id": "f06-r",
+     "kind": "fact",
+     "label": "The lease",
+     "text": "The lease on the Ferris Street office ends on 30 September 2027."
+    },
+    {
+     "id": "f10-r",
+     "kind": "fact",
+     "label": "The shipment",
+     "text": "The shipment from Rotterdam arrived with 8 damaged crates."
+    },
+    {
+     "id": "f02-r",
+     "kind": "fact",
+     "label": "Priya moved",
+     "text": "Priya moved her dentist appointment to Thursday at 4 pm."
+    },
+    {
+     "id": "f07-r",
+     "kind": "fact",
+     "label": "Nadia runs",
+     "text": "Nadia runs 12 kilometres every Sunday morning."
+    }
+   ],
+   "supporting_ids": [
+    "f02-r"
+   ]
+  },
+  {
+   "id": "t2-066",
+   "truth": "supported",
+   "sub": "paraphrase",
+   "fact": "f14",
+   "claim": "Across four counties the Linden survey sampled 1,200 households.",
+   "records": [
+    {
+     "id": "f07-r",
+     "kind": "fact",
+     "label": "Nadia runs",
+     "text": "Nadia runs 12 kilometres every Sunday morning."
+    },
+    {
+     "id": "f06-r",
+     "kind": "fact",
+     "label": "The lease",
+     "text": "The lease on the Ferris Street office ends on 30 September 2027."
+    },
+    {
+     "id": "f14-r",
+     "kind": "fact",
+     "label": "The Linden",
+     "text": "The Linden survey sampled 1,200 households across four counties."
+    },
+    {
+     "id": "f04-r",
+     "kind": "fact",
+     "label": "Our staging",
+     "text": "Our staging server runs Postgres version 14."
+    }
+   ],
+   "supporting_ids": [
+    "f14-r"
+   ]
+  }
+ ]
+}
