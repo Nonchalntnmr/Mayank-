@@ -28,6 +28,7 @@ class RunService:
         self.coordinator = Coordinator(ci, self.ws, self.queue, self.agent)
 
     def _save(self, uid, pid, run):
+        run.pop('shown_status', None)  # derived on read, never stored
         saved = self.state.save(uid, pid, run['id'], run, run['revision'])
         self._events(uid, pid, saved)
         return saved
@@ -66,11 +67,19 @@ class RunService:
         run = self.state.get(uid, project_id, run_id)
         for attempt in run['attempts']:
             attempt['pending_detail'] = [self.queue.get(uid, tid).public() for tid in attempt.get('pending', [])]
+        run['shown_status'] = self._shown(uid, project_id, run)
         return run
+
+    def _shown(self, uid, pid, run):
+        # `running` with no worker holding the project lock is what a kill or Ctrl-C leaves behind: say so.
+        if run['status'] in ('running', 'queued') and any(a['status'] == 'running' for a in run['attempts']) \
+                and not self.state.is_live(uid, pid):
+            return 'interrupted'
+        return run['status']
 
     def list(self, uid, project_id):
         self.ws.get_project(uid, project_id)
-        return self.state.list(uid, project_id)
+        return [r | {'shown_status': self._shown(uid, project_id, r)} for r in self.state.list(uid, project_id)]
 
     def advance(self, uid, project_id, run_id):
         with self.state.lock(uid, project_id):
@@ -82,6 +91,10 @@ class RunService:
             run = self.get(uid, pid, rid)
             if run['status'] in ('succeeded', 'cancelled'):
                 raise ValueError('run is terminal')
+            if action in ('pause', 'resume') and run['status'] in ('interrupted', 'escalated', 'blocked'):
+                raise ValueError(f"a {run['status']} run cannot be {action}d; reconcile it (interrupted) or advance it (blocked)")
+            if action == 'cancel':
+                self.queue.reconcile_running(uid, pid)
             if action == 'steer':
                 if not text or not text.strip():
                     raise ValueError('steering text is empty')
@@ -97,6 +110,14 @@ class RunService:
             elif action == 'cancel':
                 # Close first: cancelling tasks must not resume their model conversation.
                 for a in run['attempts']:
+                    if a.get('session_id') and a['status'] not in ('succeeded', 'failed', 'incomplete'):
+                        # keep what the attempt did: a cancelled run still lists the writes left on disk
+                        w0 = next(x for x in run['work'] if x['id'] == a['work_id'])
+                        try:
+                            a['evidence'] = self.coordinator.evidence(uid, pid, w0, a)
+                            a['artifacts_left_on_disk'] = [x['path'] for x in a['evidence']['artifacts']]
+                        except Exception:  # noqa: BLE001 - evidence must never block a cancel
+                            pass
                     if a.get('session_id'):
                         self.agent.close_session(uid, pid, a['session_id'])
                     for tid in a.get('pending', []):
@@ -123,6 +144,49 @@ class RunService:
 
     def steer(self, uid, project_id, run_id, text):
         return self._control(uid, project_id, run_id, 'steer', text)
+
+    def reconcile(self, uid, project_id, run_id, decision):
+        """Settle an interrupted attempt from the task records; nothing is ever re-run here.
+
+        `accept_receipts`: the attempt succeeded only if its tasks all finished and the evidence has no problem.
+        `retry`: the person accepts that effects may be unknown; the attempt is closed `incomplete` so `retry`
+        (a new attempt, bounded) can follow. Writes that landed stay recorded in the attempt's evidence."""
+        if decision not in ('accept_receipts', 'retry'):
+            raise ValueError("decision is accept_receipts or retry")
+        with self.state.lock(uid, project_id):
+            run = self.get(uid, project_id, run_id)
+            if run['status'] != 'interrupted':
+                raise ValueError('only an interrupted run needs reconciliation')
+            self.queue.reconcile_running(uid, project_id)
+            for a in run['attempts']:
+                if a['status'] != 'interrupted':
+                    continue
+                w = next(x for x in run['work'] if x['id'] == a['work_id'])
+                tasks = self.coordinator.tasks(uid, project_id, a['session_id']) if a.get('session_id') else []
+                for t in tasks:  # waiting actions never run after the fact
+                    if t['status'] in ('awaiting_approval', 'approved'):
+                        self.queue.cancel(uid, t['id'])
+                if a.get('session_id'):
+                    self.agent.close_session(uid, project_id, a['session_id'])
+                a['evidence'] = self.coordinator.evidence(uid, project_id, w, a)
+                a['evidence_refs'] = (['task:' + x['task_id'] for x in a['evidence']['artifacts']]
+                                      + ['task:' + t for t in a['evidence']['test_tasks']])
+                a['finished_at'] = utcnow().isoformat()
+                unknown = [t['id'] for t in self.coordinator.tasks(uid, project_id, a['session_id'])
+                           if t['status'] == 'interrupted'] if a.get('session_id') else []
+                ok = not a['evidence']['problems'] and not unknown
+                if decision == 'accept_receipts':
+                    if not ok:
+                        raise ValueError('the evidence has problems or unknown outcomes; use decision=retry')
+                    a['status'] = w['status'] = 'succeeded'
+                else:
+                    a['status'] = w['status'] = 'incomplete'
+                    a['recovery_reason'] = 'reconciled by the person; effects may be unknown: ' + (', '.join(unknown) or 'none listed')
+                event(run, 'work.reconciled', work_id=w['id'], attempt_id=a['id'], decision=decision, unknown_tasks=unknown)
+            run['status'] = 'incomplete' if decision == 'retry' else 'queued'
+            if all(w['status'] == 'succeeded' for w in run['work']):
+                self.coordinator.verify_run(uid, project_id, run)
+            return self._save(uid, project_id, run)
 
     def retry(self, uid, project_id, run_id, work_id):
         """Deliberate bounded retry of a completed unsuccessful turn, never ambiguous effects."""

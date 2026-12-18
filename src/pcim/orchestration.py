@@ -192,10 +192,16 @@ class Coordinator:
         event(run, 'run.' + run['status'])
 
     def advance(self, uid, pid, run, save):
+        if run['status'] == 'blocked':
+            # Whatever blocked it (a permission, a model, a dependency) may have been fixed: look again.
+            run['status'] = 'queued'
+            event(run, 'run.unblocked', reason='re-evaluating readiness and route')
         if run['status'] not in ('queued', 'running'):
             return run
         if any(a['status'] == 'running' for a in run['attempts']):
-            # Crash ambiguity never replays an action. Explicit reconciliation is required.
+            # Crash ambiguity never replays an action. Explicit reconciliation is required. We hold the project lock,
+            # so no live worker owns a `running` task: settle crashed writes from the disk first (never re-run them).
+            self.queue.reconcile_running(uid, pid)
             for a in run['attempts']:
                 if a['status'] == 'running':
                     a['status'] = 'interrupted'
@@ -251,6 +257,13 @@ class Coordinator:
             w = next(x for x in run['work'] if x['id'] == a['work_id'])
             turn = self.agent.send(uid, pid, message, route.provider, route.model, session_id=session)
             self.finish_turn(uid, pid, run, w, a, turn)
+        except KeyboardInterrupt:
+            # Ctrl-C: record it truthfully (no worker is left), then let it propagate.
+            a['status'] = w['status'] = run['status'] = 'interrupted'
+            a['error_type'] = 'KeyboardInterrupt'
+            event(run, 'work.interrupted', attempt_id=a['id'], error_type='KeyboardInterrupt', reason='interrupted by you (Ctrl-C)')
+            save(run)
+            raise
         except Exception as e:
             # Unknown effects are not retried automatically.
             a['status'] = w['status'] = run['status'] = 'interrupted'

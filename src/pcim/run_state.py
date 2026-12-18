@@ -191,6 +191,28 @@ class RunStateStore:
             finally:
                 os.close(fd)
 
+    def is_live(self, user_id, project_id):
+        """True while some process holds the project's worker lock (the kernel drops it when that process dies).
+        In-memory stores cannot tell, so they say True: a status is never called stale on a guess."""
+        with self.store._lock:
+            self._key(user_id, project_id)
+            if self.store.path == ":memory:":
+                return True
+            digest = hashlib.sha256(f"{user_id}:{project_id}".encode()).hexdigest()
+            path = Path(self.store.path).parent / f".specialist-{digest}.lock"
+            if not path.exists():
+                return False
+            fd = os.open(path, os.O_RDWR | getattr(os, "O_NOFOLLOW", 0))
+            try:
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    return True
+                fcntl.flock(fd, fcntl.LOCK_UN)
+                return False
+            finally:
+                os.close(fd)
+
     def append_event(self, user_id, project_id, run_id, event, idempotency_key):
         """Append once. Reusing a key for different content is an error."""
         if not idempotency_key:

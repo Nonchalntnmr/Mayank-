@@ -362,6 +362,9 @@ def _execute(ci, uid, plan_id, project_id, vendors, *, provider, model, agent, d
         ic._save(ci, uid, rec)
         try:
             turn = agent.send(uid, project_id, _message(rec, step, n, len(order)), prov, mdl)
+        except KeyboardInterrupt:
+            _record_ctrl_c(ci, uid, rec, state, sid, carry, started)
+            raise
         except (RuntimeError, ValueError, PermissionError) as e:  # halted meanwhile, vendor not allowed, provider down
             halted = ws.is_halted(uid)
             state[sid] = carry | {"status": "halted" if halted else "failed", "why": str(e)[:300],
@@ -405,6 +408,19 @@ def _execute(ci, uid, plan_id, project_id, vendors, *, provider, model, agent, d
                     steps_done=sum(1 for s in order if state[s]["status"] in DONE), steps=len(order),
                     outcomes_met=sum(1 for s in o_status if s in ("met", "yours_done")), outcomes=len(o_status))
     return {"plan": rec, "outcome": rec["status"]}
+
+
+def _record_ctrl_c(ci, uid: str, rec: dict, state: dict, sid: str | None, carry: dict, started: str) -> None:
+    """Ctrl-C mid step: record it as interrupted now, so the plan never claims `executing` with no process."""
+    entry = carry | {"status": "interrupted", "why": "interrupted by you (Ctrl-C)", "started": started, "at": _now()}
+    if sid is not None:
+        state[sid] = entry
+    else:
+        rec["contract_state"] = entry
+    rec["steps_state"] = state
+    rec["status"] = "interrupted"
+    ic._save(ci, uid, rec)
+    ci.audit.append(uid, "plan.execute", plan=rec["id"], status="interrupted", reason="ctrl-c")
 
 
 def _pending_detail(queue: TaskQueue, uid: str, ids: list[str]) -> list[dict]:
@@ -493,6 +509,9 @@ def _execute_contract(ci, uid: str, rec: dict, project_id: str, vendors: set[str
             ic._save(ci, uid, rec)
             try:
                 turn = agent.send(uid, project_id, _contract_message(rec), prov, mdl)
+            except KeyboardInterrupt:
+                _record_ctrl_c(ci, uid, rec, state, None, {}, started)
+                raise
             except (RuntimeError, ValueError, PermissionError) as e:
                 halted = ws.is_halted(uid)
                 cs = {"status": "halted" if halted else "failed", "why": str(e)[:300], "started": started, "at": _now()}
