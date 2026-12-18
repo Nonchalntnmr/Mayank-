@@ -20,6 +20,7 @@ import datetime as dt
 import hashlib
 import json
 import logging
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -228,21 +229,60 @@ class TaskQueue:
                     pass
         return {"halted": True, "cancelled": n}
 
+    @contextlib.contextmanager
+    def worker_lock(self, user_id: str, project_id: str):
+        """The project's worker lock, without waiting. Yields True when this process now owns it (nothing live can be
+        writing for the project) and False when a live worker in another process holds it."""
+        from .run_state import LeaseConflict, RunStateStore
+
+        try:
+            with RunStateStore(self.store).lock(user_id, project_id):
+                yield True
+        except LeaseConflict:
+            yield False
+
+    def reconcile_if_orphaned(self, user_id: str, project_id: str) -> dict | None:
+        """Settle the project's crashed writes unless a live worker owns the lock; None when one does."""
+        with self.worker_lock(user_id, project_id) as mine:
+            return self.reconcile_running(user_id, project_id) if mine else None
+
+    _TEMP_PATTERN = re.compile(r"^\.(?P<name>.+)\.[0-9a-f]{6,32}\.ci-tmp$")
+
+    def _sweep_temp(self, intent: dict) -> list[str]:
+        """Remove the half-written copies a killed write left beside its target: `.NAME.<hex>.ci-tmp` in the
+        intent's directory. Only that exact pattern, only regular files, never anything else."""
+        try:
+            target = Path(intent["abs_path"])
+            removed = []
+            for f in target.parent.iterdir():
+                m = self._TEMP_PATTERN.match(f.name)
+                if m and m.group("name") == target.name and f.is_file() and not f.is_symlink():
+                    f.unlink()
+                    removed.append(f.name)
+            return removed
+        except (OSError, KeyError, TypeError):
+            return []
+
     def reconcile_running(self, user_id: str, project_id: str | None = None) -> dict:
         """Settle `running` write_file rows whose worker is gone, from the intent they recorded before touching the
         file. The caller must hold the project's or goal's worker lock (nothing live owns these rows). Never re-runs
         anything: the file on disk decides. Landed -> succeeded (receipt rebuilt, undo backup kept); not landed or
-        unknown -> interrupted."""
+        unknown -> interrupted, and the intent is kept so a later look can still prove a write that lands afterwards.
+        Half-written temp files beside the target are removed and named in the reason."""
         out = {"succeeded": 0, "interrupted": 0}
-        q, a = "SELECT id FROM tasks WHERE user_id=? AND status='running' AND tool='write_file'", [user_id]
+        q, a = ("SELECT id FROM tasks WHERE user_id=? AND tool='write_file' AND "
+                "(status='running' OR (status='interrupted' AND reason LIKE 'process stopped%'))"), [user_id]
         if project_id:
             q += " AND project_id=?"
             a.append(project_id)
         for r in self.store.query(q, tuple(a)):
             t = self.get(user_id, r["id"])
             intent = (t.result or {}).get("intent")
+            if t.status == "interrupted" and not intent:
+                continue
             now = utcnow().isoformat()
             status, reason, result = "interrupted", "process stopped while running", None
+            swept: list[str] = []
             if intent:
                 try:
                     cur = Path(intent["abs_path"]).read_bytes() if Path(intent["abs_path"]).is_file() else None
@@ -259,21 +299,43 @@ class TaskQueue:
                         result["lineage"] = lineage
                 elif sha == intent["sha256_before"]:
                     reason = "process stopped before the file was changed"
+                    result = {"intent": intent}
                 else:
                     reason = "process stopped; the file is neither the old nor the intended version, outcome unknown"
-            if self._move(t.id, ("running",), status=status, reason=reason, finished_at=now,
+                    result = {"intent": intent}
+                swept = self._sweep_temp(intent)
+                if swept:
+                    reason += f"; removed {len(swept)} leftover temp file(s): {', '.join(swept)}"
+            if t.status == "interrupted":
+                if status != "succeeded" or self._later_write_exists(user_id, t):
+                    continue                     # nothing new to say; never rewrite an interrupted row on a guess
+            if self._move(t.id, ("running", "interrupted"), status=status, reason=reason, finished_at=now,
                           result_ct=self._seal(user_id, t.project_id, result, t.id, "result") if result else None):
                 self.audit.append(user_id, "task.reconciled", task=t.id, status=status)
                 out[status] += 1
         return out
 
+    def _later_write_exists(self, user_id: str, t: Task) -> bool:
+        """A write created after `t` that is running or succeeded: the file's bytes may be that one's, not t's."""
+        return bool(self.store.query(
+            "SELECT 1 FROM tasks WHERE user_id=? AND project_id=? AND tool='write_file' AND id!=? AND created_at>? "
+            "AND status IN ('running','succeeded') LIMIT 1", (user_id, t.project_id, t.id, t.created_at)))
+
     def recover(self) -> dict:
-        """Call at startup. Nothing that was mid-flight when the process died is re-run."""
+        """Call at startup. Nothing that was mid-flight when the process died is re-run. A project whose worker lock is
+        held belongs to a live worker in another process: its `running` rows are left alone."""
         now = utcnow().isoformat()
-        for row in self.store.query("SELECT DISTINCT user_id FROM tasks WHERE status='running' AND tool='write_file'"):
-            self.reconcile_running(row["user_id"])
-        a = self.store.execute("UPDATE tasks SET status='interrupted', reason='process stopped while running', "
-                               "updated_at=? WHERE status='running' AND tool!='run_tests'", (now,)).rowcount
+        a = 0
+        for row in self.store.query("SELECT DISTINCT user_id, project_id FROM tasks "
+                                    "WHERE status='running' AND tool!='run_tests'"):
+            with self.worker_lock(row["user_id"], row["project_id"]) as mine:
+                if not mine:
+                    continue
+                self.reconcile_running(row["user_id"], row["project_id"])
+                a += self.store.execute(
+                    "UPDATE tasks SET status='interrupted', reason='process stopped while running', updated_at=? "
+                    "WHERE status='running' AND tool!='run_tests' AND user_id=? AND project_id=?",
+                    (now, row["user_id"], row["project_id"])).rowcount
         for row in self.store.query("SELECT DISTINCT user_id, project_id FROM tasks "
                                     "WHERE status='running' AND tool='run_tests'"):
             a += self.recover_project_tests(row["user_id"], row["project_id"]) or 0

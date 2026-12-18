@@ -9,7 +9,7 @@ import dataclasses
 
 from .agent import Agent
 from .governor import Governor
-from .orchestration import Coordinator, close_segment, event
+from .orchestration import Coordinator, close_crashed_segments, close_segment, event
 from .tasks import TaskQueue
 from .types import new_id, utcnow
 from .work_contracts import RunLimits, default_plan, validate_work
@@ -211,9 +211,15 @@ class RunService:
             raise ValueError("decision is accept_receipts or retry")
         with self.state.lock(uid, project_id):
             run = self.get(uid, project_id, run_id)
+            if run['status'] in ('running', 'queued') and any(a['status'] == 'running' for a in run['attempts']):
+                # We hold the project lock, so no worker is live: what the person sees as "interrupted" is settled
+                # first (the same step `advance` takes), instead of refusing with a status they cannot see.
+                run = self.coordinator.advance(uid, project_id, run, lambda r: self._save(uid, project_id, r))
             if run['status'] != 'interrupted':
-                raise ValueError('only an interrupted run needs reconciliation')
+                raise ValueError(f"only an interrupted run needs reconciliation; this run is {run['status']}"
+                                 + ('; advance it first' if run['status'] in ('running', 'queued', 'blocked') else ''))
             self.queue.reconcile_running(uid, project_id)
+            close_crashed_segments(run)
             for a in run['attempts']:
                 if a['status'] != 'interrupted':
                     continue

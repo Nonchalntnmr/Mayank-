@@ -40,6 +40,39 @@ class KillBeforeWrite(Executor):
         return super().run(task_id, tool, args, spec, on_intent=die, **kw)
 
 
+class FaultAt(Executor):
+    """A write with a chosen fault: FAULT_AT is sleep_after_intent, before_replace, sleep_after_write or after_write.
+    It touches `intent_done` / `written` in the scenario directory so the parent can aim a signal."""
+    def run(self, task_id, tool, args, spec, on_intent=None, **kw):
+        if tool != "write_file":
+            return super().run(task_id, tool, args, spec, on_intent=on_intent, **kw)
+        where = os.environ.get("FAULT_AT", "")
+
+        def die():
+            os.kill(os.getpid(), signal.SIGKILL)
+
+        def oi(intent):
+            if on_intent:
+                on_intent(intent)
+            (D / "intent_done").write_text("1")
+            if where == "sleep_after_intent":
+                time.sleep(float(os.environ.get("SLEEP", "6")))
+        import pcim.tools as T
+        real = T.os.replace
+        if where == "before_replace":
+            T.os.replace = lambda a, b: die()
+        try:
+            r = super().run(task_id, tool, args, spec, on_intent=oi, **kw)
+        finally:
+            T.os.replace = real
+        (D / "written").write_text("1")
+        if where == "after_write" or os.environ.get("DIE_AFTER") == "1":
+            die()
+        if where == "sleep_after_write":
+            time.sleep(float(os.environ.get("SLEEP", "6")))
+        return r
+
+
 class Slow(MockAgentAdapter):
     def agent_step(self, *a, **k):
         (D / "in_model_call").write_text("1")
@@ -95,6 +128,20 @@ def main(name):
         run = svc.start(UID, pid, "make a.txt", {"mock"}, provider="mock", work=work)
         (D / "rid").write_text(run["id"])
         svc.advance(UID, pid, run["id"])
+    elif name == "run_fault":
+        from pcim.run_service import RunService
+        ci, ws, pid, q, agent, repo = world([W(1), {"text": "done"}], executor=FaultAt())
+        svc = RunService(ci, agent=agent)
+        work = [{"id": "w1", "role": "builder", "objective": "write a.txt", "require_write": True}]
+        run = svc.start(UID, pid, "make a.txt", {"mock"}, provider="mock", work=work)
+        (D / "rid").write_text(run["id"])
+        svc.advance(UID, pid, run["id"])
+    elif name == "chat_fault":
+        ci, ws, pid, q, agent, repo = world([W(1), {"text": "done"}], executor=FaultAt())
+        agent.send(UID, pid, "write a.txt", "mock", None)
+    elif name == "recover":
+        ci, ws, pid, q, agent, repo = world([])
+        print("RECOVER", q.recover())
     elif name == "run_slow":
         from pcim.run_service import RunService
         ci, ws, pid, q, agent, repo = world([], adapter=Slow(script=[W(3), {"text": "done"}]))

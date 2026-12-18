@@ -16,13 +16,30 @@ def event(run, kind, **data):
     run['events'].append({'id': new_id('evt'), 'at': utcnow().isoformat(), 'kind': kind, **data})
 
 
-def close_segment(attempt):
-    """End the attempt's current stretch of work, adding it to its active time."""
+def close_segment(attempt, end=None):
+    """End the attempt's current stretch of work, adding it to its active time (never a negative amount).
+    `end` is when the work is known to have stopped; a crashed worker's end is the last thing the run recorded."""
     start = attempt.get('segment_start')
     if start:
+        stop = min(end, utcnow()) if end is not None else utcnow()
         attempt['active_s'] = attempt.get('active_s', 0.0) + max(
-            0.0, (utcnow() - dt.datetime.fromisoformat(start)).total_seconds())
+            0.0, (stop - dt.datetime.fromisoformat(start)).total_seconds())
         attempt['segment_start'] = None
+
+
+def close_crashed_segments(run):
+    """After a worker died: stop the clock of every attempt still holding an open segment at the last moment the run
+    recorded anything, so downtime (a night with the laptop off) is never charged to the run's time budget."""
+    last = None
+    for e in run.get('events', []):
+        try:
+            at = dt.datetime.fromisoformat(e['at'])
+        except (KeyError, TypeError, ValueError):
+            continue
+        last = at if last is None or at > last else last
+    for a in run.get('attempts', []):
+        if a.get('segment_start') and a['status'] in ('running', 'interrupted'):
+            close_segment(a, last)
 
 
 def active_seconds(run):
@@ -33,7 +50,7 @@ def active_seconds(run):
         if 'segment_start' in a or 'active_s' in a:
             total += a.get('active_s', 0.0)
             if a.get('segment_start'):
-                total += (now - dt.datetime.fromisoformat(a['segment_start'])).total_seconds()
+                total += max(0.0, (now - dt.datetime.fromisoformat(a['segment_start'])).total_seconds())
         elif a.get('started_at') and a['status'] != 'awaiting_approval':  # recorded before active time was tracked
             end = dt.datetime.fromisoformat(a['finished_at']) if a.get('finished_at') else now
             total += (end - dt.datetime.fromisoformat(a['started_at'])).total_seconds()
@@ -221,12 +238,20 @@ class Coordinator:
             # Whatever blocked it (a permission, a model, a dependency) may have been fixed: look again.
             run['status'] = 'queued'
             event(run, 'run.unblocked', reason='re-evaluating readiness and route')
+        if run['status'] == 'interrupted':
+            # Holding the project lock, nothing live owns a `running` task: settle what the crash left, stop the clock.
+            self.queue.reconcile_running(uid, pid)
+            if any(a.get('segment_start') for a in run['attempts']):
+                close_crashed_segments(run)
+                return save(run)
+            return run
         if run['status'] not in ('queued', 'running'):
             return run
         if any(a['status'] == 'running' for a in run['attempts']):
             # Crash ambiguity never replays an action. Explicit reconciliation is required. We hold the project lock,
             # so no live worker owns a `running` task: settle crashed writes from the disk first (never re-run them).
             self.queue.reconcile_running(uid, pid)
+            close_crashed_segments(run)
             for a in run['attempts']:
                 if a['status'] == 'running':
                     a['status'] = 'interrupted'
@@ -288,6 +313,10 @@ class Coordinator:
             # Ctrl-C: record it truthfully (no worker is left), then let it propagate.
             a['status'] = w['status'] = run['status'] = 'interrupted'
             close_segment(a)
+            try:
+                self.queue.reconcile_running(uid, pid)  # the write that was in flight: settle it from the disk now
+            except Exception:
+                pass
             a['error_type'] = 'KeyboardInterrupt'
             event(run, 'work.interrupted', attempt_id=a['id'], error_type='KeyboardInterrupt', reason='interrupted by you (Ctrl-C)')
             save(run)

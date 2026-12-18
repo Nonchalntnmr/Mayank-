@@ -28,6 +28,7 @@ import datetime as dt
 import fcntl
 import hashlib
 import json
+import logging
 import os
 import re
 import secrets
@@ -44,6 +45,8 @@ from .tasks import MODEL_HIDDEN, TERMINAL, Task, TaskQueue
 from .tools import TOOL_SCHEMAS
 from .types import Trust, new_id, utcnow
 from .workspace import Workspace, briefing_lineage, render_briefing
+
+log = logging.getLogger(__name__)
 
 SYSTEM = """You are CI, a collaborator working with one person on one of their projects, inside a workspace they authorized.
 
@@ -499,6 +502,12 @@ class Agent:
         if not ids:
             return
         results = {}
+        # The session lock is ours, so a `running` task of this session has no owner: settle crashed writes from the
+        # disk (never re-run) unless a live worker holds the project, so the record is true before the model is told.
+        try:
+            self.queue.reconcile_if_orphaned(user_id, project_id)
+        except Exception:  # settling is best effort here; the model is still told the outcome is unconfirmed
+            log.exception("could not settle crashed writes for session %s", sid)
         for tu in ids:
             rows = self.queue.store.query("SELECT id FROM tasks WHERE session_id=? AND tool_use_id=? AND user_id=?",
                                           (sid, tu, user_id))
