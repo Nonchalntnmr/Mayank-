@@ -62,7 +62,7 @@ def test_vertical_slice_over_http(tmp_path):
 
     t = c.post(f"/v1/projects/{pid}/chat", headers=h, json={"message": "run tests"}).json()
     assert t["status"] == "awaiting_approval"
-    done = c.post(f"/v1/tasks/{t['pending'][0]}/approve", headers=h).json()
+    done = c.post(f"/v1/tasks/{t['pending'][0]}/approve", headers={**h, "X-Mayank-Approver": c.app.state.approver}).json()
     assert done["status"] == "done" and "ok" in done["text"]
     c.post(f"/v1/projects/{pid}/session/close", headers=h)
 
@@ -73,7 +73,7 @@ def test_vertical_slice_over_http(tmp_path):
     assert any("ran the tests" in line for line in b["last_session"]["lines"])
     w = c2.post(f"/v1/projects/{pid}/chat", headers=h, json={"message": "write notes.md: v2"}).json()
     assert w["status"] == "awaiting_approval" and (repo / "notes.md").read_text() == "v1\n"
-    c2.post(f"/v1/tasks/{w['pending'][0]}/approve", headers=h)
+    c2.post(f"/v1/tasks/{w['pending'][0]}/approve", headers={**h, "X-Mayank-Approver": c2.app.state.approver})
     assert (repo / "notes.md").read_text() == "v2"
     acts = c2.get(f"/v1/tasks?project_id={pid}", headers=h).json()
     write = next(a for a in acts if a["tool"] == "write_file")
@@ -82,9 +82,9 @@ def test_vertical_slice_over_http(tmp_path):
     assert (repo / "notes.md").read_text() == "v1\n"
 
     # autonomy is server-side
-    assert c2.put("/v1/autonomy", headers=h, json={"mode": "reckless"}).status_code == 422
-    c2.put("/v1/autonomy", headers=h, json={"mode": "autonomous"})
-    c2.post("/v1/autonomy/grants", headers=h, json={"project_id": pid, "tools": ["run_tests"], "max_actions": 1})
+    assert c2.put("/v1/autonomy", headers={**h, "X-Mayank-Approver": c2.app.state.approver}, json={"mode": "reckless"}).status_code == 422
+    c2.put("/v1/autonomy", headers={**h, "X-Mayank-Approver": c2.app.state.approver}, json={"mode": "autonomous"})
+    c2.post("/v1/autonomy/grants", headers={**h, "X-Mayank-Approver": c2.app.state.approver}, json={"project_id": pid, "tools": ["run_tests"], "max_actions": 1})
     auto = c2.post(f"/v1/projects/{pid}/chat", headers=h, json={"message": "run tests"}).json()
     assert auto["status"] == "done" and auto["tasks"][0]["authorization_id"]
     assert c2.post("/v1/autonomy/halt", headers=h).json()["halted"]

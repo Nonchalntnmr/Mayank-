@@ -112,6 +112,6 @@ def test_denial_persists_across_surfaces_without_model_continuation(integrated, 
         restored = TestClient(create_app(reopened))
         assert restored.get(path, headers=headers).json() == final
         assert RunService(reopened).queue.get('alice', tid).status == 'denied'
-        assert restored.post(path + '/approvals/' + tid, headers=headers, json={'approve': True}).status_code == 422
+        assert restored.post(path + '/approvals/' + tid, headers={**headers, 'X-Mayank-Approver': restored.app.state.approver}, json={'approve': True}).status_code == 422
     finally:
         reopened.store.close()

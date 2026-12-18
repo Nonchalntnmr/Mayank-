@@ -29,13 +29,17 @@ enforces the rule *and* a named test exercises it. The most valuable report show
 claims is false. In particular:
 
 - **Leaks:** context reaches a provider without the person's consent. Every path off the
-  machine is listed in `docs/SECURITY_WHAT_LEAVES.md`.
+  machine is listed in `docs/SECURITY_WHAT_LEAVES.md` (section 5). A path that sends content
+  off the machine and is missing from that list is a report that counts.
 - **Isolation:** one person or project reads another's memory.
 - **Tools:** a model, or content in a workspace, gets a tool action past the governor without
-  approval or a grant.
+  approval or a grant, or a process started by an approved test run approves, grants or resumes
+  anything.
 - **Storage:** stored records can be read, or survive deletion, other than as the security
   model documents.
-- **Audit trail:** it can be forged or silently altered.
+- **Audit trail:** it can be forged or silently altered by someone who cannot write the
+  database. The chain is unkeyed and its head is not anchored, so a writer of the database can
+  drop the last entries or re-chain it undetected; the security model lists that as not controlled.
 - **Sign-in:** the local API accepts a request without a valid token, or an `alter mayank`
   sign-in code can be reused or guessed.
 

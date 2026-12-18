@@ -99,7 +99,7 @@ def test_another_user_cannot_read_or_act_on_anything(two_users):
         ("DELETE", f"/v1/consent/{a['grant']}", None), ("GET", f"/v1/interactions/{a['interaction']}", None),
         ("POST", f"/v1/feedback/{a['interaction']}", {"rating": 5}),
     ]:
-        r = c.request(method, path, headers=hb, json=body)
+        r = c.request(method, path, headers={**hb, "X-Mayank-Approver": c.app.state.approver}, json=body)
         assert r.status_code == 404, (method, path, r.status_code, r.text[:200])
     assert c.delete(f"/v1/autonomy/grants/{a['grant']}", headers=hb).json() == {"revoked": False}
     everything = " ".join(c.get(path, headers=hb).text for path in (

@@ -77,9 +77,11 @@ async function staticApi(path, method) {
   throw new Error(READONLY);
 }
 
+// what approves, grants and resumes: given by the server at sign-in (handoff), held for this tab only
+function approver() { try { return sessionStorage.getItem("pcim_approver") || ""; } catch (_) { return ""; } }
 async function api(path, { method = "GET", body } = {}) {
   if (STATIC) return staticApi(path, method);
-  const r = await fetch(path, { method, headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+  const r = await fetch(path, { method, headers: { Authorization: "Bearer " + token, "Content-Type": "application/json", "X-Mayank-Approver": approver() },
                                 body: body ? JSON.stringify(body) : undefined });
   if (r.status === 401) {
     showGate(token ? "That token does not open the store this server reads. Each PCIM_HOME has its own token: use the token file of the home this server was started with." : "");
@@ -4138,7 +4140,7 @@ async function start() {
     const code = handoffCode; handoffCode = "";
     try {
       const r = await fetch("/v1/mayank/handoff", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
-      if (r.ok) { token = (await r.json()).token || ""; try { sessionStorage.setItem("pcim_token", token); } catch (_) {} }
+      if (r.ok) { const got = await r.json(); token = got.token || ""; try { sessionStorage.setItem("pcim_token", token); sessionStorage.setItem("pcim_approver", got.approver || ""); } catch (_) {} }
     } catch (_) {}
   }
   if (!token && !STATIC) { showGate(); return; }

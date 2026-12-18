@@ -409,3 +409,38 @@ def _spawn(argv: list[str], payload: bytes, wall_s: float, mem_bytes: int | None
         return {"ran": True, "loaded": False, "error": "its result could not be read", "results": [], "printed": "", "ms": round(ms, 1)}
     return {"ran": True, "loaded": bool(res.get("loaded")), "error": res.get("error"), "results": res.get("results") or [],
             "printed": res.get("printed", ""), "ms": round(ms, 1), "stopped": stopped[0] if stopped else None}
+
+
+# ------------------------------------------------------------------ host test runs: keep MAYANK's own data out of reach (S1)
+class PrivateDirsUnavailable(RuntimeError):
+    """The host cannot keep a test process away from MAYANK's data, so the run is refused."""
+
+
+def private_paths() -> list[Path]:
+    """Folders a project's test process must never read or write: this MAYANK home (token, keys, databases)
+    and the usual credential folders of the person."""
+    home = Path.home()
+    names = [os.environ.get("PCIM_HOME"), home / ".pcim", home / ".alter", home / ".ssh", home / ".aws",
+             home / ".gnupg", home / ".config" / "gh", home / "Library" / "Keychains"]
+    out: list[Path] = []
+    for n in names:
+        if n:
+            p = Path(n).expanduser().resolve()
+            if p not in out:
+                out.append(p)
+    return out
+
+
+def deny_private(argv: list[str]) -> list[str]:
+    """`argv` wrapped so the process cannot touch `private_paths()`. macOS: the system sandbox with an
+    allow-by-default profile that denies those subpaths (reads, metadata and writes). Fails closed if
+    `sandbox-exec` is missing. Elsewhere `argv` is returned as it is: Linux hosts get the same protection
+    from `test_confinement=required` (pcim.sandbox), and the API's approver secret (api.py) still stops a
+    child that could read files from approving or granting anything."""
+    if sys.platform != "darwin":
+        return argv
+    if not os.access(SANDBOX_EXEC, os.X_OK):
+        raise PrivateDirsUnavailable("cannot keep the test process away from MAYANK's data here: "
+                                     f"{SANDBOX_EXEC} is missing")
+    deny = " ".join(f"(subpath {_q(str(p))})" for p in private_paths())
+    return [SANDBOX_EXEC, "-p", f"(version 1)(allow default)(deny file-read* file-write* {deny})", *argv]
