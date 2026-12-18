@@ -543,8 +543,21 @@ class GoalRunner:
         v = verify(self.ci, self.uid, g.project_id, g.payload["sessions"])
         done = ", ".join(v["files"]) or "none"
         return (self._brief(g), "You are resuming this goal in a new conversation. The records so far: "
-                f"files changed: {done}; test runs: {v['test_runs']} ({v['tests_passed']} passed); {v['line']}.\n\n"
+                f"files changed: {done}; test runs: {v['test_runs']} ({v['tests_passed']} passed); {v['line']}."
+                f"{self._interrupted_note(g)}\n\n"
                 f"Goal: {g.objective}\n\n{HOW}")
+
+    def _interrupted_note(self, g: Goal) -> str:
+        """Actions a crash cut short, so a resumed model checks the files before it repeats them."""
+        lost = []
+        for sid in g.payload["sessions"]:
+            for t in self.agent.queue.list(self.uid, g.project_id, limit=10_000):
+                if t.session_id == sid and t.status == "interrupted" and t.tool == "write_file":
+                    lost.append(f"{t.args.get('path')} ({t.reason or 'interrupted'})")
+        if not lost:
+            return ""
+        return (" Interrupted by a crash, outcome not confirmed: " + "; ".join(lost[:8])
+                + ". Read those files before writing them again.")
 
     # ---- the loop
     def run(self, gid: str, window_s: int | None = None, first_turn=None, resume: bool = False,
@@ -588,6 +601,8 @@ class GoalRunner:
                 g.payload["reason"] = "a previous test command is still running in this project; resume after it exits"
                 self.gs.save(g)
                 return g
+            # we hold the worker lock, so no live worker owns a `running` write: settle it from the disk, never re-run it
+            self.agent.queue.reconcile_running(self.uid, g.project_id)
             g.payload.setdefault("interruptions", []).append(utcnow().isoformat())
         g.status, g.worker_pid, g.payload["reason"] = "running", os.getpid(), None
         self.gs.save(g)
@@ -641,7 +656,7 @@ class GoalRunner:
                         if message:
                             text += "\n\n" + message
                     else:
-                        briefed, text = None, message or "Continue the goal from where you stopped."
+                        briefed, text = None, (message or "Continue the goal from where you stopped.") + self._interrupted_note(g)
                     message = None
                     g.status = "running"
                     self.gs.save(g)

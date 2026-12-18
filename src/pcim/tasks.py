@@ -69,7 +69,7 @@ class Task:
     def public(self, include_backup: bool = False) -> dict:
         d = dataclasses.asdict(self)
         if d["result"] and not include_backup:
-            d["result"] = {k: v for k, v in d["result"].items() if k != "backup"}
+            d["result"] = {k: v for k, v in d["result"].items() if k not in ("backup", "intent")}
         return d
 
 
@@ -228,9 +228,50 @@ class TaskQueue:
                     pass
         return {"halted": True, "cancelled": n}
 
+    def reconcile_running(self, user_id: str, project_id: str | None = None) -> dict:
+        """Settle `running` write_file rows whose worker is gone, from the intent they recorded before touching the
+        file. The caller must hold the project's or goal's worker lock (nothing live owns these rows). Never re-runs
+        anything: the file on disk decides. Landed -> succeeded (receipt rebuilt, undo backup kept); not landed or
+        unknown -> interrupted."""
+        out = {"succeeded": 0, "interrupted": 0}
+        q, a = "SELECT id FROM tasks WHERE user_id=? AND status='running' AND tool='write_file'", [user_id]
+        if project_id:
+            q += " AND project_id=?"
+            a.append(project_id)
+        for r in self.store.query(q, tuple(a)):
+            t = self.get(user_id, r["id"])
+            intent = (t.result or {}).get("intent")
+            now = utcnow().isoformat()
+            status, reason, result = "interrupted", "process stopped while running", None
+            if intent:
+                try:
+                    cur = Path(intent["abs_path"]).read_bytes() if Path(intent["abs_path"]).is_file() else None
+                except OSError:
+                    cur = None
+                sha = hashlib.sha256(cur).hexdigest() if cur is not None else None
+                if sha == intent["sha256_intended"]:
+                    status, reason = "succeeded", None
+                    result = {"path": intent["path"], "abs_path": intent["abs_path"], "created": intent["created"],
+                              "bytes": intent["bytes"], "sha256_before": intent["sha256_before"],
+                              "sha256_after": sha, "backup": intent["backup"], "reconciled": True}
+                    lineage = self.exposure(user_id, t)
+                    if lineage:
+                        result["lineage"] = lineage
+                elif sha == intent["sha256_before"]:
+                    reason = "process stopped before the file was changed"
+                else:
+                    reason = "process stopped; the file is neither the old nor the intended version, outcome unknown"
+            if self._move(t.id, ("running",), status=status, reason=reason, finished_at=now,
+                          result_ct=self._seal(user_id, t.project_id, result, t.id, "result") if result else None):
+                self.audit.append(user_id, "task.reconciled", task=t.id, status=status)
+                out[status] += 1
+        return out
+
     def recover(self) -> dict:
         """Call at startup. Nothing that was mid-flight when the process died is re-run."""
         now = utcnow().isoformat()
+        for row in self.store.query("SELECT DISTINCT user_id FROM tasks WHERE status='running' AND tool='write_file'"):
+            self.reconcile_running(row["user_id"])
         a = self.store.execute("UPDATE tasks SET status='interrupted', reason='process stopped while running', "
                                "updated_at=? WHERE status='running' AND tool!='run_tests'", (now,)).rowcount
         for row in self.store.query("SELECT DISTINCT user_id, project_id FROM tasks "
@@ -413,6 +454,10 @@ class TaskQueue:
                 if t.tool == "run_tests":
                     result = self.executor.run(task_id, t.tool, t.args, spec, test_lock_fd=test_lock_fd,
                                                stop_requested=lambda: self._stop_requested(task_id))
+                elif t.tool == "write_file":
+                    def note_intent(intent, _t=t):  # durable BEFORE the file changes: a crash can be reconciled
+                        self._set(task_id, result_ct=self._seal(user_id, _t.project_id, {"intent": intent}, task_id, "result"))
+                    result = self.executor.run(task_id, t.tool, t.args, spec, on_intent=note_intent)
                 else:
                     result = self.executor.run(task_id, t.tool, t.args, spec)
                 if t.tool == "write_file" and (lineage := self.exposure(user_id, t)):
