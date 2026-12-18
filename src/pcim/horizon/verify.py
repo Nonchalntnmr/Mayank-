@@ -43,7 +43,7 @@ def _plain(s: str) -> str:
     return " ".join(_MD.sub("", s).split())
 
 
-_ABBR = re.compile(r"\b(?:Dr|Mr|Mrs|Ms|Prof|St|No|vs|etc|e\.g|i\.e|Jr|Sr|Inc|Ltd|approx|Fig)\.$")
+_ABBR = re.compile(r"\b(?:Dr|Mr|Mrs|Ms|Prof|St|No|vs|etc|e\.g|i\.e|Jr|Sr|Inc|Ltd|approx|Fig|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|Mt|Co|Corp|Gen|Sen|Rep|Gov|Capt|Lt|Col|Sgt|Rev|Hon|[A-Z])\.$")
 _JOIN = re.compile(r";\s+|,\s+(?:but|and|while|whereas)\s+|\s+and\s+(?=(?:the|it|he|she|they|we|this|that|[A-Z][a-z]+\s+[a-z]+s?\b))")
 _FILLER = re.compile(r"^(?:sure|ok|okay|yes|no|thanks|thank you|hope|i hope|let me|here|great|certainly|of course)\b", re.I)
 _STOPS = set("the a an and or of to in on for with by at from is are be was were it this that these those".split())
@@ -157,7 +157,8 @@ def match(ci, claims: list[str], records: list[dict]) -> list[dict]:
         if state in ("sourced", "partial") and any(e["conflict"] for e in support):
             state = "contested"
         method = ("your records, read sentence by sentence: " + v["why"] + f" (store's embedder {ename})") if support \
-            else ("nothing of the claim is in your records: " + v["why"] if v["record"] else "no record of yours was close to it")
+            else ("nothing of the claim is in your records: " + v["why"] if v["record"] else
+                  (v["why"] if "own verification" in v["why"] else "no record of yours was close to it"))
         if v["untrusted"]:
             method += f"; {len(v['untrusted'])} record(s) held instructions, which are not evidence"
         out.append({"i": i, "text": c, "state": state, "evidence": support, "method": method,

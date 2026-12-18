@@ -1,7 +1,7 @@
 """Run horizon/verify.match on a labelled set and print the confusion matrix and the rates.
 
     PYTHONPATH=src PCIM_EMBEDDER=hashing-512 PCIM_HOME=/private/tmp/claude-501/omega/a13/home \
-      python experiments/thirdeye/measure.py tests/data/thirdeye_design.json [--json out.json]
+      python experiments/thirdeye/measure.py tests/fixtures/thirdeye/design.json [--json out.json]
 """
 import collections
 import json
@@ -33,6 +33,7 @@ def run(path):
 
 
 def report(rows):
+    rows = [r for r in rows if r["truth"] != "ambiguous"]   # ambiguous cases carry no label to score
     n = len(rows)
     cm = collections.Counter((r["truth"], r["state"]) for r in rows)
     lines = [f"n = {n}", "truth \\ state: " + " ".join(COLS)]
@@ -66,6 +67,8 @@ if __name__ == "__main__":
         json.dump(rows, open(sys.argv[sys.argv.index("--json") + 1], "w"), indent=1)
     if "--misses" in sys.argv:
         for r in rows:
+            if r["truth"] == "ambiguous":
+                continue
             ok = {"supported": "sourced", "paraphrased-supported": "sourced", "contradicted": "contradicted"}.get(r["truth"])
             bad = (ok and r["state"] != ok) or (not ok and r["state"] in ("sourced", "contradicted"))
             if bad:
