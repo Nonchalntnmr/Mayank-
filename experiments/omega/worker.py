@@ -121,6 +121,13 @@ if __name__ == "__main__":
     ap.add_argument("--seed", type=int, default=7)
     a = ap.parse_args()
     try:
+        # The checkout under test is the one on PYTHONPATH (run.py --src). Where pcim is also installed (CI installs it
+        # editable), an absent or broken --src would silently measure the installed copy instead: refuse that.
+        want = Path(os.environ.get("PYTHONPATH", "").split(os.pathsep)[0] or ".").resolve()
+        import pcim
+        got = Path(pcim.__file__).resolve()
+        if want not in got.parents:
+            raise ImportError(f"pcim would come from {got.parent}, not from the --src under test")
         out = TRACKS[a.track](a.seed)
     except (ImportError, AttributeError) as e:   # the feature or module is not in this checkout
         out = {"status": "not_available", "why": f"{type(e).__name__}: {e}"[:300]}
