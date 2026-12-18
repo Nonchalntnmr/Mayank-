@@ -84,64 +84,108 @@ class RunService:
 
     def advance(self, uid, project_id, run_id):
         with self.state.lock(uid, project_id):
+            applied = self._apply_pending(uid, project_id, run_id)
+            if applied is not None:
+                return applied
             run = self.get(uid, project_id, run_id)
-            return self.coordinator.advance(uid, project_id, run, lambda r: self._save(uid, project_id, r))
+            check = lambda: self.state.control_requested(uid, project_id, run_id) is not None  # noqa: E731
+            old = self.agent.pause_check, self.agent.cancel_check
+            self.agent.pause_check = self.agent.cancel_check = check
+            try:
+                out = self.coordinator.advance(uid, project_id, run, lambda r: self._save(uid, project_id, r))
+            finally:
+                self.agent.pause_check, self.agent.cancel_check = old
+            applied = self._apply_pending(uid, project_id, run_id)  # a request that arrived during the turn
+            return applied if applied is not None else out
 
     def _control(self, uid, pid, rid, action, text=None):
         with self.state.lock(uid, pid):
+            return self._apply(uid, pid, rid, action, text)
+
+    def _apply(self, uid, pid, rid, action, text=None):
+        """The lifecycle change itself; the caller holds the project lock."""
+        run = self.get(uid, pid, rid)
+        if run['status'] in ('succeeded', 'cancelled'):
+            raise ValueError('run is terminal')
+        if action in ('pause', 'resume') and run['status'] in ('interrupted', 'escalated', 'blocked'):
+            raise ValueError(f"a {run['status']} run cannot be {action}d; reconcile it (interrupted) or advance it (blocked)")
+        if action == 'cancel':
+            self.queue.reconcile_running(uid, pid)
+        if action == 'steer':
+            if not text or not text.strip():
+                raise ValueError('steering text is empty')
+            run['steers'].append(text)
+        elif action == 'resume':
+            if run['status'] != 'paused':
+                raise ValueError('only a paused run can resume; interrupted attempts require reconciliation')
+            run['status'] = run.pop('before_pause')
+        elif action == 'pause':
+            if run['status'] != 'paused':
+                run['before_pause'] = run['status']
+                run['status'] = 'paused'
+        elif action == 'cancel':
+            # Close first: cancelling tasks must not resume their model conversation.
+            for a in run['attempts']:
+                if a.get('session_id') and a['status'] not in ('succeeded', 'failed', 'incomplete'):
+                    # keep what the attempt did: a cancelled run still lists the writes left on disk
+                    w0 = next(x for x in run['work'] if x['id'] == a['work_id'])
+                    try:
+                        a['evidence'] = self.coordinator.evidence(uid, pid, w0, a)
+                        a['artifacts_left_on_disk'] = [x['path'] for x in a['evidence']['artifacts']]
+                    except Exception:  # noqa: BLE001 - evidence must never block a cancel
+                        pass
+                if a.get('session_id'):
+                    self.agent.close_session(uid, pid, a['session_id'])
+                for tid in a.get('pending', []):
+                    t = self.queue.get(uid, tid)
+                    if t.status not in ('succeeded', 'failed', 'cancelled', 'denied', 'interrupted', 'expired'):
+                        self.queue.cancel(uid, tid)
+                if a['status'] not in ('succeeded', 'failed', 'incomplete'):
+                    a['status'] = 'cancelled'
+            for w in run['work']:
+                if w['status'] != 'succeeded':
+                    w['status'] = 'cancelled'
+            run['status'] = 'cancelled'
+        event(run, 'run.' + action)
+        return self._save(uid, pid, run)
+
+    def _request(self, uid, pid, rid, action):
+        """cancel/pause: apply now if no worker holds the project; otherwise leave a durable request the worker
+        reads at its next safe point (before its next model step), so the request is never lost to the lock."""
+        from .run_state import LeaseConflict
+        try:
+            out = self._control(uid, pid, rid, action)
+            self.state.mark_control_applied(uid, pid, rid, action)
+            return out
+        except LeaseConflict:
             run = self.get(uid, pid, rid)
             if run['status'] in ('succeeded', 'cancelled'):
-                raise ValueError('run is terminal')
-            if action in ('pause', 'resume') and run['status'] in ('interrupted', 'escalated', 'blocked'):
-                raise ValueError(f"a {run['status']} run cannot be {action}d; reconcile it (interrupted) or advance it (blocked)")
-            if action == 'cancel':
-                self.queue.reconcile_running(uid, pid)
-            if action == 'steer':
-                if not text or not text.strip():
-                    raise ValueError('steering text is empty')
-                run['steers'].append(text)
-            elif action == 'resume':
-                if run['status'] != 'paused':
-                    raise ValueError('only a paused run can resume; interrupted attempts require reconciliation')
-                run['status'] = run.pop('before_pause')
-            elif action == 'pause':
-                if run['status'] != 'paused':
-                    run['before_pause'] = run['status']
-                    run['status'] = 'paused'
-            elif action == 'cancel':
-                # Close first: cancelling tasks must not resume their model conversation.
-                for a in run['attempts']:
-                    if a.get('session_id') and a['status'] not in ('succeeded', 'failed', 'incomplete'):
-                        # keep what the attempt did: a cancelled run still lists the writes left on disk
-                        w0 = next(x for x in run['work'] if x['id'] == a['work_id'])
-                        try:
-                            a['evidence'] = self.coordinator.evidence(uid, pid, w0, a)
-                            a['artifacts_left_on_disk'] = [x['path'] for x in a['evidence']['artifacts']]
-                        except Exception:  # noqa: BLE001 - evidence must never block a cancel
-                            pass
-                    if a.get('session_id'):
-                        self.agent.close_session(uid, pid, a['session_id'])
-                    for tid in a.get('pending', []):
-                        t = self.queue.get(uid, tid)
-                        if t.status not in ('succeeded', 'failed', 'cancelled', 'denied', 'interrupted', 'expired'):
-                            self.queue.cancel(uid, tid)
-                    if a['status'] not in ('succeeded', 'failed', 'incomplete'):
-                        a['status'] = 'cancelled'
-                for w in run['work']:
-                    if w['status'] != 'succeeded':
-                        w['status'] = 'cancelled'
-                run['status'] = 'cancelled'
-            event(run, 'run.' + action)
-            return self._save(uid, pid, run)
+                raise ValueError('run is terminal') from None
+            self.state.request_control(uid, pid, rid, action)
+            return run | {action + '_requested': True}
+
+    def _apply_pending(self, uid, pid, rid):
+        """Under the lock: apply a cancel or pause that was requested while a worker held the project."""
+        pending = self.state.control_requested(uid, pid, rid)
+        if pending:
+            run = self.get(uid, pid, rid)
+            try:
+                if run['status'] not in ('succeeded', 'cancelled'):
+                    run = self._apply(uid, pid, rid, pending)
+            except ValueError:
+                pass  # e.g. a pause on a run that is already interrupted: nothing to pause
+            self.state.mark_control_applied(uid, pid, rid, pending)
+            return self.get(uid, pid, rid)
+        return None
 
     def pause(self, uid, project_id, run_id):
-        return self._control(uid, project_id, run_id, 'pause')
+        return self._request(uid, project_id, run_id, 'pause')
 
     def resume(self, uid, project_id, run_id):
         return self._control(uid, project_id, run_id, 'resume')
 
     def cancel(self, uid, project_id, run_id):
-        return self._control(uid, project_id, run_id, 'cancel')
+        return self._request(uid, project_id, run_id, 'cancel')
 
     def steer(self, uid, project_id, run_id, text):
         return self._control(uid, project_id, run_id, 'steer', text)

@@ -233,9 +233,55 @@ def _now() -> str:
 def execute(ci, uid: str, plan_id: str, project_id: str, vendors: set[str], *, provider: str | None = None,
             model: str | None = None, agent: Agent | None = None, done: list[str] | None = None,
             retry: list[str] | None = None, cancel: bool = False) -> dict:
+    stop = _stop_marker(ci, plan_id)
+    if cancel and stop is not None:
+        try:
+            lock = plan_lock(ci, plan_id)
+            lock.__enter__()
+        except ExecError:
+            # Another process is running or resolving this plan: leave a durable stop request it reads before its
+            # next model step, then look once more in case it finished in between.
+            stop.touch(mode=0o600)
+            try:
+                lock = plan_lock(ci, plan_id)
+                lock.__enter__()
+            except ExecError:
+                return {"plan": ic.get(ci, uid, plan_id), "outcome": "cancel_requested"}
+        try:
+            return _execute_stoppable(ci, uid, plan_id, project_id, vendors, provider, model, agent, done, retry, cancel, stop)
+        finally:
+            lock.__exit__(None, None, None)
     with plan_lock(ci, plan_id):
-        return _execute(ci, uid, plan_id, project_id, vendors, provider=provider, model=model, agent=agent,
-                        done=done, retry=retry, cancel=cancel)
+        return _execute_stoppable(ci, uid, plan_id, project_id, vendors, provider, model, agent, done, retry, cancel, stop)
+
+
+def _stop_marker(ci, plan_id: str) -> Path | None:
+    if getattr(ci.store, "path", ":memory:") == ":memory:":
+        return None
+    return Path(ci.store.path).parent / f".plan-{plan_id}.stop"
+
+
+def _execute_stoppable(ci, uid, plan_id, project_id, vendors, provider, model, agent, done, retry, cancel, stop) -> dict:
+    """Run under the plan lock; a stop marker (a cancel from another process) ends it before the next model step."""
+    ws = Workspace(ci)
+    agent = agent or Agent(ci, ws, TaskQueue(ws, Governor(ws)))
+    if stop is not None and stop.exists() and not cancel:
+        stop.unlink(missing_ok=True)
+        cancel = True
+    old = agent.cancel_check, agent.pause_check
+    if stop is not None:
+        agent.cancel_check = agent.pause_check = stop.exists
+    try:
+        res = _execute(ci, uid, plan_id, project_id, vendors, provider=provider, model=model, agent=agent,
+                       done=done, retry=retry, cancel=cancel)
+    finally:
+        agent.cancel_check, agent.pause_check = old
+    if stop is not None and stop.exists():
+        stop.unlink(missing_ok=True)
+        if res["plan"]["status"] != "cancelled":
+            rec = ic.get(ci, uid, plan_id)
+            res = _cancel(ci, uid, rec, rec.setdefault("steps_state", {}), agent, project_id)
+    return res
 
 
 def _execute(ci, uid, plan_id, project_id, vendors, *, provider, model, agent, done, retry, cancel) -> dict:

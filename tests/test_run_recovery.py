@@ -110,3 +110,46 @@ def test_sigint_during_a_plan_step_records_the_step_interrupted(world):
     cc, (ci, ws, pid, q, agent, repo) = open_world(world, [])
     rec = ic.get(ci, "u", (world / "plan").read_text())
     assert rec["status"] == "interrupted" and rec["steps_state"]["s1"]["status"] == "interrupted"
+
+
+# ---- Fix C: a cancel from another process reaches the running worker
+
+def test_run_cancel_from_another_process_stops_the_worker_before_its_next_step(world):
+    p = child("run_slow", world, {"SLOW_S": "4"}, wait=False)
+    wait_for(world / "in_model_call")
+    svc, ws, pid, q, repo = service(world)
+    rid = (world / "rid").read_text()
+    got = svc.cancel("u", pid, rid)  # the worker holds the project lock: this used to raise LeaseConflict
+    assert got.get("cancel_requested") is True
+    assert svc.cancel("u", pid, rid).get("cancel_requested") is True
+    out, _ = p.communicate(timeout=30)
+    assert "ADVANCE_RETURNED" in out
+    run = svc.get("u", pid, rid)
+    assert run["status"] == "cancelled" and run["work"][0]["status"] == "cancelled"
+    assert not [t for t in q.list("u", pid) if t.tool == "write_file"], "no action ran after the cancel"
+    assert not (world / "repo" / "a.txt").exists()
+    assert svc.state.control_requested("u", pid, rid) is None
+
+
+def test_a_cancel_requested_while_nothing_is_alive_applies_on_the_next_advance(world):
+    svc, ws, pid, q, repo = service(world)
+    run = svc.start("u", pid, "g", {"mock"}, provider="mock", work=[{"id": "w1", "role": "builder", "objective": "o"}])
+    svc.state.request_control("u", pid, run["id"], "cancel")
+    assert svc.advance("u", pid, run["id"])["status"] == "cancelled"
+
+
+def test_plan_cancel_from_another_process_stops_the_executor(world):
+    assert child("plan_make", world)[0] == 0
+    p = child("plan_slow", world, {"SLOW_S": "4"}, wait=False)
+    wait_for(world / "in_model_call")
+    from pcim import intent_compiler as ic
+    from pcim import plan_exec as px
+    cc, (ci, ws, pid, q, agent, repo) = open_world(world, [])
+    plan = (world / "plan").read_text()
+    res = px.execute(ci, "u", plan, pid, {"mock"}, provider="mock", agent=agent, cancel=True)
+    assert res["outcome"] == "cancel_requested"
+    out, _ = p.communicate(timeout=30)
+    assert "EXECUTE_RETURNED" in out
+    rec = ic.get(ci, "u", plan)
+    assert rec["status"] == "cancelled" and rec["steps_state"]["s2"]["status"] == "cancelled"
+    assert not px._stop_marker(ci, plan).exists()

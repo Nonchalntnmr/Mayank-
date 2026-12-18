@@ -191,6 +191,33 @@ class RunStateStore:
             finally:
                 os.close(fd)
 
+    def request_control(self, user_id, project_id, run_id, action):
+        """A durable cancel/pause request that needs no project lock; one per action until applied."""
+        if action not in ('cancel', 'pause'):
+            raise ValueError('control request is cancel or pause')
+        n = self.store.query("SELECT COUNT(*) c FROM specialist_events WHERE run_id=? AND idem LIKE ?",
+                             (run_id, f'control-applied:{action}:%'))[0]['c']
+        return self.append_event(user_id, project_id, run_id, {'kind': 'control.' + action},
+                                 f'control:{action}:{n}')
+
+    def control_requested(self, user_id, project_id, run_id):
+        """'cancel' (wins) or 'pause' when a request has no matching applied marker; else None."""
+        for action in ('cancel', 'pause'):
+            req = self.store.query("SELECT COUNT(*) c FROM specialist_events WHERE run_id=? AND idem LIKE ?",
+                                   (run_id, f'control:{action}:%'))[0]['c']
+            done = self.store.query("SELECT COUNT(*) c FROM specialist_events WHERE run_id=? AND idem LIKE ?",
+                                    (run_id, f'control-applied:{action}:%'))[0]['c']
+            if req > done:
+                return action
+        return None
+
+    def mark_control_applied(self, user_id, project_id, run_id, action):
+        n = self.store.query("SELECT COUNT(*) c FROM specialist_events WHERE run_id=? AND idem LIKE ?",
+                             (run_id, f'control:{action}:%'))[0]['c']
+        for i in range(n):
+            self.append_event(user_id, project_id, run_id, {'kind': 'control.applied', 'action': action},
+                              f'control-applied:{action}:{i}')
+
     def is_live(self, user_id, project_id):
         """True while some process holds the project's worker lock (the kernel drops it when that process dies).
         In-memory stores cannot tell, so they say True: a status is never called stale on a guess."""
