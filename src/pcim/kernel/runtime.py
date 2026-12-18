@@ -32,7 +32,8 @@ from .core import Bus, Node, Store, key_of, open_store, run_graph
 DEFAULT_POLICY = {"weights": {}, "half_life_days": 30, "simulations": 800, "min_p": 0.2, "max_recoveries": 2,
                   "cache_days": 7, "optimize_every": 25, "workers": 8, "model_concurrency": 3,
                   "run_code": True, "tests": 8, "max_repairs": 2, "case_seconds": 2.0, "code_memory_mb": 512, "rewrite_versions": 3,
-                  "overlap_tests": True, "background_parallel": 3}
+                  "overlap_tests": True, "background_parallel": 3,
+                  "escalate_disputes": True, "escalation_usd": 0.25}
 PERCEPTION = ("Security", "Intent", "Memory")
 EXECUTION = ("Coding", "Tools", "Automation", "Recovery", "Verification", "Learning", "Optimization")
 # what each kind of step is believed to do before the kernel has measured it: Beta(a, b) on success,
@@ -104,7 +105,8 @@ def verification_summary(ver: dict) -> dict:
     return {"label": label, "evidence": label in EVIDENCE,
             "checks": [{"name": str(c.get("name"))[:120], "ok": bool(c.get("ok")), "how": str(c.get("how") or "")[:240]}
                        for c in (ver.get("checks") or [])[:12]],
-            "second": {"arm": second.get("arm"), "text": str(second.get("text") or "")[:600]} if second else None}
+            "second": {"arm": second.get("arm"), "text": str(second.get("text") or "")[:600]} if second else None,
+            "escalation": ver.get("escalation") if isinstance(ver.get("escalation"), dict) else None}
 
 
 class RunContext:
@@ -493,6 +495,8 @@ class Kernel:
         verified = bool(ver and ver.get("ok"))
         answers = None
         second = (ver or {}).get("second")
+        if (ver or {}).get("escalation", {}).get("sided_with") == "second" and isinstance(second, dict) and ans:
+            ans = {**ans, "text": second["text"], "arm": second.get("arm")}   # 2 of 3 models back the second answer
         if (ver or {}).get("disputed") and isinstance(second, dict) and second.get("text") and (ans or {}).get("text"):
             # two models disagree: the person sees both, each by name, and that neither is checked, never one of them alone
             first_by = (s.get("route") or {}).get("arm") or (ans or {}).get("arm") or "the first model"

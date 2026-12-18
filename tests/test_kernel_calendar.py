@@ -118,6 +118,7 @@ class Disagreeing(ScriptedModels):
 
 def test_when_two_models_disagree_both_answers_are_shown_and_neither_is_vouched_for():
     k = Kernel(Store(None), seed=1, audit=False, models=Disagreeing({"claude-cli:haiku": "4", "claude-cli:sonnet": "3"}))
+    k.policy["escalate_disputes"] = False   # a fixed double would only repeat itself as the arbiter (kernel/escalation.py)
     r = k.run("How many times does the letter 'a' appear in \"parallelogram\"?", allow_models=True, check=True,
               force={"plan": "model", "arm": "claude-cli:haiku"})
     assert r["status"] == "disputed" and not r["verified"]
@@ -142,6 +143,7 @@ def test_mayank_json_carries_both_answers(tmp_path, monkeypatch):
     def open_with_two(home=None, **kw):
         k = real(home, **kw)
         k.models = Disagreeing({"claude-cli:haiku": "4", "claude-cli:sonnet": "3"})
+        k.policy["escalate_disputes"] = False   # see the test above
         return k
     monkeypatch.setattr(runtime.Kernel, "open", classmethod(lambda cls, home=None, **kw: open_with_two(home, **kw)))
     d = front.request("How many times does the letter 'a' appear in \"parallelogram\"?", out=front.Out(as_json=True),

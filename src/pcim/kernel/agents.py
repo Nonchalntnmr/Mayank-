@@ -1111,7 +1111,11 @@ def corroborate(ctx, agent, ans: dict, v: dict) -> dict:
         return {**v, "checks": v["checks"] + [check], "second": {"arm": second, "text": text[:400]}}
     check = {"name": "a second model, asked separately, agrees" if same else "a second model, asked separately, disagrees",
              "ok": same, "how": f"{second}: {' '.join(text.split())[:120]} ({how})"}
-    return {**v, "checks": v["checks"] + [check], "corroborated": same, "disputed": not same, "second": {"arm": second, "text": text[:400]}}
+    out = {**v, "checks": v["checks"] + [check], "corroborated": same, "disputed": not same, "second": {"arm": second, "text": text[:400]}}
+    if not same:   # escalation (kernel/escalation.py): one cost-capped arbiter on a dispute; never "verified"
+        from .escalation import escalate
+        out = escalate(ctx, agent, ctx.get("objective")["original"], {"first": {"arm": first, "text": ans.get("text") or ""}, "second": {"arm": second, "text": text}}, out)
+    return out
 
 
 def check_cited(ctx, ans: dict) -> dict:
