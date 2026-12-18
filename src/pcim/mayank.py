@@ -729,17 +729,24 @@ def content_words(text: str) -> set[str]:
     return {_stem(w) for w in re.findall(r"[^\W_]+", str(text or "").lower()) if len(w) >= 3 and w not in STOPWORDS}
 
 
-def search(ci, uid: str, q: str, k: int = 24, **kw) -> dict:
+def search(ci, uid: str, q: str, k: int = 24, include_history: bool = False, **kw) -> dict:
     """Entities nearest the query by the store's embedder, plus exact word matches (named first). Each result says
     whether it is about the query at all (`about`): it shares a word that carries a subject (`shared`), or it is close
     in meaning, half way up the embedder's calibrated relevance band or more. The nearest of unrelated records are
-    still nearest, so the page needs to know when none is about it."""
+    still nearest, so the page needs to know when none is about it.
+
+    A memory that is no longer current (superseded, closed, retracted) is left out unless `include_history`: a
+    replaced `city = Lisbon` outranked `city = Austin` on a labelled set (docs/omega/04_memory.md). A memory row
+    also says where it came from (`trust`, `source`, `conflicted`) so a result can be weighed."""
     q = " ".join(str(q or "").split())[:300]
     if not q:
         return {"query": q, "results": []}
-    ents = field(ci, uid, **kw)["entities"]
+    fld = field(ci, uid, **kw)
+    ents, omitted = fld["entities"], int(fld.get("omitted") or 0)
+    if not include_history:
+        ents = [e for e in ents if e["kind"] != "memory" or e.get("status", "current") == "current"]
     if not ents:
-        return {"query": q, "results": []}
+        return {"query": q, "results": [], "omitted": omitted}
     m = _entity_vectors(ci, uid, ents)
     qv = np.asarray(ci.embedder.embed([q])[0], dtype=np.float32)
     sims = m @ qv
@@ -756,10 +763,35 @@ def search(ci, uid: str, q: str, k: int = 24, **kw) -> dict:
     scored.sort(key=lambda t: t[:4], reverse=True)
     kinds = {e["id"]: e["kind"] for e in ents}
     labels = {e["id"]: " ".join(e["label"].lower().split()) for e in ents}
-    rows = [{"id": i, "score": round(sc, 4), "semantic": round(se, 4), "lexical": round(lx, 3), "about": ab, "shared": sh}
-            for sc, se, lx, i, ab, sh in scored]
-    return {"query": q, "embedder": getattr(ci.embedder, "name", type(ci.embedder).__name__),
+    by_id = {e["id"]: e for e in ents}
+    rows = [{"id": i, "score": round(sc, 4), "semantic": round(se, 4), "lexical": round(lx, 3), "about": ab, "shared": sh,
+             **_provenance(by_id[i])} for sc, se, lx, i, ab, sh in scored]
+    if omitted:   # the field keeps only the newest MAX_ENTITIES: an older record must not hide from its own words
+        from .recall import recall
+        for h in recall(ci, uid, q, k=10, include_history=include_history):
+            if h.item_id in by_id:
+                continue
+            hay = h.text.lower()
+            lx = sum(w in hay for w in words) / len(words) if words else 0.0
+            sh = sorted(qwords & content_words(hay))
+            ab = bool(sh) or (hi > lo and (h.similarity - lo) / (hi - lo) >= ABOUT_RELEVANCE)
+            rows.append({"id": h.item_id, "score": round(h.similarity + 0.5 * lx, 4), "semantic": round(h.similarity, 4),
+                         "lexical": round(lx, 3), "about": ab, "shared": sh[:4], "trust": h.trust, "source": h.source,
+                         "conflicted": h.conflicted, "status": "current" if h.current else "superseded", "beyond_field": True})
+            kinds[h.item_id] = "memory"
+            labels[h.item_id] = " ".join(h.text.lower().split())
+        rows.sort(key=lambda r: (r["score"], r["semantic"], r["lexical"], r["id"]), reverse=True)
+    return {"query": q, "embedder": getattr(ci.embedder, "name", type(ci.embedder).__name__), "omitted": omitted,
             "results": known_first(rows, kinds, labels)[:max(1, min(k, 200))]}
+
+
+def _provenance(e: dict) -> dict:
+    """A memory result's trust, source and conflict flag, from its entity; other kinds add nothing."""
+    if e["kind"] != "memory":
+        return {}
+    meta = e.get("meta") or {}
+    return {"trust": meta.get("trust"), "source": e.get("source"), "conflicted": bool(meta.get("conflict")),
+            "status": e.get("status")}
 
 
 REQUESTS_SHOWN = 3   # a search shows at most this many of the person's own past requests

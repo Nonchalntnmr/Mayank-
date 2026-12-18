@@ -247,12 +247,17 @@ def _memory(session: Session, a: dict) -> dict:
         return {"ok": False, "error": "your consent does not let the voice model's vendor see your memory"}
     # privacy finding 1: the same guard as every other path to a vendor (SECRET, sensitivity ceiling, source grants,
     # instruction holds, lineage), then the credential tripwire; only what passes goes to the voice model.
+    # recall (current records only, with provenance) chooses; the guard decides what may be said.
+    from ..recall import recall
     from ..sovereignty.credentials import find_credentials
-    hits = session.ci.memory.search(session.uid, a["query"], k=25)
-    dec = session.ci.egress.filter(session.uid, [item for item, _score in hits], VENDOR, "realtime",
-                                   ref=f"phone:{session.call_id}"[:60])
+    hits = recall(session.ci, session.uid, a["query"], k=25)
+    by_id = {h.item_id: h for h in hits}
+    items = [it for it in (session.ci.store.get_item(h.item_id) for h in hits) if it is not None]
+    dec = session.ci.egress.filter(session.uid, items, VENDOR, "realtime", ref=f"phone:{session.call_id}"[:60])
     ok = [i for i in dec.allowed if not find_credentials(i.content)][:5]
-    return {"ok": True, "items": [{"text": i.content[:300], "kind": i.kind} for i in ok],
+    return {"ok": True, "items": [{"text": i.content[:300], "kind": i.kind, "trust": by_id[i.id].trust,
+                                   "recorded_at": by_id[i.id].recorded_at[:10], "conflicted": by_id[i.id].conflicted}
+                                  for i in ok],
             "withheld": len(hits) - len(ok)}
 
 

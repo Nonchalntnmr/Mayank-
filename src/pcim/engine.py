@@ -41,6 +41,7 @@ from .growth import ATTEMPT_LOG_MAX, BKT, independence_report, next_challenge
 from .intent import classify_task
 from .learning import ContinualLearner
 from .memory import TemporalMemory, effective_confidence
+from .recall import compact as compact_context
 from .planner import plan_queries
 from .policy.candidates import build_candidates, build_planned_candidates
 from .policy.learned import PopulationPrior
@@ -339,6 +340,9 @@ class PersonalCI:
         pol = self.learner.policy_for(user_id)
         sel = pol.select(cs, p_vec, budget, self.rng, propensity_samples=self.propensity_samples)
         chosen = [by_id[cs.ids[j]] for j in sel.idx]
+        # fold near-duplicates before render (dropping weak items is opt-in: PCIM_COMPACT_DROP=1; recall.py)
+        chosen, _ = compact_context(chosen, emb, np.vstack([task_emb[None, :], *([q_emb] if queries else [])]), band,
+                                drop=None if self.embedder.planned_retrieval else False)
 
         def pitem(i):
             return PacketItem(
