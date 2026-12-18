@@ -21,6 +21,7 @@ and every egress decision is in the hash-chained audit log.
 from __future__ import annotations
 
 import contextlib
+import copy
 import dataclasses
 import hashlib
 import hmac
@@ -317,7 +318,7 @@ class PersonalCI:
         now = utcnow()
         probs = classify_task(task)
         p_vec = np.array([probs[t] for t in TASK_TYPES])
-        everything = self.memory.current(user_id, now)
+        everything = self.memory.current(user_id, now, copy_items=False)  # read-only here; `chosen` is copied below
         current = [i for i in everything if in_scope(i, project_id)]
         ids, mat = self.memory.embeddings(user_id)
         emb = {i: mat[j] for j, i in enumerate(ids)} if mat is not None else {}
@@ -336,7 +337,7 @@ class PersonalCI:
             cs = build_planned_candidates(decision.allowed, emb, task_emb, q_emb, effective_confidence, now, band=band)
         pol = self.learner.policy_for(user_id)
         sel = pol.select(cs, p_vec, budget, self.rng, propensity_samples=self.propensity_samples)
-        chosen = [by_id[cs.ids[j]] for j in sel.idx]
+        chosen = [copy.copy(by_id[cs.ids[j]]) for j in sel.idx]
 
         def pitem(i):
             return PacketItem(

@@ -80,6 +80,7 @@ class _Field:
         self.entities: dict[str, dict] = {}
         self.links: list[dict] = []
         self.sources: list[dict] = []
+        self.skipped = 0   # records a source did not load because the field could not keep them (MAX_ENTITIES)
 
     def add(self, eid: str, kind: str, label, *, text="", t=None, status="", project=None, weight=0.5,
             source="", meta=None, t_end=None) -> str:
@@ -113,14 +114,15 @@ class _Field:
             self.links.append({"a": a, "b": b, "rel": rel, **({"t": _iso(t)} if t else {}), **({"how": how} if how else {})})
 
     def source(self, name: str, fn) -> None:
-        before = len(self.entities)
+        before, skipped = len(self.entities), self.skipped
         try:
             fn()
-            self.sources.append({"name": name, "entities": len(self.entities) - before, "error": None})
+            self.sources.append({"name": name, "entities": len(self.entities) - before + self.skipped - skipped,
+                                 "error": None})
         except Exception as e:  # one unreadable source must not blank the field; it is reported instead
             # The page gets a fixed phrase; the exception's own text, paths cut, goes to the server log.
             log.warning("MAYANK: the %s source failed: %s: %s", name, type(e).__name__, _clip(_no_paths(e), 300))
-            self.sources.append({"name": name, "entities": len(self.entities) - before,
+            self.sources.append({"name": name, "entities": len(self.entities) - before + self.skipped - skipped,
                                  "error": _source_error(e)})
 
 
@@ -196,7 +198,11 @@ def _trace(t) -> dict:
 
 # --------------------------------------------------------------------------- sources
 def _memory(f: _Field, ci, uid: str) -> None:
-    items = ci.memory.all(uid)
+    # the field keeps at most MAX_ENTITIES records in all, the newest by time, so no more than that many memories
+    # can survive: read only those, and say how many were left unread
+    total = int(ci.store.query("SELECT COUNT(*) AS n FROM items WHERE user_id=?", (uid,))[0]["n"])
+    items = ci.memory.all(uid, limit=MAX_ENTITIES) if total > MAX_ENTITIES else ci.memory.all(uid)
+    f.skipped += max(0, total - len(items))
     for i in items:
         current = i.is_current()
         status = "current" if current else ("superseded" if i.superseded_at else "closed")
@@ -536,7 +542,7 @@ def _beliefs(f: _Field, ci, uid: str) -> None:
 
 
 def _exchanges(f: _Field, ci, uid: str) -> None:
-    for r in ci.store.list_interactions(uid, with_payload=True)[-400:]:
+    for r in ci.store.list_interactions(uid, with_payload=True, newest=400):
         route = (r.get("receipt") or {}).get("route") or {}
         f.add(r["id"], "exchange", r.get("task") or route.get("purpose") or "request",
               text=r.get("response") or "", t=r.get("ts"), status=route.get("purpose") or r.get("task_type") or "",
@@ -613,7 +619,7 @@ def build(ci, uid: str, *, ws, queue, ledger, runs=None, project: bool = True) -
         calibration = None
     return {"entities": ents, "links": links, "sources": f.sources, "kinds": kinds, "next_challenge": next_challenge,
             "calibration": calibration,
-            "omitted": max(0, len(f.entities) - len(ents)), "demo": sum(e["demo"] for e in ents),
+            "omitted": max(0, len(f.entities) + f.skipped - len(ents)), "demo": sum(e["demo"] for e in ents),
             "cursor": audit_seq(ci, uid), "run_cursor": run_seq(ci, uid), "embedder": embedder, "regions": REGIONS,
             "projected": bool(project)}
 
