@@ -8,7 +8,7 @@ import codecs
 import fcntl
 import os
 import pty
-import select
+import selectors
 import signal
 import struct
 import subprocess
@@ -94,8 +94,11 @@ class Term:
     def pump(self, secs):
         end = time.monotonic() + secs
         while time.monotonic() < end:
-            r, _, _ = select.select([self.fd], [], [], 0.02)
-            if r:
+            # selectors, not select(): in a full test run this process may hold fds past FD_SETSIZE (1024)
+            if not hasattr(self, "_sel"):
+                self._sel = selectors.DefaultSelector()
+                self._sel.register(self.fd, selectors.EVENT_READ)
+            if self._sel.select(0.02):
                 try:
                     d = os.read(self.fd, 65536)
                 except OSError:
