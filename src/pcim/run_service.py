@@ -71,10 +71,19 @@ class RunService:
         run['shown_status'] = self._shown(uid, project_id, run)
         return run
 
+    # Adapters implementing only the RunState protocol (tests, in-memory doubles) have no durable requests.
+    def _pending_control(self, uid, pid, rid):
+        f = getattr(self.state, 'control_requested', None)
+        return f(uid, pid, rid) if f else None
+
+    def _mark_applied(self, uid, pid, rid, action):
+        f = getattr(self.state, 'mark_control_applied', None)
+        return f(uid, pid, rid, action) if f else None
+
     def _shown(self, uid, pid, run):
         # `running` with no worker holding the project lock is what a kill or Ctrl-C leaves behind: say so.
         if run['status'] in ('running', 'queued') and any(a['status'] == 'running' for a in run['attempts']) \
-                and not self.state.is_live(uid, pid):
+                and not getattr(self.state, 'is_live', lambda *_: True)(uid, pid):
             return 'interrupted'
         return run['status']
 
@@ -88,7 +97,7 @@ class RunService:
             if applied is not None:
                 return applied
             run = self.get(uid, project_id, run_id)
-            check = lambda: self.state.control_requested(uid, project_id, run_id) is not None  # noqa: E731
+            check = lambda: self._pending_control(uid, project_id, run_id) is not None  # noqa: E731
             old = self.agent.pause_check, self.agent.cancel_check
             self.agent.pause_check = self.agent.cancel_check = check
             try:
@@ -155,9 +164,11 @@ class RunService:
         from .run_state import LeaseConflict
         try:
             out = self._control(uid, pid, rid, action)
-            self.state.mark_control_applied(uid, pid, rid, action)
+            self._mark_applied(uid, pid, rid, action)
             return out
         except LeaseConflict:
+            if not hasattr(self.state, 'request_control'):
+                raise
             run = self.get(uid, pid, rid)
             if run['status'] in ('succeeded', 'cancelled'):
                 raise ValueError('run is terminal') from None
@@ -166,7 +177,7 @@ class RunService:
 
     def _apply_pending(self, uid, pid, rid):
         """Under the lock: apply a cancel or pause that was requested while a worker held the project."""
-        pending = self.state.control_requested(uid, pid, rid)
+        pending = self._pending_control(uid, pid, rid)
         if pending:
             run = self.get(uid, pid, rid)
             try:
@@ -174,7 +185,7 @@ class RunService:
                     run = self._apply(uid, pid, rid, pending)
             except ValueError:
                 pass  # e.g. a pause on a run that is already interrupted: nothing to pause
-            self.state.mark_control_applied(uid, pid, rid, pending)
+            self._mark_applied(uid, pid, rid, pending)
             return self.get(uid, pid, rid)
         return None
 

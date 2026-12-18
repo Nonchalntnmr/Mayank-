@@ -135,4 +135,5 @@ def main(name):
 
 if __name__ == "__main__":
     D = Path(sys.argv[2])
+    signal.signal(signal.SIGINT, signal.default_int_handler)  # a parent started in the background leaves SIGINT ignored
     main(sys.argv[1])
