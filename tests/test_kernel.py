@@ -438,7 +438,7 @@ def test_with_check_a_second_model_corroborates_or_disputes_and_neither_is_calle
     r = kernel(models=same).run("What is the capital of Australia?", allow_models=True, check=True, force={"plan": "model", "arm": "sim:haiku"})
     assert r["status"] == "corroborated" and not r["verified"] and same.calls == 2
     assert any("agrees" in c["name"] and "sim:sonnet" in c["how"] for c in r["checks"])
-    calls = iter(["Canberra.", "Sydney."])
+    calls = iter(["Canberra.", "Sydney.", "Melbourne."])   # the third is the escalation arbiter (kernel/escalation.py)
     split = ScriptedModels({"sim:haiku": (1.0, 1, 0.0), "sim:sonnet": (1.0, 1, 0.0)}, lambda p: next(calls))
     r = kernel(models=split).run("What is the capital of Australia?", allow_models=True, check=True, force={"plan": "model", "arm": "sim:haiku"})
     assert r["status"] == "disputed" and r["state"]["verification"]["second"]["text"] == "Sydney."
