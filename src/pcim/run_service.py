@@ -31,6 +31,7 @@ class RunService:
         run.pop('shown_status', None)  # derived on read, never stored
         saved = self.state.save(uid, pid, run['id'], run, run['revision'])
         self._events(uid, pid, saved)
+        saved['shown_status'] = self._shown(uid, pid, saved)
         return saved
 
     def _events(self, uid, pid, run):
