@@ -19,6 +19,8 @@ Pure over the record except for one audit event. Idempotent: re-linking after a 
 from __future__ import annotations
 
 import logging
+import posixpath
+import re
 from dataclasses import asdict, dataclass
 
 log = logging.getLogger(__name__)
@@ -164,3 +166,113 @@ def trace_check_plan(ci, uid: str, plan_id: str) -> list[str]:
         ws = Workspace(ci)
         tasks = [t.public() for t in TaskQueue(ws, Governor(ws)).list(uid, rec["project_id"], limit=10_000)]
     return trace_check(rec, tasks)
+
+
+# ---------------------------------------------------------------------- action scope
+# The IR says what the plan may do: the permissions its steps need, the constraints the person wrote, and the
+# files its text names. `action_check` holds the executed actions (the task rows) against that. It reads the
+# IR as stored: the executor verifies the keyed seal first (intent_ir.verify_record), so a changed IR never gets here.
+_PATH = re.compile(r"(?<![\w@])((?:[\w.-]+/)*[\w.-]*\w\.[A-Za-z][A-Za-z0-9]{0,5})(?![\w/])")
+_DIR = re.compile(r"(?<![\w@])((?:[\w.-]+/)+)(?![\w.-])")
+_NOT = r"(?:do not|don't|dont|never|must not|mustn't|should not|shouldn't|cannot|can't|without|no need to)"
+_WRITE_VERB = r"(?:modify|modifying|change|changing|edit|editing|write|writing|alter|altering|touch|touching|create|creating|overwrite|overwriting|delete|deleting)"
+_RUN_VERB = r"(?:run|running|execute|executing)"
+_BANNED_WRITE = re.compile(rf"\b{_NOT}\s+(?:\w+\s+)?{_WRITE_VERB}\b(?P<rest>[^.;\n]*)", re.I)
+_BANNED_RUN = re.compile(rf"\b{_NOT}\s+(?:\w+\s+)?{_RUN_VERB}\b(?P<rest>[^.;\n]*)", re.I)
+_READ_ONLY = re.compile(r"\bread[- ]only\b|\bno (?:file )?(?:changes|edits|writes|modifications)\b|\bnothing (?:is )?(?:changed|written|modified)\b", re.I)
+_BLANKET = re.compile(r"^\s*(?:(?:any|all|the|my|your|of the|of)\s+)*(?:files?|anything|code|source(?: code)?|repo(?:sitory)?|"
+                      r"project|codebase|workspace|directories|folders?)\b|^\W*$", re.I)
+_BLANKET_RUN = re.compile(r"^\s*(?:(?:any|all|the|my|your|of the)\s+)*(?:tests?|code|anything|commands?|scripts?|programs?|"
+                          r"test suite|suite)\b|^\W*$", re.I)
+
+
+def _norm(path: str) -> str:
+    p = posixpath.normpath(str(path or "").replace("\\", "/"))
+    return p[2:] if p.startswith("./") else p
+
+
+def _same(written: str, named: str) -> bool:
+    return written == named or written.endswith("/" + named) or named.endswith("/" + written)
+
+
+def _plan_text(rec: dict) -> str:
+    spec = rec.get("spec") or {}
+    parts = [spec.get("goal") or ""]
+    for s in spec.get("steps") or []:
+        parts.append(str(s.get("action") or ""))
+    for o in spec.get("outcomes") or []:
+        parts += [str(o.get("text") or ""), str(o.get("done_when") or "")]
+    parts += [str(c) for c in spec.get("success_criteria") or []]
+    return "\n".join(parts)
+
+
+def named_paths(rec: dict) -> tuple[set[str], set[str]]:
+    """(files, directories) the plan's own text names. Empty sets mean it names none, so paths are not judged."""
+    text = _plan_text(rec)
+    dirs = {_norm(m.group(1)) for m in _DIR.finditer(text)}
+    files = {_norm(m.group(1)) for m in _PATH.finditer(text) if not re.fullmatch(r"\d+\.\d+", m.group(1))}
+    return {f for f in files if f not in dirs and f != "."}, dirs
+
+
+def _banned(constraints: list[str]) -> tuple[list[tuple[str, str]], list[tuple[str, set[str]]], list[str]]:
+    """(blanket write bans, path-targeted write bans, run bans): each with the constraint text that says so."""
+    blanket, targeted, runs = [], [], []
+    for c in constraints:
+        if _READ_ONLY.search(c):
+            blanket.append(c)
+        for m in _BANNED_WRITE.finditer(c):
+            rest = m.group("rest")
+            if _BLANKET.search(rest):
+                blanket.append(c)
+            else:
+                paths = {_norm(x) for x in _PATH.findall(rest)} | {_norm(x) for x in _DIR.findall(rest)}
+                if paths:
+                    targeted.append((c, paths))
+        for m in _BANNED_RUN.finditer(c):
+            if _BLANKET_RUN.search(m.group("rest")):
+                runs.append(c)
+    return list(dict.fromkeys(blanket)), targeted, list(dict.fromkeys(runs))
+
+
+def action_check(rec: dict, tasks: list[dict]) -> list[str]:
+    """The executed actions that fall outside what the IR allows: one sentence each, empty when every action is in
+    scope. Judged: a file written or a test command run (a task that did not succeed changed nothing, so it is
+    not counted; reads are not judged). A legacy record with no IR has no scope to hold actions to: empty.
+
+    An action is out of scope when (1) the IR lists no permission for it (a write needs a `write` permission,
+    which a plan gets only from a step that changes files; running tests needs `run_tests` or `write`, since a
+    change is verified by running them); (2) a constraint forbids it ("do not modify any file", "read only",
+    "do not change <path>", "do not run tests"); or (3) a file is written that the plan's text never names
+    while it does name files (a named folder covers what is inside it)."""
+    ir = rec.get("ir")
+    if not ir:
+        return []
+    perms = {p.get("name"): p.get("granted") for p in ir.get("permissions") or [] if isinstance(p, dict)}
+    cons = [str(c.get("text") or "") for c in ir.get("constraints") or [] if isinstance(c, dict) and c.get("hard", True)]
+    blanket, targeted, run_bans = _banned(cons)
+    files, dirs = named_paths(rec)
+    out = []
+    for t in tasks:
+        if t.get("status") != "succeeded":
+            continue
+        tool, args, tid = t.get("tool"), t.get("args") or {}, str(t.get("id") or "")[-8:]
+        if tool == "write_file":
+            path = _norm(args.get("path", ""))
+            why = []
+            if "write" not in perms or perms.get("write") is False:
+                why.append("the plan has no step that changes files, so no write permission")
+            why += [f"constraint: {c[:80]}" for c in blanket]
+            why += [f"constraint: {c[:80]}" for c, ps in targeted if any(_same(path, x) or path.startswith(x.rstrip("/") + "/") for x in ps)]
+            if not why and (files or dirs) and not (any(_same(path, f) for f in files)
+                                                    or any(path.startswith(d.rstrip("/") + "/") for d in dirs)):
+                why.append("the plan does not name this file")
+            if why:
+                out.append(f"wrote {path or '?'} (task {tid}): " + "; ".join(dict.fromkeys(why)))
+        elif tool == "run_tests":
+            why = []
+            if "run_tests" not in perms and "write" not in perms:
+                why.append("the plan has no step that runs code or changes files")
+            why += [f"constraint: {c[:80]}" for c in run_bans]
+            if why:
+                out.append(f"ran the tests (task {tid}): " + "; ".join(dict.fromkeys(why)))
+    return out
