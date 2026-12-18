@@ -195,9 +195,10 @@ class Runtime:
                     self.bus.emit("verify", interaction=a["interaction_id"], i=c["i"], state=c["state"],
                                   evidence=[e["id"] for e in c["evidence"]], evidence_detail=c["evidence"],
                                   method=c["method"])
-                    if c["state"] == "contested":
+                    if c["state"] in ("contested", "contradicted"):   # a record says otherwise (verify.match)
                         self.bus.emit("contradiction", interaction=a["interaction_id"], i=c["i"],
-                                      evidence=[e["id"] for e in c["evidence"] if e["conflict"]])
+                                      evidence=[e["id"] for e in c["evidence"]
+                                                if e.get("conflict") or c["state"] == "contradicted"])
         except Exception as e:   # one failed step ends the turn with its reason, never the window
             t.error = f"{type(e).__name__}: {e}"[:300]
             t.raised = e
@@ -475,8 +476,12 @@ class Runtime:
             mu = pol.mean()
             cov = np.linalg.inv(pol.P)
             m = float(x @ mu)
-            v = float(x @ cov @ x) + float(pol.prior.noise_var)
-            return {"mean": round(m, 4), "sd": round(max(v, 0.0) ** 0.5, 4), "n": int(pol.n_updates)}
+            sm2 = float(x @ cov @ x)                       # variance of the mean: what more evidence shrinks
+            v = sm2 + float(pol.prior.noise_var)           # plus one outcome's own noise
+            # sd: spread of a single outcome; sd_mean: how sure MAYANK is of the mean, which is what a belief plot shows
+            # (Agent 08: the predictive sd floors near the noise, so it never showed learning)
+            return {"mean": round(m, 4), "sd": round(max(v, 0.0) ** 0.5, 4), "sd_mean": round(max(sm2, 0.0) ** 0.5, 4),
+                    "n": int(pol.n_updates)}
         except Exception:
             return None
 

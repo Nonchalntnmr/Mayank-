@@ -257,3 +257,13 @@ def test_a_follow_up_is_classified_and_routed_as_what_was_asked(ci, monkeypatch)
     seen.clear()
     rt.ask("write a python function that parses its price", follow=True)
     assert seen and all(s == "write a python function that parses its price" for s in seen)
+
+
+def test_the_belief_shown_narrows_with_evidence_while_one_outcomes_spread_does_not(ci):
+    """predictive(): sd_mean (how sure of the mean) shrinks as outcomes arrive; sd keeps one outcome's own noise."""
+    import numpy as np
+    rt = Runtime(ci, "ana")
+    pol = ci.learner.policy_for("ana")
+    x = np.ones(len(pol.mean())) / len(pol.mean()) ** 0.5
+    d = rt.predictive(x)
+    assert abs(d["sd_mean"] ** 2 + float(pol.prior.noise_var) - d["sd"] ** 2) < 1e-3

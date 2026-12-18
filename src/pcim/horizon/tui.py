@@ -1242,7 +1242,7 @@ def belief_plot(before: dict, after: dict, w: int, h: int) -> list[list]:
     W, H = cv.w, cv.h
 
     def curve(d, rgb, inten):
-        mu, sd = float(d["mean"]), max(float(d["sd"]), 1e-3)
+        mu, sd = float(d["mean"]), max(float(d.get("sd_mean", d["sd"])), 1e-3)   # how sure of the mean
         xs = [i / (W - 1) for i in range(W)]
         ys = [_m.exp(-0.5 * ((x - mu) / sd) ** 2) for x in xs]
         top = max(ys) or 1.0
