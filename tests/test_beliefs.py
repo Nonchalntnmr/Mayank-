@@ -211,7 +211,8 @@ def test_a_change_propagates_transitively_in_topological_order(world):
     assert sorted(next(p for p in r["propagated"] if p["id"] == d)["via"]) == sorted([b, c])
     pa = beliefs.own(0.9, [("contradicts", "strong")])
     want = {b: 0.8 * pa, c: 0.7 * pa}
-    want[d], want[e] = 0.6 * want[b] * want[c], None
+    # B and C share A: A counts once (the joint of B and C holding is 0.8 * 0.7 * own(A)), not once per path
+    want[d], want[e] = 0.6 * 0.8 * 0.7 * pa, None
     want[e] = 0.5 * want[d]
     for p in r["propagated"]:
         assert p["after"] == pytest.approx(want[p["id"]], abs=1e-12) and p["before"] > p["after"]
@@ -522,3 +523,12 @@ def test_the_field_carries_beliefs_their_links_and_calibration(world):
     assert any(l["rel"] == "debates" and l["a"] == d["id"] and l["b"] == w["hyp"] for l in f["links"])
     assert f["calibration"]["n"] == 0 and f["calibration"]["note"] == "0 resolved; 10 more needed"
     assert "belief" not in by[w["claim"]]["meta"]                           # no belief stated: nothing invented
+
+
+def test_a_shared_ancestor_is_counted_once_not_once_per_path():
+    """D rests on A and B, which both rest on C: P(A and B and C) = .9 * .9 * .8, not .9 * .9 * .8 * .8."""
+    def b(p, rests):
+        return {"stated": [{"p": p}], "evidence": [], "rests_on": rests, "kind": "claim", "label": "x"}
+    vals = beliefs._values({"beliefs": {"C": b(0.8, []), "A": b(0.9, ["C"]), "B": b(0.9, ["C"]), "D": b(0.99, ["A", "B"])}})
+    assert abs(vals["D"][1] - 0.99 * 0.9 * 0.9 * 0.8) < 1e-9
+    assert abs(vals["A"][1] - 0.72) < 1e-9      # a tree is unchanged
