@@ -1243,6 +1243,10 @@ _CANNOT = re.compile(r"not (?:sure|certain)|unsure|uncertain|(?:don't|do not|did
 _ASSENT = {"right", "correct", "correctly", "indeed", "exactly", "true", "accurate", "confirmed", "absolutely", "that's",
            "thats", "yep", "yeah", "answer"}
 _NEG = re.compile(r"\b(?:not|no|never|none|neither|nor)\b|n't\b", re.I)
+_UPW = re.compile(r"\b(?:rose|rise[sn]?|rising|grew|grow(?:s|n|ing)?|increas\w*|gain\w*|climb\w*|higher|improv\w*|surg\w*|jump\w*|"
+                  r"rall(?:y|ied|ies)|expand\w*|up)\b", re.I)
+_DNW = re.compile(r"\b(?:fell|fall(?:s|en|ing)?|drop\w*|decreas\w*|declin\w*|lower\w*|worsen\w*|shr[au]nk|shrink\w*|dip(?:s|ped)?|"
+                  r"plung\w*|slump\w*|contract\w*|reduc\w*|down)\b", re.I)
 _CAPS = re.compile(r"\b[A-Z][A-Z0-9-]+(?: [A-Z][A-Z0-9-]+)+\b")   # a formal name written in capitals: a Unicode name, a constant
 
 
@@ -1256,7 +1260,14 @@ def _focus(question: str) -> str:
     return paras[-1] if paras else q[-600:]
 
 
+def _contract(t: str) -> str:
+    t = re.sub(r"\b(can)['’]t\b", r"\1not", t, flags=re.I)
+    t = re.sub(r"\bwon['’]t\b", "will not", t, flags=re.I)
+    return re.sub(r"(\w)n['’]t\b", r"\1 not", t)
+
+
 def _clean(t: str) -> str:
+    t = _contract(t or "")
     return " ".join(re.sub(r"[*_`]", "", (t or "").replace("−", "-").replace("–", "-")).split())
 
 
@@ -1314,6 +1325,9 @@ def agree(a: str, b: str, question: str = "") -> tuple[bool | None, str]:
     if ya and yb and ya.group(1).lower() != yb.group(1).lower():
         return False, "one says yes, the other no"
     negates = bool(_NEG.search(a)) != bool(_NEG.search(b)) and not (ya and yb)
+    ua, da, ub, db = _UPW.search(a), _DNW.search(a), _UPW.search(b), _DNW.search(b)
+    if (ua and not da and db and not ub) or (da and not ua and ub and not db):
+        return False, "one says up, the other down"   # "rose 5%" and "fell 5%" share every number
     if ta or tb:
         if ta != tb:
             return False, "different dates, code points or times"

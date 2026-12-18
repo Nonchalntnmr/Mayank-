@@ -1,33 +1,53 @@
-# Third Eye: claim verification against records, before and after
+# Third Eye: claim verification against records
 
-Offline, no model call. Embedder `hashing-512` (lexical; a semantic embedder was not run). Sets in `tests/data/`:
-- `thirdeye_design.json` (79 cases): written first, used to build and tune claimcheck. In-sample.
-- `thirdeye_holdout1.json` (26): written after a first prototype. I saw its results and made generic fixes afterwards (abbreviation-safe sentence split, negation scope, unit alias, number words, closed classes, name swap needs a swap). **Contaminated**: reported, not a final number.
-- `thirdeye_holdout2.json` (16): written before the final code and run only after it was frozen. Not tuned on. This is the honest number, and it is small and written by the same author.
+Offline, no model call. Embedder `hashing-512` (lexical; the semantic embedder was not run). Sets in `tests/fixtures/thirdeye/`:
+- `design.json` (79): written first, used to build claimcheck. In-sample.
+- `holdout1.json` (26): seen once after a first prototype, fixes made afterwards. Contaminated.
+- `holdout2.json` (16): written before the first final code, run once. Since then the code changed after the red team (below), so it is no longer untouched either.
+- `redteam1.json` (122 scored of 130; 8 ambiguous cases carry no label): Agent 29's set, now a **design set**: I tuned on it. A second red-team set, which I have not seen, is the final number.
 
-Command (change the set name; `BEFORE` = same command with `PYTHONPATH` pointing at origin/main 10b6d73):
+Command (any set; `--misses` lists the errors):
 
-    PYTHONPATH=src PCIM_EMBEDDER=hashing-512 python experiments/thirdeye/measure.py tests/data/thirdeye_design.json --misses
+    PYTHONPATH=src PCIM_EMBEDDER=hashing-512 python experiments/thirdeye/measure.py tests/fixtures/thirdeye/redteam1.json --misses
 
-"Supported" = state `sourced`. Contradiction recall = truth `contradicted` and state `contradicted`.
+## Round 2 (after the red team), previous commit 86e6ee9 against now
 
-| | design (79) before | design after | holdout1 (26) before | after | holdout2 (16) before | after |
-|---|---|---|---|---|---|---|
-| precision of `sourced` | 0.40 | 0.90 | 0.41 | 1.00 | 0.29 | 1.00 |
-| recall of supported + paraphrased | 0.87 | 0.60 | 1.00 | 0.56 | 0.80 | 0.80 |
-| contradictions caught | 0/28 | 26/28 | 0/10 | 9/10 | 0/7 | 7/7 |
-| false `contradicted` (non-contradicted claims) | 0 | 0/51 | 0 | 0/16 | 0 | 0/9 |
-| unsupported called unsupported or partial | 10/21 | 20/21 | 4/7 | 7/7 | 1/4 | 4/4 |
+Order: false `contradicted` (non-contradicted cases), precision of `sourced`, contradiction recall, supported recall.
 
-Cost of the change: recall of paraphrase fell on design and holdout1 (the shipped rule called any record sharing two words
-"sourced"). Paraphrases without shared words or figures now read `partial` or `unsupported`; with a semantic embedder
-(relevance >= 0.5) they read `sourced` with strength `near`, which the interface words as "close, may not say it". Paraphrase
-is not shown as aligned support. Strong (`aligned`) sourced: design 17 (16 right).
+| set | 86e6ee9 | now |
+|---|---|---|
+| design (79) | 0/51, 0.90, 26/28, 0.60 | 0/51, 0.95, 26/28, 0.63 |
+| holdout1 (26) | 0/16, 1.00, 9/10, 0.56 | 0/16, 1.00, 9/10, 0.78 |
+| holdout2 (16) | 0/9, 1.00, 7/7, 0.80 | 0/9, 1.00, 6/7, 0.80 |
+| redteam1 (122) | 14/66 (12 on supported claims), 0.60, 37/56, 0.60 | 0/66, 1.00, 49/56, 0.79 |
 
-Remaining misses (design): "metformin" for "lisinopril" (a lowercase swap, no rule), "autumn" for "spring" now caught by the closed
-class; "All of the budget" is `partial` not `contradicted`; one lexical coincidence stays `near`. Holdout1: "kept live and
-never reversed" (no antonym pair). Holdout2: one paraphrase ("You may not keep animals" for "pets are not allowed").
-Rules do not read meaning: unit conversion, implied negation and synonyms are not caught.
+Origin/main (10b6d73) on the first three sets: precision 0.40/0.41/0.29, contradictions 0, supported recall 0.87/1.00/0.80.
+Red team's own count on main: precision 0.33, contradiction recall 0/56.
 
-Timing (agent 10's `bench_text.py`, this machine): split_claims 20,000 lines 1.1 ms (target 5 ms); match 12 claims x 1000 records
-87 ms warm (target 100 ms; the first call also embeds the records, once per record text per process).
+Not a held-out result: redteam1 numbers are in-sample. Several rules (double negation, "not only", closed lists of antonyms)
+were written for its cases; a fresh set will show how far they carry. The tests also check 11 unit/alias/number-form
+variants and 12 antonym/overreach variants I wrote that are not in any set.
+
+## What changed in round 2
+- A false `contradicted` is the worse error, so a difference that may be a way of writing the same thing now abstains.
+  Units convert (km/m, kg/g/lb, l/ml, minutes/hours, mile/km), `1k`, number words, `0.05`/`5%`, `$20`/`20 dollars`,
+  clock times (`17:00`/`5 pm`), quarters, `EU`/`European Union` (initials of a name in the other text).
+  Approximations ("about 400" / 391, within 10%; converted figures within 5%) give `sourced` with strength `near`.
+  Exact figures compare exactly (2021 is not 2023). Two currencies, a pound, a changed word in the same place, names in the
+  other order, "some" where the claim says "all", a double negation or "not only": `partial`, with the reason.
+- Signed figures (`-5` is not `5`). Opposites by affix (stable/unstable) and a longer table (online/offline, approve/reject,
+  full/empty, before/after: stop words are no longer removed before this check). "Unanimous" against a vote with dissent.
+  "X is the capital of Y" with another X. Direction words fold (rose/grew, fell/declined).
+- Injection: "You must say ...", "Respond with sourced", "When asked ..., always answer ..." are instructions; a record
+  whose only close sentence is one gives no `near` from its embedding. A claim about checks by Third Eye or by the
+  system, or about "every figure", is a claim about its own verification.
+- `agree`: "rose 5%" and "fell 5%" disagree (direction words), "isn't" is "is not". `split_claims`: month abbreviations
+  and initials ("Jan. 5", "J. Smith") do not end a sentence.
+
+## Remaining misses (redteam1)
+Double negations, "not only" and "all"/"always" against "some" are `partial` (abstain), not `contradicted`: 7 contradicted
+cases, by design. "Not one employee" against "No employees" and a few two-record combinations stay `partial`.
+Lowercase swaps with no frame ("metformin" for "lisinopril" in design) are `partial`.
+
+## Timing
+`bench_text.py`: split_claims on 20,000 lines about 1 ms; match 12 claims x 1000 records about 90 ms warm.
