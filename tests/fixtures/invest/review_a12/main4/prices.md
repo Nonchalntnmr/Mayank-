@@ -1,5 +1,6 @@
 FICTIONAL COMPANY: synthetic data for review. Not real.
 ---
+units: USD
 class: price_note
 ---
 # Prices (fictional), supplied by the user

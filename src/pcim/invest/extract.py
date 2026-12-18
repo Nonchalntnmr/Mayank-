@@ -43,6 +43,28 @@ _SCALE = {"billion": Decimal(1000), "bn": Decimal(1000), "million": Decimal(1), 
           "thousand": Decimal("0.001"), "k": Decimal("0.001")}
 
 
+_CUR = [(re.compile(r"€|\beuros?\b|\beur\b", re.I), "EUR"), (re.compile(r"£|\bpounds?\b|\bgbp\b", re.I), "GBP"),
+        (re.compile(r"¥|\byen\b|\bjpy\b", re.I), "JPY"), (re.compile(r"\bchf\b|swiss francs?", re.I), "CHF"),
+        (re.compile(r"\bcad\b|canadian dollars?", re.I), "CAD"), (re.compile(r"\baud\b|australian dollars?", re.I), "AUD"),
+        (re.compile(r"\$|\busd\b|\bus dollars?\b|\bdollars?\b", re.I), "USD")]
+MONEY_UNITS = ("USD_m", "USD_per_share")        # the unit names say USD for historical reasons; `currency` says which
+
+
+def currency_of(text: str) -> str | None:
+    """The one currency a piece of text names, or None when it names none or more than one."""
+    found = {code for rx, code in _CUR if rx.search(str(text or ""))}
+    return found.pop() if len(found) == 1 else None
+
+
+def doc_currency(doc) -> str | None:
+    """From `currency:` or `units:` in the front matter, else from the title line (`# Prices in US dollars`)."""
+    c = currency_of(doc.front.get("currency", "")) or currency_of(doc.front.get("units", ""))
+    if c:
+        return c
+    title = next((ln for ln in doc.lines[doc.body_from - 1:] if ln.lstrip().startswith("#")), "")
+    return currency_of(title)
+
+
 def front_scale(front: dict) -> Decimal | None:
     u = str(front.get("units", "")).lower()
     if "billion" in u:
@@ -110,8 +132,9 @@ def extract(docs: list[Doc]) -> dict:
     def amb(doc, i, metric, why):
         ambiguous.append({"file": doc.name, "line": i, "quote": norm(doc.lines[i - 1]), "metric": metric, "why": why})
 
-    def add(doc, i, entity, metric, period, value, unit, restated=False):
-        raw.append(Fact("", entity, metric, period, value, unit, _span(doc, i), doc.klass, "rule", restated))
+    def add(doc, i, entity, metric, period, value, unit, restated=False, cur=None):
+        raw.append(Fact("", entity, metric, period, value, unit, _span(doc, i), doc.klass, "rule", restated,
+                        currency=(cur or doc_currency(doc)) if unit in MONEY_UNITS else None))
 
     for doc in docs:
         if doc.problem:
@@ -133,7 +156,7 @@ def extract(docs: list[Doc]) -> dict:
             if sep:
                 cells = _cells(line, sep)
                 if any(find_period(c) for c in cells[1:]):
-                    header = (sep, [find_period(c) for c in cells])
+                    header = (sep, [find_period(c) for c in cells], [currency_of(c) for c in cells])
                     continue
                 metric = metric_of(cells[0])
                 if metric is None and header is None and not ent0:
@@ -162,7 +185,9 @@ def extract(docs: list[Doc]) -> dict:
                     if why:
                         orphans.append({"file": doc.name, "line": i, "quote": norm(line), "metric": metric, "why": why})
                     else:
-                        add(doc, i, ent0, metric, per, v, unit, "restated" in line.lower() or "revised" in line.lower())
+                        hc = header[2][k] if header and k < len(header[2]) else None
+                        add(doc, i, ent0, metric, per, v, unit, "restated" in line.lower() or "revised" in line.lower(),
+                            currency_of(c) or hc)
                 continue
             m = _KV.match(line)
             if not m:
@@ -209,7 +234,7 @@ def extract(docs: list[Doc]) -> dict:
             if why:
                 orphans.append({"file": doc.name, "line": i, "quote": norm(line), "metric": metric, "why": why})
             else:
-                add(doc, i, ent, metric, per, v, unit, restated)
+                add(doc, i, ent, metric, per, v, unit, restated, currency_of(_PERIOD_TXT.sub(" ", rest)))
     return {"raw": raw, "orphans": orphans, "unmapped": unmapped, "ambiguous": ambiguous}
 
 
@@ -217,7 +242,7 @@ def dedupe(raw: list[Fact]) -> list[Fact]:
     """Same entity, metric, period, value and unit from several lines is one fact with the other spans in `also`."""
     out, seen = [], {}
     for f in sorted(raw, key=lambda f: (f.span.file, f.span.line_start, f.metric)):
-        k = (f.entity, f.metric, f.period, f.value, f.unit)
+        k = (f.entity, f.metric, f.period, f.value, f.unit, f.currency)
         if k in seen:
             if f.span not in seen[k].also and f.span != seen[k].span:
                 seen[k].also.append(f.span)
@@ -264,4 +289,5 @@ def verify_proposal(p: dict, docs: list[Doc]):
     v, unit = parse_value(str(p["value_text"]), metric, front_scale(d.front))
     if v is None:
         return None, unit
-    return Fact("", ent, metric, per, v, unit, _span(d, ln), d.klass, "model-verified"), None
+    return Fact("", ent, metric, per, v, unit, _span(d, ln), d.klass, "model-verified",
+                currency=(currency_of(quote) or doc_currency(d)) if unit in MONEY_UNITS else None), None

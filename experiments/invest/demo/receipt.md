@@ -1,6 +1,6 @@
-# Execution receipt memo-757a286541
+# Execution receipt memo-c1aed24d59
 
-Format invest-receipt/1. Started 2026-12-17T20:00:57-0600, finished 2026-12-17T20:00:57-0600.
+Format invest-receipt/1. Started 2026-12-17T20:11:11-0600, finished 2026-12-17T20:11:11-0600.
 
 ## 1. Objective
 
@@ -11,11 +11,11 @@ Compared Northwind Quillworks and Brightmere Dynamics for Q3 FY2031 under valuat
 ## 2. Actions
 
 - read the folder: code, 0 model call(s), 6 document(s) (0.9 ms)
-- extract facts with line provenance: code, 0 model call(s), 32 fact(s), 2 orphan(s), 1 unmapped, 0 ambiguous (0.5 ms)
+- extract facts with line provenance: code, 0 model call(s), 32 fact(s), 2 orphan(s), 1 unmapped, 0 ambiguous (0.6 ms)
 - resolve consequential uncertainty (value of information): code, 0 model call(s), 1 question(s), 1 outcome-changing assumption(s) defaulted (0.3 ms)
-- calculate (each evaluated two ways): code, 0 model call(s), 37 calculation(s), 37 agree, 0 missing (0.8 ms)
+- calculate (each evaluated two ways): code, 0 model call(s), 37 calculation(s), 37 agree, 0 missing (0.7 ms)
 - scan for contradictions: code, 0 model call(s), 5 recorded, none resolved (0.1 ms)
-- write and tag claims (code sets every tag): code, 0 model call(s), computed 32, model-inference 4, sourced 22, unsupported 3 (2.8 ms)
+- write and tag claims (code sets every tag): code, 0 model call(s), computed 32, model-inference 4, sourced 24, unsupported 2 (2.9 ms)
 
 ## 3. Evidence
 
@@ -26,7 +26,7 @@ Compared Northwind Quillworks and Brightmere Dynamics for Q3 FY2031 under valuat
 | nwq_q3_call_transcript.md | transcript | e89b616981ebea95... | 16 | 4 |
 | nwq_q3_filing_excerpt.md | filing | b43ae8d059bb5bee... | 24 | 12 |
 | orphans.csv | user_note | 2808874356dc8dbe... | 3 | 0 |
-| prices.md | price_note | 1f67c01bd9191c95... | 8 | 2 |
+| prices.md | price_note | d3951e770fbd65fa... | 9 | 2 |
 
 32 facts, 2 orphan number(s), 0 ambiguous line(s), 1 unmapped label(s), 0 model proposal(s) rejected by the verifier. Left out: nothing.
 
@@ -35,11 +35,12 @@ Compared Northwind Quillworks and Brightmere Dynamics for Q3 FY2031 under valuat
 - quotes found word for word: 32 of 32
 - calculations two evaluations agree: 37 of 37 (same formula and inputs, evaluated in Decimal and in exact fractions: catches arithmetic slips only)
 - independent cross checks: 0 of 1 agree (a stated margin against the filing's numbers; a quarter-end gap counted by two date algorithms)
-- claims by tag: {'computed': 32, 'sourced': 22, 'model-inference': 4, 'unsupported': 3}
+- claims by tag: {'computed': 32, 'sourced': 24, 'model-inference': 4, 'unsupported': 2}
 - contradictions recorded: 5
 - contradictions resolved by code: 0
 - network: none: the package imports no network client
-- recommendation words: checked 131 line(s) of the memo's own text outside quotations: none found; 0 quoted source passage(s) contain such words, shown as attributed quotations and not as this memo's view
+- recommendation words: checked 143 line(s) of the memo; every line that echoes source text is attributed and searched apart, the rest is the memo's own words: none found; 0 attributed source passage(s) contain such words, shown as source text and not as this memo's view
+- not compared: different currencies: 0 calculation(s) (amounts in different currencies, or one unstated, are never combined; no conversion)
 
 ## 5. Cost
 
@@ -49,7 +50,7 @@ Total 0.0 USD; 0 model call(s); model: none (this run used no model).
 
 - metric_basis was assumed (valuation-led, default) and changes which side leads
 - 5 contradiction(s) unresolved
-- 3 claim(s) are unsupported
+- 2 claim(s) are unsupported
 
 ## 7. Limits
 

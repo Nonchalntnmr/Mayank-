@@ -1,5 +1,6 @@
 FICTIONAL COMPANY: synthetic data for tests. Not real.
 ---
+units: USD
 class: price_note
 ---
 # Share prices (fictional companies), supplied by the user; not live data

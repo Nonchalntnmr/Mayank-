@@ -1694,9 +1694,35 @@
    "why_tag": "a judgment resting on c26, c12, c27, c13; the premises are checked, the inference is not"
   },
   {
-   "asserts": "Northwind Quillworks market share is rising in its core segment.",
+   "asserts": "",
    "flags": [],
    "id": "k59",
+   "origin": "template",
+   "refs": [
+    "src:analyst_note.md:10"
+   ],
+   "section": "Guidance and forward-looking statements",
+   "tag": "sourced",
+   "text": "Quoted from analyst_note.md (source text, not this memo's view): \"The new product line should lift next year's results.\" [src:analyst_note.md:10]",
+   "why_tag": "quotes a line verbatim; the quotation is in the cited file"
+  },
+  {
+   "asserts": "",
+   "flags": [],
+   "id": "k60",
+   "origin": "template",
+   "refs": [
+    "src:nwq_q3_call_transcript.md:16"
+   ],
+   "section": "Guidance and forward-looking statements",
+   "tag": "sourced",
+   "text": "Quoted from nwq_q3_call_transcript.md (source text, not this memo's view): \"We expect continued demand through the year.\" [src:nwq_q3_call_transcript.md:16]",
+   "why_tag": "quotes a line verbatim; the quotation is in the cited file"
+  },
+  {
+   "asserts": "Northwind Quillworks market share is rising in its core segment.",
+   "flags": [],
+   "id": "k61",
    "origin": "template",
    "refs": [
     "src:analyst_note.md:8"
@@ -1709,7 +1735,7 @@
   {
    "asserts": "Estimated market share: 14% (my own guess, no source).",
    "flags": [],
-   "id": "k60",
+   "id": "k62",
    "origin": "template",
    "refs": [
     "src:analyst_note.md:9"
@@ -1718,19 +1744,6 @@
    "tag": "unsupported",
    "text": "Quoted from analyst_note.md (source text, not this memo's view): \"Estimated market share: 14% (my own guess, no source).\" [src:analyst_note.md:9]",
    "why_tag": "no cited record supports the number(s) 14"
-  },
-  {
-   "asserts": "The new product line should lift next year's results.",
-   "flags": [],
-   "id": "k61",
-   "origin": "template",
-   "refs": [
-    "src:analyst_note.md:10"
-   ],
-   "section": "Not supported by your documents",
-   "tag": "unsupported",
-   "text": "Quoted from analyst_note.md (source text, not this memo's view): \"The new product line should lift next year's results.\" [src:analyst_note.md:10]",
-   "why_tag": "the only mention is a note's assertion (analyst_note.md:10); no document supplies a figure or calculation for it"
   }
  ],
  "contradictions": [
@@ -1865,6 +1878,7 @@
  "facts": [
   {
    "also": [],
+   "currency": "USD",
    "entity": "Brightmere Dynamics",
    "extracted_by": "rule",
    "id": "f01",
@@ -1885,6 +1899,7 @@
   },
   {
    "also": [],
+   "currency": "USD",
    "entity": "Brightmere Dynamics",
    "extracted_by": "rule",
    "id": "f02",
@@ -1905,6 +1920,7 @@
   },
   {
    "also": [],
+   "currency": "USD",
    "entity": "Brightmere Dynamics",
    "extracted_by": "rule",
    "id": "f03",
@@ -1925,6 +1941,7 @@
   },
   {
    "also": [],
+   "currency": "USD",
    "entity": "Brightmere Dynamics",
    "extracted_by": "rule",
    "id": "f04",
@@ -1945,6 +1962,7 @@
   },
   {
    "also": [],
+   "currency": "USD",
    "entity": "Brightmere Dynamics",
    "extracted_by": "rule",
    "id": "f05",
@@ -1965,6 +1983,7 @@
   },
   {
    "also": [],
+   "currency": "USD",
    "entity": "Brightmere Dynamics",
    "extracted_by": "rule",
    "id": "f06",
@@ -1985,6 +2004,7 @@
   },
   {
    "also": [],
+   "currency": "USD",
    "entity": "Brightmere Dynamics",
    "extracted_by": "rule",
    "id": "f07",
@@ -2005,6 +2025,7 @@
   },
   {
    "also": [],
+   "currency": "USD",
    "entity": "Brightmere Dynamics",
    "extracted_by": "rule",
    "id": "f08",
@@ -2025,6 +2046,7 @@
   },
   {
    "also": [],
+   "currency": "USD",
    "entity": "Brightmere Dynamics",
    "extracted_by": "rule",
    "id": "f09",
@@ -2045,6 +2067,7 @@
   },
   {
    "also": [],
+   "currency": "USD",
    "entity": "Brightmere Dynamics",
    "extracted_by": "rule",
    "id": "f10",
@@ -2065,6 +2088,7 @@
   },
   {
    "also": [],
+   "currency": "USD",
    "entity": "Brightmere Dynamics",
    "extracted_by": "rule",
    "id": "f11",
@@ -2085,6 +2109,7 @@
   },
   {
    "also": [],
+   "currency": "USD",
    "entity": "Brightmere Dynamics",
    "extracted_by": "rule",
    "id": "f12",
@@ -2105,6 +2130,7 @@
   },
   {
    "also": [],
+   "currency": "USD",
    "entity": "Brightmere Dynamics",
    "extracted_by": "rule",
    "id": "f13",
@@ -2125,6 +2151,7 @@
   },
   {
    "also": [],
+   "currency": null,
    "entity": "Brightmere Dynamics",
    "extracted_by": "rule",
    "id": "f14",
@@ -2145,6 +2172,7 @@
   },
   {
    "also": [],
+   "currency": null,
    "entity": "Northwind Quillworks",
    "extracted_by": "rule",
    "id": "f15",
@@ -2165,6 +2193,7 @@
   },
   {
    "also": [],
+   "currency": "USD",
    "entity": "Northwind Quillworks",
    "extracted_by": "rule",
    "id": "f16",
@@ -2185,6 +2214,7 @@
   },
   {
    "also": [],
+   "currency": "USD",
    "entity": "Northwind Quillworks",
    "extracted_by": "rule",
    "id": "f17",
@@ -2205,6 +2235,7 @@
   },
   {
    "also": [],
+   "currency": "USD",
    "entity": "Northwind Quillworks",
    "extracted_by": "rule",
    "id": "f18",
@@ -2225,6 +2256,7 @@
   },
   {
    "also": [],
+   "currency": "USD",
    "entity": "Northwind Quillworks",
    "extracted_by": "rule",
    "id": "f19",
@@ -2245,6 +2277,7 @@
   },
   {
    "also": [],
+   "currency": "USD",
    "entity": "Northwind Quillworks",
    "extracted_by": "rule",
    "id": "f20",
@@ -2265,6 +2298,7 @@
   },
   {
    "also": [],
+   "currency": "USD",
    "entity": "Northwind Quillworks",
    "extracted_by": "rule",
    "id": "f21",
@@ -2285,6 +2319,7 @@
   },
   {
    "also": [],
+   "currency": "USD",
    "entity": "Northwind Quillworks",
    "extracted_by": "rule",
    "id": "f22",
@@ -2305,6 +2340,7 @@
   },
   {
    "also": [],
+   "currency": "USD",
    "entity": "Northwind Quillworks",
    "extracted_by": "rule",
    "id": "f23",
@@ -2325,6 +2361,7 @@
   },
   {
    "also": [],
+   "currency": "USD",
    "entity": "Northwind Quillworks",
    "extracted_by": "rule",
    "id": "f24",
@@ -2345,6 +2382,7 @@
   },
   {
    "also": [],
+   "currency": "USD",
    "entity": "Northwind Quillworks",
    "extracted_by": "rule",
    "id": "f25",
@@ -2365,6 +2403,7 @@
   },
   {
    "also": [],
+   "currency": "USD",
    "entity": "Northwind Quillworks",
    "extracted_by": "rule",
    "id": "f26",
@@ -2385,6 +2424,7 @@
   },
   {
    "also": [],
+   "currency": "USD",
    "entity": "Northwind Quillworks",
    "extracted_by": "rule",
    "id": "f27",
@@ -2405,6 +2445,7 @@
   },
   {
    "also": [],
+   "currency": "USD",
    "entity": "Northwind Quillworks",
    "extracted_by": "rule",
    "id": "f28",
@@ -2425,6 +2466,7 @@
   },
   {
    "also": [],
+   "currency": "USD",
    "entity": "Northwind Quillworks",
    "extracted_by": "rule",
    "id": "f29",
@@ -2445,6 +2487,7 @@
   },
   {
    "also": [],
+   "currency": null,
    "entity": "Northwind Quillworks",
    "extracted_by": "rule",
    "id": "f30",
@@ -2465,6 +2508,7 @@
   },
   {
    "also": [],
+   "currency": "USD",
    "entity": "Northwind Quillworks",
    "extracted_by": "rule",
    "id": "f31",
@@ -2474,17 +2518,18 @@
    "source_class": "price_note",
    "span": {
     "file": "prices.md",
-    "line_end": 7,
-    "line_start": 7,
+    "line_end": 8,
+    "line_start": 8,
     "page": null,
     "quote": "Northwind Quillworks share price: 52.40 (Q3 FY2031)",
-    "sha256": "1f67c01bd9191c95215bbf5c6292cbe056798afaef9d8ffa5a787c4c60dff4ce"
+    "sha256": "d3951e770fbd65fa2b3548fb1e176819e4b793cde117b508e4ce9870fedc4299"
    },
    "unit": "USD_per_share",
    "value": "52.40"
   },
   {
    "also": [],
+   "currency": "USD",
    "entity": "Brightmere Dynamics",
    "extracted_by": "rule",
    "id": "f32",
@@ -2494,11 +2539,11 @@
    "source_class": "price_note",
    "span": {
     "file": "prices.md",
-    "line_end": 8,
-    "line_start": 8,
+    "line_end": 9,
+    "line_start": 9,
     "page": null,
     "quote": "Brightmere Dynamics share price: 31.00 (Q3 FY2031)",
-    "sha256": "1f67c01bd9191c95215bbf5c6292cbe056798afaef9d8ffa5a787c4c60dff4ce"
+    "sha256": "d3951e770fbd65fa2b3548fb1e176819e4b793cde117b508e4ce9870fedc4299"
    },
    "unit": "USD_per_share",
    "value": "31.00"
@@ -2735,7 +2780,7 @@
    "text": "Bull for Brightmere Dynamics: a lower multiple suggests less is paid per unit of sales or earnings, which may also reflect lower expected growth. [c26] [c12] [c27] [c13]"
   }
  ],
- "id": "memo-757a286541",
+ "id": "memo-c1aed24d59",
  "interpretations": {
   "growth-led": {
    "12": {
@@ -3036,8 +3081,8 @@
  "tag_counts": {
   "computed": 32,
   "model-inference": 4,
-  "sourced": 22,
-  "unsupported": 3
+  "sourced": 24,
+  "unsupported": 2
  },
  "unmapped": [
   {

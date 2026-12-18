@@ -39,13 +39,15 @@ def build(R: dict) -> dict:
                    "independent_cross_checks": f"{sum(1 for x in R['cross_checks'] if x['agree'])} of {len(R['cross_checks'])} agree (a stated margin against the filing's numbers; a quarter-end gap counted by two date algorithms)",
                    "claims_by_tag": counts, "contradictions_recorded": len(R["contradictions"]),
                    "contradictions_resolved_by_code": 0, "network": "none: the package imports no network client",
-                   "recommendation_words": R["recommendation_check"]},
+                   "recommendation_words": R["recommendation_check"],
+                   "not_compared_different_currencies": [f"{m.entity} {m.metric} for {m.period}: {m.reason}" for m in R["missing"]
+                                                         if m.reason.startswith("not compared: different currencies")]},
         "cost": {"total_usd": R["cost_usd"], "model": R["model"], "model_calls": sum(s["model_calls"] for s in R["stages"]),
                  "by_stage": [{"stage": s["name"], "usd": s["cost_usd"]} for s in R["stages"]], "test_double": False},
         "uncertainties": [f"{a.slot} was assumed ({a.value}, {a.source}) and changes which side leads" for a in R["assumptions"]
                           if a.changes_outcome] + [f"{len(R['contradictions'])} contradiction(s) unresolved"] * bool(R["contradictions"])
                          + [f"{counts.get('unsupported', 0)} claim(s) are unsupported"] * bool(counts.get("unsupported"))
-                         + [f"{len(R['missing'])} calculation(s) could not be made" for _ in [0]] * bool(R["missing"]),
+                         + [f"{len(R['missing'])} calculation(s) could not be made (including those not compared for different currencies)"] * bool(R["missing"]),
         "limits": LIMITS,
         "decisions_for_the_person": R["decisions"],
         "context": {"diff": R["diff"], "saved_to": R.get("saved_to")},
@@ -66,10 +68,13 @@ def markdown(r: dict) -> str:
     L += ["", f"{e['facts']} facts, {e['orphans']} orphan number(s), {e['ambiguous']} ambiguous line(s), {e['unmapped']} unmapped label(s), {e['rejected_by_verifier']} model proposal(s) rejected by the verifier. "
           f"Left out: {e['left_out'] or 'nothing'}.", "", "## 4. Checks", ""]
     for k, v in r["checks"].items():
-        if k == "recommendation_words":
-            L.append(f"- recommendation words: checked {v['checked_lines']} line(s) of the memo's own text outside quotations: "
-                     f"{'none found' if v['passed'] else 'FOUND ' + str(v['own_hits'])}; {len(v['quoted_source_hits'])} quoted source "
-                     "passage(s) contain such words, shown as attributed quotations and not as this memo's view")
+        if k == "not_compared_different_currencies":
+            L.append(f"- not compared: different currencies: {len(v)} calculation(s) (amounts in different currencies, or one unstated, "
+                     "are never combined; no conversion)" + "".join(f"\n  - {x}" for x in v))
+        elif k == "recommendation_words":
+            L.append(f"- recommendation words: checked {v['checked_lines']} line(s) of the memo; every line that echoes source text is attributed and searched apart, the rest is the memo's own words: "
+                     f"{'none found' if v['passed'] else 'FOUND ' + str(v['own_hits'])}; {len(v['quoted_source_hits'])} attributed source "
+                     "passage(s) contain such words, shown as source text and not as this memo's view")
         else:
             L.append(f"- {k.replace('_', ' ')}: {v}")
     c = r["cost"]
