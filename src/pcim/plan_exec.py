@@ -41,6 +41,7 @@ import os
 from pathlib import Path
 
 from . import intent_compiler as ic
+from . import intent_ir
 from . import intent_trace
 from .agent import Agent
 from .governor import Governor
@@ -245,6 +246,73 @@ def _now() -> str:
     return utcnow().isoformat()
 
 
+def _seal_check(ci, uid: str, rec: dict) -> None:
+    """Refuse to run a plan whose stored IR was changed after it was sealed. A legacy record with no IR runs, with
+    an "unsealed" note on it (and an audit event) saying that no scope was held against its actions."""
+    if not rec.get("ir"):
+        rec["ir_note"] = "unsealed: this plan has no IR, so its actions are not checked against a scope"
+        ci.audit.append(uid, "plan.unsealed", plan=rec["id"])
+        return
+    rec.pop("ir_note", None)
+    bad = intent_ir.verify_record(ci, uid, rec)
+    if bad:
+        codes = ", ".join(dict.fromkeys(v.code for v in bad))
+        ci.audit.append(uid, "plan.ir_refused", plan=rec["id"], codes=codes)
+        raise ExecError(f"the plan's IR does not verify ({codes}): {bad[0].message[:160]}. Nothing was executed; "
+                        "compile the plan again.")
+
+
+def _plan_tasks(queue: TaskQueue, uid: str, project_id: str, rec: dict) -> list[dict]:
+    """Every task this plan's sessions ran: the ids its states name, plus each session's tasks since it started
+    (so an action taken after a resumed approval is seen too)."""
+    states = [rec.get("contract_state") or {}] + list((rec.get("steps_state") or {}).values())
+    ids: list[str] = []
+    sessions: dict[str, str] = {}
+    for st in states:
+        if not isinstance(st, dict):
+            continue
+        for k in ("tasks", "pending"):
+            ids += [t for t in st.get(k) or [] if isinstance(t, str)]
+        ids += [t for t in (st.get("task_status") or {}) if isinstance(t, str)]
+        if st.get("session"):
+            sessions[st["session"]] = min(st.get("started") or "", sessions.get(st["session"], "\uffff"))
+    out: dict[str, dict] = {}
+    for tid in dict.fromkeys(ids):
+        try:
+            out[tid] = queue.get(uid, tid).public()
+        except Exception:
+            continue
+    if sessions:
+        for t in reversed(queue.list(uid, project_id, limit=10_000)):
+            if t.session_id in sessions and t.created_at >= sessions[t.session_id]:
+                out.setdefault(t.id, t.public())
+    return sorted(out.values(), key=lambda t: str(t.get("created_at") or ""))
+
+
+def _scope_check(ci, uid: str, queue: TaskQueue, project_id: str, rec: dict) -> list[str]:
+    """The actions this run took that the IR does not allow; recorded on the record and in the audit log. If the
+    check itself fails on a plan that has an IR, that is reported as a violation: an unchecked run is not a clean one."""
+    try:
+        found = intent_trace.action_check(rec, _plan_tasks(queue, uid, project_id, rec))
+    except Exception as e:
+        found = [f"the scope check could not run ({type(e).__name__}: {str(e)[:120]}), so the actions are unverified"] \
+            if rec.get("ir") else []
+    if found:
+        rec["scope_violations"] = found
+        ci.audit.append(uid, "plan.scope", plan=rec["id"], violations=len(found), first=found[0][:200])
+    else:
+        rec.pop("scope_violations", None)
+    return found
+
+
+def _unmeet(rec: dict, found: list[str]) -> None:
+    """Out-of-scope actions mean no outcome of this plan reads as met: the person reviews what was done."""
+    for oid, o in (rec.get("outcomes_state") or {}).items():
+        if isinstance(o, dict) and o.get("status") == "met":
+            rec["outcomes_state"][oid] = dict(o, status="unmet", blocked_by="out-of-scope actions",
+                                              scope_violations=len(found))
+
+
 # ---------------------------------------------------------------------- execute
 def execute(ci, uid: str, plan_id: str, project_id: str, vendors: set[str], *, provider: str | None = None,
             model: str | None = None, agent: Agent | None = None, done: list[str] | None = None,
@@ -319,6 +387,7 @@ def _execute(ci, uid, plan_id, project_id, vendors, *, provider, model, agent, d
 
     if cancel:
         return _cancel(ci, uid, rec, state, agent, project_id)
+    _seal_check(ci, uid, rec)
 
     for x in done or []:
         if x in outcomes:
@@ -455,11 +524,14 @@ def _execute(ci, uid, plan_id, project_id, vendors, *, provider, model, agent, d
         state.setdefault(sid, {"status": "not_started"})
     rec["steps_state"] = state
     rec["outcomes_state"] = _outcomes(rec, state)
+    scope = _scope_check(ci, uid, queue, project_id, rec)
+    if scope:
+        _unmeet(rec, scope)
     o_status = [v["status"] for v in rec["outcomes_state"].values()]
     steps_ok = all(state[s]["status"] in DONE for s in order)
     if halt:
         rec["status"] = halt
-    elif steps_ok and all(s in ("met", "yours_done") for s in o_status):
+    elif steps_ok and all(s in ("met", "yours_done") for s in o_status) and not scope:
         rec["status"] = "done"
     elif "yours_pending" in o_status or any(state[s]["status"] in ("yours", "blocked") for s in order):
         rec["status"] = "awaiting_you"
@@ -617,12 +689,15 @@ def _execute_contract(ci, uid: str, rec: dict, project_id: str, vendors: set[str
 
     rec["steps_state"] = state
     rec["outcomes_state"] = _contract_outcomes(rec, evidence_ok, attempted=(cs.get("status") == "done"))
+    scope = _scope_check(ci, uid, queue, project_id, rec)
+    if scope:
+        _unmeet(rec, scope)
     o_status = [v["status"] for v in rec["outcomes_state"].values()]
     denials = cs.get("denials") or []
     bookkeeping = cs.get("bookkeeping_failures") or []
     if halt:
         rec["status"] = halt
-    elif all(s in ("met", "yours_done") for s in o_status):
+    elif all(s in ("met", "yours_done") for s in o_status) and not scope:
         rec["status"] = "done"
     elif "yours_pending" in o_status or any(state[s]["status"] in ("yours", "blocked") for s in order):
         rec["status"] = "awaiting_you"
@@ -744,6 +819,11 @@ def render(res: dict) -> str:
         L.append(f"Outcome: {rec['outcome_success']['status']} · checklist {pc.get('steps_done', 0)}/{pc.get('steps_total', 0)}"
                  f" · authorization: " + ("clean" if ac.get("clean", True) else f"{len(ac.get('denials') or [])} denied")
                  + (f" · met means: {basis}" if basis else ""))
+    if rec.get("scope_violations"):
+        L.append("Actions outside what this plan allowed (review them; the plan is not done):")
+        L += [f"  ! {v}" for v in rec["scope_violations"][:12]]
+    if rec.get("ir_note"):
+        L.append(f"Note: {rec['ir_note']}")
     if rec["status"] != "done":
         L.append(f"Not done: {rec['status']}. Nothing above is complete unless it says done, met or yours_done.")
     return "\n".join(L)
