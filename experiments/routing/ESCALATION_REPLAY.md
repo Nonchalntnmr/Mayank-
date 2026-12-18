@@ -6,7 +6,7 @@ tested on the frozen replication set (`experiments/confidently_wrong_v2/sets/rep
 
 Command (no model is called; fresh `PCIM_HOME`):
 
-    PCIM_HOME=/private/tmp/claude-501/omega/a06/home PCIM_EMBEDDER=hashing-512 PYTHONPATH=src \
+    PCIM_HOME=$(mktemp -d) PCIM_EMBEDDER=hashing-512 PYTHONPATH=src \
       python experiments/routing/escalation_replay.py [--cap 0.25]
 
 Data: `experiments/confidently_wrong_v2/results/test-live/rows.jsonl` (the 104 MAYANK runs with status `disputed`). The

@@ -325,9 +325,9 @@ def main(argv=None) -> int:
     ap.add_argument("--out")
     ap.add_argument("--home")
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--main-src", default="/private/tmp/claude-501/omega/a23/main/src",
+    ap.add_argument("--main-src", default=str(Path(tempfile.gettempdir()) / "omega-personal" / "main" / "src"),
                     help="src/ of an `git archive origin/main` extraction")
-    ap.add_argument("--scratch", default="/private/tmp/claude-501/omega/a23")
+    ap.add_argument("--scratch", default=str(Path(tempfile.gettempdir()) / "omega-personal"))
     a = ap.parse_args(argv)
     if a.worker:
         run = scenario(a.home, a.seed)

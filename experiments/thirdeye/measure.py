@@ -1,6 +1,6 @@
 """Run horizon/verify.match on a labelled set and print the confusion matrix and the rates.
 
-    PYTHONPATH=src PCIM_EMBEDDER=hashing-512 PCIM_HOME=/private/tmp/claude-501/omega/a13/home \
+    PYTHONPATH=src PCIM_EMBEDDER=hashing-512 PCIM_HOME=$(mktemp -d) \
       python experiments/thirdeye/measure.py tests/fixtures/thirdeye/design.json [--json out.json]
 """
 import collections
@@ -18,7 +18,7 @@ COLS = ["sourced", "contradicted", "partial", "contested", "unsupported"]
 
 def run(path):
     cases = json.load(open(path))
-    home = tempfile.mkdtemp(prefix="thirdeye-", dir="/private/tmp/claude-501/omega/a13")
+    home = tempfile.mkdtemp(prefix="thirdeye-")
     try:
         ci = PersonalCI(home + "/data", seed=0)
         ci.onboard("ana", "", ("mock",))

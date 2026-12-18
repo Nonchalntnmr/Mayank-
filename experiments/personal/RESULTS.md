@@ -43,7 +43,7 @@ hypothesis, not re-labelled.
 Command (from the repo root; `origin_main` is `git archive origin/main` extracted to scratch, commit 10b6d73):
 
 ```
-git archive origin/main | (mkdir -p /private/tmp/claude-501/omega/a23/main && tar -x -C /private/tmp/claude-501/omega/a23/main)
+git archive origin/main | (mkdir -p "${TMPDIR:-/tmp}/omega-personal/main" && tar -x -C "${TMPDIR:-/tmp}/omega-personal/main")
 PYTHONPATH=src PCIM_EMBEDDER=hashing-512 ~/projects/contextual-intelligence/.venv/bin/python experiments/personal/run.py
 PYTHONPATH=src PCIM_EMBEDDER=hashing-512 .../python -m pytest tests/test_personal_effect.py
 ```

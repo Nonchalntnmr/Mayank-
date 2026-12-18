@@ -20,7 +20,7 @@ ap.add_argument("--embedder", default="hashing-512")
 ap.add_argument("--out")
 a = ap.parse_args()
 os.environ["PCIM_EMBEDDER"] = a.embedder
-home = tempfile.mkdtemp(dir="/private/tmp/claude-501/omega/a04/", prefix="recall_")
+home = tempfile.mkdtemp(prefix="recall_")
 os.environ["PCIM_HOME"] = home
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tests" / "fixtures"))
 import recall_set as S  # noqa: E402

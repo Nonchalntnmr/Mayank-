@@ -29,6 +29,16 @@ class Rec:
                              model=self.model, provider="claude-cli")
 
 
+@pytest.fixture(autouse=True)
+def _a_claude_cli_routing_can_see(tmp_path, monkeypatch):
+    """The adapters below are recorders, so nothing runs a CLI; routing still asks whether `claude` is on PATH
+    (registry.availability). A stand-in executable answers that the same way on every machine, CI included."""
+    b = tmp_path / "claude"
+    b.write_text("#!/bin/sh\nexit 0\n")
+    b.chmod(0o755)
+    monkeypatch.setenv("PCIM_CLAUDE_BIN", str(b))
+
+
 def make(tmp_path, users=("u",)):
     ci = PersonalCI(tmp_path / "data", seed=0)
     for u in users:

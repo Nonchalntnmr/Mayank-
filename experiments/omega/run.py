@@ -3,7 +3,7 @@
     python experiments/omega/run.py --src /path/to/checkout/src --label before|after [--tracks t2,t1,t7] [--seed 7]
 
 Each track runs in a subprocess with PYTHONPATH=<src>, PCIM_EMBEDDER=hashing-512 and a fresh PCIM_HOME under
-/private/tmp/claude-501/omega/a12/. A missing feature is recorded as not_available; a crash as error.
+the system temp folder (OMEGA_SCRATCH overrides it). A missing feature is recorded as not_available; a crash as error.
 Results: experiments/omega/results/<label>/results.json
 """
 import argparse
@@ -11,11 +11,12 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-TMP = Path("/private/tmp/claude-501/omega/a12")
+TMP = Path(os.environ.get("OMEGA_SCRATCH") or tempfile.gettempdir()) / "omega-eval"
 
 
 def main() -> int:
