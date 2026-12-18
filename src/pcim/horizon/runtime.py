@@ -72,6 +72,8 @@ class Turn:
     first_text_s: float | None = None   # when the first words of the answer appeared (streaming)
     check: dict | None = None
     raised: BaseException | None = None
+    follows: dict | None = None   # the earlier exchanges sent with it (conversation.py): turns, what was left out
+    read_as: str | None = None    # a calculation that continued the last one, as it was computed
 
 
 class Runtime:
@@ -90,6 +92,8 @@ class Runtime:
         self._field = None
         self._field_lock = threading.Lock()
         self.turns: list[Turn] = []
+        from ..conversation import Conversation
+        self.conversation = Conversation()   # this sitting's exchanges, for follow-ups (the terminal asks with follow=True)
 
     # ------------------------------------------------------------------ the field
     def field_kw(self) -> dict:
@@ -120,11 +124,14 @@ class Runtime:
         return mayank.search(self.ci, self.uid, q, k=k, **self.field_kw())
 
     # ------------------------------------------------------------------ a question
-    def ask(self, question: str, first: dict | None = None, raise_errors: bool = False, pinned: str | None = None) -> Turn:
+    def ask(self, question: str, first: dict | None = None, raise_errors: bool = False, pinned: str | None = None,
+            follow: bool = False) -> Turn:
         """Run one question through every step, emitting as each becomes true. Blocking: a window runs it
         on a worker thread so drawing and typing never wait for it. `first` is Amplify Mode's own answer
         (mayank.ask). `raise_errors`: the API wants the failure itself (to answer 409/502), after the
-        session has recorded it."""
+        session has recorded it. `follow`: the question continues this sitting's conversation, so the earlier
+        exchanges go with it as fenced data (conversation.py decides which may), and retrieval reads the
+        question with the one before it; the exchange is then added to the conversation."""
         from .. import mayank
         from ..engine import RoutingError
         t = Turn(question=" ".join(str(question or "").split())[:4000])
@@ -135,7 +142,12 @@ class Runtime:
             t.words = sorted(mayank.content_words(t.question))[:12]
             self.bus.emit("intent", text=t.question, words=t.words)
 
-            res = self.search(t.question, k=24)
+            request, query = t.question, t.question
+            if follow and first is None and len(self.conversation):
+                request, t.follows = self.conversation.prompt(t.question, self.ci, self.uid)
+                if t.follows["turns"]:
+                    query = self.conversation.query(t.question)
+            res = self.search(query, k=24)
             ents = self.entities()
             t.hits = [r for r in res["results"] if r["id"] in ents]
             self.bus.emit("retrieve", hits=[{"id": r["id"], "score": r["score"], "about": r["about"],
@@ -143,7 +155,7 @@ class Runtime:
                                             for r in t.hits[:16]],
                           about=sum(1 for r in t.hits if r["about"]), embedder=res.get("embedder"))
 
-            md = self.ci.resolve_mode(self.uid, t.question)
+            md = self.ci.resolve_mode(self.uid, t.question)   # classified and routed on what was asked (classify_as)
             plan = self.ci.route(self.uid, t.question, mode=md.mode, pinned=pinned)
             t.plan = {"chosen": plan.chosen.key if plan.chosen else None,
                       "fallbacks": [c.key for c in plan.candidates[1:]], "mode": md.mode,
@@ -151,11 +163,14 @@ class Runtime:
                       "for_you": self.for_you(md), "space": space(plan)}
             if pinned:
                 t.plan["pinned"] = pinned
+            if t.follows is not None:
+                t.plan["follows"] = t.follows
             self.bus.emit("orchestrate", **t.plan)
 
             try:
                 with streaming(self._shown(t)):
-                    a = mayank.ask(self.ci, self.uid, t.question, first=first, **({"pinned": pinned} if pinned else {}))
+                    a = mayank.ask(self.ci, self.uid, request, first=first, **({"pinned": pinned} if pinned else {}),
+                                   **({"classify_as": t.question} if request != t.question else {}))
             except RoutingError as e:
                 t.raised = e
                 raise
@@ -163,7 +178,9 @@ class Runtime:
             t.first_answer_s = round(time.monotonic() - t.started, 3)
             self.bus.emit("answer", interaction=a["interaction_id"], text=a["text"], served_by=a["served_by"],
                           cost_usd=a.get("cost_usd"), sent=a["sent"], test_double=a["test_double"],
-                          withheld=a["withheld"], seconds=t.first_answer_s)
+                          withheld=a["withheld"], seconds=t.first_answer_s, follows=t.follows)
+            if follow:
+                self.conversation.add(t.question, a["text"], route="ask", sent=a["sent"], served_by=a["served_by"])
 
             texts = verify.split_claims(a["text"])
             t.claims = [{"i": i, "text": c, "state": "pending", "evidence": [], "history": []}
@@ -223,7 +240,8 @@ class Runtime:
                            chars=len(text), seconds=round(now - t.started, 2))
         return sink
 
-    def kernel_run(self, question: str, kernel, *, why: str = "", stop=None, sid: str | None = None) -> Turn:
+    def kernel_run(self, question: str, kernel, *, why: str = "", stop=None, sid: str | None = None,
+                   follow: bool = False, read_as: str | None = None) -> Turn:
         """A request the front door routes to the kernel (a calculation its solvers recognise, or one function to
         write): the kernel's twenty agents run it, computing here and checking a second way where they can. Its own
         events become session events, so the core moves with the run; `stop` ends the run at its next step."""
@@ -231,6 +249,7 @@ class Runtime:
         t = Turn(question=" ".join(str(question or "").split())[:4000])
         if not t.question:
             raise ValueError("the request is empty")
+        t.read_as = read_as
         self.turns.append(t)
         rid = "run_" + uuid.uuid4().hex[:12]
         seen = {"label": None, "evidence": False, "checks": [], "second": None, "arms": []}
@@ -252,7 +271,7 @@ class Runtime:
         try:
             from .. import mayank
             t.words = sorted(mayank.content_words(t.question))[:12]
-            self.bus.emit("intent", text=t.question, words=t.words)
+            self.bus.emit("intent", text=t.question, words=t.words, **({"read_as": read_as} if read_as else {}))
             try:
                 res = self.search(t.question, k=24)
                 ents = self.entities()
@@ -301,10 +320,15 @@ class Runtime:
                     self.bus.emit("correction", interaction=x["run"], i=c["i"], by="the other model in the run",
                                   why="two models gave different answers", text=" / ".join(str(a)[:200] for a in alt[:2]))
                     self.bus.emit("contradiction", interaction=x["run"], i=c["i"], evidence=[])
+            if follow:
+                from ..conversation import value_of
+                from ..kernel import solvers
+                value = value_of(solvers.solve(t.question)) if computed else None
+                self.conversation.add(t.question, text, route="kernel", sent=[], served_by=served, value=value)
             if sid:
                 try:
                     from ..front import add_turn
-                    add_turn(kernel.store, sid, "kernel", x["run"], x.get("status"), t.question, text)
+                    add_turn(kernel.store, sid, "kernel", x["run"], x.get("status"), t.question, text, {"sent": []})
                 except Exception:
                     pass
         except Exception as e:

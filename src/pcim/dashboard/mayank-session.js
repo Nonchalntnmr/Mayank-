@@ -25,7 +25,7 @@ export function blank() {
 export function reduce(t, ev) {
   const k = ev.kind;
   if (k === "intent") { t = blank(); Object.assign(t, { origin: ev.origin, question: ev.text || "", words: ev.words || [], seq: ev.seq || 0,
-                                                         ambition: !!ev.ambition }); }
+                                                         ambition: !!ev.ambition, read_as: ev.read_as ?? null }); }
   else if (k === "retrieve") { t.hits = ev.hits || []; t.about = ev.about || 0; }
   else if (k === "orchestrate") {
     if (ev.purpose) t.checks.push({ by: ev.chosen, purpose: ev.purpose, done: false });
@@ -35,7 +35,7 @@ export function reduce(t, ev) {
   }
   else if (k === "answer") t.answer = { interaction: ev.interaction, text: ev.text, served_by: ev.served_by, cost_usd: ev.cost_usd,
                                         sent: ev.sent || [], test_double: ev.test_double, withheld: ev.withheld, seconds: ev.seconds,
-                                        status: ev.status ?? null, checks: ev.checks ?? null };
+                                        status: ev.status ?? null, checks: ev.checks ?? null, follows: ev.follows ?? null };
   else if (k === "claims") t.claims = (ev.claims || []).map((c, i) => ({ i, text: c, state: "pending", evidence: [], method: "", history: [] }));
   else if (k === "verify") {
     const c = t.claims[ev.i];
@@ -72,7 +72,9 @@ export function startSession({ api, S, R, $ }) {
     const from = turn.origin && turn.origin !== "cockpit" ? ` · asked in the ${esc(turn.origin)}` : "";
     const steps = [];
     if (turn.hits.length || p || a) steps.push(turn.about ? `${turn.about} of your records are about this` : "none of your records is about this");
-    if (a) steps.push(`answered by ${esc(a.served_by)}${a.seconds != null ? ` in ${Number(a.seconds).toFixed(1)} s` : ""} · ${(a.sent || []).length} record(s) sent${a.test_double ? " · a test double, not a model" : ""}`);
+    if (a) steps.push(`answered by ${esc(a.served_by)}${a.seconds != null ? ` in ${Number(a.seconds).toFixed(1)} s` : ""} · ${(a.sent || []).length} record(s) sent${a.follows && a.follows.turns ? ` · following on from ${a.follows.turns} earlier exchange${a.follows.turns === 1 ? "" : "s"}` : ""}${a.test_double ? " · a test double, not a model" : ""}`);
+    if (a && a.follows) (a.follows.left_out || []).forEach(n => steps.push(esc(n)));
+    if (turn.read_as) steps.push(`read as ${esc(turn.read_as)}: it continues the last calculation`);
     else if (p && p.refused) steps.push(`routing refused: ${esc(p.refused)}`);
     else if (p) steps.push(`routed to ${esc(p.chosen)}`);
     else if (!turn.done) steps.push("reading your records…");

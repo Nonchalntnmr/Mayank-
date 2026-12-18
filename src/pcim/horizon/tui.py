@@ -34,6 +34,7 @@ Commands
                    the exact command · enter on one puts it in the composer · /discover no N: never show it again
     /plain         the classic session (goals in a project folder, approvals, steering)
     /halt /resume  the stop-all switch (the same one the page uses)
+    /new           a new conversation: what you ask next is not read as following on from what came before
     /forget        delete this session's log          /lite      motion off or on
     /model NAME    answer with this model from now on (e.g. /model haiku: faster, cheaper)
     /model auto    let routing choose again           /model     the models you may use
@@ -327,6 +328,11 @@ class App:
                 self.quit = True
             elif cmd == "plain":
                 self.leave, self.quit = "plain", True
+            elif cmd == "new":   # a fresh conversation: what follows is not read as a follow-up
+                if self.busy:
+                    self.toast("still working on the last one", P.ink3)
+                else:
+                    self.jobs.put(("new", None))
             elif cmd in ("plan", "ask"):
                 if not arg:
                     self.toast(f"/{cmd} and what you want", P.ink3)
@@ -703,11 +709,17 @@ class App:
             bits = [f"answered by {a['served_by']}", f"in {a['seconds']:.1f} s" if a.get("seconds") is not None else None,
                     f"${cost:.4f}" if isinstance(cost, (int, float)) and cost else None,
                     f"{len(a.get('sent') or [])} record(s) sent"]
+            fo = a.get("follows") or {}
+            if fo.get("turns"):   # the earlier exchanges that went with it (conversation.py); /new starts afresh
+                bits.append(f"following on from {fo['turns']} earlier exchange{'s' if fo['turns'] != 1 else ''}")
             if a.get("test_double"):
                 bits.append("a test double, not a model")
             if a.get("status"):
                 bits.append(a["status"])
             steps = [s for s in steps if not s.startswith("routed to")] + [" · ".join(b for b in bits if b)]
+            steps += list(fo.get("left_out") or [])
+        if t.get("read_as"):
+            steps.append(f"read as {t['read_as']}: it continues the last calculation")
         if not t["done"] and not a and not t.get("objective"):
             waited = time.monotonic() - t.get("_t0", time.monotonic())
             who = (t["plan"] or {}).get("chosen")
@@ -1138,7 +1150,7 @@ def belief_plot(before: dict, after: dict, w: int, h: int) -> list[list]:
 
 
 COMMANDS = {"q", "quit", "exit", "m", "memory", "search", "s", "home", "claims", "check", "cockpit", "halt", "resume",
-            "forget", "lite", "help", "keys", "model", "plain", "why", "plan", "ask", "answer", "approve", "yes", "no",
+            "forget", "new", "lite", "help", "keys", "model", "plain", "why", "plan", "ask", "answer", "approve", "yes", "no",
             "fixed", "run", "allow", "deny", "done", "retry", "stop", "show", "autonomy", "undo", "discover"}
 
 
@@ -1189,6 +1201,10 @@ def worker(app: App, events: "queue.Queue", open_runtime) -> None:
                     here = _here(rt.ci, rt.uid)
                 except Exception:
                     here = None
+                read_as = None if app.pinned else rt.conversation.resolve(arg)   # "times 3" after a calculation
+                if read_as:
+                    arg = read_as
+                    events.put(("toast", f"read as: {read_as}  (it continues the last calculation)"))
                 r = {"route": "ask", "why": f"you pinned {app.pinned}"} if app.pinned else front.route(arg, here)
                 if r["route"] != "kernel":
                     from .objective import is_ambition
@@ -1202,19 +1218,26 @@ def worker(app: App, events: "queue.Queue", open_runtime) -> None:
                     rt.objective(arg, pinned=app.pinned, here=here)
                 elif r["route"] == "kernel" and k is not None:
                     app.stop_event = threading.Event()
-                    rt.kernel_run(arg, k, why=r["why"], stop=app.stop_event, sid=app.sid)
+                    rt.kernel_run(arg, k, why=r["why"], stop=app.stop_event, sid=app.sid, follow=True, read_as=read_as)
                     app.stop_event = None
                 else:
                     if r["route"] == "goal":
                         events.put(("toast", f"{r['why']}. Here it is answered as a question; to have MAYANK work on "
                                     "it: /plain, or mayank execute \"…\""))
-                    t = rt.ask(arg, pinned=app.pinned)
+                    t = rt.ask(arg, pinned=app.pinned, follow=True)
                     _save_turn(kernel_box, app.sid, "ask", t)
                 events.put(("field", rt.field()))
+            elif job == "new":
+                import uuid
+                n = rt.conversation.clear()
+                app.sid = "ses_" + uuid.uuid4().hex[:12]
+                events.put(("toast", f"a new conversation: the {n} earlier exchange{'s' if n != 1 else ''} will not go "
+                                     "with what you ask next" if n else "a new conversation"))
+                events.put(("idle", None))
             elif job == "objective":
                 rt.objective(arg, pinned=app.pinned, here=_here_of(rt))
             elif job == "question":
-                t = rt.ask(arg, pinned=app.pinned)
+                t = rt.ask(arg, pinned=app.pinned, follow=True)
                 _save_turn(kernel_box, app.sid, "ask", t)
             elif job == "answer_objective":
                 plan_id, request, answers = arg
@@ -1320,7 +1343,9 @@ def worker(app: App, events: "queue.Queue", open_runtime) -> None:
             elif job == "forget":
                 from . import bus
                 n = bus.forget(rt.ci, rt.uid)
-                events.put(("toast", f"session log deleted ({n} stored version{'s' if n != 1 else ''})"))
+                rt.conversation.clear()   # what it held goes with the log: the next question starts fresh
+                events.put(("toast", f"session log deleted ({n} stored version{'s' if n != 1 else ''}); the "
+                                     "conversation starts again"))
             elif job == "cockpit":
                 events.put(("toast", cockpit(open_browser=True)))
         except Exception as e:
@@ -1423,7 +1448,7 @@ def _save_turn(kernel_box: dict, sid: str, route_: str, t) -> None:
     try:
         from ..front import add_turn
         add_turn(k.store, sid, route_, t.answer.get("interaction_id"), "error" if t.error else "answered", t.question,
-                 t.answer.get("text"))
+                 t.answer.get("text"), {"sent": list(t.answer.get("sent") or [])})
     except Exception:
         pass
 
