@@ -162,7 +162,8 @@ def cmd_ask(argv: list[str]) -> int:
         return 2
     try:
         r = ci.ask_routed(uid, task, mode=a.mode, pinned=a.model, project_id=here.project_id if here else None,
-                          project_vendors=here.vendors if here else None, budget_tokens=a.budget)
+                          project_vendors=here.vendors if here else None, budget_tokens=a.budget,
+                          typed_mode=a.mode is not None)  # twin_model: a mode the person typed
     except RoutingError as e:
         print("\n".join(e.plan.explain()), file=sys.stderr)
         for x in e.attempts:

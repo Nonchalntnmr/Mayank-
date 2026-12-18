@@ -66,8 +66,22 @@ def _tags(dim: str, tt: str) -> tuple[str, ...]:
     return (TAG, f"dim:{dim}", f"tt:{tt}")
 
 
+def is_twin(i) -> bool:
+    return TAG in i.tags and bool(i.key) and i.key.startswith("twin/")
+
+
+def _templated(i) -> bool:
+    """The text is exactly what the closed vocabulary would write for this key and value. A `memory.correct` can
+    put other words in `content`; such an item is never applied or sent."""
+    try:
+        _, dim, tt = i.key.split("/")
+        return i.content == _TEXT[dim].format(tt=_tt_label(tt), v=i.value)
+    except (KeyError, ValueError):
+        return False
+
+
 def _twin_items(ci, uid: str, now=None) -> list:
-    return [i for i in ci.memory.current(uid, now) if TAG in i.tags and i.key and i.key.startswith("twin/")]
+    return [i for i in ci.memory.current(uid, now) if is_twin(i)]
 
 
 # ------------------------------------------------------------------ consent
@@ -103,7 +117,12 @@ def learn_on(ci, uid: str) -> bool:
 
 
 def learn_off(ci, uid: str) -> bool:
-    """Stop proposing. Stored items stay until the person forgets them."""
+    """Stop learning and withdraw what learning was granted: the `twin` store and egress grants are revoked, and
+    items the twin proposed and the person confirmed stop applying (they are source `twin`). What the person set
+    themselves stays. Stored items remain until forgotten; `learn_on` restores the grants, and with them those items."""
+    for g in ci.ledger.grants(uid):
+        if g.source == SOURCE and g.active(utcnow()):
+            ci.revoke(uid, g.id)
     return _set_learn(ci, uid, False)
 
 
@@ -128,7 +147,10 @@ def _explicit_modes(ci, uid: str, now) -> dict[str, list[str]]:
     out: dict[str, list[str]] = {}
     for r in sorted(rows, key=lambda r: r["ts"]):
         md = (r.get("receipt") or {}).get("intelligence_mode") or {}
-        if md.get("source") == "request" and md.get("mode") in DIMENSIONS["mode_default"]:
+        route = (r.get("receipt") or {}).get("route") or {}
+        # only a mode the person typed on their own request: not a system call (weekly --deep, plans, challenges)
+        if md.get("source") == "request" and md.get("mode") in DIMENSIONS["mode_default"] \
+                and route.get("typed_mode") is True and not route.get("purpose"):
             out.setdefault(r["task_type"], []).append(md["mode"])
     return out
 
@@ -181,16 +203,17 @@ def forget(ci, uid: str, item_id: str) -> list[str]:
 
 
 # ------------------------------------------------------------------ applied
-def _applicable(i) -> bool:
+def _applicable(i, ci=None) -> bool:
+    """Set or confirmed by the person, in the closed vocabulary; a twin-sourced one only while learning is on."""
     return (i.kind == "preference" and i.trust.rank >= Trust.USER_STATED.rank and "conflicted" not in i.flags
-            and TAG in i.tags)
+            and is_twin(i) and (i.source != SOURCE or ci is None or learning_on(ci, i.user_id)))
 
 
 def mode_for(ci, uid: str, task_type: str, now=None) -> tuple[str, str] | None:
     """(mode, item id) the person set or confirmed as the default for this task type; else None."""
     best = None
     for i in _twin_items(ci, uid, now):
-        if i.key == _key("mode_default", task_type) and _applicable(i) and i.value in DIMENSIONS["mode_default"]:
+        if i.key == _key("mode_default", task_type) and _applicable(i, ci) and _templated(i) and i.value in DIMENSIONS["mode_default"]:
             if best is None or i.valid_from > best.valid_from:
                 best = i
     return (best.value, best.id) if best else None
@@ -202,7 +225,7 @@ def pinned_for(ci, uid: str, task_type: str, project_id: str | None = None, now=
     got = {}
     for tt in (TASK_TYPES_ALL, task_type):
         for i in _twin_items(ci, uid, now):
-            if i.key == _key("answer_style", tt) and _applicable(i) and i.value in DIMENSIONS["answer_style"] \
+            if i.key == _key("answer_style", tt) and _applicable(i, ci) and i.value in DIMENSIONS["answer_style"] \
                     and in_scope(i, project_id):
                 got[tt] = i
     return [got[t] for t in (task_type, TASK_TYPES_ALL) if t in got]
@@ -217,7 +240,9 @@ def apply_context(ci, uid: str, task_type: str, project_id, provider: str, chose
     applied, skipped = [], []
     items = pinned_for(ci, uid, task_type, project_id)
     for it in items:
-        ok, why = ci.egress.check(uid, it, vendor_of(provider))
+        ok, why = (True, "ok") if _templated(it) else (False, "not-templated")
+        if ok:
+            ok, why = ci.egress.check(uid, it, vendor_of(provider))
         if ok and nonlocal_vendor and find_credentials(it.content):
             ok, why = False, "credential-shaped content"
         if not ok:
@@ -228,7 +253,7 @@ def apply_context(ci, uid: str, task_type: str, project_id, provider: str, chose
         memories = [m for m in memories if m.id != it.id]
         profile = [p for p in profile if p.id != it.id]
         profile.insert(0, make_item(it))
-        applied.append({"id": it.id, "dim": "answer_style", "value": it.value, "trust": it.trust.value})
+        applied.append({"id": it.id, "dim": "answer_style"})
     return chosen, profile, memories, applied, skipped
 
 
@@ -238,10 +263,10 @@ def show(ci, uid: str) -> dict:
     rows = []
     for i in _twin_items(ci, uid, now):
         dim = i.key.split("/")[1]
-        status = "stated" if i.source == "user" else ("confirmed" if _applicable(i) else "proposed")
+        status = "stated" if i.source == "user" else ("confirmed" if _applicable(i, ci) else "proposed")
         rows.append({"id": i.id, "dim": dim, "task_type": i.key.split("/")[2], "value": i.value, "status": status,
                      "trust": i.trust.value, "confidence": round(i.confidence, 2),
-                     "applies": _applicable(i), "evidence": i.provenance.get("rule")})
+                     "applies": _applicable(i, ci) and _templated(i), "evidence": i.provenance.get("rule")})
     return {"learning": learning_on(ci, uid), "items": rows}
 
 

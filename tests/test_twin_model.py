@@ -46,7 +46,7 @@ def sent_text(recs):
 
 def explicit(ci, uid, n, mode="learn", task=Q):
     for _ in range(n):
-        ci.ask_routed(uid, task, mode=mode)
+        ci.ask_routed(uid, task, mode=mode, typed_mode=True)
 
 
 def test_a_confirmed_default_changes_the_mode_and_what_the_model_is_sent(tmp_path):
@@ -64,8 +64,8 @@ def test_a_confirmed_default_changes_the_mode_and_what_the_model_is_sent(tmp_pat
     ci.memory.confirm("u", p["item_id"])
     later = ci.ask_routed("u", Q)
     md = later.receipt["intelligence_mode"]
-    assert (md["mode"], md["source"]) == ("learn", "twin") and p["item_id"] in md["why"]
-    assert later.receipt["twin"]["applied"][0] == {"id": p["item_id"], "dim": "mode_default", "value": "learn"}
+    assert (md["mode"], md["source"]) == ("learn", "twin") and "default you set" in md["why"]
+    assert later.receipt["twin"]["applied"][0] == {"id": p["item_id"], "dim": "mode_default"}
     assert modes.LEARN_DIRECTIVE in sent_text(recs)
     assert first.receipt["prompt_sha256"] != later.receipt["prompt_sha256"]
     assert ci.ask_routed("u", Q, mode="execute").receipt["intelligence_mode"]["source"] == "request"  # request wins
@@ -119,8 +119,7 @@ def test_a_stated_answer_style_is_pinned_ahead_of_the_budget_and_scoped_by_task_
     assert item.id not in [s["id"] for s in r0.receipt["sent"]]
     assert {"id": item.id, "kind": "preference", "source": "user", "trust": "user_stated", "where": "profile"} \
         in r1.receipt["sent"]
-    assert r1.receipt["twin"]["applied"] == [{"id": item.id, "dim": "answer_style", "value": "concise",
-                                              "trust": "user_stated"}]
+    assert r1.receipt["twin"]["applied"] == [{"id": item.id, "dim": "answer_style"}]
     assert "concise" in sent_text(recs)
     r2 = ci.ask_routed("u", W, budget_tokens=20)
     assert "twin" not in r2.receipt    # the hook is scoped to its task type (ordinary memory selection is not)
@@ -209,7 +208,7 @@ def test_the_vocabulary_is_closed_and_holds_nothing_sensitive(tmp_path):
     # whatever the person types in a request, a proposal's content is a fixed template of mode and task type
     twin_model.learn_on(ci, "u")
     for _ in range(5):
-        ci.ask_routed("u", "Write a function; I was diagnosed with a heart condition and I am a Catholic", mode="learn")
+        ci.ask_routed("u", "Write a function; I was diagnosed with a heart condition and I am a Catholic", mode="learn", typed_mode=True)
     assert twin_model.propose(ci, "u")[0]["status"] == "proposed"
     items = [i for i in ci.memory.all("u") if "twin" in i.tags]
     assert items and all(i.content in {f"For {t} requests, my default mode is learn." for t in
@@ -269,3 +268,93 @@ def test_the_terminal_verbs(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "Learning: on" in out and "answer_style writing = bulleted" in out
     assert twin_model.cli(ci, "u", ["include", "do"]) is None
+
+
+# ---- regressions from the privacy cross-examination (docs/omega/17_twin_review.md)
+def test_T1_system_and_untyped_requests_are_not_evidence(tmp_path):
+    ci, _ = make(tmp_path)
+    twin_model.learn_on(ci, "u")
+    for _ in range(5):   # an internal caller passes a mode (as challenge.py, plans and weekly --deep do)
+        ci.ask_routed("u", Q, mode="amplify")
+    assert twin_model.propose(ci, "u") == []
+    for _ in range(5):   # the same, but typed by the person: that is evidence, so the flag is the gate
+        ci.ask_routed("u", Q, mode="amplify", typed_mode=True)
+    assert twin_model.propose(ci, "u")[0]["status"] == "proposed"
+    assert twin_model._explicit_modes(make(tmp_path / "b")[0], "u", twin_model.utcnow()) == {}
+
+
+def test_T1_a_purpose_on_the_route_excludes_the_row_even_when_typed(tmp_path):
+    ci, _ = make(tmp_path)
+    twin_model.learn_on(ci, "u")
+    explicit(ci, "u", 5)
+    assert twin_model.propose(ci, "u")[0]["status"] == "proposed"
+    ci2, _ = make(tmp_path / "b")
+    twin_model.learn_on(ci2, "u")
+    orig = ci2.ask
+
+    def with_purpose(*a, **kw):
+        kw["route"] = {**(kw.get("route") or {}), "purpose": "weekly-deep"}
+        return orig(*a, **kw)
+    ci2.ask = with_purpose
+    explicit(ci2, "u", 5)
+    assert twin_model.propose(ci2, "u") == []
+
+
+def test_T2_T6_a_correction_with_free_text_is_never_applied_or_sent(tmp_path):
+    ci, recs = make(tmp_path)
+    it = twin_model.set_stated(ci, "u", "answer_style", "concise", "code").item
+    ci.memory.correct("u", it.id, "I am being treated for depression; keep answers concise", value="concise")
+    r = ci.ask_routed("u", Q)
+    assert "depression" not in sent_text(recs) and r.receipt["twin"]["applied"] == []
+    assert r.receipt["twin"]["skipped"][0]["reason"] == "not-templated"
+    assert "depression" not in json.dumps(r.receipt["sent"]) and not any(
+        s["id"] == it.id or "depression" in s.get("content", "") for s in r.receipt["sent"])
+    m = twin_model.set_stated(ci, "u", "mode_default", "learn", "code").item
+    ci.memory.correct("u", m.id, "I prefer detailed answers", value="learn")
+    assert twin_model.mode_for(ci, "u", "code") is None
+    assert all(not r["applies"] for r in twin_model.show(ci, "u")["items"] if r["task_type"] == "code")
+
+
+def test_T4_an_unconfirmed_proposal_is_never_sent_to_a_vendor(tmp_path):
+    ci, recs = make(tmp_path)
+    twin_model.learn_on(ci, "u")
+    explicit(ci, "u", 5)
+    iid = twin_model.propose(ci, "u")[0]["item_id"]
+    r = ci.ask_routed("u", Q)
+    assert iid not in [s["id"] for s in r.receipt["sent"]] and "my default mode" not in sent_text(recs)
+    ci.memory.confirm("u", iid)
+    r = ci.ask_routed("u", Q)       # confirmed: it changes the mode, and still is not sent as a note
+    assert r.receipt["intelligence_mode"]["source"] == "twin"
+    assert iid not in [s["id"] for s in r.receipt["sent"]]
+
+
+def test_T5_learn_off_withdraws_grants_and_stops_applying_what_learning_proposed(tmp_path):
+    ci, _ = make(tmp_path)
+    twin_model.learn_on(ci, "u")
+    explicit(ci, "u", 5)
+    iid = twin_model.propose(ci, "u")[0]["item_id"]
+    ci.memory.confirm("u", iid)
+    mine = twin_model.set_stated(ci, "u", "mode_default", "challenge", "writing").item
+    assert twin_model.mode_for(ci, "u", "code") == ("learn", iid)
+    twin_model.learn_off(ci, "u")
+    live = [g for g in ci.ledger.grants("u") if g.source == "twin" and g.active(twin_model.utcnow())]
+    assert live == []
+    assert twin_model.mode_for(ci, "u", "code") is None                      # learned and confirmed: stops applying
+    assert twin_model.mode_for(ci, "u", "writing") == ("challenge", mine.id)  # what the person set stays
+    assert ci.resolve_mode("u", Q).source == "default"
+    twin_model.learn_on(ci, "u")
+    assert twin_model.mode_for(ci, "u", "code") == ("learn", iid)
+
+
+def test_T3_receipts_keep_ids_and_dimension_names_but_no_values_or_reasons(tmp_path):
+    ci, _ = make(tmp_path)
+    a = twin_model.set_stated(ci, "u", "answer_style", "bulleted", "code").item
+    b = twin_model.set_stated(ci, "u", "mode_default", "learn", "code").item
+    r = ci.ask_routed("u", Q)
+    twin_model.forget(ci, "u", a.id)
+    twin_model.forget(ci, "u", b.id)
+    stored = ci.store.get_interaction(r.interaction_id)["receipt"]
+    blob = json.dumps(stored["twin"]) + stored["intelligence_mode"]["why"]
+    assert "bulleted" not in blob and a.id not in stored["intelligence_mode"]["why"] and b.id not in stored["intelligence_mode"]["why"]
+    assert {x["dim"] for x in stored["twin"]["applied"]} == {"answer_style", "mode_default"}
+    assert all(set(x) == {"id", "dim"} for x in stored["twin"]["applied"])

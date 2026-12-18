@@ -319,7 +319,8 @@ class PersonalCI:
         probs = classify_task(task)
         p_vec = np.array([probs[t] for t in TASK_TYPES])
         everything = self.memory.current(user_id, now)
-        current = [i for i in everything if in_scope(i, project_id)]
+        from . import twin_model  # twin_model: its items reach a model only through twin_model.apply_context
+        current = [i for i in everything if in_scope(i, project_id) and not twin_model.is_twin(i)]
         ids, mat = self.memory.embeddings(user_id)
         emb = {i: mat[j] for j, i in enumerate(ids)} if mat is not None else {}
         by_id = {i.id: i for i in current}
@@ -409,7 +410,7 @@ class PersonalCI:
             self, user_id, task_type, project_id, provider, chosen, profile, memories, cx.pitem,
             vendor_of(provider) not in LOCAL_VENDORS)
         if md is not None and md.twin_item:
-            tw_applied.insert(0, {"id": md.twin_item, "dim": "mode_default", "value": md.mode})
+            tw_applied.insert(0, {"id": md.twin_item, "dim": "mode_default"})
         mode = ap.select(task_type, self.rng, requested=assist_mode or (md.assist_mode if md else None),
                          among=md.among if md else None)
         packet = ContextPacket(
@@ -560,7 +561,7 @@ class PersonalCI:
     def ask_routed(self, user_id: str, task: str, *, mode: str | None = None, pinned: str | None = None,
                    project_id: str | None = None, project_vendors: set[str] | None = None,
                    budget_tokens: int | None = None, include_test_doubles: bool | None = None,
-                   min_tier: int | None = None) -> AskResult:
+                   min_tier: int | None = None, typed_mode: bool = False) -> AskResult:
         """Resolve the mode, route, ask; on a provider failure try the next candidate. Each attempt
         re-runs context selection for its own vendor, so a fallback never sends what that vendor
         may not see. Raises RoutingError when routing refuses or every candidate fails."""
@@ -587,6 +588,8 @@ class PersonalCI:
             info = {"plan": plan.as_dict(), "served_by": c.key, "served_meets": c.meets,
                     "served_tier": c.as_dict()["tier"], "served_est_cost_usd": c.est_cost_usd,
                     "failed_before": list(attempts)}
+            if typed_mode:  # twin_model: the person typed this mode themselves (the only evidence it learns from)
+                info["typed_mode"] = True
             try:
                 return self.ask(user_id, task, c.entry.provider, c.entry.model or None, budget_tokens,
                                 _mode=md, project_id=project_id, route=info)

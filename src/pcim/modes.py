@@ -122,7 +122,7 @@ def resolve(requested: str | None, default: str | None, task_type: str, growth_t
     elif task_type in growth_tasks:
         mode, source, why = "learn", "growth_goal", f"you marked {task_type} as something you want to get better at"
     elif twin is not None:  # twin_model: a default the person set or confirmed for this task type
-        mode, source, why = twin[0], "twin", f"you set {twin[0]} as your default for {task_type} requests ({twin[1]})"
+        mode, source, why = twin[0], "twin", f"a default you set or confirmed for {task_type} requests"
     else:
         mode = normalize(default) or DEFAULT_MODE
         source, why = "default", "your default mode" if default else "the built-in default"
