@@ -939,6 +939,20 @@ class PersonalCI:
                         f.unlink()
                         removed += 1
                 counts["kernel_db"] = int(removed > 0)
+                # privacy finding 2: the rest of this identity's owner files. The line history holds every request typed
+                # at `mayank`; phone.json the caller hashes and PIN hash; handoff/ any live code; token and the kernel's
+                # own key belong to the identity just erased.
+                import shutil
+                extra = 0
+                for rel in ("kernel/history", "kernel/master.key", "phone.json", "token"):
+                    f = home / rel
+                    if f.is_file():
+                        f.unlink()
+                        extra += 1
+                if (home / "handoff").is_dir():
+                    shutil.rmtree(home / "handoff", ignore_errors=True)
+                    extra += 1
+                counts["owner_files"] = extra
         self.learner._cache.pop(user_id, None)
         self.memory._index.pop(user_id, None)
         self.audit.append(user_id, "user.erase", **{k: int(v) for k, v in counts.items()})

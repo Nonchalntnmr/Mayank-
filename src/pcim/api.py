@@ -291,6 +291,8 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
     def onboard(body: OnboardIn):
         if ci.store.list_user_ids() and os.environ.get("PCIM_ALLOW_ONBOARD") != "1":
             raise HTTPException(403, "onboarding is closed once a user exists (set PCIM_ALLOW_ONBOARD=1)")
+        if "*" in body.providers:   # privacy finding 9: egress to every vendor is never granted by an open endpoint
+            raise HTTPException(422, "name the providers; '*' is set at the terminal")
         if ci.store.get_user(body.user_id):
             raise HTTPException(409, "user exists")
         return ci.onboard(body.user_id, body.display_name, tuple(body.providers))

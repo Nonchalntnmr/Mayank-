@@ -91,6 +91,7 @@ def main(argv=None) -> int:
     for name in ("dna", "metrics", "export", "audit"):
         sub.add_parser(name)
     p = sub.add_parser("serve"); p.add_argument("--port", type=int, default=8765); p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--allow-remote", action="store_true")
     a = ap.parse_args(argv)
 
     if a.cmd == "init":
@@ -113,6 +114,10 @@ def main(argv=None) -> int:
                   "scripts/install_alter.sh again without --no-web, or: pip install 'contextual-intelligence[api]'",
                   file=sys.stderr)
             return 1
+        if a.host not in ("127.0.0.1", "localhost", "::1") and not a.allow_remote:   # privacy finding 9
+            print(f"pcim serve: {a.host} is not this machine; the API holds personal data. Pass --allow-remote to bind it.",
+                  file=sys.stderr)
+            return 2
         home = _home()
         print(f"Personal CI on http://{a.host}:{a.port}  (data: {home})")
         uvicorn.run(create_app(_open_store(home)), host=a.host, port=a.port, log_level="warning")

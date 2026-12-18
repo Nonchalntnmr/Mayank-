@@ -20,7 +20,7 @@ import urllib.request
 from .invalidate import _json
 
 API = "https://api.openalex.org/works"
-USER_AGENT = "ALTER research watch (+https://github.com/Nonchalntnmr/Mayank-)"
+USER_AGENT = "alter-research-watch"
 PER_QUERY = 10
 PER_CHECK = 15
 ABSTRACT_CHARS = 1500
