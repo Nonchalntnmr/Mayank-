@@ -138,6 +138,7 @@ class ContextSelection:
     explain: list = dataclasses.field(default_factory=list)  # per candidate: ids and numbers, no content
     out_of_scope: int = 0  # current items scoped to another project, never candidates here
     queries: list | None = None  # the retrieval plan, when there was one (planner.py)
+    pitem: object = None  # twin_model hook: builds a PacketItem for an item added after selection
 
 
 SCOPE_PREFIX = "project:"
@@ -353,7 +354,7 @@ class PersonalCI:
                     "tokens": int(cs.tokens[j]), "score": round(float(sel.scores[j]), 4)} for j in range(len(cs))]
         explain.sort(key=lambda e: (not e["selected"], -e["score"]))
         return ContextSelection(
-            probs=probs, task_type=max(probs, key=probs.get), chosen=chosen, sel=sel, policy=pol,
+            pitem=pitem, probs=probs, task_type=max(probs, key=probs.get), chosen=chosen, sel=sel, policy=pol,
             decision=decision, n_candidates=len(cs),
             profile=[pitem(i) for i in chosen if trusted(i)], memories=[pitem(i) for i in chosen if not trusted(i)],
             explain=explain, out_of_scope=len(everything) - len(current), queries=queries,
@@ -397,10 +398,18 @@ class PersonalCI:
 
         ap = self._assist(user_id)
         md = _mode
+        from . import twin_model  # twin_model hook (also the two blocks marked below)
         if md is None:
             default = self.get_intelligence_mode(user_id)
-            if intelligence_mode is not None or default is not None:
-                md = intelligence.resolve(intelligence_mode, default, task_type, ap.growth_tasks)
+            tw_mode = twin_model.mode_for(self, user_id, task_type)
+            if intelligence_mode is not None or default is not None or tw_mode is not None:
+                md = intelligence.resolve(intelligence_mode, default, task_type, ap.growth_tasks, twin=tw_mode)
+        # twin_model hook: confirmed answer styles join the profile section, after the egress checks above
+        chosen, profile, memories, tw_applied, tw_skipped = twin_model.apply_context(
+            self, user_id, task_type, project_id, provider, chosen, profile, memories, cx.pitem,
+            vendor_of(provider) not in LOCAL_VENDORS)
+        if md is not None and md.twin_item:
+            tw_applied.insert(0, {"id": md.twin_item, "dim": "mode_default", "value": md.mode})
         mode = ap.select(task_type, self.rng, requested=assist_mode or (md.assist_mode if md else None),
                          among=md.among if md else None)
         packet = ContextPacket(
@@ -440,6 +449,8 @@ class PersonalCI:
             "egress_audit_hash": decision.audit_hash,
             "intelligence_mode": md.as_dict() if md else None, "project_id": project_id, "route": route,
         }
+        if tw_applied or tw_skipped:  # twin_model hook: ids and dimension names only
+            receipt["twin"] = {"applied": tw_applied, "skipped": tw_skipped}
         self.store.insert_interaction(
             {
                 "id": interaction_id, "user_id": user_id, "ts": now.isoformat(), "task_type": task_type,
@@ -541,8 +552,10 @@ class PersonalCI:
 
     def resolve_mode(self, user_id: str, task: str, mode: str | None = None) -> "intelligence.ModeDecision":
         probs = classify_task(task)
-        return intelligence.resolve(mode, self.get_intelligence_mode(user_id), max(probs, key=probs.get),
-                                    self._assist(user_id).growth_tasks)
+        tt = max(probs, key=probs.get)
+        from . import twin_model  # twin_model hook: a default the person set or confirmed for this task type
+        return intelligence.resolve(mode, self.get_intelligence_mode(user_id), tt,
+                                    self._assist(user_id).growth_tasks, twin=twin_model.mode_for(self, user_id, tt))
 
     def ask_routed(self, user_id: str, task: str, *, mode: str | None = None, pinned: str | None = None,
                    project_id: str | None = None, project_vendors: set[str] | None = None,

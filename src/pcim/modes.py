@@ -108,26 +108,31 @@ class ModeDecision:
     assist_mode: str | None  # a fixed assistance style, or None: the bandit picks among `among`
     among: frozenset[str] | None
     directives: tuple[str, ...]
+    twin_item: str | None = None  # twin_model: the confirmed item behind source "twin"
 
     def as_dict(self) -> dict:
         return {"mode": self.mode, "source": self.source, "why": self.why}
 
 
-def resolve(requested: str | None, default: str | None, task_type: str, growth_tasks: set[str]) -> ModeDecision:
+def resolve(requested: str | None, default: str | None, task_type: str, growth_tasks: set[str],
+            twin: tuple[str, str] | None = None) -> ModeDecision:
     req = normalize(requested)
     if req:
         mode, source, why = req, "request", "you asked for it on this request"
     elif task_type in growth_tasks:
         mode, source, why = "learn", "growth_goal", f"you marked {task_type} as something you want to get better at"
+    elif twin is not None:  # twin_model: a default the person set or confirmed for this task type
+        mode, source, why = twin[0], "twin", f"you set {twin[0]} as your default for {task_type} requests ({twin[1]})"
     else:
         mode = normalize(default) or DEFAULT_MODE
         source, why = "default", "your default mode" if default else "the built-in default"
+    t = twin[1] if source == "twin" else None
     if mode == "execute":
-        return ModeDecision(mode, source, why, "direct", None, (EXECUTE_DIRECTIVE,))
+        return ModeDecision(mode, source, why, "direct", None, (EXECUTE_DIRECTIVE,), t)
     if mode == "amplify":
-        return ModeDecision(mode, source, why, "amplify", None, ())
+        return ModeDecision(mode, source, why, "amplify", None, (), t)
     if mode == "challenge":
-        return ModeDecision(mode, source, why, "challenge", None, (CHALLENGE_FORMAT,))
+        return ModeDecision(mode, source, why, "challenge", None, (CHALLENGE_FORMAT,), t)
     if mode == "plan":
-        return ModeDecision(mode, source, why, "plan", None, (PLAN_FORMAT,))
-    return ModeDecision(mode, source, why, None, GROWTH_MODES, (LEARN_DIRECTIVE,))
+        return ModeDecision(mode, source, why, "plan", None, (PLAN_FORMAT,), t)
+    return ModeDecision(mode, source, why, None, GROWTH_MODES, (LEARN_DIRECTIVE,), t)
