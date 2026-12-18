@@ -162,7 +162,8 @@ def cmd_ask(argv: list[str]) -> int:
         return 2
     try:
         r = ci.ask_routed(uid, task, mode=a.mode, pinned=a.model, project_id=here.project_id if here else None,
-                          project_vendors=here.vendors if here else None, budget_tokens=a.budget)
+                          project_vendors=here.vendors if here else None, budget_tokens=a.budget,
+                          typed_mode=a.mode is not None)  # twin_model: a mode the person typed
     except RoutingError as e:
         print("\n".join(e.plan.explain()), file=sys.stderr)
         for x in e.attempts:
@@ -711,7 +712,12 @@ def cmd_twin(argv: list[str]) -> int:
                 twin_do.exclude_do(ci, uid)
                 print("The twin no longer reads your `ci do` records.")
             return 0
-        print("usage: ci twin [include do | exclude do]", file=sys.stderr)
+        from . import twin_model  # twin_model: learn | set | show | confirm | reject | forget
+        rc = twin_model.cli(ci, uid, argv)
+        if rc is not None:
+            return rc
+        print("usage: ci twin [include do | exclude do | learn on|off | set <dim> <value> [task] | show | "
+              "confirm|reject|forget <id>]", file=sys.stderr)
         return 2
     dna = ci.dna(uid)
     rep = independence_report(ci.store.list_skills(uid), ci.attempts(uid), utcnow())
