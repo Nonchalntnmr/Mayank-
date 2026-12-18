@@ -14,6 +14,10 @@ Rules this module keeps (docs/omega/02_intent.md):
 - The IR never decides. `decision` is recomputed by `intent_compiler.gate`; the ambiguity partition mirrors the
   gate's own branches, and `validate_ir` checks the two cannot drift apart (rule C2).
 - A build that fails never blocks the plan: `attach` records `ir_error` and moves on.
+- Integrity has two layers, said plainly. `ir_sha` is an unkeyed hash: it detects corruption and careless edits,
+  but anyone who can edit the record can recompute it. `rec["ir_mac"]` is a keyed seal made with the person's
+  store key; `verify_record` checks it, and a forged IR cannot pass without that key. `spec_sha` binds the IR to
+  the executable spec, so editing the spec (what runs) is reported by `check_against_record` (C6).
 """
 
 from __future__ import annotations
@@ -208,6 +212,7 @@ class IntentIR:
     withdrawn: tuple[str, ...]
     decision: str                            # recomputed by intent_compiler.gate
     flags: tuple[str, ...]
+    spec_sha: str = ""                       # digest of the executable spec this IR describes (rule C6)
     ir_sha: str = ""
 
     def body(self) -> dict:
@@ -230,6 +235,11 @@ class IntentIR:
         if v:
             raise IRError(v)
         return self
+
+
+def spec_digest(spec: dict) -> str:
+    """Digest of the spec `plan_exec` executes (steps, outcomes, levels, gate inputs): the IR is bound to it."""
+    return hashlib.sha256(json.dumps(spec, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()
 
 
 def _load(tp, v):
@@ -497,7 +507,8 @@ def build_ir(rec: dict, *, workspace: dict | None = None, workspace_known: bool 
         tuple(assumptions), tuple(amb), budget,
         RiskPolicy(risk_ceiling, mode, "workspace" if (risk_ceiling or workspace is not None) else "default"),
         tuple(permissions), tuple(spec.get("success_criteria") or []), tuple(checks),
-        tuple(w.get("text", "") for w in spec.get("withdrawn") or []), decision, tuple(flags))
+        tuple(w.get("text", "") for w in spec.get("withdrawn") or []), decision, tuple(flags),
+        spec_digest(spec0))
     return dataclasses.replace(ir, ir_sha=ir.compute_sha())
 
 
@@ -599,10 +610,14 @@ def validate_ir(ir: IntentIR) -> list[Violation]:
 
 
 def check_against_record(ir: IntentIR, rec: dict) -> list[Violation]:
-    """C1: the IR's decision is what the compiler's gate says now, and the objective is this record's."""
+    """C1: the IR's decision is what the compiler's gate says now, and the objective is this record's.
+    C6: the record's executable spec is byte-for-byte the one the IR describes (an edit to the spec, which is
+    what runs, makes the IR stale and says so)."""
     v = []
     if ir.objective.id != rec.get("id"):
         v.append(Violation("V1", "objective.id", "the IR belongs to another plan"))
+    if rec.get("spec") is not None and ir.spec_sha != spec_digest(rec["spec"]):
+        v.append(Violation("C6", "spec", "the plan's executable spec is not the one this IR was built from"))
     g = (rec.get("gate") or {}).get("decision")
     if g and g != ir.decision:
         v.append(Violation("C1", "decision", f"IR says {ir.decision}, the stored gate says {g}"))
@@ -638,6 +653,35 @@ def _grants(ci, uid: str, project_id: str | None) -> tuple[str | None, str]:
     return ceiling, w.get_mode(uid)
 
 
+def mac(ci, uid: str, ir: IntentIR) -> str:
+    """Keyed seal over the IR's hash, its spec digest and its objective id, with the person's own store key
+    (the way engine._tag keys its tags). `ir_sha` alone is unkeyed: whoever can edit a record can recompute it,
+    so it detects corruption. This seal cannot be recomputed without the store key."""
+    import hmac
+    msg = "\n".join(("intent_ir/1", ir.ir_sha, ir.spec_sha, ir.objective.id)).encode()
+    return hmac.new(ci.store._user_dek(uid), msg, "sha256").hexdigest()
+
+
+def verify_record(ci, uid: str, rec: dict) -> list[Violation]:
+    """Everything that can be said about a stored IR: structure, agreement with the record (C1, C6), and the keyed
+    seal (C7). This, not `validate_ir` alone, is what tells deliberate editing from a good IR."""
+    import hmac
+    if not rec.get("ir"):
+        return []
+    try:
+        ir = IntentIR.from_dict(rec["ir"])
+    except Exception as e:
+        return [Violation("C7", "ir", f"the stored IR cannot be loaded: {type(e).__name__}: {str(e)[:120]}")]
+    v = validate_ir(ir) + check_against_record(ir, rec)
+    want = rec.get("ir_mac")
+    if not want:
+        v.append(Violation("C7", "ir_mac", "the IR carries no keyed seal"))
+    elif not hmac.compare_digest(str(want), mac(ci, uid, ir)):
+        v.append(Violation("C7", "ir_mac", "the keyed seal does not match: the IR was edited by someone without the "
+                                           "store key, or by an IR built for another record"))
+    return v
+
+
 def attach(ci, uid: str, rec: dict, workspace: dict | None, raw: dict | None = None) -> None:
     """Build the IR and store it on the record as `rec["ir"]`. Never raises: a failure is recorded as
     `rec["ir_error"]` and the plan goes on without an IR."""
@@ -652,11 +696,13 @@ def attach(ci, uid: str, rec: dict, workspace: dict | None, raw: dict | None = N
         if bad:
             raise IRError(bad)
         rec["ir"] = ir.as_dict()
+        rec["ir_mac"] = mac(ci, uid, ir)
         rec.pop("ir_error", None)
         ci.audit.append(uid, "plan.ir", plan=rec["id"], ir=ir.ir_sha[:16], decision=ir.decision,
                         material=sum(1 for m in ir.ambiguities if m.cls == "material"))
     except Exception as e:     # the IR is an inspection layer: it must never break the plan it describes
         rec.pop("ir", None)
+        rec.pop("ir_mac", None)
         rec["ir_error"] = f"{type(e).__name__}: {str(e)[:300]}"
 
 

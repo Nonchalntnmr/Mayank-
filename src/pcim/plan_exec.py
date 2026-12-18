@@ -401,7 +401,7 @@ def _execute(ci, uid, plan_id, project_id, vendors, *, provider, model, agent, d
         rec["status"] = "awaiting_you"
     else:
         rec["status"] = "incomplete"
-    intent_trace.link_execution(rec, ci=ci, uid=uid, at=_now())  # intent_trace hook: objective -> session/task links
+    intent_trace.link_execution_safe(rec, ci=ci, uid=uid, at=_now())  # intent_trace hook: objective -> session/task links
     ic._save(ci, uid, rec)
     ci.audit.append(uid, "plan.execute", plan=rec["id"], status=rec["status"],
                     steps_done=sum(1 for s in order if state[s]["status"] in DONE), steps=len(order),
@@ -556,7 +556,7 @@ def _execute_contract(ci, uid: str, rec: dict, project_id: str, vendors: set[str
                               "steps_total": len(order), "status": rec["status"]}
     rec["authorization_compliance"] = {"denials": denials, "bookkeeping_failures": bookkeeping,
                                        "clean": not denials}
-    intent_trace.link_execution(rec, ci=ci, uid=uid, at=_now())  # intent_trace hook: objective -> session/task links
+    intent_trace.link_execution_safe(rec, ci=ci, uid=uid, at=_now())  # intent_trace hook: objective -> session/task links
     ic._save(ci, uid, rec)
     ci.audit.append(uid, "plan.execute", plan=rec["id"], status=rec["status"], mode="contract",
                     steps_done=rec["plan_completion"]["steps_done"], steps=len(order),

@@ -3915,6 +3915,7 @@ const EVENT_PLAIN = {
   "goal.forget": "forgot a goal",
   "plan.execute": "carried out a plan", "plan.compile": "made a plan", "plan.approve": "a plan was approved",
   "plan.cancel": "a plan was cancelled", "plan.close_stale_session": "closed an idle session",
+  "plan.ir": "recorded what a plan is for", "plan.trace": "linked what a plan did to what it was for",
   "project.create": "started a project", "project.update": "updated a project", "project.delete": "deleted a project",
   "project.note": "wrote a project note", "project.note_resolved": "settled a project note", "project.note_release": "let go of a project note",
   "claim.add": "recorded a claim", "claim.resolve": "settled a claim", "claim.release": "let go of a claim",

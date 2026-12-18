@@ -135,3 +135,64 @@ def test_linking_a_record_with_no_execution_state_is_harmless(bad):
     rec = {"id": "plan_x", "spec": {"steps": [], "outcomes": []}, "contract_state": bad, "steps_state": bad,
            "execution_mode": "contract"}
     assert it.link_execution(rec)["ir_trace"] == [] and it.trace_check(rec) == []
+
+
+# ------------------------------------------------------------------ review fixes (agent 14)
+def test_a_trace_failure_never_costs_the_run_its_result(setup, monkeypatch):
+    """A malformed steps_state the executor tolerated must not make the trace hook lose the final save."""
+    ci, ws, agent, p, repo = setup
+    agent.set_adapter("mock", None, MockAgentAdapter(script=[
+        {"text": "Reading.", "tool_uses": [{"id": "t1", "name": "read_file", "input": {"path": "calc.py"}}]},
+        {"text": "add() returns a+b; verified by reading."}]))
+    rec = approved_plan(ci, [{"id": "s1", "action": "read calc.py", "kind": "read", "depends_on": [], "serves": ["o1"]}],
+                        p.id, outcomes=[{"id": "o1", "text": "understood", "kind": "deliverable"}])
+    rec["steps_state"] = {"legacy_gone_step": None}
+    ic._save(ci, "u", rec)
+    r = px.execute(ci, "u", rec["id"], p.id, {"mock"}, provider="mock", agent=agent)
+    assert r["outcome"] == "done" and ic.get(ci, "u", rec["id"])["status"] == "done"
+    # and when the hook itself blows up, the run is still saved and the failure is flagged on the record
+    monkeypatch.setattr(it, "link_execution", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
+    rec2 = approved_plan(ci, [{"id": "s1", "action": "read calc.py", "kind": "read", "depends_on": []}], p.id)
+    agent.set_adapter("mock", None, MockAgentAdapter(script=[
+        {"text": "Reading.", "tool_uses": [{"id": "t3", "name": "read_file", "input": {"path": "calc.py"}}]},
+        {"text": "add() returns a+b; verified by reading."}]))
+    r2 = px.execute(ci, "u", rec2["id"], p.id, {"mock"}, provider="mock", agent=agent)
+    got = ic.get(ci, "u", rec2["id"])
+    assert r2["outcome"] == "done" and got["status"] == "done" and "RuntimeError" in got["ir_trace_error"]
+
+
+def test_trace_check_and_link_tolerate_malformed_state():
+    for bad in ({"steps_state": {"z": None}}, {"steps_state": {"z": "x"}}, {"outcomes_state": {"o1": "yours_done"}},
+                {"contract_state": {"tasks": 5}, "execution_mode": "contract"}):
+        rec = {"id": "p", "spec": {"steps": [], "outcomes": []}, **bad}
+        it.link_execution_safe(rec)
+        it.trace_check(rec)
+
+
+class _Crash(MockAgentAdapter):
+    def agent_step(self, *a, **k):
+        if self._n_calls >= 1:
+            raise OSError("simulated crash mid-run")
+        self._n_calls += 1
+        return super().agent_step(*a, **k)
+
+
+def test_a_task_made_before_a_crash_is_listed_as_an_orphan(setup):
+    ci, ws, agent, p, repo = setup
+    rec = approved_plan(ci, [{"id": "s1", "action": "read calc.py", "kind": "read", "depends_on": [], "serves": ["o1"]}],
+                        p.id, outcomes=[{"id": "o1", "text": "understood", "kind": "deliverable"}],
+                        request="read calc.py")
+    rec["execution_mode"] = "contract"
+    iir.attach(ci, "u", rec, {"root": "/x", "can_run_tests": True, "can_write": True})
+    ic._save(ci, "u", rec)
+    ad = _Crash(script=[{"text": "Reading.", "tool_uses": [{"id": "t1", "name": "read_file", "input": {"path": "calc.py"}}]}])
+    ad._n_calls = 0
+    agent.set_adapter("mock", None, ad)
+    with pytest.raises(OSError):
+        px.execute(ci, "u", rec["id"], p.id, {"mock"}, provider="mock", agent=agent)
+    got = ic.get(ci, "u", rec["id"])
+    made = [t.id for t in agent.queue.list("u", p.id)]
+    assert made and got["contract_state"]["status"] == "in_progress" and not got.get("ir_trace")
+    problems = it.trace_check_plan(ci, "u", rec["id"])
+    assert all(any(t in x and "orphan task" in x for x in problems) for t in made), problems
+    assert it.trace_check(got) == []          # without the task records, the pure check cannot know
