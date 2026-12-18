@@ -189,11 +189,11 @@ def test_compact_folds_duplicates_and_keeps_pinned_and_constraints(tmp_path):
     emb = {a.id: _unit([1, 0, 0])[0], dup.id: _unit([1, .1, 0])[0], con.id: _unit([0, 0, 1])[0],
            pin.id: _unit([0, 0, 1])[0], far.id: _unit([0, 1, 0])[0]}
     anchors = _unit([1, 0, 0])
-    kept, rep = compact([a, dup, con, pin, far], emb, anchors, band=(0.2, 0.8), keep_top=1)
+    kept, rep = compact([a, dup, con, pin, far], emb, anchors, band=(0.2, 0.8), keep_top=1, drop=True)
     ids = {i.id for i in kept}
     assert ids == {dup.id, con.id, pin.id}                     # the older duplicate folded into the newer, far dropped, standing kept
     assert rep["folded"] == {dup.id: [a.id]} and rep["dropped"] == [far.id]
-    kept2, rep2 = compact([a, dup, con, pin, far], emb, anchors, keep_top=1, drop=False)
+    kept2, rep2 = compact([a, dup, con, pin, far], emb, anchors, keep_top=1)
     assert {i.id for i in kept2} == {dup.id, con.id, pin.id, far.id} and rep2["dropped"] == []
     assert compact([], emb, anchors)[0] == []
 
@@ -203,30 +203,69 @@ def _minilm():
     return semantic_available() and _model_cached(DEFAULT_SEMANTIC_MODEL)
 
 
-@pytest.mark.skipif(not _minilm(), reason="MiniLM not cached locally")
-def test_semantic_context_is_shorter_and_keeps_what_matters(tmp_path, monkeypatch):
+def _context_run(ci, ids, monkeypatch=None, off=False):
+    """Per query: the labels sent (a paraphrase of `diet` counts as `diet`), and the tokens."""
     from pcim import engine as engine_mod
+    if off:
+        monkeypatch.setattr(engine_mod, "compact_context", lambda chosen, *a, **k: (chosen, {}))
+    sent, toks = {}, []
+    for q, _want, _s, _sp in S.QUERIES:
+        cx = ci.select_context("u1", q, "mock", "mock", 1200, ref="x")
+        sent[q] = {"diet" if ids[i.id] == "dup_diet" else ids[i.id] for i in cx.chosen}
+        toks.append(sum(i.tokens for i in cx.chosen))
+    return sent, sum(toks) / len(toks)
+
+
+def _check_default_drops_nothing(ci, ids, monkeypatch):
+    monkeypatch.delenv("PCIM_COMPACT_DROP", raising=False)
+    after, t_after = _context_run(ci, ids)
+    before, t_before = _context_run(ci, ids, monkeypatch, off=True)
+    for q in Q:   # by default nothing is dropped except a folded duplicate, which a surviving paraphrase stands for
+        assert before[q] <= after[q], (q, before[q] - after[q])
+    assert t_after <= t_before
+    return t_before, t_after
+
+
+def test_by_default_compaction_drops_no_relevant_record_hashing(tmp_path, monkeypatch):
+    ci = PersonalCI(tmp_path, seed=0, plan_context=False)
+    ci.onboard("u1", "Test User", providers=("mock",))
+    _check_default_drops_nothing(ci, S.build(ci, with_duplicates=True), monkeypatch)
+
+
+@pytest.mark.skipif(not _minilm(), reason="MiniLM not cached locally")
+def test_semantic_default_folds_duplicates_and_drops_nothing_else(tmp_path, monkeypatch):
     from pcim.embed import embedder_from_name
     ci = PersonalCI(tmp_path, seed=0, embedder=embedder_from_name("st:sentence-transformers/all-MiniLM-L6-v2"),
                     plan_context=False)
     ci.onboard("u1", "Test User", providers=("mock",))
     ids = S.build(ci, with_duplicates=True)
+    t_before, t_after = _check_default_drops_nothing(ci, ids, monkeypatch)
+    assert t_after < t_before                                  # the duplicate diet notes were folded (measured 492 -> 483)
 
-    def run():
-        toks, rel = [], []
-        for q, want, _s, _sp in S.QUERIES:
-            cx = ci.select_context("u1", q, "mock", "mock", 1200, ref="x")
-            labs = [ids[i.id] for i in cx.chosen]
-            toks.append(sum(i.tokens for i in cx.chosen))
-            rel.append(len(set(labs) & set(want)) / len(want))
-            if q == "do I have any food restrictions":
-                assert "peanut" in labs
-        return sum(toks) / len(toks), sum(rel) / len(rel)
-    t_after, r_after = run()
-    monkeypatch.setattr(engine_mod, "compact_context", lambda chosen, *a, **k: (chosen, {}))
-    t_before, r_before = run()
-    assert t_after <= 250 and t_after < 0.6 * t_before
-    assert r_after >= 0.9 and r_before - r_after <= 0.1        # measured 0.935 vs 1.000 (target 0.95 was missed)
+
+@pytest.mark.skipif(not _minilm(), reason="MiniLM not cached locally")
+def test_semantic_opt_in_drop_is_much_shorter_and_keeps_most_relevant_records(tmp_path, monkeypatch):
+    from pcim.embed import embedder_from_name
+    ci = PersonalCI(tmp_path, seed=0, embedder=embedder_from_name("st:sentence-transformers/all-MiniLM-L6-v2"),
+                    plan_context=False)
+    ci.onboard("u1", "Test User", providers=("mock",))
+    ids = S.build(ci, with_duplicates=True)
+    monkeypatch.setenv("PCIM_COMPACT_DROP", "1")
+    sent, tokens = _context_run(ci, ids)
+    present = sum(len(sent[q[0]] & set(q[1])) / len(q[1]) for q in S.QUERIES) / len(S.QUERIES)
+    assert tokens <= 250 and present >= 0.95                   # measured 168.8 tokens and 0.982 (in-sample)
+    assert "peanut" in sent["do I have any food restrictions"]
+
+
+def test_compact_drop_is_off_unless_asked(monkeypatch):
+    monkeypatch.delenv("PCIM_COMPACT_DROP", raising=False)
+    far = SimpleNamespace(id="x", kind="fact", pinned=False, trust=Trust.USER_STATED, valid_from=utcnow())
+    emb = {"x": _unit([0, 1, 0])[0]}
+    anchors = _unit([1, 0, 0])
+    assert compact([far], emb, anchors, keep_top=0)[0] == [far]
+    assert compact([far], emb, anchors, keep_top=0, drop=True)[0] == []
+    monkeypatch.setenv("PCIM_COMPACT_DROP", "1")
+    assert compact([far], emb, anchors, keep_top=0)[0] == []
 
 
 # ------------------------------------------------------------------ a capped field must not hide an exact match

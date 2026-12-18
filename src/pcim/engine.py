@@ -338,9 +338,9 @@ class PersonalCI:
         pol = self.learner.policy_for(user_id)
         sel = pol.select(cs, p_vec, budget, self.rng, propensity_samples=self.propensity_samples)
         chosen = [by_id[cs.ids[j]] for j in sel.idx]
-        # fold near-duplicates and drop weakly related items before render; pinned items and constraints stay (recall.py)
+        # fold near-duplicates before render (dropping weak items is opt-in: PCIM_COMPACT_DROP=1; recall.py)
         chosen, _ = compact_context(chosen, emb, np.vstack([task_emb[None, :], *([q_emb] if queries else [])]), band,
-                                drop=self.embedder.planned_retrieval)
+                                drop=None if self.embedder.planned_retrieval else False)
 
         def pitem(i):
             return PacketItem(

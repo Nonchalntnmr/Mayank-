@@ -14,8 +14,9 @@ every caller gets the same answer to four questions the primitive leaves open:
   False) cosine is fused with an IDF-weighted content-word overlap. A semantic embedder is left alone: the
   fusion measurably hurt it.
 
-`compact` shortens a chosen context before it is rendered for a model: it folds near-duplicates and drops
-weakly related items, never a pinned item or a constraint, and never deletes a memory.
+`compact` shortens a chosen context before it is rendered for a model: it folds near-duplicates (on by default)
+and, only when asked, drops weakly related items. It never drops a pinned item or a constraint and never deletes
+a memory.
 
 The weights here (0.7/0.3 decay blend, 0.25 lexical weight, 0.8 fold, relevance 0.25) are proposals set
 before the labelled set was scored; see experiments/recall/README.md for what was measured and how.
@@ -26,6 +27,7 @@ from __future__ import annotations
 import dataclasses
 import datetime as dt
 import math
+import os
 
 import numpy as np
 
@@ -138,7 +140,7 @@ def recall(ci, uid: str, query: str, k: int = 8, now: dt.datetime | None = None,
 
 def compact(chosen: list[MemoryItem], emb: dict[str, np.ndarray], anchors: np.ndarray,
             band: tuple[float, float] = (0.2, 0.8), fold_cos: float = FOLD_COS,
-            keep_relevance: float = KEEP_RELEVANCE, keep_top: int = KEEP_TOP, drop: bool = True) -> tuple[list[MemoryItem], dict]:
+            keep_relevance: float = KEEP_RELEVANCE, keep_top: int = KEEP_TOP, drop: bool | None = None) -> tuple[list[MemoryItem], dict]:
     """Shorten a chosen context. Returns (kept, report). `anchors` are the task and planned-search embeddings
     (rows); an item's relevance is its best cosine to any of them, mapped through the embedder's band.
 
@@ -146,12 +148,15 @@ def compact(chosen: list[MemoryItem], emb: dict[str, np.ndarray], anchors: np.nd
     2. Another item folds into an earlier same-kind item whose cosine exceeds `fold_cos` (the higher trust, then
        the newer, is the one kept); `report["folded"]` maps the kept id to the ids folded into it.
     3. Of the rest, an item is kept if its relevance reaches `keep_relevance` or it is among the `keep_top`
-       most relevant. With `drop=False` (a lexical embedder, whose ranking cannot be trusted to drop on:
-       measured, it removed half the relevant notes) only step 2 runs.
+       most relevant. Step 3 is OPT-IN: `drop=True`, or `drop=None` with PCIM_COMPACT_DROP=1 in the environment.
+       By default only step 2 (folding) runs: with MiniLM step 3 cut relevant records present from 1.000 to 0.935, and
+       on a lexical embedder it removed half of them (experiments/recall/README.md).
     Order of `chosen` is preserved. Nothing is deleted from memory: this only decides what is sent."""
     if not chosen:
         return [], {"folded": {}, "dropped": [], "in": 0, "out": 0}
     anchors = np.atleast_2d(anchors) if anchors is not None and len(anchors) else None
+    if drop is None:
+        drop = os.environ.get("PCIM_COMPACT_DROP") == "1"
     lo, hi = band
     rel: dict[str, float] = {}
     for it in chosen:

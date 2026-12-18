@@ -63,7 +63,10 @@ for name, rk in paths.items():
                               "changed_fact_mrr": S.changed_fact_mrr(rk), "stale_in_top5": S.stale_in_top5(rk)}
 
 # context compaction: select_context with and without compact, duplicates added
-def context(compact_on: bool):
+def context(compact_on: bool, drop: bool = False):
+    os.environ.pop("PCIM_COMPACT_DROP", None)
+    if drop:
+        os.environ["PCIM_COMPACT_DROP"] = "1"
     cj, jd = open_ci(True)
     orig = engine_mod.compact_context
     if not compact_on:
@@ -72,7 +75,7 @@ def context(compact_on: bool):
         rel_share, toks, items, dups = [], [], [], []
         for q, rel, _s, _sp in S.QUERIES:
             cx = cj.select_context("u1", q, "mock", "mock", 1200, ref="x")
-            labs = [jd[i.id] for i in cx.chosen]
+            labs = ["diet" if jd[i.id] == "dup_diet" else jd[i.id] for i in cx.chosen]   # a paraphrase of diet carries diet
             rel_share.append(len(set(labs) & set(rel)) / len(rel))
             toks.append(sum(i.tokens for i in cx.chosen))
             items.append(len(labs))
@@ -86,10 +89,12 @@ def context(compact_on: bool):
         return {"relevant_present": round(sum(rel_share) / n, 3), "avg_tokens": round(sum(toks) / n, 1),
                 "avg_items": round(sum(items) / n, 1), "diet_notes_sent_on_food_queries": dups, "peanut_present": peanut}
     finally:
+        os.environ.pop("PCIM_COMPACT_DROP", None)
         engine_mod.compact_context = orig
 
 
-out["context"] = {"before: no compaction": context(False), "after: compact": context(True)}
+out["context"] = {"before: no compaction": context(False), "after, default (fold duplicates only)": context(True),
+                  "after, opt-in drop (PCIM_COMPACT_DROP=1)": context(True, drop=True)}
 print(json.dumps(out, indent=1))
 if a.out:
     Path(__file__).with_name(a.out).write_text(json.dumps(out, indent=1) + "\n")

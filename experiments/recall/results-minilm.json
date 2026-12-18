@@ -111,9 +111,22 @@
     true
    ]
   },
-  "after: compact": {
-   "relevant_present": 0.935,
-   "avg_tokens": 168.2,
+  "after, default (fold duplicates only)": {
+   "relevant_present": 1.0,
+   "avg_tokens": 483.0,
+   "avg_items": 34.6,
+   "diet_notes_sent_on_food_queries": [
+    1,
+    1
+   ],
+   "peanut_present": [
+    true,
+    true
+   ]
+  },
+  "after, opt-in drop (PCIM_COMPACT_DROP=1)": {
+   "relevant_present": 0.982,
+   "avg_tokens": 168.8,
    "avg_items": 12.1,
    "diet_notes_sent_on_food_queries": [
     1,
