@@ -334,7 +334,8 @@ def test_any_edit_to_a_stored_ir_is_detected_by_the_hash(name):
     assert "C5" in {v.code for v in validate_ir(IntentIR.from_dict(d))}
 
 
-FORGERIES = {   # an editor who also recomputes the hash is still caught by the structural rules
+FORGERIES = {   # a forger who recomputes the unkeyed hash is caught here only if the forgery breaks a structural rule;
+    # the rest need the keyed seal (verify_record)
     "external made CI's": ("S1", lambda ir: dataclasses.replace(ir, outcomes=tuple(
         dataclasses.replace(o, by="ci") for o in ir_of(spec(outcomes=[{"id": "o1", "text": "post", "kind": "external_action"}],
                                                           steps=[{"id": "s1", "action": "post", "kind": "external",
