@@ -8,7 +8,7 @@ export const STATES = ["pending", "sourced", "unsupported", "agreed", "disputed"
 export const GLYPH = { pending: "·", sourced: "●", unsupported: "○", agreed: "◐", disputed: "✕", contested: "◆", computed: "✓", contradicted: "≠", partial: "◔" };
 export const WORD = { pending: "checking", sourced: "near your records", unsupported: "unsupported", agreed: "models agree",
                       disputed: "disputed", contested: "contested", computed: "computed and checked",
-                      contradicted: "differs from your records", partial: "partly in your records" };
+                      contradicted: "a record may say otherwise", partial: "partly in your records" };
 const COLOUR = { pending: "var(--ink3)", sourced: "var(--ink)", unsupported: "var(--ink3)", agreed: "var(--cyan)",
                  disputed: "var(--rose)", contested: "var(--rose)", computed: "var(--ink)", contradicted: "var(--rose)", partial: "var(--ink3)" };
 

@@ -61,7 +61,7 @@ GLYPH = {"pending": "·", "sourced": "●", "unsupported": "○", "agreed": "◐
          "contradicted": "≠", "partial": "◔"}
 WORD = {"pending": "checking", "sourced": "near your records", "unsupported": "unsupported", "agreed": "models agree",
         "disputed": "disputed", "contested": "contested", "computed": "computed and checked",
-        "contradicted": "differs from your records", "partial": "partly in your records"}
+        "contradicted": "a record may say otherwise", "partial": "partly in your records"}
 KIND_WORD = {"memory": "memory", "project": "project", "goal": "goal", "task": "action", "run": "run", "agent": "agent",
              "claim": "claim", "hypothesis": "hypothesis", "skill": "skill", "plan": "plan", "exchange": "request",
              "decision": "decision", "note": "note", "model": "model", "knowledge": "knowledge", "commit": "commit"}
@@ -696,7 +696,8 @@ class App:
                              "projected to three dimensions): near means similar. Brightness at rest is the record's weight, "
                              f"faded by age with a {int(self.nucleus_half_life())}-day half-life; during a question it is "
                              "the record's measured relevance. Violet shells carry no record: they are structure. Amber "
-                             "is a contradiction. Branches above are the models routing chose; nodes below are the "
+                             "marks a possible conflict: a record may say otherwise, or two models disagree. It is a "
+                             "flag to look at, not a verdict. Branches above are the models routing chose; nodes below are the "
                              "answer's claims, joined to the records they rest on.", (P.ink2, False, False))], w)
         return out
 
