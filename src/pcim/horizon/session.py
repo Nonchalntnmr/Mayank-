@@ -33,6 +33,7 @@ class Session:
             import time
             t["_t0"] = time.monotonic()   # this window's clock, for "waiting · 4 s"; not part of the shared turn
             t["ambition"] = bool(ev.get("ambition"))
+            t["read_as"] = ev.get("read_as")   # a calculation that continued the last one, as computed
         elif k == "retrieve":
             t["hits"] = ev.get("hits", [])
             t["about"] = ev.get("about", 0)
@@ -52,7 +53,7 @@ class Session:
         elif k == "answer":
             t.pop("partial", None)
             t["answer"] = {x: ev.get(x) for x in ("interaction", "text", "served_by", "cost_usd", "sent", "test_double",
-                                                   "withheld", "seconds", "status", "checks")}
+                                                   "withheld", "seconds", "status", "checks", "follows")}
         elif k == "claims":
             t["claims"] = [{"i": i, "text": c, "state": "pending", "evidence": [], "method": "", "history": []}
                            for i, c in enumerate(ev.get("claims", []))]

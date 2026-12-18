@@ -861,7 +861,10 @@ def ask_result(ci, uid, here, q: str, attach: str | None = None, attach_label: s
             "model": rc.get("model"), "cost_usd": float(rc.get("cost_usd") or 0.0), "latency_ms": rc.get("latency_ms"),
             "context": {"remembered": sum(e.kind == "remembered" for e in brief.evidence),
                         "sourced": sum(e.kind == "sourced" for e in brief.evidence),
-                        "sources": sorted({e.source for e in brief.evidence}), "withheld": list(brief.withheld)}}
+                        "sources": sorted({e.source for e in brief.evidence}), "withheld": list(brief.withheld),
+                        # what the answer rests on, so a follow-up can tell which vendors may see it (conversation.py)
+                        "sent": [x["id"] for x in rc.get("sent") or []],
+                        "vendors": sorted(brief.vault_to) if brief.vault_to is not None else None}}
 
 
 def cmd_ask(argv: list[str]) -> int:
