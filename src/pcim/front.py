@@ -15,6 +15,8 @@
     mayank execute "objective"      an ALTER goal in this project folder: durable, resumable, writes need your approval
     mayank analyze [PATH] ["focus"] a read-only goal: what is weak in the project at PATH, nothing changed
     mayank research ...             your notes against a hypothesis: test, watch, papers, retractions (alter research)
+    mayank memo FOLDER "question"   a verified research memo over your own documents: every number traced to a line,
+                                    every calculation done twice by code, every claim tagged, no recommendation
     mayank amplify "idea"           amplify mode: your own thinking first, then where it holds and where it does not
     mayank learn "subject"          learn mode (`mayank learn` alone refits the kernel's policy, as before)
     mayank status · doctor · models · memory · history · config · weekly · timings
@@ -66,7 +68,7 @@ ALTER = {"init", "setup", "goals", "goal", "say", "pause", "approve", "deny", "u
 CI = {"models", "weekly", "skills", "scorecard", "challenge", "route", "twin", "mesh", "audit", "halt", "outcome",
       "practice", "mode", "prefer"}
 FRONT = {"ask", "run", "plan", "execute", "analyze", "amplify", "learn", "doctor", "history", "resume", "cancel", "config",
-         "update", "restart", "logs", "help", "version", "voice", "call", "tasks", "devices", "cockpit", "discover"}
+         "update", "restart", "logs", "help", "version", "voice", "call", "tasks", "devices", "cockpit", "discover", "memo"}
 COMMANDS = KERNEL | ALTER | CI | FRONT
 RESEARCH = {"add", "allow", "rate", "report", "retractions", "digest", "test", "watch", "check", "watches", "papers"}
 KERNEL_GOOD = {"verified", "corroborated", "tested", "checked", "grounded", "thought", "answered, unchecked"}
@@ -1099,6 +1101,9 @@ def _main(argv: list[str]) -> int:
                 return USAGE
             return P.call_me(rest[1:])
         return {"voice": P.voice, "tasks": P.tasks, "devices": P.devices}[head](rest)
+    if head == "memo":
+        from .invest.cli import main as memo_main   # lazy: the verified research memo (pcim/invest)
+        return memo_main(rest)
     table = {"analyze": cmd_analyze, "history": cmd_history, "discover": cmd_discover, "cancel": cmd_cancel, "resume": cmd_resume,
              "config": cmd_config, "logs": cmd_logs, "restart": cmd_restart, "doctor": cmd_doctor, "update": cmd_update}
     if head in table:

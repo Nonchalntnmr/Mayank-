@@ -1,0 +1,8 @@
+$ mayank memo tests/fixtures/invest/fictional_pair "Is Northwind Quillworks a better buy than its peer after the last quarter?" --no-model --yes --no-save --out experiments/invest/demo
+Compared Northwind Quillworks and Brightmere Dynamics for Q3 FY2031 (valuation-led, 12 months). No model was used.
+  assumed metric_basis: valuation-led (default); it changes which side leads: --basis overrides
+  claims: computed 32, model-inference 4, sourced 20, unsupported 3; contradictions recorded: 5; calculations: 37 (two routes each)
+  decisions left to you: 8
+  memo: experiments/invest/demo/memo.md
+  receipt: experiments/invest/demo/receipt.md
+exit 0
