@@ -221,6 +221,7 @@ def test_a_denied_action_makes_the_step_incomplete_and_its_dependents_do_not_run
 
 def test_approving_records_done_only_from_the_task_record(setup):
     ci, ws, agent, p, repo = setup
+    ws.authorize_workspace("u", p.id, str(repo), allow_write=True)  # no test command: nothing to run after the write
     rec, task, mock = waiting_on_a_write(ci, agent, p)
     mock.script.append({"text": "Summarised."})
     agent.resolve("u", task, approve=True)
@@ -442,3 +443,41 @@ def test_a_retry_during_stop_all_is_refused_and_a_halted_contract_reads_halted(s
     agent.set_adapter("mock", None, MockAgentAdapter(script=[{"text": "Nothing to do."}]))
     r = px.execute(ci, "u", rec["id"], p.id, {"mock"}, provider="mock", agent=agent, retry=["contract"])
     assert r["plan"]["contract_state"]["status"] != "halted"  # after resume, the retry runs
+
+
+# ---- Fix D / P2: a step is done only with the evidence its kind promises
+
+def _t(tool, status="succeeded", reason=None, **kw):
+    return {"id": tool + status, "tool": tool, "status": status, "reason": reason, "args": {}, **kw}
+
+
+def test_verdict_write_step_with_no_tool_is_incomplete():
+    ok, problems = px._task_verdict([], {"kind": "write"})
+    assert not ok and "no file was changed" in problems[0]
+
+
+def test_verdict_write_without_a_later_passing_test_is_incomplete_only_when_tests_can_run():
+    tasks = [_t("write_file")]
+    assert px._task_verdict(tasks, {"kind": "write"}, require_tests=True) == (False, ["no passing test run after the last change"])
+    assert px._task_verdict(tasks, {"kind": "write"}, require_tests=False) == (True, [])
+
+
+def test_verdict_write_then_passing_test_is_done_and_test_before_write_does_not_count():
+    assert px._task_verdict([_t("write_file"), _t("run_tests")], {"kind": "write"}, True) == (True, [])
+    ok, _ = px._task_verdict([_t("run_tests"), _t("write_file")], {"kind": "write"}, True)
+    assert not ok
+
+
+def test_verdict_read_and_think_steps_stay_done_without_writes_and_run_step_needs_tests():
+    assert px._task_verdict([], {"kind": "read"}, True) == (True, [])
+    assert px._task_verdict([_t("read_file")], {"kind": "think"}, True) == (True, [])
+    assert not px._task_verdict([], {"kind": "run"}, True)[0]
+
+
+def test_a_write_step_whose_session_wrote_nothing_is_incomplete_end_to_end(setup):
+    ci, ws, agent, p, repo = setup
+    agent.set_adapter("mock", None, MockAgentAdapter(script=[{"text": "I did it."}]))  # claims, no tool call
+    rec = approved_plan(ci, [{"id": "s1", "action": "write new.py", "kind": "write", "depends_on": []}], p.id)
+    r = px.execute(ci, "u", rec["id"], p.id, {"mock"}, provider="mock", agent=agent)
+    assert r["outcome"] == "incomplete" and statuses(r)["s1"] == "incomplete"
+    assert not (repo / "new.py").exists()

@@ -175,10 +175,25 @@ def _analyze_tasks(tasks: list[dict], *, require_tests_after_write: bool = True,
             "denials": denials, "bookkeeping_failures": bookkeeping, "tests_after_write": tests_after_write}
 
 
-def _task_verdict(tasks: list[dict]) -> tuple[bool, list[str]]:
-    """(achieved, problems) from the step's task records alone. Bookkeeping tools do not fail a step."""
-    info = _analyze_tasks(tasks)
-    return info["achieved"], info["problems"]
+def _task_verdict(tasks: list[dict], step: dict | None = None, require_tests: bool = False) -> tuple[bool, list[str]]:
+    """(achieved, problems) from the step's task records alone. Bookkeeping tools do not fail a step.
+
+    A step is done only with evidence of the kind it promised: a `write` step needs a successful file change (and,
+    when the workspace can run tests, a passing run after the last change); a `run` step needs a passing test run.
+    Reading and thinking steps need no failed task, nothing more."""
+    kind = (step or {}).get("kind")
+    info = _analyze_tasks(tasks, require_tests_after_write=require_tests, require_change=(kind == "write"))
+    problems = list(info["problems"])
+    wrote = any(t["tool"] == "write_file" and t["status"] == "succeeded" for t in tasks)
+    if wrote and require_tests and not info["tests_after_write"]:
+        problems.append("no passing test run after the last change")
+    if kind == "run" and not any(t["tool"] == "run_tests" for t in tasks):
+        problems.append("no passing test run, though the step runs the tests")
+    return (not problems and (info["evidence_ok"] or not wrote)), problems
+
+
+def _can_run_tests(ws: Workspace, uid: str, project_id: str) -> bool:
+    return bool((ws.briefing(uid, project_id).get("workspace") or {}).get("can_run_tests"))
 
 
 def _session_tasks(queue: TaskQueue, uid: str, project_id: str, session: str | None, since: str) -> list[dict]:
@@ -383,7 +398,7 @@ def _execute(ci, uid, plan_id, project_id, vendors, *, provider, model, agent, d
                 tasks = _session_tasks(queue, uid, project_id, st.get("session"), st["started"])
             else:  # recorded before steps carried a start time: the turn's own task list
                 tasks = [queue.get(uid, t).public() for t in dict.fromkeys(st.get("tasks", []) + st.get("pending", []))]
-            ok, problems = _task_verdict(tasks)
+            ok, problems = _task_verdict(tasks, step, _can_run_tests(ws, uid, project_id))
             verdict = "done" if ok else ("halted" if ws.is_halted(uid) else "incomplete")  # Stop-all cancelled it
             state[sid] = dict(st, status=verdict, problems=problems,
                               task_status={t["id"]: t["status"] for t in tasks}, at=_now())
@@ -429,7 +444,7 @@ def _execute(ci, uid, plan_id, project_id, vendors, *, provider, model, agent, d
             state[sid] = entry | {"status": stopped, "why": f"{turn.status}: {turn.stop_reason or ''}".strip(": ")}
             halt = stopped
             break
-        ok, problems = _task_verdict(turn.tasks)
+        ok, problems = _task_verdict(turn.tasks, step, _can_run_tests(ws, uid, project_id))
         state[sid] = entry | {"status": "done" if ok else "incomplete", "problems": problems}
         if not ok:
             halt = "incomplete"
