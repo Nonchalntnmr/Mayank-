@@ -282,7 +282,25 @@ The records used to wait for meaning space: every start embedded every record ag
 growing with the store) after importing the embedder (3.3 s). Now a memory's place comes from the vector the store
 already holds for it (sealed with your key, re-embedded by the engine whenever the embedder changes), the records
 are drawn at once in the body, and meaning space follows in the background. The view stays in the body until the
-places are real. The first question of a sitting still waits for the embedder to load, once.
+places are real.
+
+**The first question** no longer waits for the embedder (2026-12-18, the same harness at 150×45 on main after #222,
+three runs each, the question typed the moment the records appear):
+
+| | answered after Enter (offline double) | the view's own "in N s" |
+|---|---|---|
+| before: the search waited for sentence-transformers to import | 3.45–3.73 s | 3.3–3.7 s |
+| now: the cached MiniLM runs in numpy | 0.11–0.12 s | 0.1 s |
+
+Every question embeds its text (the search, the learned router, the claims' check), and the first embedding of a
+sitting used to import torch and sentence-transformers first: 3 to 6 seconds. Now calls of up to 64 texts run the
+same model in numpy (`pcim/minilm.py`): the same weights from the Hugging Face cache, the same tokenizer, mean
+pooling and normalisation, ready 0.23 s after the process starts, 11 ms a question, torch never imported. Measured
+against sentence-transformers' own vectors: cosine at least 0.9999998 on hard text (accents, CJK, emoji, a
+256-token truncation, zero-width characters) and on 1,500 random sentences, and the same ten nearest for every
+query tried. The view loads it in the background as it opens. torch stays faster for big batches (1,500 texts in
+4.3 s against 18 s), so a call of more than 64 texts (re-embedding a store) still goes to sentence-transformers
+where it is installed. A model it does not recognise, or no `tokenizers`, falls back to sentence-transformers.
 
 On exit the terminal is restored (exit status 0, alternate screen left).
 
