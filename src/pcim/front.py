@@ -68,7 +68,7 @@ ALTER = {"init", "setup", "goals", "goal", "say", "pause", "approve", "deny", "u
 CI = {"models", "weekly", "skills", "scorecard", "challenge", "route", "twin", "mesh", "audit", "halt", "outcome",
       "practice", "mode", "prefer"}
 FRONT = {"ask", "run", "plan", "execute", "analyze", "amplify", "learn", "doctor", "history", "resume", "cancel", "config",
-         "update", "restart", "logs", "help", "version", "voice", "call", "tasks", "devices", "cockpit", "discover", "memo"}
+         "update", "restart", "logs", "help", "version", "voice", "call", "tasks", "devices", "cockpit", "discover", "you", "memo"}
 COMMANDS = KERNEL | ALTER | CI | FRONT
 RESEARCH = {"add", "allow", "rate", "report", "retractions", "digest", "test", "watch", "check", "watches", "papers"}
 KERNEL_GOOD = {"verified", "corroborated", "tested", "checked", "grounded", "thought", "answered, unchecked"}
@@ -556,6 +556,28 @@ def cmd_analyze(argv: list[str]) -> int:
     out.note(f"→ goal: {r['why']}")
     return out.result(goal_request(objective, r, out, ci=ci, uid=uid, here=here, timeout=timeout,
                                    background=bool(f.get("--background")), dry=bool(f.get("--dry-run")), read_only=True))
+
+
+def cmd_you(argv: list[str]) -> int:
+    """What you know, what you think you know, what you have yet to discover, and whether you are getting better on
+    your own (pcim.you): from what you did without help only. `--json` for scripts. Reads only; nothing is sent."""
+    from . import terminal as T
+    from . import you
+    import contextlib
+    import io
+    err = io.StringIO()
+    try:
+        with contextlib.redirect_stderr(err):
+            ci, uid = T._open()
+    except SystemExit:
+        print("mayank you: no ALTER identity here (alter setup creates one)", file=sys.stderr)
+        return USAGE
+    m = you.model(ci, uid)
+    if "--json" in argv:
+        print(json.dumps(m, indent=1, default=str))
+    else:
+        print(you.render(m))
+    return 0
 
 
 def cmd_discover(argv: list[str]) -> int:
@@ -1136,7 +1158,7 @@ def _main(argv: list[str]) -> int:
     if head == "memo":
         from .invest.cli import main as memo_main   # lazy: the verified research memo (pcim/invest)
         return memo_main(rest)
-    table = {"analyze": cmd_analyze, "history": cmd_history, "discover": cmd_discover, "cancel": cmd_cancel, "resume": cmd_resume,
+    table = {"analyze": cmd_analyze, "history": cmd_history, "discover": cmd_discover, "you": cmd_you, "cancel": cmd_cancel, "resume": cmd_resume,
              "config": cmd_config, "logs": cmd_logs, "restart": cmd_restart, "doctor": cmd_doctor, "update": cmd_update}
     if head in table:
         return table[head](rest)

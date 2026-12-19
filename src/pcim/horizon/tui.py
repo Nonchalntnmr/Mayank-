@@ -32,6 +32,10 @@ Commands
     /yes /no       did that answer work? (/fixed: it did, after you corrected it) MAYANK learns from it
     /discover      what MAYANK can do for you that you have not used, each on evidence from your own store, with
                    the exact command · enter on one puts it in the composer · /discover no N: never show it again
+    /you           what you know, what you think you know, what you have yet to discover, and whether you are
+                   getting better on your own: from what you did without help, never from the AI's success
+    /try [skill]   one check on your own: how sure you are first, then a question with no help, then the reference
+                   answer, and /right or /wrong is your mark (no skill named: the one nearest 85% predicted)
     /plain         the classic session (goals in a project folder, approvals, steering)
     /halt /resume  the stop-all switch (the same one the page uses)
     /new           a new conversation: what you ask next is not read as following on from what came before
@@ -126,6 +130,8 @@ class App:
         self.first_frame_s: float | None = None
         self.composer_ready_s: float | None = None
         self.discovered: dict | None = None         # discover.run: what MAYANK can do for you that you have not used
+        self.you: dict | None = None                # you.model: what you know, measured on what you did alone
+        self.trying: dict | None = None             # a check on your own in progress (/try)
         self.ev_sel = 0                             # which evidence row of a claim ←/→ has chosen
         self._sel_line: int | None = None           # where the selected row is in the text pane, so the pane can follow it
         self._follow = False
@@ -253,6 +259,8 @@ class App:
         if k == "esc":
             if self.busy and self.mode == "answer" and self.focus == "composer" and self._cancel():
                 return
+            if self.mode == "try":
+                self.trying = None   # abandoned: nothing is recorded until it is marked
             self._back()
             return
         if k == "tab":
@@ -344,6 +352,20 @@ class App:
             self._prewarmed_at = now
             self.jobs.put(("prewarm", self.pinned))
 
+    def _try_text(self, text: str) -> None:
+        t = self.trying
+        if t["step"] == "sure":
+            n = text.strip().rstrip("%").strip()
+            if not n.isdigit() or int(n) not in SURE:
+                self.toast("how sure, as one of " + " ".join(map(str, SURE)) + " (percent)", P.ink3)
+                return
+            t["confidence"] = int(n) / 100
+            # the question has been written since /try began (worker: try_start); it is shown only now, after
+            # how sure you are has been said
+            t["step"] = "self" if t.get("error") else "answer" if t.get("question") else "writing"
+        elif t["step"] == "answer":
+            t["mine"], t["step"] = text, "mark"   # kept on this screen only: never sent to any model
+
     def _select(self) -> None:
         self._follow = True
         self.ev_sel = 0
@@ -384,6 +406,9 @@ class App:
 
     # ------------------------------------------------------------------ commands
     def submit(self, text: str) -> None:
+        if self.trying and not text.startswith("/") and self.trying.get("step") in ("sure", "answer"):
+            self._try_text(text)
+            return
         if text in ("?", "/help", "/keys"):
             self._go("help")
             return
@@ -448,6 +473,20 @@ class App:
                     self._go("discover")
                     self.sel = 0
                     self.jobs.put(("discover", None))
+            elif cmd == "you":
+                self._go("you")
+                self.jobs.put(("you", None))
+            elif cmd == "try":
+                self.trying = {"skill": arg or None, "step": "picking"}
+                self._go("try")
+                self.jobs.put(("try_start", (arg or None, self.pinned)))
+            elif cmd in ("right", "wrong"):
+                t = self.trying
+                if not t or t.get("step") not in ("mark", "self"):
+                    self.toast("nothing to mark: /try gives you a check first", P.ink3)
+                else:
+                    t["step"] = "marking"
+                    self.jobs.put(("try_mark", (t["skill"], cmd == "right", t["confidence"])))
             elif cmd in ("yes", "no", "fixed"):
                 a = self.session.turn.get("answer")
                 if not a or not a.get("interaction") or str(a.get("served_by", "")).startswith("kernel"):
@@ -680,6 +719,14 @@ class App:
             return "tab results  ·  esc back"
         if self.mode == "discover":
             return "tab suggestions  ·  enter: its command in the composer  ·  /discover no N  ·  esc back"
+        if self.mode == "you":
+            return "/try one on your own  ·  esc back"
+        if self.mode == "try":
+            step = (self.trying or {}).get("step")
+            return {"sure": "how sure, before the question: " + " ".join(map(str, SURE)) + "  ·  esc cancels",
+                    "answer": "your answer, then enter (it stays on this computer)  ·  esc cancels",
+                    "mark": "/right  ·  /wrong  (your own mark)  ·  esc cancels",
+                    "self": "/right  ·  /wrong  (your own mark)  ·  esc cancels"}.get(step, "esc back")
         if self.mode == "claim":
             return "←→ choose evidence  ·  enter opens that record  ·  ↑↓ other claims  ·  esc back"
         if self.mode in ("entity", "help", "why", "show"):
@@ -1072,6 +1119,91 @@ class App:
         out += blocks.wrap([(foot, (P.ink3, False, False))], w)
         return out
 
+    def view_you(self, w: int) -> list[list]:
+        """What you know, measured on what you did without help (you.py)."""
+        from ..you import headline
+        out = [self._label("what you know"), []]
+        m = self.you
+        if m is None:
+            return out + [[("reading what you did on your own…", (P.ink3, False, False))]]
+        out += blocks.wrap([(headline(m), (P.ink, True, False))], w)
+        out.append([])
+        for title, key, empty, colour in (("know", "know", "nothing yet with enough evidence", P.cyan),
+                                          ("think you know", "think", "nothing the evidence disputes", P.amber),
+                                          ("yet to discover", "discover", "nothing you have only done with help", P.copper),
+                                          ("check again", "review", "nothing due", P.ink2)):
+            out.append(self._label(title))
+            if not m[key]:
+                out.append([("  " + empty, (P.ink3, False, False))])
+            for r in m[key]:
+                out += blocks.wrap([(r["skill"] + "  ", (P.ink, True, False)), (r["evidence"], (colour, False, False))], w,
+                                   indent="    ", first="  ")
+            out.append([])
+        if m["goals"]:
+            out += blocks.wrap([("you said you want to get better at: ", (P.ink3, False, False)),
+                                (", ".join(m["goals"]), (P.ink2, False, False))], w)
+        nxt = m["next"]
+        out += blocks.wrap([("/try ", (P.copper, True, False)),
+                            ((f"checks {nxt['skill']} on your own (predicted {nxt['p_correct']:.0%} right)") if nxt else
+                             "SKILL checks one on your own: how sure you are first, then a question, with no help",
+                             (P.ink2, False, False))], w)
+        out.append([])
+        return out + blocks.wrap([(m["basis"], (P.ink3, False, False))], w)
+
+    def view_try(self, w: int) -> list[list]:
+        """One check on your own: how sure first, then the question, your answer, the reference, your mark."""
+        out = [self._label("on your own"), []]
+        t = self.trying
+        if not t:
+            return out + [[("/try SKILL starts a check on your own", (P.ink3, False, False))]]
+        step = t.get("step")
+        if step == "picking":
+            return out + [[("finding the skill whose predicted success alone is nearest 85%…", (P.ink3, False, False))]]
+        if step == "none":
+            return out + blocks.wrap([("No skills yet. /try SKILL names one: anything you want to be able to do yourself.",
+                                       (P.ink2, False, False))], w)
+        out += [[("skill  ", (P.ink3, False, False)), (t["skill"], (P.ink, True, False))], []]
+        if step == "sure":
+            return out + blocks.wrap([("How sure are you that you can do this alone? Type " + " ".join(map(str, SURE)) +
+                                       " (percent), before you see the question.", (P.ink2, False, False))], w)
+        out += [[("you said  ", (P.ink3, False, False)), (f"{t['confidence']:.0%} sure", (P.amber, False, False))], []]
+        if step == "writing":
+            return out + blocks.wrap([("a question is being written; the model is sent the skill's name only…",
+                                       (P.ink3, False, False))], w)
+        if step == "self" or t.get("error"):
+            out += blocks.wrap([("No question could be written (" + str(t.get("error") or "") + "). Do one of your own "
+                                 "from your notes or a book, without help, then mark it /right or /wrong.",
+                                 (P.ink2, False, False))], w)
+        if t.get("question"):
+            out.append(self._label("question" + (f" · written by {t['model']}" if t.get("model") else "")))
+            out += blocks.wrap([(t["question"], (P.ink, False, False))], w)
+            out.append([])
+        if step == "answer":
+            return out + blocks.wrap([("Answer in the composer without help, then enter. Your answer stays on this "
+                                       "computer; nothing is sent.", (P.ink2, False, False))], w)
+        if t.get("mine") is not None:
+            out.append(self._label("your answer"))
+            out += blocks.wrap([(t["mine"], (P.ink, False, False))], w)
+            out.append([])
+        if t.get("reference"):
+            out.append(self._label("reference answer"))
+            out += blocks.wrap([(t["reference"], (P.cyan, False, False))], w)
+            out.append([])
+        if step in ("mark", "self"):
+            out += blocks.wrap([("Mark it yourself: /right or /wrong. Only your mark is recorded.", (P.copper, False, False))], w)
+        elif step == "marking":
+            out.append([("recording…", (P.ink3, False, False))])
+        elif step == "done":
+            r = t.get("result") or {}
+            right = "right" if r.get("correct") else "wrong"
+            before = r.get("mastery_before")
+            moved = (f"mastery {before:.2f} → {r['mastery_after']:.2f}" if before is not None else
+                     f"mastery {r.get('mastery_after', 0):.2f} (first check of it)")
+            out += blocks.wrap([(f"recorded: {right}, you said {t['confidence']:.0%} sure · {moved}",
+                                 (P.ink, True, False))], w)
+            out += blocks.wrap([("/you shows where you stand  ·  /try again", (P.ink3, False, False))], w)
+        return out
+
     def view_claim(self, w: int) -> list[list]:
         t = self.session.turn
         if not t["claims"]:
@@ -1279,7 +1411,9 @@ MIN_TEXT_ROWS = 14
 ACTION_EVENTS = ("task.", "plan.", "code.", "part.", "tool.", "goal.", "run.")
 COMMANDS = {"q", "quit", "exit", "m", "memory", "search", "s", "home", "claims", "check", "cockpit", "halt", "resume",
             "forget", "new", "lite", "help", "keys", "model", "plain", "why", "plan", "ask", "answer", "approve", "yes", "no",
-            "fixed", "run", "allow", "deny", "done", "retry", "stop", "show", "autonomy", "undo", "discover"}
+            "fixed", "run", "allow", "deny", "done", "retry", "stop", "show", "autonomy", "undo", "discover", "you", "try",
+            "right", "wrong"}
+SURE = (50, 60, 70, 80, 90, 99)   # how sure, in percent: beliefs.SELFCHECK_LEVELS (a test holds them together)
 
 
 # ---------------------------------------------------------------------- the worker: everything slow lives here
@@ -1426,6 +1560,21 @@ def worker(app: App, events: "queue.Queue", open_runtime) -> None:
                 dsc.dismiss(rt.ci, rt.uid, arg)
                 events.put(("toast", "not shown again (/discover lists the rest)"))
                 events.put(("discover", rt.discover(here=_here_of(rt))))
+            elif job == "you":
+                events.put(("you", rt.you()))
+            elif job == "try_start":   # the question is written while the person says how sure they are
+                named, pinned = arg
+                skill = named or rt.ci.next_challenge(rt.uid)
+                events.put(("try", {"skill": skill, "step": "sure"} if skill else {"skill": None, "step": "none"}))
+                if skill:
+                    try:
+                        events.put(("try_q", rt.write_check(skill, pinned)))
+                    except Exception as e:   # no usable question: the person can still check themselves and mark it
+                        events.put(("try_q", {"error": f"{type(e).__name__}: {e}"[:200]}))
+            elif job == "try_mark":
+                skill, correct, confidence = arg
+                events.put(("try_done", rt.mark_check(skill, correct, confidence)))
+                events.put(("you", rt.you()))
             elif job == "show":
                 try:
                     t = rt.queue.get(rt.uid, arg)
@@ -1855,6 +2004,23 @@ def run(lite: bool | None = None, fps: float | None = None, open_rt=open_runtime
                 elif kind == "discover":
                     app.discovered = val
                     app.sel = min(app.sel, max(0, len(val["findings"]) - 1))
+                elif kind == "you":
+                    app.you = val
+                elif kind == "try":
+                    if app.trying is not None:   # None: the person left the check before it was ready
+                        app.trying = val
+                elif kind == "try_q":
+                    t = app.trying
+                    if t is not None:   # kept until how sure has been said; shown after (App._try_text)
+                        if val.get("error"):
+                            t["error"] = val["error"]
+                        else:
+                            t.update(question=val["question"], reference=val["answer"], model=val.get("model"))
+                        if t.get("step") == "writing":
+                            t["step"] = "self" if val.get("error") else "answer"
+                elif kind == "try_done":
+                    if app.trying is not None:
+                        app.trying.update(step="done", result=val)
                 elif kind == "search":
                     app.search = val
                     app.sel = 0
