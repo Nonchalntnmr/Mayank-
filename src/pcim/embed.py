@@ -11,7 +11,8 @@ Two embedders, one protocol:
   extra). The model is downloaded once from Hugging Face; no memory content leaves the
   machine to be embedded. Selection has to run locally for data minimization to mean
   anything: a remote model that ranks every allowed memory has been sent every allowed
-  memory.
+  memory. Once the model is cached, calls of up to FAST_MAX texts (every question) run it
+  in numpy (minilm.py): the same vectors, without the seconds torch takes to import.
 
 Vectors from different embedders live in different spaces, so a store records which
 embedder wrote its vectors (`embedder_for_store`) and is re-embedded when that changes.
@@ -25,19 +26,27 @@ development set (experiments/e2/CALIBRATION.md), never on a test set.
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import logging
 import os
 import re
+import sys
 import threading
 from pathlib import Path
 from typing import Protocol
 
 import numpy as np
 
+from . import minilm
+
 _WORD = re.compile(r"[a-z0-9]+(?:'[a-z]+)?")
 
 DEFAULT_SEMANTIC_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 HASHING_NAME = "hashing-512"
+# Calls of up to this many texts run the cached model in numpy (minilm.py) even where sentence-transformers is
+# installed: every question, its planned searches and Third Eye's claims. Bigger ones (re-embedding a store) go
+# to torch, faster per text once its import is paid.
+FAST_MAX = 64
 
 
 class Embedder(Protocol):
@@ -121,9 +130,19 @@ def _quiet_library_notices() -> None:
     logging.getLogger("huggingface_hub.hf_api").addFilter(_OFFLINE_NOTICE)  # adds it once
 
 
+def _st_installed() -> bool:
+    if "sentence_transformers" in sys.modules:
+        return True
+    try:
+        return importlib.util.find_spec("sentence_transformers") is not None
+    except (ImportError, ValueError):
+        return False
+
+
 class SentenceEmbedder:
     """A local sentence-transformers model. Loaded on first use, so commands that never embed
-    do not pay for importing torch."""
+    do not pay for importing torch, and run in numpy where it can be (minilm.py), so a
+    question does not either."""
 
     # Calibrated for all-MiniLM-L6-v2 on the E2 development set; other models need their own.
     BANDS = {DEFAULT_SEMANTIC_MODEL: (0.1, 0.5)}
@@ -138,6 +157,17 @@ class SentenceEmbedder:
         self.dim = 384
         self._m = None
         self._lock = threading.Lock()
+        self._fast = None  # minilm.MiniLM, False where it cannot run, None before the first call
+        self.fast_unavailable: str | None = None  # why not, when it cannot
+        self.runtime: str | None = None  # what ran the last call: "numpy" or "sentence-transformers"
+
+    def _numpy(self):
+        """The model in numpy (minilm.py), or None where it cannot run here."""
+        if self._fast is None:
+            got = minilm.load(self.model)
+            self.fast_unavailable = got if isinstance(got, str) else None
+            self._fast = False if isinstance(got, str) else got
+        return self._fast or None
 
     def _load(self):
         with self._lock:
@@ -166,10 +196,24 @@ class SentenceEmbedder:
         return self._m
 
     def embed(self, texts: list[str]) -> np.ndarray:
-        m = self._load()
+        texts = list(texts)
+        fast = self._numpy()
+        if fast is not None and (len(texts) <= FAST_MAX or not _st_installed()):
+            return self._in_numpy(fast, texts)
+        try:
+            m = self._load()
+        except EmbedderUnavailable:
+            if fast is None:
+                raise
+            return self._in_numpy(fast, texts)
         with self._lock:  # one forward pass at a time; torch's CPU kernels are already parallel
-            out = m.encode(list(texts), normalize_embeddings=True, convert_to_numpy=True, show_progress_bar=False)
+            out = m.encode(texts, normalize_embeddings=True, convert_to_numpy=True, show_progress_bar=False)
+        self.runtime = "sentence-transformers"
         return np.asarray(out, dtype=np.float32).reshape(len(texts), -1)
+
+    def _in_numpy(self, fast, texts: list[str]) -> np.ndarray:
+        self.dim, self.runtime = fast.dim, "numpy"
+        return fast.embed(texts)  # no lock: the model is read-only and numpy runs each call on its own arrays
 
 
 def embedder_from_name(name: str) -> Embedder:
