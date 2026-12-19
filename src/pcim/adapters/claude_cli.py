@@ -39,9 +39,12 @@ and is withheld entirely if it quotes the request.
 
 from __future__ import annotations
 
+import atexit
 import collections
 import copy
+import dataclasses
 import getpass
+import hashlib
 import json
 import os
 import re
@@ -59,6 +62,48 @@ from .base import AgentStep, ModelResponse, ProviderError, RenderedPrompt, Usage
 # 0.86 (experiments/e2/CALIBRATION.md, finding 4). PCIM_PLANNER_MODEL overrides it.
 PLANNER_MODEL = "haiku"
 PLANNER_CHOICES = ("haiku", "sonnet", "opus", "same")
+# A CLI started before its prompt exists (prewarm) answers about 0.4 s sooner: its start-up is over when the prompt
+# arrives (measured 2026-12-18, Haiku: start-up 0.30-0.55 s cold, 0.10 s warm). One waits this long, then is stopped.
+WARM_MAX_AGE = 90.0
+
+
+@dataclasses.dataclass
+class _Warm:
+    proc: subprocess.Popen
+    sys_path: str
+    cfg: "Path | None"
+    iso: dict
+    started: float
+
+
+_WARM: dict[tuple, _Warm] = {}
+_WARM_LOCK = threading.Lock()
+
+
+def _discard(w: _Warm) -> None:
+    """Stop a started CLI that was never given its prompt (so it sent nothing), and remove its files."""
+    try:
+        w.proc.kill()
+        w.proc.communicate(timeout=5)
+    except Exception:  # already gone, or will be reaped by the OS
+        pass
+    Path(w.sys_path).unlink(missing_ok=True)
+    if w.cfg is not None:
+        shutil.rmtree(w.cfg, ignore_errors=True)
+
+
+def stop_warm(older_than: float | None = None) -> int:
+    """Stop started CLIs waiting for a prompt: all of them, or those older than `older_than` seconds."""
+    now = time.monotonic()
+    with _WARM_LOCK:
+        gone = [k for k, w in _WARM.items() if older_than is None or now - w.started > older_than]
+        stale = [_WARM.pop(k) for k in gone]
+    for w in stale:
+        _discard(w)
+    return len(stale)
+
+
+atexit.register(stop_warm)
 
 PROTOCOL = """You are connected to CI through a text relay. You have no callable tools in this session. Your process's working directory is an empty sandbox, not the person's workspace.
 
@@ -306,6 +351,7 @@ class ClaudeCLIAdapter:
         self.home = Path(os.environ.get("PCIM_HOME", Path.home() / ".pcim"))
         # no workdir given: a fresh private directory outside $HOME, made on the first call
         self.workdir = Path(workdir) if workdir else None
+        self._given_workdir = str(workdir) if workdir else None  # self.workdir is filled in on first use
         self.timeout = timeout
         self.max_budget_usd = max_budget_usd
         self.effort = effort
@@ -487,11 +533,15 @@ class ClaudeCLIAdapter:
         return subprocess.CompletedProcess(argv, p.returncode, stdout=result if result is not None else plain,
                                            stderr="".join(err))
 
-    def _call(self, system: str, prompt: str, sink=None) -> tuple[dict, float, dict]:
-        resolved_bin = _resolve_binary(self.binary)
+    def _base_env(self) -> dict:
         env = {k: v for k, v in os.environ.items() if k not in _DROP_ENV and not _reroutes(k)}
         for k, v in QUIET_ENV.items():
             env.setdefault(k, v)
+        return env
+
+    def _prepare(self, system: str, env: dict, resolved_bin: str) -> tuple[dict, "Path | None", str, Path, dict]:
+        """What a call needs before its process starts: the checked isolation, the child's environment and per-call
+        config dir, and the system prompt in a 0600 file (the CLI reads it as it starts, not when the prompt comes)."""
         profile = sanitized_profile(env) if self.isolate_identity else None
         iso = self.identity_isolation(profile=profile, binary=resolved_bin)
         if self.require_isolation and iso["status"] != "verified":
@@ -499,21 +549,105 @@ class ClaudeCLIAdapter:
                                  "this call must not carry the account's identity", kind="config")
         workdir = self._workdir()
         cfg: Path | None = None
-        sys_path: str | None = None
-        refetched: bool | None = None
+        if self.isolate_identity:
+            env, cfg = self._isolated_env(env, profile=profile)
         try:
-            if self.isolate_identity:
-                env, cfg = self._isolated_env(env, profile=profile)
             fd, sys_path = tempfile.mkstemp(prefix=".system-", suffix=".txt", dir=workdir)
             with os.fdopen(fd, "w") as fh:  # mkstemp creates it 0600
                 fh.write(system)
+        except Exception:
+            if cfg is not None:
+                shutil.rmtree(cfg, ignore_errors=True)
+            raise
+        return env, cfg, sys_path, workdir, iso
+
+    @staticmethod
+    def _cleanup(sys_path: str | None, cfg: "Path | None") -> bool | None:
+        if sys_path is not None:
+            Path(sys_path).unlink(missing_ok=True)
+        refetched = None
+        if cfg is not None:
+            refetched = _refetched(cfg)
+            shutil.rmtree(cfg, ignore_errors=True)
+        return refetched
+
+    def _warm_key(self, system: str, resolved_bin: str, env: dict) -> tuple:
+        """Everything that decides what a started CLI will do: it is used only for a call that matches all of it."""
+        digest = hashlib.sha256(json.dumps([system, sorted(env.items())]).encode()).hexdigest()
+        return (resolved_bin, self.model, self.effort, self.max_budget_usd, self.isolate_identity,
+                self.require_isolation, self._given_workdir, digest)
+
+    def prewarm(self, system: str) -> bool:
+        """Start the CLI for the next call with this system prompt now, so its start-up is over when the prompt
+        comes (the retrieval planner's, while the person types). It waits on stdin: nothing is sent until a prompt
+        is written, and one never given a prompt is stopped unused (after WARM_MAX_AGE, or at exit). Calls that
+        stream never use one. False where it cannot be done (an injected runner, isolation refused)."""
+        if self._popen is None:  # an injected runner sees every call
+            return False
+        stop_warm(older_than=WARM_MAX_AGE)
+        resolved_bin = _resolve_binary(self.binary)
+        env = self._base_env()
+        key = self._warm_key(system, resolved_bin, env)
+        with _WARM_LOCK:
+            if key in _WARM:
+                return True
+        try:
+            child_env, cfg, sys_path, workdir, iso = self._prepare(system, env, resolved_bin)
+        except (ClaudeCLIError, OSError):
+            return False
+        try:
+            proc = self._popen(self._argv(sys_path, binary=resolved_bin), stdin=subprocess.PIPE,
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=str(workdir),
+                               env=child_env)
+        except OSError:
+            self._cleanup(sys_path, cfg)
+            return False
+        w = _Warm(proc, sys_path, cfg, iso, time.monotonic())
+        with _WARM_LOCK:
+            other = _WARM.get(key)
+            if other is None:
+                _WARM[key] = w
+        if other is not None:
+            _discard(w)
+        return True
+
+    def _take_warm(self, system: str, resolved_bin: str, env: dict) -> "_Warm | None":
+        with _WARM_LOCK:
+            w = _WARM.pop(self._warm_key(system, resolved_bin, env), None)
+        if w is not None and (time.monotonic() - w.started > WARM_MAX_AGE or w.proc.poll() is not None):
+            _discard(w)
+            return None
+        return w
+
+    def _run_warm(self, w: _Warm, prompt: str) -> tuple[subprocess.CompletedProcess, float, dict, bool | None, bool]:
+        t0 = time.perf_counter()
+        try:
+            out, err = w.proc.communicate(prompt, timeout=self.timeout)
+        except subprocess.TimeoutExpired:
+            w.proc.kill()
+            w.proc.communicate()
+            self._cleanup(w.sys_path, w.cfg)
+            raise ClaudeCLIError(f"claude CLI timed out after {self.timeout:g}s", retryable=True,
+                                 kind="timeout") from None
+        latency = (time.perf_counter() - t0) * 1000
+        refetched = self._cleanup(w.sys_path, w.cfg)
+        return (subprocess.CompletedProcess(w.proc.args, w.proc.returncode, out, err), latency, w.iso, refetched,
+                w.cfg is not None)
+
+    def _run_cold(self, system: str, prompt: str, sink, resolved_bin: str,
+                  env: dict) -> tuple[subprocess.CompletedProcess, float, dict, bool | None, bool]:
+        sys_path: str | None = None
+        cfg: Path | None = None
+        refetched: bool | None = None
+        child_env, cfg, sys_path, workdir, iso = self._prepare(system, env, resolved_bin)
+        try:
             t0 = time.perf_counter()
             try:
                 if sink is not None and self._popen is not None:
-                    proc = self._stream(self._argv(sys_path, binary=resolved_bin), prompt, workdir, env, sink)
+                    proc = self._stream(self._argv(sys_path, binary=resolved_bin), prompt, workdir, child_env, sink)
                 else:
                     proc = self._run(self._argv(sys_path, binary=resolved_bin), input=prompt, capture_output=True,
-                                     text=True, timeout=self.timeout, cwd=str(workdir), env=env)
+                                     text=True, timeout=self.timeout, cwd=str(workdir), env=child_env)
             except subprocess.TimeoutExpired:
                 raise ClaudeCLIError(f"claude CLI timed out after {self.timeout:g}s", retryable=True,
                                      kind="timeout") from None
@@ -524,13 +658,19 @@ class ClaudeCLIAdapter:
                                      kind="config") from None
             latency = (time.perf_counter() - t0) * 1000
         finally:
-            if sys_path is not None:
-                Path(sys_path).unlink(missing_ok=True)
-            if cfg is not None:
-                refetched = _refetched(cfg)
-                shutil.rmtree(cfg, ignore_errors=True)
+            refetched = self._cleanup(sys_path, cfg)
+        return proc, latency, iso, refetched, cfg is not None
+
+    def _call(self, system: str, prompt: str, sink=None) -> tuple[dict, float, dict]:
+        resolved_bin = _resolve_binary(self.binary)
+        env = self._base_env()
+        warm = self._take_warm(system, resolved_bin, env) if sink is None and self._popen is not None else None
+        if warm is not None:
+            proc, latency, iso, refetched, isolated = self._run_warm(warm, prompt)
+        else:
+            proc, latency, iso, refetched, isolated = self._run_cold(system, prompt, sink, resolved_bin, env)
         self.calls += 1
-        if cfg is not None:
+        if isolated:
             iso["profile_refetched_during_call"] = refetched
         request = (system, prompt)
         try:

@@ -352,6 +352,7 @@ def test_the_composer_works_before_the_runtime_has_opened():
     app.key("left"), app.key("backspace")
     assert app.buf == "helo" and app.cur == 3
     app.key("enter")
+    assert app.jobs.get_nowait() == ("prewarm", None)   # typing a question starts the planner (test_warm_planner)
     assert app.jobs.get_nowait() == ("ask", "helo") and app.busy
 
 

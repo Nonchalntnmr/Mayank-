@@ -115,6 +115,7 @@ class App:
         self.frame_ms: list[float] = []
         self.started = time.monotonic()
         self.pinned: str | None = None
+        self._prewarmed_at = float("-inf")
         import uuid
         self.sid = "ses_" + uuid.uuid4().hex[:12]   # this sitting, as `mayank history` and `mayank resume` know it
         self.stop_event: threading.Event | None = None
@@ -332,6 +333,16 @@ class App:
             self.buf, self.cur = b[:c] + t + b[c:], c + len(t)
         elif len(k) == 1 and k.isprintable():
             self.buf, self.cur = b[:c] + k + b[c:], c + 1
+        if not b.strip() and self.buf.strip() and not self.buf.lstrip().startswith("/"):
+            self._prewarm()
+
+    def _prewarm(self) -> None:
+        """A question is being typed: the worker starts the retrieval planner's CLI now, so its start-up is over
+        when Enter comes (Runtime.prewarm). The process sends nothing until the question is asked."""
+        now = time.monotonic()
+        if now - self._prewarmed_at >= PREWARM_EVERY:
+            self._prewarmed_at = now
+            self.jobs.put(("prewarm", self.pinned))
 
     def _select(self) -> None:
         self._follow = True
@@ -1321,6 +1332,12 @@ def worker(app: App, events: "queue.Queue", open_runtime) -> None:
         job, arg = app.jobs.get()
         if job == "stop":
             return
+        if job == "prewarm":   # no event and no idle: typing changes nothing on screen
+            try:
+                rt.prewarm(arg)
+            except Exception:
+                pass
+            continue
         try:
             if job == "ask":
                 from .. import front
@@ -1497,6 +1514,7 @@ def worker(app: App, events: "queue.Queue", open_runtime) -> None:
                 pass
 
 
+PREWARM_EVERY = 20.0  # seconds: the pool keeps one started CLI; asking again sooner only re-checks it
 REDISCOVER = ("autonomy", "undo", "halt", "resume", "learn", "check", "objective", "approve", "ask")
 
 
