@@ -266,6 +266,40 @@ Strongest evidence first: a suggestion's strength is its count over the threshol
 of the live runs it read in 11–12 ms and offered two: undo (three writes had gone ahead under `/autonomy low`) and
 teaching it what helps (five answers carried records, none rated).
 
+## What you know, measured on you (`/you`, `/try`)
+
+MAYANK's bet is a question about the person, not the AI: does working with it raise the rate at which you can do
+things yourself? `/you` (and `mayank you [--json]`) answers it only from what you did without help, never from how
+often the AI succeeded (`pcim/you.py`, over the attempt log and BKT of `growth.py`, the self-checks of
+`beliefs.py` and the spaced review of `spacing.py`):
+
+| group | shown when |
+|---|---|
+| know | mastery of at least 0.85 (Bayesian Knowledge Tracing) on at least 3 attempts alone, the last one right |
+| think you know | you do at least 0.25 better with help than alone (3 or more each), or you said you were at least 0.2 surer than you turned out to be on 3 or more self-checks |
+| yet to discover | skills you have only ever done with help |
+| check again | due for another check alone by the spaced-review schedule (FSRS-4.5's published defaults) |
+
+The headline answers the question itself: your unassisted attempts, first half against second half (a change of 0.2
+either way is "better" or "worse"), with the counts; until there are 6, it says how many more.
+
+`/try [skill]` is one check on your own; with no skill named, the one whose predicted success alone is nearest 85%:
+
+1. how sure you are that you can do it alone, before you see anything (50, 60, 70, 80, 90 or 99%);
+2. a question and its reference answer, written by a routed model that is sent the skill's name and nothing else of
+   yours (it is written while you decide how sure you are, and shown only after);
+3. your answer, typed without help; it stays on this computer, nothing is sent;
+4. the reference answer, then your own mark: `/right` or `/wrong`. Only your mark is recorded, as an unassisted
+   check (`beliefs.record_selfcheck`), so mastery, review dates and your calibration move. `esc` abandons the check
+   and records nothing.
+
+Measured (2026-12-18, a demo store in a real terminal, claude-cli): the question was ready 0.47 s after the
+confidence was typed, 3 s after `/try`; written after the confidence instead, it took 7.35 s (Sonnet, as routed).
+
+Limits: you mark your own answer, and the reference answer is the model's, not checked; one person's attempts are
+small samples, so a skill needs 3 attempts before it is placed and the headline needs 6; it describes these skills,
+not intelligence or ability in general.
+
 ## Measured
 
 All numbers were taken on 2026-12-17 on this machine: macOS 27.2, arm64, Python 3.14.

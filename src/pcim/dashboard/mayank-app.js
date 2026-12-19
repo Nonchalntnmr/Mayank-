@@ -3912,7 +3912,7 @@ const EVENT_PLAIN = {
   "memory.write": "remembered something", "memory.correct": "corrected a memory", "memory.delete": "deleted a memory",
   "memory.retract": "withdrew a memory", "memory.pin": "pinned a memory", "memory.restore": "restored a memory",
   "memory.reembed": "read a memory's meaning again", "memory.reaffirm": "reaffirmed a memory", "memory.confirm": "confirmed a memory",
-  "growth.probe": "checked a skill", "growth.forget": "forgot a skill's history",
+  "growth.probe": "checked a skill", "growth.forget": "forgot a skill's history", "growth.check_written": "wrote a practice question for a skill",
   "goal.create": "set a goal", "goal.finish": "finished a goal", "goal.park": "set a goal aside", "goal.correct": "corrected a goal",
   "goal.forget": "forgot a goal",
   "plan.execute": "carried out a plan", "plan.compile": "made a plan", "plan.approve": "a plan was approved",

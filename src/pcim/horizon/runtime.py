@@ -557,6 +557,21 @@ class Runtime:
         self.bus.emit("complete", seconds=0, ok=bool(changed), purpose="check")
         return out
 
+    def you(self) -> dict:
+        """What the person knows, measured on what they did without help (you.py)."""
+        from .. import you
+        return you.model(self.ci, self.uid)
+
+    def write_check(self, skill: str, pinned: str | None = None) -> dict:
+        """One practice question for a skill and its reference answer; the model is sent the skill's name only."""
+        from .. import you
+        return you.write_check(self.ci, self.uid, skill, pinned=pinned)
+
+    def mark_check(self, skill: str, correct: bool, confidence) -> dict:
+        """The person's own mark of a check done alone, with how sure they said they were before it."""
+        from .. import you
+        return you.mark(self.ci, self.uid, skill, correct, confidence)
+
     def discover(self, here=None) -> dict:
         """What MAYANK can do for this person that they have not used, on evidence from their store (discover.py)."""
         from .. import discover as dsc
