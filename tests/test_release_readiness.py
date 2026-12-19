@@ -297,6 +297,8 @@ def test_a_store_embedded_semantically_fails_clearly_where_the_semantic_extra_is
     def missing(self):
         raise embed.EmbedderUnavailable("this store's memory is embedded with st:x, which needs the `semantic` extra")
     monkeypatch.setattr(embed.SentenceEmbedder, "_load", missing)
+    # without the extra there is no `tokenizers` either, so the numpy runtime (minilm.py) cannot run the model
+    monkeypatch.setattr(embed.SentenceEmbedder, "_numpy", lambda self: None)
     capsys.readouterr()
     assert terminal.main(["doctor", "--json"]) == 1
     checks = {c["name"]: c for c in json.loads(capsys.readouterr().out)["checks"]}

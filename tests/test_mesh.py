@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pytest
 from test_amplify import env  # noqa: F401  (fixture)
 
-from pcim import mesh, terminal
+from pcim import mesh, minilm, terminal
 from pcim.types import Sensitivity
 
 
@@ -119,6 +119,8 @@ def test_bench_without_the_semantic_extra_skips_the_embed_measurement(tmp_path, 
     # CI installs no `semantic` extra. The embedder loads lazily, so the warm-up is where it fails,
     # and that failure must mean "nothing to measure", not a crash of the whole bench.
     monkeypatch.setitem(sys.modules, "sentence_transformers", None)  # import now raises ImportError
+    # nor `tokenizers`, so the numpy runtime (minilm.py) cannot run the model either
+    monkeypatch.setattr(minilm, "load", lambda model: "the tokenizers library is not installed")
     assert mesh.bench_embed() is None
     out = mesh.bench(tmp_path, [], live=False)
     assert "local-embed" not in out["results"] and out["results"]["device"]["reps"] == 5

@@ -1501,8 +1501,13 @@ REDISCOVER = ("autonomy", "undo", "halt", "resume", "learn", "check", "objective
 
 
 def _warm(rt, events: "queue.Queue") -> None:
-    """Meaning space, off the worker: placing the records loads the embedder (seconds, once per process), so a
-    question typed meanwhile starts at once and only its search waits for the embedder."""
+    """The embedder, then meaning space, off the worker. With its model cached the embedder runs in numpy and loads
+    in about a quarter of a second (minilm.py); loading it first means the first question's search finds it ready.
+    Placing the records by meaning then uses it too."""
+    try:
+        rt.ci.embedder.embed(["warm-up"])
+    except Exception:  # an embedder that cannot load says why on the question that needs it
+        pass
     try:
         events.put(("field", rt.field()))
     except Exception as e:
