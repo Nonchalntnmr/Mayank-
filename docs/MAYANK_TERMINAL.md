@@ -336,6 +336,17 @@ everything (binary, model, flags, environment, system prompt), and one not used 
 exit, is stopped. The answer's own call cannot start early: its system prompt holds the assist mode and the profile
 chosen after planning. `cli_probe` now has a fourth trial, a prewarmed call: clean on CLI 2.1.316.
 
+**An agent's steps start each other's CLI** (2026-12-18). An approved objective runs as agent steps, each a call
+with the session's one system prompt. Inside the agent loop (`keeping_warm()`), each step takes the CLI the step
+before it started and starts the next step's while its own call runs. A one-shot call (the claim verifier) starts
+nothing, and the step after the last is stopped unused. Five steps back to back through the real CLI (Haiku, tiny
+replies), two runs each:
+
+| | five steps | steps 2 to 5, each |
+|---|---|---|
+| each step starts its own CLI | 7.74 s, 6.07 s | 1.15–2.03 s |
+| the next step's CLI started during this one | 4.52 s, 4.24 s | 0.59–1.05 s |
+
 Earlier (2026-12-17, before these changes): first answer at 6.1 s and 8.7 s on two runs, costing $0.021 and $0.025;
 all claims matched to records within 41 ms of the answer; `/check` sent to `claude-cli:sonnet` disputed none of the
 6 claims.

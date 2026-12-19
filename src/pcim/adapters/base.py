@@ -247,3 +247,22 @@ def streaming(sink):
         yield
     finally:
         _STREAM.reset(tok)
+
+
+_KEEP_WARM: contextvars.ContextVar = contextvars.ContextVar("pcim_keep_warm", default=False)
+
+
+def keep_warm_wanted() -> bool:
+    """Whether the caller will soon make another call with the same system prompt (an agent's next step)."""
+    return _KEEP_WARM.get()
+
+
+@contextlib.contextmanager
+def keeping_warm():
+    """Calls made inside start the process for the next call with the same system prompt while they run, where the
+    adapter can (claude_cli: an agent's steps share one system prompt, so step N+1's CLI boots during step N)."""
+    tok = _KEEP_WARM.set(True)
+    try:
+        yield
+    finally:
+        _KEEP_WARM.reset(tok)

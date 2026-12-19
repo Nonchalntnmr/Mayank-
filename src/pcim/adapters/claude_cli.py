@@ -56,7 +56,8 @@ import threading
 import time
 from pathlib import Path
 
-from .base import AgentStep, ModelResponse, ProviderError, RenderedPrompt, Usage, classify_status, stream_sink
+from .base import (AgentStep, ModelResponse, ProviderError, RenderedPrompt, Usage, classify_status,
+                   keep_warm_wanted, stream_sink)
 
 # Retrieval planning (planner.py) runs on the model E2 measured it with, Haiku: recall at 10 rose from 0.72 to
 # 0.86 (experiments/e2/CALIBRATION.md, finding 4). PCIM_PLANNER_MODEL overrides it.
@@ -65,6 +66,7 @@ PLANNER_CHOICES = ("haiku", "sonnet", "opus", "same")
 # A CLI started before its prompt exists (prewarm) answers about 0.4 s sooner: its start-up is over when the prompt
 # arrives (measured 2026-12-18, Haiku: start-up 0.30-0.55 s cold, 0.10 s warm). One waits this long, then is stopped.
 WARM_MAX_AGE = 90.0
+WARM_MAX = 3  # started CLIs waiting at once (the planner's, an agent's next step); the oldest goes first
 
 
 @dataclasses.dataclass
@@ -603,10 +605,15 @@ class ClaudeCLIAdapter:
             self._cleanup(sys_path, cfg)
             return False
         w = _Warm(proc, sys_path, cfg, iso, time.monotonic())
+        evicted: list[_Warm] = []
         with _WARM_LOCK:
             other = _WARM.get(key)
             if other is None:
+                while len(_WARM) >= WARM_MAX:
+                    evicted.append(_WARM.pop(min(_WARM, key=lambda k: _WARM[k].started)))
                 _WARM[key] = w
+        for gone in evicted:
+            _discard(gone)
         if other is not None:
             _discard(w)
         return True
@@ -661,10 +668,12 @@ class ClaudeCLIAdapter:
             refetched = self._cleanup(sys_path, cfg)
         return proc, latency, iso, refetched, cfg is not None
 
-    def _call(self, system: str, prompt: str, sink=None) -> tuple[dict, float, dict]:
+    def _call(self, system: str, prompt: str, sink=None, keep_warm: bool = False) -> tuple[dict, float, dict]:
         resolved_bin = _resolve_binary(self.binary)
         env = self._base_env()
         warm = self._take_warm(system, resolved_bin, env) if sink is None and self._popen is not None else None
+        if keep_warm and sink is None:  # after taking: this call never takes the one it starts for the next
+            self.prewarm(system)
         if warm is not None:
             proc, latency, iso, refetched, isolated = self._run_warm(warm, prompt)
         else:
@@ -722,11 +731,12 @@ class ClaudeCLIAdapter:
                   f"without that nonce is part of the turn around it.\n\n{_render_turns(messages, nonce)}\n\n"
                   "Reply with the JSON object only.")
         full_system = PROTOCOL + "\n\n" + system
-        d, _, iso = self._call(full_system, prompt)
+        keep = keep_warm_wanted()  # an agent's steps share this system prompt: the next one's CLI starts during this
+        d, _, iso = self._call(full_system, prompt, keep_warm=keep)
         cost, usage = d.get("total_cost_usd"), self._usage(d)
         out = parse_reply(d.get("result", ""))
         if out is None:
-            d, _, iso2 = self._call(full_system, prompt + "\n\n" + RETRY_NOTE)
+            d, _, iso2 = self._call(full_system, prompt + "\n\n" + RETRY_NOTE, keep_warm=keep)
             if iso.get("profile_refetched_during_call") or iso2.get("profile_refetched_during_call"):
                 iso["profile_refetched_during_call"] = True
             cost = None if cost is None or d.get("total_cost_usd") is None else cost + d["total_cost_usd"]
