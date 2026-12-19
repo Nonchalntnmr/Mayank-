@@ -179,6 +179,18 @@ def test_at_most_warm_max_wait_at_once_and_the_oldest_goes_first():
     assert started[0].killed and not any(p.killed for p in started[1:])
 
 
+def test_one_left_unused_is_stopped_when_its_time_is_up_even_if_nothing_else_happens(monkeypatch):
+    started, cold = [], []
+    a = _adapter(started, cold)
+    monkeypatch.setattr(cc, "WARM_MAX_AGE", 0.05)
+    a.prewarm("SYS")
+    t0 = time.monotonic()
+    while cc._WARM and time.monotonic() - t0 < 5:
+        time.sleep(0.05)
+    assert not cc._WARM and started[0].killed and started[0].given is None
+    assert not started[0].system_file.exists()
+
+
 # ------------------------------------------------------------------ an agent's steps
 AGENT_REPLY = dict(RESULT, result=json.dumps({"text": "ok", "tool_calls": []}))
 TOOLS = [{"name": "read_file", "description": "Read a file.", "input_schema": {"type": "object"}}]
