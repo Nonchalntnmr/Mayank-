@@ -16,8 +16,9 @@ The recorded system prompt and messages are checked for this machine's identifie
 Only presence is printed, never the values. API metadata (`metadata`, which the model does not
 see) is reported separately.
 
-Each trial is one real call on Haiku; a trial costs well under a cent. Trials rotate through the three ways CI
-calls the CLI: an answer, an agent step, and an answer streamed as it is written (stream-json).
+Each trial is one real call on Haiku; a trial costs well under a cent. Trials rotate through the four ways CI
+calls the CLI: an answer, an agent step, an answer streamed as it is written (stream-json), and an answer from a
+CLI started before its prompt existed (prewarm, as the retrieval planner is while the person types).
 
     python -m pcim.adapters.cli_probe [--trials N] [--baseline] [--record]
 
@@ -38,6 +39,7 @@ import socket
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 
 from .claude_cli import PROBE_RECORD, ClaudeCLIAdapter, cli_version, profile_keys, sanitized_profile
@@ -151,8 +153,10 @@ def scan(bodies: list[dict], marks: dict[str, str]) -> dict:
             "api_metadata": {k: v.lower() in meta for k, v in marks.items()}}
 
 
-def trial(relay: Relay, marks: dict[str, str], isolate: bool, agent: bool = False, stream: bool = False) -> dict:
+def trial(relay: Relay, marks: dict[str, str], isolate: bool, agent: bool = False, stream: bool = False,
+          warm: bool = False) -> dict:
     from .base import RenderedPrompt, streaming
+    from .claude_cli import _WARM, stop_warm
 
     def runner(argv, **kw):
         env = dict(kw.pop("env"))
@@ -168,9 +172,16 @@ def trial(relay: Relay, marks: dict[str, str], isolate: bool, agent: bool = Fals
     relay.paths.clear()
     a = ClaudeCLIAdapter(model="haiku", runner=runner, popen=popen, max_budget_usd=0.05, isolate_identity=isolate,
                          require_isolation=False)
-    err, cost, refetched, streamed = None, None, None, None
+    err, cost, refetched, streamed, warm_used = None, None, None, None, None
     try:
-        if stream:  # the answer shown as it is written (stream-json): what the view uses
+        if warm:  # started before its prompt existed, through the same relay (its env is fixed when it starts)
+            stop_warm()
+            system = "You are a probe. Reply with the single word OK."
+            started = a.prewarm(system)
+            time.sleep(1.0)
+            r = a.generate(RenderedPrompt(system=system, user="Say OK."))
+            warm_used = started and not _WARM
+        elif stream:  # the answer shown as it is written (stream-json): what the view uses
             pieces: list[str] = []
             with streaming(pieces.append):
                 r = a.generate(RenderedPrompt(system="You are a probe. Reply with the single word OK.", user="Say OK."))
@@ -188,19 +199,21 @@ def trial(relay: Relay, marks: dict[str, str], isolate: bool, agent: bool = Fals
     except Exception as e:  # noqa: BLE001 - reported, not hidden
         err = f"{type(e).__name__}: {str(e)[:200]}"
     s = scan(relay.bodies, marks)
-    return {"isolate": isolate, "agent_path": agent, "stream_path": stream, "streamed": streamed, "error": err,
+    return {"isolate": isolate, "agent_path": agent, "stream_path": stream, "streamed": streamed,
+            "warm_path": warm, "warm_used": warm_used, "error": err,
             "cost_usd": cost, "requests": len(relay.bodies),
             "paths": sorted(set(relay.paths)), "refetched": refetched,
             "found_in_model_input": sorted(k for k, v in s["model_input"].items() if v),
             "found_in_api_metadata": sorted(k for k, v in s["api_metadata"].items() if v)}
 
 
-def run(trials: int = 3, baseline: bool = False) -> dict:
+def run(trials: int = 4, baseline: bool = False) -> dict:
     marks = markers()
     relay = Relay()
     threading.Thread(target=relay.serve_forever, daemon=True).start()
     try:
-        iso = [trial(relay, marks, True, agent=(i % 3 == 1), stream=(i % 3 == 2)) for i in range(trials)]
+        iso = [trial(relay, marks, True, agent=(i % 4 == 1), stream=(i % 4 == 2), warm=(i % 4 == 3))
+               for i in range(trials)]
         base = [trial(relay, marks, False)] if baseline else []
     finally:
         relay.shutdown()
@@ -238,7 +251,7 @@ def record(result: dict) -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m pcim.adapters.cli_probe")
-    ap.add_argument("--trials", type=int, default=3)
+    ap.add_argument("--trials", type=int, default=4)
     ap.add_argument("--baseline", action="store_true", help="also one call with isolation off, for comparison")
     ap.add_argument("--record", action="store_true", help="write the result for this CLI version to $PCIM_HOME")
     a = ap.parse_args(argv)

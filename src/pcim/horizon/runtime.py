@@ -124,6 +124,22 @@ class Runtime:
         return mayank.search(self.ci, self.uid, q, k=k, **self.field_kw())
 
     # ------------------------------------------------------------------ a question
+    def prewarm(self, pinned: str | None = None) -> bool:
+        """While the person types: start the retrieval planner's CLI so its start-up is over when the question comes
+        (planner.prewarm; about 0.4 s off the first words). Only where a question would plan through the claude CLI:
+        Anthropic authorised, a store with records, an embedder that plans, nothing pinned elsewhere. The process
+        waits for its prompt and sends nothing until the question is asked; one never used is stopped."""
+        from .. import planner
+        ci = self.ci
+        if pinned and not pinned.startswith("claude-cli"):
+            return False
+        if not (ci.plan_context and ci.embedder.planned_retrieval) or not ci.store.count_items():
+            return False
+        if "anthropic" not in ci.authorized_vendors(self.uid):
+            return False
+        model = pinned.partition(":")[2] if pinned else ""
+        return planner.prewarm(ci._adapter("claude-cli", model or None))
+
     def ask(self, question: str, first: dict | None = None, raise_errors: bool = False, pinned: str | None = None,
             follow: bool = False) -> Turn:
         """Run one question through every step, emitting as each becomes true. Blocking: a window runs it

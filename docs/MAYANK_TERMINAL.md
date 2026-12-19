@@ -318,14 +318,33 @@ now runs on Haiku through the same login (`PCIM_PLANNER_MODEL` changes it; `same
 not at all when the store holds nothing it could find. The receipt names the planning model (`plan_model`). Run
 to run, the variation is large; these are single runs, not a benchmark.
 
+**The planner started while you type** (2026-12-18, the same demo store, pinned to `claude-cli:opus`, "What should
+I remember about how eigenvalues relate to PCA?", three runs each, alternating):
+
+| | the planner's call | first words | whole answer |
+|---|---|---|---|
+| started when the question is asked | 1.65, 4.24, 8.04 s | 2.82, 5.72, 9.60 s | 7.2, 10.4, 14.2 s |
+| started while the question is typed | 0.83, 0.84, 0.95 s | 2.24, 2.31, 2.61 s | 6.9, 7.0, 7.3 s |
+
+Measured phase by phase first: of 2.92 s to the first words, the planner's call took 1.65 s, and every call starts a
+fresh claude CLI, whose start-up and per-call setup run before the request is sent (the installed build without this
+change spiked to 4.06 s on one of three runs too). The planner stays: it is what keeps a question to the records it
+needs (E2: precision 0.29 against 0.04 unplanned, 5 records sent instead of 41). Its system prompt is fixed and its
+model is Haiku, so the view starts its CLI at the first character of a question (not of a `/` command): the process
+waits for its prompt and sends nothing until the question is asked, a call takes it only if it matches in
+everything (binary, model, flags, environment, system prompt), and one not used within 90 s, or still waiting at
+exit, is stopped. The answer's own call cannot start early: its system prompt holds the assist mode and the profile
+chosen after planning. `cli_probe` now has a fourth trial, a prewarmed call: clean on CLI 2.1.316.
+
 Earlier (2026-12-17, before these changes): first answer at 6.1 s and 8.7 s on two runs, costing $0.021 and $0.025;
 all claims matched to records within 41 ms of the answer; `/check` sent to `claude-cli:sonnet` disputed none of the
 6 claims.
 
 **Streaming and identity.** The answer is read from the CLI's stream-json output, whose last line is the same
 result object the plain call prints, so receipts and costs are unchanged; claims and checks wait for the whole
-answer. Only how the CLI prints changes. `python -m pcim.adapters.cli_probe` now rotates through an answer, an
-agent step and a streamed answer, recording each request through its relay: on CLI 2.1.316 all three were clean.
+answer. Only how the CLI prints changes. `python -m pcim.adapters.cli_probe` rotates through an answer, an
+agent step, a streamed answer and (since 2026-12-18) an answer from a prewarmed CLI, recording each request
+through its relay: on CLI 2.1.316 all four were clean.
 An objective being compiled shows its draft (the most likely reading and the steps written so far) until code has
 checked the finished reply.
 

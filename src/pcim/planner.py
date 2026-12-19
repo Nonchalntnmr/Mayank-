@@ -55,6 +55,19 @@ def parse_plan(raw: str) -> list[str] | None:
     return None
 
 
+def prewarm(adapter) -> bool:
+    """Start the planner's model process before the request exists, where the adapter can (claude-cli: its start-up,
+    about 0.4 s, is then over when the request comes). Nothing is sent until plan_queries writes the request; an
+    unused process is stopped. Never raises."""
+    try:
+        planner = getattr(adapter, "planner", None)
+        target = planner() if callable(planner) else adapter
+        warm = getattr(target, "prewarm", None)
+        return bool(callable(warm) and warm(PLANNER_SYSTEM))
+    except Exception:  # noqa: BLE001 - starting early is only ever an optimisation
+        return False
+
+
 def plan_queries(adapter, task: str) -> tuple[list[str] | None, object | None]:
     """(queries, the planner's ModelResponse). queries is None when no usable plan came back.
 
