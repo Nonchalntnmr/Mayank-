@@ -107,6 +107,13 @@ def stop_warm(older_than: float | None = None) -> int:
 
 atexit.register(stop_warm)
 
+
+def _stop_later() -> None:
+    """Stop a started CLI that is still unused when its time is up, even if nothing else is asked meanwhile."""
+    t = threading.Timer(WARM_MAX_AGE + 1.0, stop_warm, kwargs={"older_than": WARM_MAX_AGE})
+    t.daemon = True
+    t.start()
+
 PROTOCOL = """You are connected to CI through a text relay. You have no callable tools in this session. Your process's working directory is an empty sandbox, not the person's workspace.
 
 Every reply you write is one JSON object and nothing else:
@@ -616,6 +623,8 @@ class ClaudeCLIAdapter:
             _discard(gone)
         if other is not None:
             _discard(w)
+        else:
+            _stop_later()
         return True
 
     def _take_warm(self, system: str, resolved_bin: str, env: dict) -> "_Warm | None":
