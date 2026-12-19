@@ -18,7 +18,7 @@ import urllib.parse
 import urllib.request
 
 API = "https://api.crossref.org/works"
-USER_AGENT = "ALTER research watch (+https://github.com/Nonchalntnmr/Mayank-)"
+USER_AGENT = "alter-research-watch"
 BATCH = 40
 
 # Crossref update types, worst first. Anything else (an addendum, a new version) is not a reason to alert.

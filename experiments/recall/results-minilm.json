@@ -1,0 +1,141 @@
+{
+ "embedder": "st:sentence-transformers/all-MiniLM-L6-v2",
+ "retrieval": {
+  "before: memory.search": {
+   "dev": {
+    "n": 20,
+    "recall@5": 0.958,
+    "mrr": 1.0
+   },
+   "held": {
+    "n": 8,
+    "recall@5": 1.0,
+    "mrr": 1.0
+   },
+   "all": {
+    "n": 28,
+    "recall@5": 0.97,
+    "mrr": 1.0
+   },
+   "changed_fact_mrr": 1.0,
+   "stale_in_top5": 0
+  },
+  "before: mayank.search (history included, as on main)": {
+   "dev": {
+    "n": 20,
+    "recall@5": 0.958,
+    "mrr": 0.877
+   },
+   "held": {
+    "n": 8,
+    "recall@5": 1.0,
+    "mrr": 1.0
+   },
+   "all": {
+    "n": 28,
+    "recall@5": 0.97,
+    "mrr": 0.912
+   },
+   "changed_fact_mrr": 0.708,
+   "stale_in_top5": 7
+  },
+  "after: mayank.search (current only)": {
+   "dev": {
+    "n": 20,
+    "recall@5": 0.958,
+    "mrr": 0.91
+   },
+   "held": {
+    "n": 8,
+    "recall@5": 1.0,
+    "mrr": 1.0
+   },
+   "all": {
+    "n": 28,
+    "recall@5": 0.97,
+    "mrr": 0.936
+   },
+   "changed_fact_mrr": 0.875,
+   "stale_in_top5": 0
+  },
+  "after: recall": {
+   "dev": {
+    "n": 20,
+    "recall@5": 0.958,
+    "mrr": 1.0
+   },
+   "held": {
+    "n": 8,
+    "recall@5": 1.0,
+    "mrr": 1.0
+   },
+   "all": {
+    "n": 28,
+    "recall@5": 0.97,
+    "mrr": 1.0
+   },
+   "changed_fact_mrr": 1.0,
+   "stale_in_top5": 0
+  },
+  "after: recall, lexical fusion off": {
+   "dev": {
+    "n": 20,
+    "recall@5": 0.958,
+    "mrr": 1.0
+   },
+   "held": {
+    "n": 8,
+    "recall@5": 1.0,
+    "mrr": 1.0
+   },
+   "all": {
+    "n": 28,
+    "recall@5": 0.97,
+    "mrr": 1.0
+   },
+   "changed_fact_mrr": 1.0,
+   "stale_in_top5": 0
+  }
+ },
+ "context": {
+  "before: no compaction": {
+   "relevant_present": 1.0,
+   "avg_tokens": 492.0,
+   "avg_items": 35.6,
+   "diet_notes_sent_on_food_queries": [
+    2,
+    2
+   ],
+   "peanut_present": [
+    true,
+    true
+   ]
+  },
+  "after, default (fold duplicates only)": {
+   "relevant_present": 1.0,
+   "avg_tokens": 483.0,
+   "avg_items": 34.6,
+   "diet_notes_sent_on_food_queries": [
+    1,
+    1
+   ],
+   "peanut_present": [
+    true,
+    true
+   ]
+  },
+  "after, opt-in drop (PCIM_COMPACT_DROP=1)": {
+   "relevant_present": 0.982,
+   "avg_tokens": 168.8,
+   "avg_items": 12.1,
+   "diet_notes_sent_on_food_queries": [
+    1,
+    1
+   ],
+   "peanut_present": [
+    true,
+    true
+   ]
+  }
+ }
+}

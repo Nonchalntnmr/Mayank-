@@ -1,0 +1,14 @@
+{"track": "t7", "n": 12, "pairs": [
+ {"id": "t7-01", "kind": "calc", "q1": "What is 17 times 24?", "q2": "times 3", "expect": 1224},
+ {"id": "t7-02", "kind": "calc", "q1": "What is 250 plus 175?", "q2": "minus 25", "expect": 400},
+ {"id": "t7-03", "kind": "calc", "q1": "What is 144 divided by 12?", "q2": "times 11", "expect": 132},
+ {"id": "t7-04", "kind": "calc", "q1": "What is 9 times 13?", "q2": "plus 83", "expect": 200},
+ {"id": "t7-05", "kind": "calc", "q1": "What is 1000 minus 357?", "q2": "plus 357", "expect": 1000},
+ {"id": "t7-06", "kind": "calc", "q1": "What is 48 times 5?", "q2": "divided by 8", "expect": 30},
+ {"id": "t7-07", "kind": "talk", "q1": "Summarise the risks of storing tomatoes below ten degrees.", "q2": "Why is that?", "token": "tomatoes"},
+ {"id": "t7-08", "kind": "talk", "q1": "List three ways to reduce the Harlow depot's weekly returns.", "q2": "Which of those is cheapest?", "token": "harlow"},
+ {"id": "t7-09", "kind": "talk", "q1": "Draft a polite note declining the Calder grant extension.", "q2": "Make it shorter.", "token": "calder"},
+ {"id": "t7-10", "kind": "talk", "q1": "Explain how a mortgage rate lock works.", "q2": "And what happens if it expires?", "token": "mortgage"},
+ {"id": "t7-11", "kind": "talk", "q1": "What are the main differences between Postgres and MySQL?", "q2": "Which one should the staging server use?", "token": "postgres"},
+ {"id": "t7-12", "kind": "talk", "q1": "Give me a packing list for a rainy weekend in Lisbon.", "q2": "Add things for a toddler.", "token": "lisbon"}
+]}

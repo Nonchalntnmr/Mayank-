@@ -57,6 +57,30 @@ def effective_confidence(item: MemoryItem, now: dt.datetime | None = None) -> fl
     return item.confidence * 0.5 ** (item.age_days(now) / hl)
 
 
+# Recall-time decay (recall.py). A proposal, not fitted: episodes lose weight with this half-life, and
+# only down to a floor, so an old but exactly matching note is still found.
+EPISODE_HALF_LIFE_DAYS = 90
+DECAY_FLOOR = 0.0
+
+
+def is_standing(item: MemoryItem) -> bool:
+    """Items that never lose rank with age: pinned, constraints, and anything the person said or confirmed that
+    is not an episode or a goal (goals have their own TTL). A constraint that quietly faded would be a safety bug."""
+    if item.pinned or item.kind == "constraint":
+        return True
+    return item.trust is not Trust.INFERRED and item.kind in ("fact", "preference", "skill")
+
+
+def decay_factor(item: MemoryItem, now: dt.datetime | None = None) -> float:
+    """1.0 for standing items; 0.5 ** (age / half-life) otherwise (episodes: 90 days; inferred items and goals:
+    their INFERRED_HALF_LIFE_DAYS entry)."""
+    if is_standing(item):
+        return 1.0
+    hl = EPISODE_HALF_LIFE_DAYS if item.kind == "episode" and item.trust is not Trust.INFERRED else \
+        INFERRED_HALF_LIFE_DAYS.get(item.kind, 365)
+    return max(DECAY_FLOOR, 0.5 ** (item.age_days(now) / hl))
+
+
 class TemporalMemory:
     def __init__(self, store: Store, embedder: Embedder, audit: AuditLog, ledger: ConsentLedger):
         self.store = store
@@ -227,12 +251,13 @@ class TemporalMemory:
     def _current_with_key(self, user_id: str, key: str, now: dt.datetime) -> list[MemoryItem]:
         return [i for i in self.store.list_items(user_id) if i.key == key and i.is_current(now)]
 
-    def all(self, user_id: str) -> list[MemoryItem]:
-        return self.store.list_items(user_id)
+    def all(self, user_id: str, limit: int | None = None) -> list[MemoryItem]:
+        return self.store.list_items(user_id, limit) if limit is not None else self.store.list_items(user_id)
 
-    def current(self, user_id: str, now: dt.datetime | None = None) -> list[MemoryItem]:
+    def current(self, user_id: str, now: dt.datetime | None = None, *, copy_items: bool = True) -> list[MemoryItem]:
+        """`copy_items=False`: the store's own objects, for a read-only caller (engine.select_context)."""
         now = now or utcnow()
-        return [i for i in self.store.list_items(user_id) if i.is_current(now)]
+        return [i for i in self.store.list_items(user_id, copy_items=copy_items) if i.is_current(now)]
 
     def as_of(self, user_id: str, system_time: dt.datetime) -> list[MemoryItem]:
         """What CI believed, at `system_time`, to be true at `system_time`.

@@ -18,6 +18,7 @@ import re
 import threading
 from pathlib import Path
 
+from ..recall import recall
 from . import coding, decide, grounding, solvers, writing
 from .core import Agent, Budget, Result, Spec, current_attempt, in_attempt, key_of
 
@@ -277,7 +278,8 @@ def _constraints(text: str) -> dict:
 
 class Context(Agent):
     spec = Spec(2, "Context", "cognition", "Retrieves what the person's own memory holds about this (ALTER's memory and "
-                "beliefs), ranked by similarity halved every half-life of its age.",
+                "beliefs), current records only, ranked by similarity; a note that can go stale (an episode, an inferred "
+                "item) is halved every half-life of its age, a constraint or something the person said is not.",
                 needs=("instruction", "intent"), gives=("context",), permissions=frozenset({"read_memory", "read_beliefs"}), budget=FAST)
 
     def run(self, ctx) -> Result:
@@ -287,11 +289,15 @@ class Context(Agent):
         if ctx.ci is not None and ctx.uid:
             source = "ALTER memory"
             try:
-                for item, score in ctx.ci.memory.search(ctx.uid, ctx.get("instruction"), k=8):
+                from ..memory import is_standing
+                for h in recall(ctx.ci, ctx.uid, ctx.get("instruction"), k=8, now=now):
+                    item = ctx.ci.store.get_item(h.item_id)
                     rec = item.recorded_at if item.recorded_at.tzinfo else item.recorded_at.replace(tzinfo=dt.timezone.utc)
                     age = (now - rec).total_seconds() / 86400
-                    items.append({"id": item.id, "text": item.content[:400], "kind": item.kind, "age_days": round(age, 1),
-                                  "similarity": round(float(score), 4), "score": round(decide.relevance(float(score), age, half), 4)})
+                    score = h.similarity if is_standing(item) else decide.relevance(h.similarity, age, half)
+                    items.append({"id": h.item_id, "text": h.text[:400], "kind": h.kind, "age_days": round(age, 1),
+                                  "similarity": round(h.similarity, 4), "score": round(score, 4),
+                                  "trust": h.trust, "source": h.source, "conflicted": h.conflicted})
             except Exception as e:
                 source = f"ALTER memory (unavailable: {type(e).__name__})"
             if ctx.get("intent")["cls"] in ("whatif", "recall", "plan", "chat"):
@@ -675,12 +681,12 @@ class Routing(Agent):
         if any(s["name"] == best["name"] and next(p for p in plans if p["name"] == best["name"]).get("needs_model") for s in scored) or best["name"] == "model":
             arm, arm_scores = decide.choose_arm(ctx.arm_views(), ctx.rng, w)
             arm = (ctx.force or {}).get("arm") or arm
+        ok, failed = ctx.store.plan_record(best["name"])
+        raw_forecast = decide.check_rate(best["name"], ok, failed)   # kept beside the published value: calibration is fitted on this
         forecast = ((ctx.get("prediction") or {}).get("verified") or {}).get(best["name"])
         if forecast is None:                  # without the Prediction agent: the same, from the route's own estimate
-            ok, failed = ctx.store.plan_record(best["name"])
-            forecast = round(decide.apply_calibration(decide.check_rate(best["name"], ok, failed),
-                                                      ctx.policy.get("calibration")), 4)
-        ctx.store.add_forecast(ctx.run_id, ctx.cls, forecast, plan=best["name"])
+            forecast = round(decide.apply_calibration(raw_forecast, ctx.policy.get("calibration")), 4)
+        ctx.store.add_forecast(ctx.run_id, ctx.cls, forecast, plan=best["name"], raw=raw_forecast)
         return Result(True, {"route": {"plan": best["name"], "arm": arm, "eu": best["eu"], "p": best["p"], "scored": scored,
                                        "front": [o["name"] for o in front], "rejected": rej, "arm_scores": arm_scores}})
 
@@ -1099,11 +1105,11 @@ def corroborate(ctx, agent, ans: dict, v: dict) -> dict:
     first = ans.get("arm") or (ctx.get("route") or {}).get("arm")
     others = [a.key for a in ctx.arm_views() if a.available and a.key != first]
     if not others:
-        return {**v, "checks": v["checks"] + [{"name": "a second model", "ok": True, "how": "no other model is available to ask"}]}
+        return {**v, "checks": v["checks"] + [{"name": "a second model", "ok": None, "how": "not checked: no other model is available to ask"}]}
     second = sorted(others, key=lambda k: (k.split(":")[-1] == (first or "").split(":")[-1], k))[0]
     text, meta = ctx.ask(agent, ctx.get("objective")["original"] + "\n\nAnswer as briefly as you can.", second)
     if not text:
-        return {**v, "checks": v["checks"] + [{"name": "a second model", "ok": True, "how": f"{second} could not be asked"}]}
+        return {**v, "checks": v["checks"] + [{"name": "a second model", "ok": None, "how": f"not checked: {second} could not be asked"}]}
     same, how = agree(ans.get("text") or "", text, ctx.get("objective")["original"])
     if same is None:   # the second answer neither confirms nor contradicts the first: it stays unchecked, and says why
         check = {"name": "a second model, asked separately, could not confirm it", "ok": False,
@@ -1111,7 +1117,11 @@ def corroborate(ctx, agent, ans: dict, v: dict) -> dict:
         return {**v, "checks": v["checks"] + [check], "second": {"arm": second, "text": text[:400]}}
     check = {"name": "a second model, asked separately, agrees" if same else "a second model, asked separately, disagrees",
              "ok": same, "how": f"{second}: {' '.join(text.split())[:120]} ({how})"}
-    return {**v, "checks": v["checks"] + [check], "corroborated": same, "disputed": not same, "second": {"arm": second, "text": text[:400]}}
+    out = {**v, "checks": v["checks"] + [check], "corroborated": same, "disputed": not same, "second": {"arm": second, "text": text[:400]}}
+    if not same:   # escalation (kernel/escalation.py): one cost-capped arbiter on a dispute; never "verified"
+        from .escalation import escalate
+        out = escalate(ctx, agent, ctx.get("objective")["original"], {"first": {"arm": first, "text": ans.get("text") or ""}, "second": {"arm": second, "text": text}}, out)
+    return out
 
 
 def check_cited(ctx, ans: dict) -> dict:
@@ -1232,7 +1242,11 @@ _CANNOT = re.compile(r"not (?:sure|certain)|unsure|uncertain|(?:don't|do not|did
                      r"|there (?:is|are|was|were) no\b|fictional|fictitious", re.I)
 _ASSENT = {"right", "correct", "correctly", "indeed", "exactly", "true", "accurate", "confirmed", "absolutely", "that's",
            "thats", "yep", "yeah", "answer"}
-_NEG = re.compile(r"\b(?:not|no|never|none|neither|nor)\b|n't\b", re.I)
+_NEG = re.compile(r"\b(?:not|no|never|none|neither|nor|cannot)\b|n['\u2019]t\b", re.I)
+_UPW = re.compile(r"\b(?:rose|rise[sn]?|rising|grew|grow(?:s|n|ing)?|increas\w*|gain\w*|climb\w*|higher|improv\w*|surg\w*|jump\w*|"
+                  r"rall(?:y|ied|ies)|expand\w*|up)\b", re.I)
+_DNW = re.compile(r"\b(?:fell|fall(?:s|en|ing)?|drop\w*|decreas\w*|declin\w*|lower\w*|worsen\w*|shr[au]nk|shrink\w*|dip(?:s|ped)?|"
+                  r"plung\w*|slump\w*|contract\w*|reduc\w*|down)\b", re.I)
 _CAPS = re.compile(r"\b[A-Z][A-Z0-9-]+(?: [A-Z][A-Z0-9-]+)+\b")   # a formal name written in capitals: a Unicode name, a constant
 
 
@@ -1246,7 +1260,14 @@ def _focus(question: str) -> str:
     return paras[-1] if paras else q[-600:]
 
 
+def _contract(t: str) -> str:
+    t = re.sub(r"\b(can)['’]t\b", r"\1not", t, flags=re.I)
+    t = re.sub(r"\bwon['’]t\b", "will not", t, flags=re.I)
+    return re.sub(r"(\w)n['’]t\b", r"\1 not", t)
+
+
 def _clean(t: str) -> str:
+    t = _contract(t or "")
     return " ".join(re.sub(r"[*_`]", "", (t or "").replace("−", "-").replace("–", "-")).split())
 
 
@@ -1303,10 +1324,16 @@ def agree(a: str, b: str, question: str = "") -> tuple[bool | None, str]:
     yb = re.match(r"^\W*(yes|no)\b", b, re.I)
     if ya and yb and ya.group(1).lower() != yb.group(1).lower():
         return False, "one says yes, the other no"
+    negates = bool(_NEG.search(a)) != bool(_NEG.search(b)) and not (ya and yb)
+    ua, da, ub, db = _UPW.search(a), _DNW.search(a), _UPW.search(b), _DNW.search(b)
+    if (ua and not da and db and not ub) or (da and not ua and ub and not db):
+        return False, "one says up, the other down"   # "rose 5%" and "fell 5%" share every number
     if ta or tb:
         if ta != tb:
             return False, "different dates, code points or times"
         if not (na or nb):
+            if negates:
+                return False, "one negates what the other states"
             return True, "the same " + ("date" if next(iter(ta)).startswith("d:") else "value")
     capa = [c for c in _CAPS.findall(a) if c not in q]
     capb = [c for c in _CAPS.findall(b) if c not in q]
@@ -1321,6 +1348,8 @@ def agree(a: str, b: str, question: str = "") -> tuple[bool | None, str]:
         else:
             small, big = (na, nb) if len(na) < len(nb) else (nb, na)
             hit = near(na[0], nb[0]) and all(any(near(x, y) for y in big) for x in small)
+        if hit and negates:   # "inspected in 2023" and "not inspected in 2023" share every number and say opposite things
+            return False, "the same numbers, but one negates what the other states"
         return hit, "the same numbers" if hit else "different numbers"
     if bool(_NEG.search(a)) != bool(_NEG.search(b)) and not (ya and yb):
         return False, "one negates what the other states"
@@ -1445,7 +1474,9 @@ class Learning(Agent):
             ctx.store.update_arm("read", rd["arm"], bool((ctx.get("math") or {}).get("solved") and ok), rd.get("ms"), float(rd.get("cost") or 0.0))
             updated.append(f"reader {rd['arm']}")
         if route.get("arm") and ans.get("source") in ("model", "parts"):
-            ctx.store.update_arm(ctx.arm_context(), route["arm"], bool(ver["ok"]), ans.get("ms"), float(ans.get("cost") or 0.0))
+            # an answer nothing could check is no observation of success (None), not a failure
+            seen = None if (ver.get("unchecked") and not ver.get("failed")) else bool(ver["ok"])
+            ctx.store.update_arm(ctx.arm_context(), route["arm"], seen, ans.get("ms"), float(ans.get("cost") or 0.0))
             updated.append(f"model {route['arm']}")
         if ans.get("source") == "cite":   # an answerer is credited for a first answer whose quotations were all found (or an honest "not said")
             first = ctx.get("answer") or {}
@@ -1496,13 +1527,14 @@ class Optimization(Agent):
 
 
 def optimize(store, policy: dict, min_n: int = 20) -> dict:
-    pairs = store.forecasts()
+    pairs = store.raw_forecasts()   # raw, in time order: the correction is applied to raw forecasts, so it is fitted and judged on them
     if len(pairs) < min_n:
         return {"applied": False, "note": f"waiting for {min_n} scored forecasts (have {len(pairs)})"}
     cut = int(len(pairs) * 0.7)
     fit, held = pairs[:cut], pairs[cut:]
     cal = decide.calibrate(fit)
-    before = decide.brier(held)
+    current = policy.get("calibration")
+    before = decide.brier([(decide.apply_calibration(p, current), o) for p, o in held])
     after = decide.brier([(decide.apply_calibration(p, cal), o) for p, o in held])
     if after is not None and before is not None and after < before - 1e-4:
         v = store.save_policy({**policy, "calibration": cal}, f"calibration refit: held-out Brier {before:.4f} -> {after:.4f}", activate=True)

@@ -31,8 +31,11 @@ RISK = {
 PATH_TOOLS = {"read_file", "write_file"}
 SECRET_NAMES = (".env", ".env.*", "*.key", "*.pem", "*.p12", "*.pfx", "id_rsa*", "id_ed25519*", "id_ecdsa*",
                 "*credentials*", "*secret*", ".netrc", ".pypirc", ".npmrc", "*.db", "*.sqlite", "*.kdbx",
-                "master.key", "token")
-SECRET_DIRS = {".ssh", ".aws", ".gnupg", ".gcloud", ".azure", ".kube", ".docker", ".pcim"}
+                "master.key", "token",
+                      # more files that hold credentials (S8)
+                      ".envrc", "*.tfstate", "*.tfstate.*", "*.tfvars", ".htpasswd", "*service?account*.json", "*.jks",
+                      "*.keystore", "*.ovpn", ".boto", ".s3cfg", ".git-credentials", "*.p8", "*.gpg", "kubeconfig")
+SECRET_DIRS = {".ssh", ".aws", ".gnupg", ".gcloud", ".azure", ".kube", ".docker", ".pcim", ".alter", ".terraform.d"}
 
 
 # Files a test runner executes or obeys before any test: writing one is running code (safety audit E10)

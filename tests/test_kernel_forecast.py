@@ -80,3 +80,49 @@ def test_a_kernel_db_from_before_gains_the_plan_column_and_its_plans(tmp_path):
     con = sqlite3.connect(db)
     assert con.execute("SELECT COUNT(*) FROM forecasts").fetchone()[0] == 2
     con.close()
+
+
+# ---------------------------------------------------------------- the refit is fitted to the raw forecast (08_bayes.md P3)
+class _Store:
+    def __init__(self):
+        self.pairs, self.pol = [], None
+
+    def raw_forecasts(self):
+        return list(self.pairs)
+
+    def save_policy(self, pol, note, activate=True):
+        self.pol = pol
+        return 1
+
+
+def _brier_after_refits(seed, bias, store_raw=True, T=600):
+    import numpy as np
+
+    from pcim.kernel.agents import optimize
+    rng, st, policy, cal, b = np.random.default_rng(seed), _Store(), {}, None, []
+    for t in range(T):
+        raw = float(rng.choice([0.35, 0.5, 0.65, 0.8, 0.9]))
+        p = decide.apply_calibration(raw, cal)
+        y = int(rng.random() < max(0.02, min(0.98, raw - bias)))
+        b.append((p - y) ** 2)
+        st.pairs.append((raw, y))
+        if (t + 1) % 20 == 0 and optimize(st, policy).get("applied"):
+            policy = st.pol
+            cal = policy["calibration"]
+    return float(np.mean(b[-300:]))
+
+
+def test_refit_on_raw_forecasts_gets_within_005_of_the_floor():
+    """Simulation (seeds 0-39): raw forecasts overconfident by 0.30. Floor = Brier of the true probability, 0.1849."""
+    import numpy as np
+    got = float(np.mean([_brier_after_refits(s, 0.30) for s in range(40)]))
+    assert got <= 0.1849 + 0.005, got
+
+
+def test_the_store_keeps_the_raw_forecast_beside_the_published_one(tmp_path):
+    k = Kernel.open(tmp_path / "home", use_alter=False)
+    k.store.add_forecast("r1", "math", 0.7, plan="local", raw=0.9)
+    k.store.add_forecast("r2", "math", 0.6, plan="local")
+    k.store.settle_forecast("r1", True)
+    k.store.settle_forecast("r2", False)
+    assert k.store.raw_forecasts() == [(0.9, 1), (0.6, 0)] and k.store.forecasts() == [(0.7, 1), (0.6, 0)]

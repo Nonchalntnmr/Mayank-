@@ -10,7 +10,10 @@
   - OpenAI, wire-tested only;
   - a mock;
 - governed tools on folders the person authorized;
-- model-to-model delegation through the exchange gateway.
+- model-to-model delegation through the exchange gateway;
+- the phone gateway (Twilio and OpenAI Realtime webhooks on 127.0.0.1, reached through a tunnel you set up) and the voice tools;
+- MAYANK's kernel agents, which run model-written code under an OS sandbox (`kernel/confine.py`);
+- the opt-in research watchers (OpenAlex papers, Crossref retractions).
 
 This document says "controlled" only where code enforces a rule *and* a named test exercises
 it. Model instructions are never counted as a control. Everything below is enforced at the
@@ -52,8 +55,8 @@ application boundary.
 | Provider B receives Provider A's transcript | B starts from a compiled briefing; disclosures record exactly what B was sent | controlled (milestone steps 8–9). **Not controlled:** the briefing quotes A's last message when allowed, so anything A repeated from the person's own words goes with it |
 | A verifier sees evidence it may not see | Refs resolved for the recipient: this project only; memory through egress; derived content through lineage; withheld refs recorded | controlled (`test_verification_sends_only_what_the_recipient_may_see`) |
 | Environment variables reroute "Anthropic" traffic elsewhere | CLI child drops `CLAUDE_CODE_USE_*` and `ANTHROPIC_*BASE_URL`; SDK endpoint pinned; `local` must be loopback | controlled (`test_the_cli_child_is_never_rerouted_off_anthropic`, `test_the_local_provider_must_stay_on_this_machine`) |
-| Secrets in the workspace reach the provider | Secret-looking names are never read, listed or searched | controlled by name only (`test_read_list_search_and_secrets_never_listed`). **Not controlled:** a secret pasted into an ordinary file |
-| The token is stored or logged in clear | Stored as a hash; audit payloads limited to ids, counts and hashes | controlled (`test_the_token_is_never_stored_or_logged_in_clear`) |
+| Secrets in the workspace reach the provider | Secret-looking names (a list, including `.envrc`, `*.tfstate`, `*.tfvars`, `.htpasswd`, `*.jks`) are never read, listed or searched; a secret folder, MAYANK's own home and system folders cannot be a workspace; on the agent path a credential-shaped value in a file or tool result is replaced by a placeholder before the model sees it; the exchange withholds evidence that holds one | controlled by name, and by shape on the agent and exchange paths (`test_read_list_search_and_secrets_never_listed`, `test_s8_*`, `test_evidence_with_a_credential_is_withheld_from_the_verifier`). **Not controlled:** a secret with no recognisable shape pasted into an ordinary file. The tool-level `read_file` gate (`sovereignty/content.py`) recognises fewer shapes than the egress tripwire (`credentials.py`); the agent's withholder covers the difference |
+| The token is stored or logged in clear | The database holds only a hash; audit payloads are length-capped (strings over 200 characters are refused) and by convention carry ids, counts and hashes | controlled for the database and the log (`test_the_token_is_never_stored_or_logged_in_clear`). **Not controlled:** `$PCIM_HOME/token` is the token in clear, owner-only (0600), because the terminal, `pcim-mcp` and `alter mayank` read it. A test process run on the host cannot read it (see "Tests → machine" below), but any other process of the same OS user can |
 | Data at rest is read from disk | Per-record AES-GCM, crypto-shredding, `secure_delete`, WAL truncation, database file 0600 | controlled (`test_plaintext_never_reaches_the_database_file`, `test_delete_destroys_the_key_and_the_ciphertext_cannot_be_opened`). **Not controlled:** the master key is on the same disk (0600) |
 | A failing MAYANK source puts record content, ids or paths on the page | The field reports a fixed phrase chosen by the error's type; the exception's text, every path cut to its last part, goes to the server log only | controlled (`test_a_source_error_reaches_the_page_as_a_fixed_phrase_and_the_log_without_paths`, `test_one_unreadable_source_is_reported_and_the_rest_still_draws`) |
 | The egress audit's shareable report lets someone confirm a known account id | Ids appear only as opaque per-run labels (equal ids, equal labels), never as hashes of the value | controlled (`test_an_id_label_compares_ids_but_carries_nothing_of_them`) |
@@ -62,18 +65,18 @@ application boundary.
 
 | threat | control | status |
 |---|---|---|
-| Prompt injection in a file makes the model act against the person | Every run or write needs approval or a narrow, expiring grant; content is fenced as data; no tool sends, publishes or spends | controlled for actions (`test_governor_rule_table`). **Not controlled:** a wrong *answer* |
+| Prompt injection in a file makes the model act against the person | Every run or write needs approval or an expiring grant (with an optional risk ceiling: a grant made over HTTP has none, and covers medium-risk actions, including an unconfined test run of code MAYANK just wrote); high-risk writes always ask; content is fenced as data; no governed tool sends, publishes or spends | controlled for actions (`test_governor_rule_table`, `test_s2_files_that_run_code_at_test_start_are_high_risk`). **Not controlled:** a wrong *answer*; what an approved test run does with the network and the project's own files |
 | Injection plants a lasting preference | Untrusted text is stored as a fact with a proposed kind until confirmed | controlled (`test_untrusted_text_cannot_become_a_standing_preference`) |
 | A claim or note forges a ledger line or a person-written note for later models | Stored text collapsed to one line; CI's labels first | controlled (`test_stored_text_cannot_forge_a_briefing_line`) |
 | Consensus mistaken for truth | Model agreement gives at most `corroborated`; only a linked fresh test or the person settles a claim | controlled (`test_model_agreement_is_never_verification`) |
 | A model verifies its own claim | Canonical model identity, so the same model through two transports is one | controlled (`test_the_same_model_through_another_transport_is_not_independent`) |
 | A stale test settles a claim | Refused if the workspace changed after the run started | controlled (`test_a_test_run_older_than_the_last_change_cannot_settle_a_claim`) |
-| A tool reads or writes outside the workspace | `jail()`; `$HOME`, `/` and ancestors cannot be roots; `.git` never written | controlled (`test_jail_blocks_traversal_absolute_symlink_secrets_and_git_writes`) |
-| An autonomous task widens its own permissions | Only the person creates grants; checked on every call and again at execution; immediate revocation | controlled (`test_autonomous_grant_limits_revocation_and_expiry`, `test_revocation_after_approval_blocks_at_execution`) |
+| A tool reads or writes outside the workspace | `jail()`; `$HOME`, `/`, its ancestors, credential folders under `$HOME`, system folders and MAYANK's own home cannot be roots; `.git` never written | controlled (`test_jail_blocks_traversal_absolute_symlink_secrets_and_git_writes`, `test_s8_secret_and_system_folders_cannot_be_workspace_roots`) |
+| An autonomous task widens its own permissions | Only the person creates grants; checked on every call and again at execution; immediate revocation. Over HTTP, approving a task or a run step, setting the mode, creating a grant and resuming after a halt each need an approver secret that exists only in the server's memory and in the page `alter mayank` signed in (`X-Mayank-Approver`); the token file is not enough. A host test run is also denied `$PCIM_HOME` (macOS) | controlled (`test_autonomous_grant_limits_revocation_and_expiry`, `test_revocation_after_approval_blocks_at_execution`, `test_s1_token_alone_cannot_approve_grant_or_resume`, `test_s1_host_test_run_cannot_read_pcim_home`). **Not controlled:** another process of the same OS user that can write `$PCIM_HOME/handoff/` can obtain the approver secret through `alter mayank`'s sign-in; on Linux a host test run (not `test_confinement=required`) is not denied `$PCIM_HOME` |
 | A side effect runs twice | (session, tool_use_id) is unique | controlled (`test_the_same_model_call_never_executes_twice`) |
 | Concurrent turns corrupt a transcript | Reload under the session lock | controlled (`test_concurrent_turns_on_one_session_lose_nothing`) |
 | A forged tool result enters the transcript | Only CI writes `tool_result` blocks, from task records; CLI turns are nonce-delimited | controlled by construction; the CLI nonce lowers the rate of text-level forgery but does not bound it |
-| Audit tampering | Hash chain, verified on read | evidence, not prevention (`test_audit_chain_detects_tampering`) |
+| Audit tampering | Hash chain (SHA-256, unkeyed), verified on read | evidence of an edit to a row, or deletion of the first rows, not prevention (`test_audit_chain_detects_tampering`). **Not controlled:** deleting the last rows, or rewriting the chain and re-hashing it, verifies clean; nothing anchors the head outside the database, and an approval row does not commit to the task's arguments (`test_s4_*`, marked as known gaps) |
 | An upstream header value splits a local relay's response (the CLI identity probe, the egress audit) | Relayed header names and values are put on one line (CR and LF removed: a folded value is unfolded) | controlled (`test_the_probe_relay_cannot_be_made_to_split_its_response`, `test_both_relays_put_a_header_on_one_line`) |
 
 ### Availability and cost
@@ -84,7 +87,7 @@ application boundary.
 | A model-written regex hangs the server | Search in a child process, killed at 10 s | controlled (`test_a_catastrophic_regex_is_stopped_not_left_running`) |
 | Runaway tests | Timeout; cancel kills the process group; halt | controlled (`test_timeout_and_cancel_kill_the_process`, `test_halt_cancels_and_blocks_until_resume`) |
 | Halt does not stop spending | Sends refused while halted; a running turn stops before its next model call | controlled (`test_a_halt_during_a_turn_stops_before_the_next_model_call`) |
-| Oversized input | Size limits on every HTTP body and MCP text argument | controlled (`test_mcp_refuses_oversized_input`; pydantic limits) |
+| Oversized input | Free-text request fields carry length limits; no HTTP body over 3 MiB is read and a chunked body is refused; MCP text arguments are bounded | controlled (`test_mcp_refuses_oversized_input`, `test_s7_oversized_fields_and_bodies_are_refused`). Fields that are identifiers or short enums rely on the body cap |
 
 ### Supply chain and CI
 
@@ -139,7 +142,8 @@ grant still lets content out.
 
 ## Accepted risks
 
-- **No OS sandbox for `run_tests`.** Approving a test run means trusting that repository's code as much as running it yourself.
+- **Host `run_tests` is not a full sandbox.** On macOS the test process runs under a Seatbelt profile that denies reading or writing `$PCIM_HOME`, `~/.pcim`, `~/.alter`, `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.config/gh` and `~/Library/Keychains`, and its environment is scrubbed by name. It can still read the rest of your files, use the network and use your other credentials. On Linux, `test_confinement=required` gives a disposable copy with no network; the default host run has no such denial. Approving a test run means trusting that repository's code nearly as much as running it yourself.
+- **Remaining audit work (not yet built):** anchoring the audit head outside the database, keying the chain, binding task arguments into approval rows, atomic undo and plan-level rollback.
 - **Live calls bill the person's Claude account.** They go through the `claude` CLI login, under that account's terms. Anthropic API and OpenAI paths are wire-tested only.
 - **New projects start with the onboarding providers.** This is an explicit, visible, revocable default; `providers: []` creates a project with none.
 - **One process per store.** Session locks are in-process.

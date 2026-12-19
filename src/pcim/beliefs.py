@@ -304,6 +304,33 @@ def _counted(b: dict) -> list[tuple[str, str, float]]:
     return [(e["direction"], e["strength"], e.get("reliability", 1.0)) for e in b["evidence"] if e["status"] == "accepted"]
 
 
+def _joint_holds(B: dict, vals: dict, assumptions: list) -> float | None:
+    """P(every assumption holds) when assumptions share ancestors. The product of their effective values counts a
+    shared ancestor once per path (a diamond C <- A, B <- D squares C). With no `otherwise` anywhere below, a belief
+    holds exactly when its own event and everything it rests on hold, so the joint probability is the product of the
+    own value of each distinct unresolved belief in the union of their ancestries, times 1 or 0 for resolved ones.
+    None when the product is already exact (no shared ancestor) or an `otherwise` makes this closed form invalid."""
+    seen, todo, h, paths = set(), list(assumptions), 1.0, 0
+    while todo:
+        n = todo.pop()
+        paths += 1
+        if n in seen:
+            continue
+        seen.add(n)
+        b = B.get(n)
+        if b is None:
+            return None
+        res = b.get("resolution")
+        if res:
+            h *= 1.0 if res["outcome"] == "held" else 0.0
+            continue
+        if _otherwise(b) > 0 or vals.get(n, (None, None))[0] is None:
+            return None
+        h *= vals[n][0]
+        todo.extend(b["rests_on"])
+    return h if paths > len(seen) else None
+
+
 def _values(doc: dict) -> dict[str, tuple]:
     """(own, effective) for every belief. A resolved belief keeps its own from when it resolved, and is
     1 (held) or 0 (failed) for what rests on it."""
@@ -316,6 +343,9 @@ def _values(doc: dict) -> dict[str, tuple]:
             continue
         o = own(b["stated"][-1]["p"], _counted(b)) if b["stated"] else None
         ps = [vals.get(a, (None, None))[1] for a in b["rests_on"]]
+        if o is not None and all(p is not None for p in ps):
+            h = _joint_holds(B, vals, b["rests_on"])
+            ps = ps if h is None else [h]
         vals[k] = (o, effective(o, ps, _otherwise(b)) if o is not None and all(p is not None for p in ps) else None)
     for k in B:
         vals.setdefault(k, (None, None))

@@ -17,8 +17,8 @@ Two mechanisms, deliberately unequal in strength:
 The model-facing defence (fencing retrieved text as data with a per-request nonce, in
 adapters/render.py) is weaker still: it lowers the rate at which models follow embedded
 instructions; it does not bound it. Nothing here makes it safe to give CI tools with
-side effects; that requires per-action user confirmation, which this prototype has by
-virtue of having no side-effecting tools at all.
+side effects; that requires per-action user confirmation: write_file and run_tests wait for the person's approval or an expiring grant
+(governor.py), and a phone call may only read, submit or cancel (phone/tools.py).
 """
 
 from __future__ import annotations

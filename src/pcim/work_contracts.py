@@ -41,31 +41,59 @@ class WorkItem:
         return asdict(self) | {"status": "queued"}
 
 
+_FIELDS = {"id", "role", "objective", "depends_on", "artifacts", "require_write", "require_tests", "status"}
+
+
+def _strs(n, name, value):
+    if not isinstance(value, (list, tuple)) or not all(isinstance(x, str) and x.strip() for x in value):
+        raise ValueError(f"work item {n}: {name} must be a list of non-empty strings")
+    if len(set(value)) != len(value):
+        raise ValueError(f"work item {n}: {name} lists the same entry twice")
+    return tuple(value)
+
+
 def validate_work(work: list[dict]) -> list[dict]:
-    if not work or len(work) > 32:
+    if not isinstance(work, (list, tuple)) or not work or len(work) > 32:
         raise ValueError("a run needs 1–32 work items")
     out = []
-    for raw in work:
-        w = WorkItem(**{k: v for k, v in raw.items() if k != "status"})
+    for n, raw in enumerate(work, 1):
+        if not isinstance(raw, dict):
+            raise ValueError(f"work item {n} must be an object")
+        extra = sorted(set(raw) - _FIELDS)
+        if extra:
+            raise ValueError(f"work item {n}: unknown field(s) {', '.join(map(str, extra))}")
+        missing = [k for k in ("id", "role", "objective") if k not in raw]
+        if missing:
+            raise ValueError(f"work item {n}: missing {', '.join(missing)}")
+        data = {k: v for k, v in raw.items() if k != "status"}
+        for name in ("depends_on", "artifacts"):
+            if name in data:
+                data[name] = _strs(n, name, data[name])
+        w = WorkItem(**data)
         if not all(isinstance(s, str) and s.strip() for s in (w.id, w.role, w.objective)):
             raise ValueError("work id, role and objective are required")
         if not isinstance(w.require_write, bool) or not isinstance(w.require_tests, bool):
             raise ValueError("evidence requirements must be booleans")
-        if isinstance(w.depends_on, str) or isinstance(w.artifacts, str):
-            raise ValueError("dependencies and artifacts must be lists")
         for path in w.artifacts:
             p = PurePosixPath(path)
             if not path or p.is_absolute() or '..' in p.parts or '\\' in path:
                 raise ValueError("artifacts must be workspace relative paths")
         out.append(w.as_dict())
     ids = [w['id'] for w in out]
-    if len(set(ids)) != len(ids):
-        raise ValueError("duplicate work ids")
+    dup = sorted({i for i in ids if ids.count(i) > 1})
+    if dup:
+        raise ValueError(f"duplicate work ids: {', '.join(dup)}")
+    for w in out:
+        if w['id'] in w['depends_on']:
+            raise ValueError(f"work item {w['id']} depends on itself")
+        unknown = [d for d in w['depends_on'] if d not in ids]
+        if unknown:
+            raise ValueError(f"work item {w['id']} depends on unknown item(s): {', '.join(unknown)}")
     remaining, done = list(out), set()
     while remaining:
         ready = [w for w in remaining if set(w['depends_on']) <= done]
         if not ready:
-            raise ValueError("unknown dependency or dependency cycle")
+            raise ValueError("dependency cycle among: " + ", ".join(w['id'] for w in remaining))
         for w in ready:
             done.add(w['id'])
             remaining.remove(w)

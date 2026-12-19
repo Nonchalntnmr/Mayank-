@@ -340,8 +340,53 @@ def test_a_follow_up_question_carries_the_conversation_so_far_as_data(alter_home
                         {"answer": "about canopy", "context": {"remembered": 0, "sourced": 1, "sources": [], "withheld": []},
                          "cost_usd": 0.0})
     front.request("and what about heat?", out=front.Out(as_json=True),
-                  session=[{"text": "what did I note on canopy?", "answer": "three notes"}])
+                  session=[{"text": "what did I note on canopy?", "answer": "three notes", "sent": []}])
     assert "Earlier in this session:\nQ: what did I note on canopy?\nA: three notes" in seen[0]
+
+
+def test_a_follow_up_leaves_behind_an_answer_it_cannot_vouch_may_go(alter_home, monkeypatch):
+    """A turn written before provenance was kept, or one whose context only some vendors may see (vault sections),
+    goes as its question alone; the person is told."""
+    from pcim import alter as A
+    seen = []
+    monkeypatch.setattr(A, "ask_result", lambda ci, uid, here, q, attach=None, attach_label="input": seen.append(attach) or
+                        {"answer": "x", "context": {"remembered": 0, "sourced": 1, "sources": [], "withheld": []},
+                         "cost_usd": 0.0})
+    monkeypatch.setattr(alter_home[1], "authorized_vendors", lambda uid: {"mock", "anthropic"})
+    front.request("and heat?", out=front.Out(as_json=True),
+                  session=[{"text": "old turn", "answer": "OLD ANSWER"},
+                           {"text": "vault turn", "answer": "VAULT ANSWER", "sent": [], "only": ["anthropic"]}])
+    assert "Q: old turn\nA: (not included)" in seen[0] and "OLD ANSWER" not in seen[0]
+    assert "Q: vault turn\nA: (not included)" in seen[0] and "VAULT ANSWER" not in seen[0]
+
+
+def test_a_session_turn_keeps_what_its_answer_rested_on_sealed(alter_home):
+    from pcim.kernel.core import open_store
+    s = open_store(alter_home[0])
+    front.add_turn(s, "ses_p", "ask", "int_1", "answered", "who supplies it?", "Northwind",
+                   {"sent": ["mem_a"], "only": ["anthropic"]})
+    front.add_turn(s, "ses_p", "ask", "int_2", "answered", "older style", "x")
+    a, b = front.session_turns(s, "ses_p")
+    assert a["sent"] == ["mem_a"] and a["only"] == ["anthropic"] and "sent" not in b
+    assert b"mem_a" not in b"".join(r[0] for r in s.x("SELECT body FROM turns"))   # sealed with the turn
+
+
+def test_a_key_typed_at_the_prompt_is_redacted_from_the_line_history():
+    class RL:
+        def __init__(self, lines):
+            self.lines = lines
+
+        def get_current_history_length(self):
+            return len(self.lines)
+
+        def get_history_item(self, i):
+            return self.lines[i - 1]
+
+        def replace_history_item(self, i, text):
+            self.lines[i] = text
+    rl = RL(["what is 2 + 2", "use sk-ant-api03-" + "z" * 40 + " for it"])
+    assert front._redact_history(rl) == 1
+    assert rl.lines[0] == "what is 2 + 2" and "sk-ant-api03-" not in rl.lines[1] and "REDACTED" in rl.lines[1]
 
 
 # ------------------------------------------------------------------ everything that worked before still works

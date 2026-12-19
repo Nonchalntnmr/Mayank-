@@ -32,7 +32,8 @@ from .core import Bus, Node, Store, key_of, open_store, run_graph
 DEFAULT_POLICY = {"weights": {}, "half_life_days": 30, "simulations": 800, "min_p": 0.2, "max_recoveries": 2,
                   "cache_days": 7, "optimize_every": 25, "workers": 8, "model_concurrency": 3,
                   "run_code": True, "tests": 8, "max_repairs": 2, "case_seconds": 2.0, "code_memory_mb": 512, "rewrite_versions": 3,
-                  "overlap_tests": True, "background_parallel": 3}
+                  "overlap_tests": True, "background_parallel": 3,
+                  "escalate_disputes": True, "escalation_usd": 0.25}
 PERCEPTION = ("Security", "Intent", "Memory")
 EXECUTION = ("Coding", "Tools", "Automation", "Recovery", "Verification", "Learning", "Optimization")
 # what each kind of step is believed to do before the kernel has measured it: Beta(a, b) on success,
@@ -104,7 +105,8 @@ def verification_summary(ver: dict) -> dict:
     return {"label": label, "evidence": label in EVIDENCE,
             "checks": [{"name": str(c.get("name"))[:120], "ok": bool(c.get("ok")), "how": str(c.get("how") or "")[:240]}
                        for c in (ver.get("checks") or [])[:12]],
-            "second": {"arm": second.get("arm"), "text": str(second.get("text") or "")[:600]} if second else None}
+            "second": {"arm": second.get("arm"), "text": str(second.get("text") or "")[:600]} if second else None,
+            "escalation": ver.get("escalation") if isinstance(ver.get("escalation"), dict) else None}
 
 
 class RunContext:
@@ -126,6 +128,7 @@ class RunContext:
         self.gains: dict[str, float] = {}
         self.calls: dict[str, int] = {}
         self.spent = 0.0
+        self.spent_by: dict[str, float] = {}   # per agent: its own budget is read against its own spend
         self.cls = "chat"
         self._inflight: dict[str, threading.Event] = {}
         self.force: dict | None = None
@@ -197,8 +200,8 @@ class RunContext:
                 return hit["text"], {**hit["meta"], "cached": True}
             if mine:
                 used = self.calls.get(name, 0)
-                if used >= agent.spec.budget.model_calls or self.spent >= agent.spec.budget.usd:
-                    return None, {"error": f"{name} has used its budget ({used} calls, ${self.spent:.2f})"}
+                if used >= agent.spec.budget.model_calls or self.spent_by.get(name, 0.0) >= agent.spec.budget.usd:
+                    return None, {"error": f"{name} has used its budget ({used} calls, ${self.spent_by.get(name, 0.0):.2f})"}
                 self.calls[name] = used + 1
                 ev = self._inflight[key] = threading.Event()
         if not mine:
@@ -209,8 +212,8 @@ class RunContext:
                 return hit["text"], {**hit["meta"], "cached": True}
             with self.lock:   # the other ask came back empty: this one is a call of its own, within the budget
                 used = self.calls.get(name, 0)
-                if used >= agent.spec.budget.model_calls or self.spent >= agent.spec.budget.usd:
-                    return None, {"error": f"{name} has used its budget ({used} calls, ${self.spent:.2f})"}
+                if used >= agent.spec.budget.model_calls or self.spent_by.get(name, 0.0) >= agent.spec.budget.usd:
+                    return None, {"error": f"{name} has used its budget ({used} calls, ${self.spent_by.get(name, 0.0):.2f})"}
                 self.calls[name] = used + 1
         self.emit("model.start", name, arm=arm)   # a real call begins now (a cached or shared answer never says this)
         t0 = time.perf_counter()
@@ -231,6 +234,7 @@ class RunContext:
         meta.setdefault("latency_ms", ms)
         with self.lock:
             self.spent += float(meta.get("cost_usd") or 0.0)
+            self.spent_by[name] = self.spent_by.get(name, 0.0) + float(meta.get("cost_usd") or 0.0)
         self.emit("model.call", name, arm=arm, model=meta.get("model"), ms=round(float(meta.get("latency_ms") or ms), 1),
                   cost=meta.get("cost_usd", 0.0), ok=bool(text), error=meta.get("error"), queued_ms=round(waited, 1))
         return text, meta
@@ -262,7 +266,7 @@ class RunContext:
         for key in self.kernel.models.arms():
             s = self.store.arm(context or self.arm_context(), key)
             sd = math.sqrt(s["lat_m2"] / (s["lat_n"] - 1)) if s["lat_n"] > 1 else 0.6
-            out.append(decide.Arm(key, s["a"], s["b"], s["lat_mean"] if s["lat_n"] else math.log(_tier_ms(key)), sd, s["cost"], True))
+            out.append(decide.Arm(key, s["a"], s["b"], s["lat_mean"] if s["lat_n"] else math.log(_tier_ms(key)), sd, s["cost"], True, s["lat_n"]))
         return out
 
     def step_estimate(self, kind: str, cls: str, ok: bool | None = None) -> decide.StepEst:
@@ -491,8 +495,14 @@ class Kernel:
         ans = rec.get("answer") if better else s.get("answer")
         ver = rec.get("verification") if better else s.get("verification")
         verified = bool(ver and ver.get("ok"))
+        if (ans or {}).get("source") == "model" and not str(ans.get("text") or "").strip():   # the model gave nothing: a failure, not an empty answer
+            ans = {"text": "Not done: the model returned no answer" + (f" ({str(ans.get('note'))[:120]})" if ans.get("note") else "") + ".",
+                   "source": "failed"}
+            verified = False
         answers = None
         second = (ver or {}).get("second")
+        if (ver or {}).get("escalation", {}).get("sided_with") == "second" and isinstance(second, dict) and ans:
+            ans = {**ans, "text": second["text"], "arm": second.get("arm")}   # 2 of 3 models back the second answer
         if (ver or {}).get("disputed") and isinstance(second, dict) and second.get("text") and (ans or {}).get("text"):
             # two models disagree: the person sees both, each by name, and that neither is checked, never one of them alone
             first_by = (s.get("route") or {}).get("arm") or (ans or {}).get("arm") or "the first model"

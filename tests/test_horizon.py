@@ -685,3 +685,16 @@ def test_the_run_is_drawn_from_its_recorded_states():
     assert tui.activity_line({"event": "task.finish", "payload": {"tool": "run_tests", "status": "done", "ms": 3200}}) \
         == "running the tests: done in 3.2 s"
     assert tui.activity_line({"event": "memory.write", "payload": {}}) is None
+
+
+def test_terminal_and_page_word_every_claim_state_the_same_and_a_contradiction_is_a_flag():
+    """Third Eye's `contradicted` is wrong on about one supported claim in five on an unseen set (docs/omega/29), so
+    the person reads it as a flag to look at, never as a verdict; the page and the terminal must say the same words."""
+    import re
+    from pcim.horizon import tui
+    src = (DASH / "mayank-session.js").read_text()
+    block = re.search(r"export const WORD = \{(.*?)\};", src, re.S).group(1)
+    page = dict(re.findall(r'(\w+): "([^"]*)"', block))
+    assert page == tui.WORD
+    assert tui.WORD["contradicted"] == "a record may say otherwise"
+    assert not re.search(r"\b(wrong|false|differs|contradicts)\b", tui.WORD["contradicted"])

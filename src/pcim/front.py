@@ -15,6 +15,8 @@
     mayank execute "objective"      an ALTER goal in this project folder: durable, resumable, writes need your approval
     mayank analyze [PATH] ["focus"] a read-only goal: what is weak in the project at PATH, nothing changed
     mayank research ...             your notes against a hypothesis: test, watch, papers, retractions (alter research)
+    mayank memo FOLDER "question"   a verified research memo over your own documents: every number traced to a line,
+                                    every calculation done twice by code, every claim tagged, no recommendation
     mayank amplify "idea"           amplify mode: your own thinking first, then where it holds and where it does not
     mayank learn "subject"          learn mode (`mayank learn` alone refits the kernel's policy, as before)
     mayank status · doctor · models · memory · history · config · weekly · timings
@@ -66,7 +68,7 @@ ALTER = {"init", "setup", "goals", "goal", "say", "pause", "approve", "deny", "u
 CI = {"models", "weekly", "skills", "scorecard", "challenge", "route", "twin", "mesh", "audit", "halt", "outcome",
       "practice", "mode", "prefer"}
 FRONT = {"ask", "run", "plan", "execute", "analyze", "amplify", "learn", "doctor", "history", "resume", "cancel", "config",
-         "update", "restart", "logs", "help", "version", "voice", "call", "tasks", "devices", "cockpit", "discover"}
+         "update", "restart", "logs", "help", "version", "voice", "call", "tasks", "devices", "cockpit", "discover", "memo"}
 COMMANDS = KERNEL | ALTER | CI | FRONT
 RESEARCH = {"add", "allow", "rate", "report", "retractions", "digest", "test", "watch", "check", "watches", "papers"}
 KERNEL_GOOD = {"verified", "corroborated", "tested", "checked", "grounded", "thought", "answered, unchecked"}
@@ -324,8 +326,16 @@ def ask_request(text: str, r: dict, out: Out, *, attach: str | None = None, dry:
     if ci is None:
         return failure(NOT_SET_UP, "no ALTER identity on this computer: run `alter setup` first", route="ask")
     if session:   # the conversation so far, as data: a follow-up ("and what about X?") reads as one
-        prior = "\n\n".join(f"Q: {t['text']}\nA: {t.get('answer') or '(' + str(t.get('status')) + ')'}" for t in session[-3:])
-        attach = (attach + "\n\n" if attach else "") + "Earlier in this session:\n" + prior
+        from .conversation import Conversation
+        conv = Conversation()
+        for t in session[-3:]:   # an earlier answer goes only where its records may (conversation.carry)
+            conv.add(t.get("text") or "", t.get("answer") or "", sent=t.get("sent"), only=t.get("only"))
+        carried, left_out = conv.carry(ci, uid)
+        if carried:
+            prior = "\n\n".join(f"Q: {c['q']}\nA: {c['a'] or '(not included)'}" for c in carried)
+            attach = (attach + "\n\n" if attach else "") + "Earlier in this session:\n" + prior
+        for n in left_out:
+            out.note(n)
     if dry:   # what would go, from the settings alone: nothing is gathered, read or sent
         return envelope("ask", r["why"], status="dry run", exit=OK,
                         dry_run={"would_send": "the question" + (", piped input (redacted)" if attach else "")
@@ -858,13 +868,18 @@ def session_turns(store, sid: str, limit: int = 20) -> list[dict]:
     return out[::-1]
 
 
-def add_turn(store, sid: str, route_: str, ref: str | None, status: str | None, text: str, answer: str | None) -> None:
+def add_turn(store, sid: str, route_: str, ref: str | None, status: str | None, text: str, answer: str | None,
+             provenance: dict | None = None) -> None:
+    """`provenance`: {"sent": record ids, "only": vendors} the answer rested on, sealed with it, so a resumed
+    session's follow-up carries the answer only where those records may go (conversation.py)."""
+    body = {"text": text, "answer": (answer or "")[:4000]}
+    if provenance:
+        body.update({k: provenance[k] for k in ("sent", "only") if k in provenance})
     with store.lock:
         cur = store.db.execute("INSERT INTO turns (session, t, route, ref, status, body) VALUES (?,?,?,?,?,?)",
                                (sid, time.time(), route_, ref, status, b""))
         i = cur.lastrowid
-        store.db.execute("UPDATE turns SET body=? WHERE id=?",
-                         (store.seal({"text": text, "answer": (answer or "")[:4000]}, f"turn:{sid}:{i}"), i))
+        store.db.execute("UPDATE turns SET body=? WHERE id=?", (store.seal(body, f"turn:{sid}:{i}"), i))
 
 
 def last_session(store) -> str | None:
@@ -922,9 +937,11 @@ def session(resume: bool = False, inp=None, out=print) -> int:
         o = Out()
         res = request(body, out=o, background=bg, session=turns)
         o.result(res)
-        add_turn(store, sid, res["route"], res.get("id"), res.get("status"), body, res.get("answer"))
+        ctx = res.get("context") or {}
+        prov = {"sent": ctx["sent"], "only": ctx.get("vendors")} if "sent" in ctx else None
+        add_turn(store, sid, res["route"], res.get("id"), res.get("status"), body, res.get("answer"), prov)
         if res["route"] == "ask":
-            turns.append({"text": body, "answer": res.get("answer"), "status": res.get("status")})
+            turns.append({"text": body, "answer": res.get("answer"), "status": res.get("status"), **(prov or {})})
         return True
 
     conv = A.Conversation(ci, uid, here, out=out) if (ci and here) else None
@@ -956,6 +973,22 @@ def session(resume: bool = False, inp=None, out=print) -> int:
     return OK
 
 
+def _redact_history(readline) -> int:
+    """Credential-shaped text in the line history replaced by [REDACTED:kind] before it is written (the history
+    file is owner-only plaintext and outlives the session). Returns how many lines changed."""
+    from .sovereignty.credentials import redact
+    n = 0
+    for i in range(readline.get_current_history_length()):
+        line = readline.get_history_item(i + 1)
+        if not line:
+            continue
+        clean, kinds = redact(line)
+        if kinds:
+            readline.replace_history_item(i, clean)
+            n += 1
+    return n
+
+
 def _readline_input():
     try:
         import atexit
@@ -967,6 +1000,7 @@ def _readline_input():
 
         def save():
             with contextlib.suppress(OSError):
+                _redact_history(readline)   # a key pasted at the prompt is not kept in plain text on disk
                 readline.write_history_file(str(hist))
                 os.chmod(hist, 0o600)
         atexit.register(save)
@@ -1099,6 +1133,9 @@ def _main(argv: list[str]) -> int:
                 return USAGE
             return P.call_me(rest[1:])
         return {"voice": P.voice, "tasks": P.tasks, "devices": P.devices}[head](rest)
+    if head == "memo":
+        from .invest.cli import main as memo_main   # lazy: the verified research memo (pcim/invest)
+        return memo_main(rest)
     table = {"analyze": cmd_analyze, "history": cmd_history, "discover": cmd_discover, "cancel": cmd_cancel, "resume": cmd_resume,
              "config": cmd_config, "logs": cmd_logs, "restart": cmd_restart, "doctor": cmd_doctor, "update": cmd_update}
     if head in table:

@@ -505,15 +505,25 @@ class Store:
             row = self._db.execute("SELECT * FROM items WHERE id=?", (item_id,)).fetchone()
             return self._row_to_item(row) if row else None
 
-    def list_items(self, user_id: str) -> list[MemoryItem]:
+    def list_items(self, user_id: str, limit: int | None = None, *, copy_items: bool = True) -> list[MemoryItem]:
+        """`limit`: only the newest `limit` items (by recorded_at), oldest first. Without the full list already
+        cached it reads just those rows, and does not fill the cache."""
         with self._lock:
             self.items_generation()  # drops the cache if another connection wrote
             cached = self._items_cache.get(user_id)
+            if limit is not None and cached is not None:
+                return [copy.copy(i) for i in (cached[-limit:] if limit > 0 else [])]
+            if limit is not None:
+                rows = self._db.execute("SELECT * FROM items WHERE user_id=? ORDER BY recorded_at DESC LIMIT ?",
+                                        (user_id, max(0, int(limit)))).fetchall()
+                return [self._row_to_item(r) for r in reversed(rows)]
             if cached is None:
                 rows = self._db.execute(
                     "SELECT * FROM items WHERE user_id=? ORDER BY recorded_at", (user_id,)
                 ).fetchall()
                 cached = self._items_cache[user_id] = [self._row_to_item(r) for r in rows]
+            if not copy_items:
+                return list(cached)
             return [copy.copy(i) for i in cached]  # callers may mutate their copies
 
     def item_embeddings(self, user_id: str) -> tuple[list[str], np.ndarray | None]:
@@ -614,11 +624,13 @@ class Store:
         with self._lock:
             return [dict(r) for r in self._db.execute(q, args)]
 
-    def resolve_conflict(self, conflict_id: str, resolution: str) -> None:
+    def resolve_conflict(self, conflict_id: str, resolution: str, user_id: str) -> bool:
+        # privacy finding 9: the owner is part of the statement
         with self._lock:
-            self._db.execute(
-                "UPDATE conflicts SET status='resolved', resolution=? WHERE id=?", (resolution, conflict_id)
-            )
+            return self._db.execute(
+                "UPDATE conflicts SET status='resolved', resolution=? WHERE id=? AND user_id=?",
+                (resolution, conflict_id, user_id)
+            ).rowcount > 0
 
     # ---------------------------------------------------------------- grants
     def insert_grant(self, g: dict) -> None:
@@ -637,10 +649,12 @@ class Store:
                 "SELECT * FROM grants WHERE user_id=? ORDER BY granted_at", (user_id,)
             )]
 
-    def revoke_grant(self, grant_id: str, when: dt.datetime) -> bool:
+    def revoke_grant(self, grant_id: str, when: dt.datetime, user_id: str) -> bool:
+        # privacy finding 9: the owner is part of the statement
         with self._lock:
             cur = self._db.execute(
-                "UPDATE grants SET revoked_at=? WHERE id=? AND revoked_at IS NULL", (_ts(when), grant_id)
+                "UPDATE grants SET revoked_at=? WHERE id=? AND user_id=? AND revoked_at IS NULL",
+                (_ts(when), grant_id, user_id)
             )
             return cur.rowcount > 0
 
@@ -660,7 +674,9 @@ class Store:
 
     def list_audit(self, user_id: str | None = None, limit: int | None = None) -> list[dict]:
         q, args = "SELECT * FROM audit", []
-        if user_id:
+        if user_id is not None:   # privacy finding 9: "" is a user (none), not "everyone"
+            if not user_id:
+                raise ValueError("an empty user id is not a user; pass None for the whole chain")
             q += " WHERE user_id=?"
             args.append(user_id)
         q += " ORDER BY seq"
@@ -711,7 +727,14 @@ class Store:
             row = self._db.execute("SELECT * FROM interactions WHERE id=?", (interaction_id,)).fetchone()
             return self._row_to_interaction(row, with_payload) if row else None
 
-    def list_interactions(self, user_id: str, with_payload: bool = False, limit: int | None = None) -> list[dict]:
+    def list_interactions(self, user_id: str, with_payload: bool = False, limit: int | None = None,
+                          newest: int | None = None) -> list[dict]:
+        """`newest`: only the last `newest` interactions by ts, oldest first (what `[-n:]` on the full list gave)."""
+        if newest is not None:
+            with self._lock:
+                rows = self._db.execute("SELECT * FROM interactions WHERE user_id=? ORDER BY ts DESC LIMIT ?",
+                                        (user_id, max(0, int(newest)))).fetchall()
+                return [self._row_to_interaction(r, with_payload) for r in reversed(rows)]
         q = "SELECT * FROM interactions WHERE user_id=? ORDER BY ts"
         if limit:
             q += f" LIMIT {int(limit)}"
@@ -767,9 +790,13 @@ class Store:
 
     def delete_policy_states(self, user_id: str, name: str) -> int:
         with self._lock:
-            return self._db.execute(
+            n = self._db.execute(
                 "DELETE FROM policy_states WHERE user_id=? AND name=?", (user_id, name)
             ).rowcount
+            # privacy finding 7: these states are sealed with the user key, which is not destroyed, so a page copy left
+            # in the WAL would stay readable. Every forget path goes through here.
+            self._flush_deleted()
+            return n
 
     def update_policy_state(self, user_id: str, name: str, fn, note: str = "") -> int:
         """Read-modify-write of the active version under a database write lock (BEGIN IMMEDIATE),

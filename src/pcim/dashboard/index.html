@@ -85,7 +85,7 @@ let tab = "Workspace", project = null;
 try { $("#token").value = sessionStorage.getItem("pcim_token") || ""; project = sessionStorage.getItem("pcim_project"); } catch (e) {}
 $("#token").addEventListener("change", e => { try { sessionStorage.setItem("pcim_token", e.target.value); } catch (_) {} render(); });
 async function api(method, path, body) {
-  const r = await fetch(path, { method, headers: { Authorization: "Bearer " + $("#token").value, "Content-Type": "application/json" },
+  const r = await fetch(path, { method, headers: { Authorization: "Bearer " + $("#token").value, "Content-Type": "application/json", "X-Mayank-Approver": (sessionStorage.getItem("pcim_approver") || "") },
                                 body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail || r.status));

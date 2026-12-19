@@ -41,6 +41,8 @@ import os
 from pathlib import Path
 
 from . import intent_compiler as ic
+from . import intent_ir
+from . import intent_trace
 from .agent import Agent
 from .governor import Governor
 from .registry import route
@@ -175,10 +177,25 @@ def _analyze_tasks(tasks: list[dict], *, require_tests_after_write: bool = True,
             "denials": denials, "bookkeeping_failures": bookkeeping, "tests_after_write": tests_after_write}
 
 
-def _task_verdict(tasks: list[dict]) -> tuple[bool, list[str]]:
-    """(achieved, problems) from the step's task records alone. Bookkeeping tools do not fail a step."""
-    info = _analyze_tasks(tasks)
-    return info["achieved"], info["problems"]
+def _task_verdict(tasks: list[dict], step: dict | None = None, require_tests: bool = False) -> tuple[bool, list[str]]:
+    """(achieved, problems) from the step's task records alone. Bookkeeping tools do not fail a step.
+
+    A step is done only with evidence of the kind it promised: a `write` step needs a successful file change (and,
+    when the workspace can run tests, a passing run after the last change); a `run` step needs a passing test run.
+    Reading and thinking steps need no failed task, nothing more."""
+    kind = (step or {}).get("kind")
+    info = _analyze_tasks(tasks, require_tests_after_write=require_tests, require_change=(kind == "write"))
+    problems = list(info["problems"])
+    wrote = any(t["tool"] == "write_file" and t["status"] == "succeeded" for t in tasks)
+    if wrote and require_tests and not info["tests_after_write"]:
+        problems.append("no passing test run after the last change")
+    if kind == "run" and not any(t["tool"] == "run_tests" for t in tasks):
+        problems.append("no passing test run, though the step runs the tests")
+    return (not problems and (info["evidence_ok"] or not wrote)), problems
+
+
+def _can_run_tests(ws: Workspace, uid: str, project_id: str) -> bool:
+    return bool((ws.briefing(uid, project_id).get("workspace") or {}).get("can_run_tests"))
 
 
 def _session_tasks(queue: TaskQueue, uid: str, project_id: str, session: str | None, since: str) -> list[dict]:
@@ -229,13 +246,126 @@ def _now() -> str:
     return utcnow().isoformat()
 
 
+def _seal_check(ci, uid: str, rec: dict) -> None:
+    """Refuse to run a plan whose stored IR was changed after it was sealed. A legacy record with no IR runs, with
+    an "unsealed" note on it (and an audit event) saying that no scope was held against its actions."""
+    if not rec.get("ir"):
+        rec["ir_note"] = "unsealed: this plan has no IR, so its actions are not checked against a scope"
+        ci.audit.append(uid, "plan.unsealed", plan=rec["id"])
+        return
+    rec.pop("ir_note", None)
+    bad = intent_ir.verify_record(ci, uid, rec)
+    if bad:
+        codes = ", ".join(dict.fromkeys(v.code for v in bad))
+        ci.audit.append(uid, "plan.ir_refused", plan=rec["id"], codes=codes)
+        raise ExecError(f"the plan's IR does not verify ({codes}): {bad[0].message[:160]}. Nothing was executed; "
+                        "compile the plan again.")
+
+
+def _plan_tasks(queue: TaskQueue, uid: str, project_id: str, rec: dict) -> list[dict]:
+    """Every task this plan's sessions ran: the ids its states name, plus each session's tasks since it started
+    (so an action taken after a resumed approval is seen too)."""
+    states = [rec.get("contract_state") or {}] + list((rec.get("steps_state") or {}).values())
+    ids: list[str] = []
+    sessions: dict[str, str] = {}
+    for st in states:
+        if not isinstance(st, dict):
+            continue
+        for k in ("tasks", "pending"):
+            ids += [t for t in st.get(k) or [] if isinstance(t, str)]
+        ids += [t for t in (st.get("task_status") or {}) if isinstance(t, str)]
+        if st.get("session"):
+            sessions[st["session"]] = min(st.get("started") or "", sessions.get(st["session"], "\uffff"))
+    out: dict[str, dict] = {}
+    for tid in dict.fromkeys(ids):
+        try:
+            out[tid] = queue.get(uid, tid).public()
+        except Exception:
+            continue
+    if sessions:
+        for t in reversed(queue.list(uid, project_id, limit=10_000)):
+            if t.session_id in sessions and t.created_at >= sessions[t.session_id]:
+                out.setdefault(t.id, t.public())
+    return sorted(out.values(), key=lambda t: str(t.get("created_at") or ""))
+
+
+def _scope_check(ci, uid: str, queue: TaskQueue, project_id: str, rec: dict) -> list[str]:
+    """The actions this run took that the IR does not allow; recorded on the record and in the audit log. If the
+    check itself fails on a plan that has an IR, that is reported as a violation: an unchecked run is not a clean one."""
+    try:
+        found = intent_trace.action_check(rec, _plan_tasks(queue, uid, project_id, rec))
+    except Exception as e:
+        found = [f"the scope check could not run ({type(e).__name__}: {str(e)[:120]}), so the actions are unverified"] \
+            if rec.get("ir") else []
+    if found:
+        rec["scope_violations"] = found
+        ci.audit.append(uid, "plan.scope", plan=rec["id"], violations=len(found), first=found[0][:200])
+    else:
+        rec.pop("scope_violations", None)
+    return found
+
+
+def _unmeet(rec: dict, found: list[str]) -> None:
+    """Out-of-scope actions mean no outcome of this plan reads as met: the person reviews what was done."""
+    for oid, o in (rec.get("outcomes_state") or {}).items():
+        if isinstance(o, dict) and o.get("status") == "met":
+            rec["outcomes_state"][oid] = dict(o, status="unmet", blocked_by="out-of-scope actions",
+                                              scope_violations=len(found))
+
+
 # ---------------------------------------------------------------------- execute
 def execute(ci, uid: str, plan_id: str, project_id: str, vendors: set[str], *, provider: str | None = None,
             model: str | None = None, agent: Agent | None = None, done: list[str] | None = None,
             retry: list[str] | None = None, cancel: bool = False) -> dict:
+    stop = _stop_marker(ci, plan_id)
+    if cancel and stop is not None:
+        try:
+            lock = plan_lock(ci, plan_id)
+            lock.__enter__()
+        except ExecError:
+            # Another process is running or resolving this plan: leave a durable stop request it reads before its
+            # next model step, then look once more in case it finished in between.
+            stop.touch(mode=0o600)
+            try:
+                lock = plan_lock(ci, plan_id)
+                lock.__enter__()
+            except ExecError:
+                return {"plan": ic.get(ci, uid, plan_id), "outcome": "cancel_requested"}
+        try:
+            return _execute_stoppable(ci, uid, plan_id, project_id, vendors, provider, model, agent, done, retry, cancel, stop)
+        finally:
+            lock.__exit__(None, None, None)
     with plan_lock(ci, plan_id):
-        return _execute(ci, uid, plan_id, project_id, vendors, provider=provider, model=model, agent=agent,
-                        done=done, retry=retry, cancel=cancel)
+        return _execute_stoppable(ci, uid, plan_id, project_id, vendors, provider, model, agent, done, retry, cancel, stop)
+
+
+def _stop_marker(ci, plan_id: str) -> Path | None:
+    if getattr(ci.store, "path", ":memory:") == ":memory:":
+        return None
+    return Path(ci.store.path).parent / f".plan-{plan_id}.stop"
+
+
+def _execute_stoppable(ci, uid, plan_id, project_id, vendors, provider, model, agent, done, retry, cancel, stop) -> dict:
+    """Run under the plan lock; a stop marker (a cancel from another process) ends it before the next model step."""
+    ws = Workspace(ci)
+    agent = agent or Agent(ci, ws, TaskQueue(ws, Governor(ws)))
+    if stop is not None and stop.exists() and not cancel:
+        stop.unlink(missing_ok=True)
+        cancel = True
+    old = agent.cancel_check, agent.pause_check
+    if stop is not None:
+        agent.cancel_check = agent.pause_check = stop.exists
+    try:
+        res = _execute(ci, uid, plan_id, project_id, vendors, provider=provider, model=model, agent=agent,
+                       done=done, retry=retry, cancel=cancel)
+    finally:
+        agent.cancel_check, agent.pause_check = old
+    if stop is not None and stop.exists():
+        stop.unlink(missing_ok=True)
+        if res["plan"]["status"] != "cancelled":
+            rec = ic.get(ci, uid, plan_id)
+            res = _cancel(ci, uid, rec, rec.setdefault("steps_state", {}), agent, project_id)
+    return res
 
 
 def _execute(ci, uid, plan_id, project_id, vendors, *, provider, model, agent, done, retry, cancel) -> dict:
@@ -257,6 +387,7 @@ def _execute(ci, uid, plan_id, project_id, vendors, *, provider, model, agent, d
 
     if cancel:
         return _cancel(ci, uid, rec, state, agent, project_id)
+    _seal_check(ci, uid, rec)
 
     for x in done or []:
         if x in outcomes:
@@ -337,7 +468,7 @@ def _execute(ci, uid, plan_id, project_id, vendors, *, provider, model, agent, d
                 tasks = _session_tasks(queue, uid, project_id, st.get("session"), st["started"])
             else:  # recorded before steps carried a start time: the turn's own task list
                 tasks = [queue.get(uid, t).public() for t in dict.fromkeys(st.get("tasks", []) + st.get("pending", []))]
-            ok, problems = _task_verdict(tasks)
+            ok, problems = _task_verdict(tasks, step, _can_run_tests(ws, uid, project_id))
             verdict = "done" if ok else ("halted" if ws.is_halted(uid) else "incomplete")  # Stop-all cancelled it
             state[sid] = dict(st, status=verdict, problems=problems,
                               task_status={t["id"]: t["status"] for t in tasks}, at=_now())
@@ -362,6 +493,9 @@ def _execute(ci, uid, plan_id, project_id, vendors, *, provider, model, agent, d
         ic._save(ci, uid, rec)
         try:
             turn = agent.send(uid, project_id, _message(rec, step, n, len(order)), prov, mdl)
+        except KeyboardInterrupt:
+            _record_ctrl_c(ci, uid, rec, state, sid, carry, started)
+            raise
         except (RuntimeError, ValueError, PermissionError) as e:  # halted meanwhile, vendor not allowed, provider down
             halted = ws.is_halted(uid)
             state[sid] = carry | {"status": "halted" if halted else "failed", "why": str(e)[:300],
@@ -380,7 +514,7 @@ def _execute(ci, uid, plan_id, project_id, vendors, *, provider, model, agent, d
             state[sid] = entry | {"status": stopped, "why": f"{turn.status}: {turn.stop_reason or ''}".strip(": ")}
             halt = stopped
             break
-        ok, problems = _task_verdict(turn.tasks)
+        ok, problems = _task_verdict(turn.tasks, step, _can_run_tests(ws, uid, project_id))
         state[sid] = entry | {"status": "done" if ok else "incomplete", "problems": problems}
         if not ok:
             halt = "incomplete"
@@ -390,21 +524,38 @@ def _execute(ci, uid, plan_id, project_id, vendors, *, provider, model, agent, d
         state.setdefault(sid, {"status": "not_started"})
     rec["steps_state"] = state
     rec["outcomes_state"] = _outcomes(rec, state)
+    scope = _scope_check(ci, uid, queue, project_id, rec)
+    if scope:
+        _unmeet(rec, scope)
     o_status = [v["status"] for v in rec["outcomes_state"].values()]
     steps_ok = all(state[s]["status"] in DONE for s in order)
     if halt:
         rec["status"] = halt
-    elif steps_ok and all(s in ("met", "yours_done") for s in o_status):
+    elif steps_ok and all(s in ("met", "yours_done") for s in o_status) and not scope:
         rec["status"] = "done"
     elif "yours_pending" in o_status or any(state[s]["status"] in ("yours", "blocked") for s in order):
         rec["status"] = "awaiting_you"
     else:
         rec["status"] = "incomplete"
+    intent_trace.link_execution_safe(rec, ci=ci, uid=uid, at=_now())  # intent_trace hook: objective -> session/task links
     ic._save(ci, uid, rec)
     ci.audit.append(uid, "plan.execute", plan=rec["id"], status=rec["status"],
                     steps_done=sum(1 for s in order if state[s]["status"] in DONE), steps=len(order),
                     outcomes_met=sum(1 for s in o_status if s in ("met", "yours_done")), outcomes=len(o_status))
     return {"plan": rec, "outcome": rec["status"]}
+
+
+def _record_ctrl_c(ci, uid: str, rec: dict, state: dict, sid: str | None, carry: dict, started: str) -> None:
+    """Ctrl-C mid step: record it as interrupted now, so the plan never claims `executing` with no process."""
+    entry = carry | {"status": "interrupted", "why": "interrupted by you (Ctrl-C)", "started": started, "at": _now()}
+    if sid is not None:
+        state[sid] = entry
+    else:
+        rec["contract_state"] = entry
+    rec["steps_state"] = state
+    rec["status"] = "interrupted"
+    ic._save(ci, uid, rec)
+    ci.audit.append(uid, "plan.execute", plan=rec["id"], status="interrupted", reason="ctrl-c")
 
 
 def _pending_detail(queue: TaskQueue, uid: str, ids: list[str]) -> list[dict]:
@@ -493,6 +644,9 @@ def _execute_contract(ci, uid: str, rec: dict, project_id: str, vendors: set[str
             ic._save(ci, uid, rec)
             try:
                 turn = agent.send(uid, project_id, _contract_message(rec), prov, mdl)
+            except KeyboardInterrupt:
+                _record_ctrl_c(ci, uid, rec, state, None, {}, started)
+                raise
             except (RuntimeError, ValueError, PermissionError) as e:
                 halted = ws.is_halted(uid)
                 cs = {"status": "halted" if halted else "failed", "why": str(e)[:300], "started": started, "at": _now()}
@@ -535,12 +689,15 @@ def _execute_contract(ci, uid: str, rec: dict, project_id: str, vendors: set[str
 
     rec["steps_state"] = state
     rec["outcomes_state"] = _contract_outcomes(rec, evidence_ok, attempted=(cs.get("status") == "done"))
+    scope = _scope_check(ci, uid, queue, project_id, rec)
+    if scope:
+        _unmeet(rec, scope)
     o_status = [v["status"] for v in rec["outcomes_state"].values()]
     denials = cs.get("denials") or []
     bookkeeping = cs.get("bookkeeping_failures") or []
     if halt:
         rec["status"] = halt
-    elif all(s in ("met", "yours_done") for s in o_status):
+    elif all(s in ("met", "yours_done") for s in o_status) and not scope:
         rec["status"] = "done"
     elif "yours_pending" in o_status or any(state[s]["status"] in ("yours", "blocked") for s in order):
         rec["status"] = "awaiting_you"
@@ -554,6 +711,7 @@ def _execute_contract(ci, uid: str, rec: dict, project_id: str, vendors: set[str
                               "steps_total": len(order), "status": rec["status"]}
     rec["authorization_compliance"] = {"denials": denials, "bookkeeping_failures": bookkeeping,
                                        "clean": not denials}
+    intent_trace.link_execution_safe(rec, ci=ci, uid=uid, at=_now())  # intent_trace hook: objective -> session/task links
     ic._save(ci, uid, rec)
     ci.audit.append(uid, "plan.execute", plan=rec["id"], status=rec["status"], mode="contract",
                     steps_done=rec["plan_completion"]["steps_done"], steps=len(order),
@@ -661,6 +819,11 @@ def render(res: dict) -> str:
         L.append(f"Outcome: {rec['outcome_success']['status']} · checklist {pc.get('steps_done', 0)}/{pc.get('steps_total', 0)}"
                  f" · authorization: " + ("clean" if ac.get("clean", True) else f"{len(ac.get('denials') or [])} denied")
                  + (f" · met means: {basis}" if basis else ""))
+    if rec.get("scope_violations"):
+        L.append("Actions outside what this plan allowed (review them; the plan is not done):")
+        L += [f"  ! {v}" for v in rec["scope_violations"][:12]]
+    if rec.get("ir_note"):
+        L.append(f"Note: {rec['ir_note']}")
     if rec["status"] != "done":
         L.append(f"Not done: {rec['status']}. Nothing above is complete unless it says done, met or yours_done.")
     return "\n".join(L)

@@ -51,7 +51,7 @@ def test_the_route_trades_a_live_code_for_the_token_once(home):
     c = TestClient(create_app(ci))
     code = handoff.issue(h)
     r = c.post("/v1/mayank/handoff", json={"code": code})
-    assert r.status_code == 200 and r.json() == {"token": token}
+    assert r.status_code == 200 and r.json() == {"token": token, "approver": c.app.state.approver}
     assert c.get("/v1/mayank/field", headers={"Authorization": "Bearer " + r.json()["token"]}).status_code == 200
     assert c.post("/v1/mayank/handoff", json={"code": code}).status_code == 401
     assert c.post("/v1/mayank/handoff", json={"code": "guess"}).status_code == 401

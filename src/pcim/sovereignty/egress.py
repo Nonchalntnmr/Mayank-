@@ -1,4 +1,7 @@
-"""The egress guard — the only path by which personal context reaches a model provider.
+"""The egress guard for memory items: every model call that carries personal memory goes through it.
+
+(Other paths have their own checks and are listed in docs/SECURITY_WHAT_LEAVES.md section 5: the exchange gateway,
+the phone tools, the research watchers.)
 
 Every candidate item passes these checks, in order, and every decision (allowed and
 blocked, with a reason code) is written to the audit log before anything is sent:
@@ -44,6 +47,12 @@ class EgressGuard:
         self.ledger = ledger
         self.audit = audit
         self.max_depth = max_lineage_depth
+        # What does not depend on the consent ledger or on the clock, per item: content labels, the instruction
+        # flag, and the lineage (sources, top sensitivity, intact). Keyed on the item's own fields and on the store's
+        # item generation, so an edit, a delete, or another process's write starts afresh. The ledger and "now" are
+        # read fresh on every decision: a revoked or expired grant is never served from here.
+        self._static: dict[tuple, tuple] = {}
+        self._static_gen: tuple[int, int] | None = None
 
     def lineage_sources(self, item: MemoryItem) -> tuple[set[str], Sensitivity, bool]:
         """Sources and max sensitivity across the item and its ancestors.
@@ -73,8 +82,24 @@ class EgressGuard:
             intact = False  # an unexamined ancestor cannot be presumed consented
         return sources, sens, intact
 
+    def _static_facts(self, item: MemoryItem, gen: tuple[int, int]) -> tuple:
+        if gen != self._static_gen:
+            self._static.clear()
+            self._static_gen = gen
+        key = (item.id, item.user_id, item.source, item.sensitivity, tuple(item.parents), tuple(item.flags),
+               hash(item.content))
+        facts = self._static.get(key)
+        if facts is None:
+            if len(self._static) > 400_000:
+                self._static.clear()
+            sources, sens, intact = self.lineage_sources(item)
+            facts = self._static[key] = (bool(labels(item.content)), INSTRUCTION_FLAG in item.flags
+                                         and CONFIRMED_FLAG not in item.flags, tuple(sorted(sources)), sens, intact)
+        return facts
+
     def check(self, user_id: str, item: MemoryItem, provider: str, grants=None,
-              require_current: bool = True) -> tuple[bool, str]:
+              require_current: bool = True, *, _gen: tuple[int, int] | None = None, _memo: dict | None = None
+              ) -> tuple[bool, str]:
         """`require_current=False` skips only the temporal check: for content a model derived
         from the item while it was current, which still needs every other check now."""
         now = utcnow()
@@ -82,19 +107,26 @@ class EgressGuard:
             return False, "wrong-owner"
         if item.sensitivity is Sensitivity.SECRET:
             return False, "secret"
-        if labels(item.content):
+        secret_content, unconfirmed, sources, sens, intact = self._static_facts(
+            item, _gen if _gen is not None else self.store.items_generation())
+        if secret_content:
             return False, "secret-content"
         if require_current and not item.is_current(now):
             return False, "not-current"
-        if INSTRUCTION_FLAG in item.flags and CONFIRMED_FLAG not in item.flags:
+        if unconfirmed:
             return False, "unconfirmed-instructions"
-        sources, sens, intact = self.lineage_sources(item)
         if not intact:
             return False, "ancestor-deleted"
         if sens is Sensitivity.SECRET:
             return False, "secret-ancestor"
-        for src in sorted(sources):
-            ok, reason = self.ledger.allows(user_id, src, "egress", provider, sens, now, grants=grants)
+        for src in sources:
+            k = (src, sens, provider)
+            if _memo is not None and k in _memo:
+                ok, reason = _memo[k]
+            else:
+                ok, reason = self.ledger.allows(user_id, src, "egress", provider, sens, now, grants=grants)
+                if _memo is not None:
+                    _memo[k] = (ok, reason)
             if not ok:
                 return False, f"{reason}:{src}"
         return True, "ok"
@@ -104,8 +136,9 @@ class EgressGuard:
     ) -> EgressDecision:
         allowed, blocked = [], []
         grants = self.ledger.grants(user_id)  # one snapshot of the ledger for the whole decision
+        gen, memo = self.store.items_generation(), {}  # memo: one ledger answer per (source, sensitivity) this call
         for it in items:
-            ok, reason = self.check(user_id, it, provider, grants=grants)
+            ok, reason = self.check(user_id, it, provider, grants=grants, _gen=gen, _memo=memo)
             if ok:
                 allowed.append(it)
             else:

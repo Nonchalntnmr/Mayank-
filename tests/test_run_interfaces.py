@@ -105,7 +105,7 @@ def test_cli_api_parity(surface, monkeypatch, capsys, action):
     assert alter.main(['runs', action, *rest, '--json']) == 0
     cli_output = json.loads(capsys.readouterr().out)
     cli_call = service.calls[-1]
-    response = client.request(method, path, headers=headers['alice'], json=body)
+    response = client.request(method, path, headers={**headers['alice'], 'X-Mayank-Approver': client.app.state.approver}, json=body)
     assert response.status_code == 200
     assert cli_output == response.json()
     assert service.calls[-1] == cli_call

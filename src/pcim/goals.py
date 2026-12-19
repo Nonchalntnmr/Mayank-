@@ -94,6 +94,8 @@ MEMORY_SOURCE = "alter-goals"
 CRASH = ".crash"  # beside a background worker's log: its traceback, warnings, other stderr
 DEFAULTS = {"max_turns": 6, "max_cost_usd": 5.0, "window_s": 30 * 60}
 MAX_NUDGES = 2
+MAX_IDLE_TURNS = 5
+MAX_CHECKPOINTS = 50
 
 # eval_v7 (G against direct): the goal asked 2 of the 14 questions its tasks needed, against
 # direct's 9, and needed more corrections. The old text told it to state the outcome it assumed and
@@ -543,8 +545,21 @@ class GoalRunner:
         v = verify(self.ci, self.uid, g.project_id, g.payload["sessions"])
         done = ", ".join(v["files"]) or "none"
         return (self._brief(g), "You are resuming this goal in a new conversation. The records so far: "
-                f"files changed: {done}; test runs: {v['test_runs']} ({v['tests_passed']} passed); {v['line']}.\n\n"
+                f"files changed: {done}; test runs: {v['test_runs']} ({v['tests_passed']} passed); {v['line']}."
+                f"{self._interrupted_note(g)}\n\n"
                 f"Goal: {g.objective}\n\n{HOW}")
+
+    def _interrupted_note(self, g: Goal) -> str:
+        """Actions a crash cut short, so a resumed model checks the files before it repeats them."""
+        lost = []
+        for sid in g.payload["sessions"]:
+            for t in self.agent.queue.list(self.uid, g.project_id, limit=10_000):
+                if t.session_id == sid and t.status == "interrupted" and t.tool == "write_file":
+                    lost.append(f"{t.args.get('path')} ({t.reason or 'interrupted'})")
+        if not lost:
+            return ""
+        return (" Interrupted by a crash, outcome not confirmed: " + "; ".join(lost[:8])
+                + ". Read those files before writing them again.")
 
     # ---- the loop
     def run(self, gid: str, window_s: int | None = None, first_turn=None, resume: bool = False,
@@ -567,6 +582,9 @@ class GoalRunner:
         cost = sum(c for c in g.payload["session_costs"].values() if c is not None)
         if cost >= g.payload["max_cost_usd"]:
             return f"cost limit (${g.payload['max_cost_usd']:.2f}) reached"
+        if g.payload.get("cost_unknown") and g.payload["turns"] >= max(1, g.payload["max_turns"] // 2):
+            # a step was unpriced, so the dollar cap above cannot fire: stop at half the turns instead
+            return f"cost unknown (a model step was unpriced, so the ${g.payload['max_cost_usd']:.2f} limit cannot be checked): stopped at {g.payload['turns']} turns"
         return None
 
     def _run_locked(self, gid: str, window_s: int | None, first_turn, resume: bool,
@@ -588,6 +606,8 @@ class GoalRunner:
                 g.payload["reason"] = "a previous test command is still running in this project; resume after it exits"
                 self.gs.save(g)
                 return g
+            # we hold the worker lock, so no live worker owns a `running` write: settle it from the disk, never re-run it
+            self.agent.queue.reconcile_running(self.uid, g.project_id)
             g.payload.setdefault("interruptions", []).append(utcnow().isoformat())
         g.status, g.worker_pid, g.payload["reason"] = "running", os.getpid(), None
         self.gs.save(g)
@@ -641,7 +661,7 @@ class GoalRunner:
                         if message:
                             text += "\n\n" + message
                     else:
-                        briefed, text = None, message or "Continue the goal from where you stopped."
+                        briefed, text = None, (message or "Continue the goal from where you stopped.") + self._interrupted_note(g)
                     message = None
                     g.status = "running"
                     self.gs.save(g)
@@ -655,6 +675,12 @@ class GoalRunner:
                     turn, pending_turn = pending_turn, None
                 if (turn.usage or {}).get("steps", 0):  # only a turn with a model step counts against the limit
                     g.payload["turns"] += 1
+                    g.payload["idle_turns"] = 0
+                elif turn.status == "stopped" and turn.stop_reason != "paused":  # no model step and no progress: bounded apart from the wall clock
+                    g.payload["idle_turns"] = g.payload.get("idle_turns", 0) + 1
+                    if g.payload["idle_turns"] >= MAX_IDLE_TURNS:
+                        self._checkpoint(g, turn)
+                        return self._finish(g, "stopped", f"no progress: {MAX_IDLE_TURNS} turns in a row stopped without a model step")
                 self._checkpoint(g, turn)
                 nxt = self._after(g, turn)
                 if nxt == "stop":
@@ -715,6 +741,7 @@ class GoalRunner:
                                          "text": (turn.text or "")[:4000],
                                          "model_written": turn.status not in ("stopped", "blocked"),
                                          "tasks": [_task_line(t) for t in turn.tasks], "pending": list(turn.pending)})
+        del g.payload["checkpoints"][:-MAX_CHECKPOINTS]
         self.gs.save(g)
         self.out(render_turn(turn))
 
@@ -766,6 +793,11 @@ class GoalRunner:
                 # person has just rejected (eval_v8, P01-t04), so the person decides, not the model.
                 self._park(g, "waiting_answer", f"nothing changed after your correction to {g.payload['corrects']}; "
                            f"check it: alter goals accept {g.id} if it is right, or alter say {g.id} \"…\"")
+                return "stop"
+            if v["claim_unverified"] and g.payload.get("outcome_said") != "reached":
+                # the reply says the work is done, yet no file changed and the agent did not say "reached"
+                self._park(g, "waiting_answer", "the reply says the work is done, but no file was changed; "
+                           f"check it: alter goals accept {g.id} if that is right, or alter say {g.id} \"…\"")
                 return "stop"
             self._finish(g, "done", "answered; no file was changed")
             return "stop"

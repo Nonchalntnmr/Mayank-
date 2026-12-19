@@ -21,6 +21,7 @@ and every egress decision is in the hash-chained audit log.
 from __future__ import annotations
 
 import contextlib
+import copy
 import dataclasses
 import hashlib
 import hmac
@@ -41,6 +42,7 @@ from .growth import ATTEMPT_LOG_MAX, BKT, independence_report, next_challenge
 from .intent import classify_task
 from .learning import ContinualLearner
 from .memory import TemporalMemory, effective_confidence
+from .recall import compact as compact_context
 from .planner import plan_queries
 from .policy.candidates import build_candidates, build_planned_candidates
 from .policy.learned import PopulationPrior
@@ -138,6 +140,7 @@ class ContextSelection:
     explain: list = dataclasses.field(default_factory=list)  # per candidate: ids and numbers, no content
     out_of_scope: int = 0  # current items scoped to another project, never candidates here
     queries: list | None = None  # the retrieval plan, when there was one (planner.py)
+    pitem: object = None  # twin_model hook: builds a PacketItem for an item added after selection
 
 
 SCOPE_PREFIX = "project:"
@@ -317,8 +320,9 @@ class PersonalCI:
         now = utcnow()
         probs = classify_task(task)
         p_vec = np.array([probs[t] for t in TASK_TYPES])
-        everything = self.memory.current(user_id, now)
-        current = [i for i in everything if in_scope(i, project_id)]
+        everything = self.memory.current(user_id, now, copy_items=False)  # read-only here; `chosen` is copied below
+        from . import twin_model  # twin_model: its items reach a model only through twin_model.apply_context
+        current = [i for i in everything if in_scope(i, project_id) and not twin_model.is_twin(i)]
         ids, mat = self.memory.embeddings(user_id)
         emb = {i: mat[j] for j, i in enumerate(ids)} if mat is not None else {}
         by_id = {i.id: i for i in current}
@@ -336,7 +340,10 @@ class PersonalCI:
             cs = build_planned_candidates(decision.allowed, emb, task_emb, q_emb, effective_confidence, now, band=band)
         pol = self.learner.policy_for(user_id)
         sel = pol.select(cs, p_vec, budget, self.rng, propensity_samples=self.propensity_samples)
-        chosen = [by_id[cs.ids[j]] for j in sel.idx]
+        chosen = [copy.copy(by_id[cs.ids[j]]) for j in sel.idx]   # copies: the listing above was not copied
+        # fold near-duplicates before render (dropping weak items is opt-in: PCIM_COMPACT_DROP=1; recall.py)
+        chosen, _ = compact_context(chosen, emb, np.vstack([task_emb[None, :], *([q_emb] if queries else [])]), band,
+                                drop=None if self.embedder.planned_retrieval else False)
 
         def pitem(i):
             return PacketItem(
@@ -353,7 +360,7 @@ class PersonalCI:
                     "tokens": int(cs.tokens[j]), "score": round(float(sel.scores[j]), 4)} for j in range(len(cs))]
         explain.sort(key=lambda e: (not e["selected"], -e["score"]))
         return ContextSelection(
-            probs=probs, task_type=max(probs, key=probs.get), chosen=chosen, sel=sel, policy=pol,
+            pitem=pitem, probs=probs, task_type=max(probs, key=probs.get), chosen=chosen, sel=sel, policy=pol,
             decision=decision, n_candidates=len(cs),
             profile=[pitem(i) for i in chosen if trusted(i)], memories=[pitem(i) for i in chosen if not trusted(i)],
             explain=explain, out_of_scope=len(everything) - len(current), queries=queries,
@@ -397,10 +404,18 @@ class PersonalCI:
 
         ap = self._assist(user_id)
         md = _mode
+        from . import twin_model  # twin_model hook (also the two blocks marked below)
         if md is None:
             default = self.get_intelligence_mode(user_id)
-            if intelligence_mode is not None or default is not None:
-                md = intelligence.resolve(intelligence_mode, default, task_type, ap.growth_tasks)
+            tw_mode = twin_model.mode_for(self, user_id, task_type)
+            if intelligence_mode is not None or default is not None or tw_mode is not None:
+                md = intelligence.resolve(intelligence_mode, default, task_type, ap.growth_tasks, twin=tw_mode)
+        # twin_model hook: confirmed answer styles join the profile section, after the egress checks above
+        chosen, profile, memories, tw_applied, tw_skipped = twin_model.apply_context(
+            self, user_id, task_type, project_id, provider, chosen, profile, memories, cx.pitem,
+            vendor_of(provider) not in LOCAL_VENDORS)
+        if md is not None and md.twin_item:
+            tw_applied.insert(0, {"id": md.twin_item, "dim": "mode_default"})
         mode = ap.select(task_type, self.rng, requested=assist_mode or (md.assist_mode if md else None),
                          among=md.among if md else None)
         packet = ContextPacket(
@@ -440,6 +455,8 @@ class PersonalCI:
             "egress_audit_hash": decision.audit_hash,
             "intelligence_mode": md.as_dict() if md else None, "project_id": project_id, "route": route,
         }
+        if tw_applied or tw_skipped:  # twin_model hook: ids and dimension names only
+            receipt["twin"] = {"applied": tw_applied, "skipped": tw_skipped}
         self.store.insert_interaction(
             {
                 "id": interaction_id, "user_id": user_id, "ts": now.isoformat(), "task_type": task_type,
@@ -461,6 +478,8 @@ class PersonalCI:
         rec = self.store.get_interaction(interaction_id, with_payload=False)
         if rec is None or rec["user_id"] != user_id:
             raise KeyError(interaction_id)
+        if rec.get("reward") is not None:   # one interaction teaches the policy once: a replay would count it again
+            raise ValueError(f"feedback already recorded for {interaction_id}")
         r = reward_from_signals(signals)
         self.store.set_feedback(interaction_id, signals, r)
         if r is not None and rec.get("x_vector") is not None:
@@ -541,13 +560,15 @@ class PersonalCI:
 
     def resolve_mode(self, user_id: str, task: str, mode: str | None = None) -> "intelligence.ModeDecision":
         probs = classify_task(task)
-        return intelligence.resolve(mode, self.get_intelligence_mode(user_id), max(probs, key=probs.get),
-                                    self._assist(user_id).growth_tasks)
+        tt = max(probs, key=probs.get)
+        from . import twin_model  # twin_model hook: a default the person set or confirmed for this task type
+        return intelligence.resolve(mode, self.get_intelligence_mode(user_id), tt,
+                                    self._assist(user_id).growth_tasks, twin=twin_model.mode_for(self, user_id, tt))
 
     def ask_routed(self, user_id: str, task: str, *, mode: str | None = None, pinned: str | None = None,
                    project_id: str | None = None, project_vendors: set[str] | None = None,
                    budget_tokens: int | None = None, include_test_doubles: bool | None = None,
-                   min_tier: int | None = None) -> AskResult:
+                   min_tier: int | None = None, typed_mode: bool = False, classify_as: str | None = None) -> AskResult:
         """Resolve the mode, route, ask; on a provider failure try the next candidate. Each attempt
         re-runs context selection for its own vendor, so a fallback never sends what that vendor
         may not see. Raises RoutingError when routing refuses or every candidate fails."""
@@ -557,8 +578,10 @@ class PersonalCI:
             # Fail closed: project memory may only reach vendors the project allows.
             from .workspace import Workspace
             project_vendors = set(Workspace(self).provider_vendors(user_id, project_id))
-        md = self.resolve_mode(user_id, task, mode)
-        plan = self.route(user_id, task, mode=md.mode, pinned=pinned, project_vendors=project_vendors,
+        # classify_as: the person's own words when `task` also carries earlier turns (conversation.py), so a
+        # follow-up is classified and routed as what was asked, not as the conversation around it
+        md = self.resolve_mode(user_id, classify_as or task, mode)
+        plan = self.route(user_id, classify_as or task, mode=md.mode, pinned=pinned, project_vendors=project_vendors,
                           budget_tokens=budget_tokens, include_test_doubles=include_test_doubles, min_tier=min_tier)
         self.audit.append(user_id, "route.plan", chosen=plan.chosen.key if plan.chosen else None,
                           tier=plan.requirement.tier_name, mode=md.mode, refused=plan.refused is not None,
@@ -574,6 +597,8 @@ class PersonalCI:
             info = {"plan": plan.as_dict(), "served_by": c.key, "served_meets": c.meets,
                     "served_tier": c.as_dict()["tier"], "served_est_cost_usd": c.est_cost_usd,
                     "failed_before": list(attempts)}
+            if typed_mode:  # twin_model: the person typed this mode themselves (the only evidence it learns from)
+                info["typed_mode"] = True
             try:
                 return self.ask(user_id, task, c.entry.provider, c.entry.model or None, budget_tokens,
                                 _mode=md, project_id=project_id, route=info)
@@ -937,6 +962,20 @@ class PersonalCI:
                         f.unlink()
                         removed += 1
                 counts["kernel_db"] = int(removed > 0)
+                # privacy finding 2: the rest of this identity's owner files. The line history holds every request typed
+                # at `mayank`; phone.json the caller hashes and PIN hash; handoff/ any live code; token and the kernel's
+                # own key belong to the identity just erased.
+                import shutil
+                extra = 0
+                for rel in ("kernel/history", "kernel/master.key", "phone.json", "token"):
+                    f = home / rel
+                    if f.is_file():
+                        f.unlink()
+                        extra += 1
+                if (home / "handoff").is_dir():
+                    shutil.rmtree(home / "handoff", ignore_errors=True)
+                    extra += 1
+                counts["owner_files"] = extra
         self.learner._cache.pop(user_id, None)
         self.memory._index.pop(user_id, None)
         self.audit.append(user_id, "user.erase", **{k: int(v) for k, v in counts.items()})

@@ -11,7 +11,9 @@ PCIM_ALLOW_ONBOARD=1 — otherwise anyone who can reach the port could mint an a
 from __future__ import annotations
 
 import dataclasses
+import hmac
 import os
+import secrets
 from importlib import resources
 from pathlib import Path
 from typing import Literal
@@ -30,7 +32,7 @@ from .types import KINDS, Sensitivity
 
 class OnboardIn(BaseModel):
     user_id: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
-    display_name: str = ""
+    display_name: str = Field(default="", max_length=200)
     providers: list[str] = ["mock"]
 
 
@@ -45,24 +47,24 @@ class MemoryIn(BaseModel):
 
 
 class CorrectIn(BaseModel):
-    content: str
+    content: str = Field(min_length=1, max_length=20000)  # as MemoryIn (S7)
     value: str | int | float | bool | None = None
 
 
 class IngestIn(BaseModel):
     text: str = Field(min_length=1, max_length=500_000)
     source: str = Field(pattern=r"^ingest:[A-Za-z0-9_./-]+$")
-    title: str | None = None
+    title: str | None = Field(default=None, max_length=300)
     sensitivity: Sensitivity = Sensitivity.PERSONAL
     project_id: str | None = None
 
 
 class ConsentIn(BaseModel):
-    source: str
-    purpose: str
-    provider: str = "*"
+    source: str = Field(max_length=200)
+    purpose: str = Field(max_length=40)
+    provider: str = Field(default="*", max_length=40)
     max_sensitivity: Sensitivity = Sensitivity.PERSONAL
-    note: str = ""
+    note: str = Field(default="", max_length=1000)
 
 
 class AskIn(BaseModel):
@@ -101,9 +103,9 @@ class ProjectIn(BaseModel):
     providers: list[str] | None = None  # vendors allowed to receive project content; None = onboarding choice
 
 class ProjectPatch(BaseModel):
-    name: str | None = None
-    objective: str | None = None
-    success_criteria: str | None = None
+    name: str | None = Field(default=None, max_length=200)
+    objective: str | None = Field(default=None, max_length=5000)
+    success_criteria: str | None = Field(default=None, max_length=5000)
     constraints: list[str] | None = None
 
 class ProviderIn(BaseModel):
@@ -154,7 +156,7 @@ class RunApprovalIn(BaseModel):
 
 
 class ReasonIn(BaseModel):
-    reason: str = ""
+    reason: str = Field(default="", max_length=1000)
 
 class ModeIn(BaseModel):
     mode: str
@@ -261,6 +263,9 @@ class SelfCheckAnswerIn(BaseModel):
     confidence: float = Field(ge=0.5, le=0.99)  # one of 0.5, 0.6, 0.7, 0.8, 0.9, 0.99
 
 
+MAX_BODY = 3 * 1024 * 1024
+
+
 def _item_out(i) -> dict:
     d = dataclasses.asdict(i)
     for k in ("valid_from", "valid_to", "recorded_at", "superseded_at"):
@@ -272,6 +277,27 @@ def _item_out(i) -> dict:
 def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
     app = FastAPI(title="Personal CI", version="0.1.0",
                   description="Local API for Personal CI. Every call is consent-checked and audited.")
+
+    # S7: no request body is read past this size (the largest legitimate one is an ingest of 500,000 characters).
+    @app.middleware("http")
+    async def _bounded_body(request, call_next):
+        size = request.headers.get("content-length", "")
+        if "chunked" in request.headers.get("transfer-encoding", "").lower() or (size and not size.isdigit()):
+            return Response("send a Content-Length", status_code=411)
+        if size and int(size) > MAX_BODY:
+            return Response("request body too large", status_code=413)
+        return await call_next(request)
+
+    # S1: what approves, grants and resumes. A secret held only in this process's memory, handed to the page that
+    # `alter mayank` signs in (handoff), never written to disk: code that runs on this computer (a test process) can
+    # read the token file but cannot obtain this, so it cannot approve its own work or widen its own grants.
+    approver_secret = secrets.token_urlsafe(32)
+    app.state.approver = approver_secret
+
+    def approver(x_mayank_approver: str = Header(default="")) -> None:
+        if not hmac.compare_digest(x_mayank_approver.encode(), approver_secret.encode()):
+            raise HTTPException(403, "approving, granting and resuming need the approver secret this server gave the "
+                                     "page `alter mayank` opened (or the terminal); the token alone is not enough")
 
     def user(authorization: str = Header(default="")) -> str:
         if not authorization.lower().startswith("bearer "):
@@ -291,6 +317,8 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
     def onboard(body: OnboardIn):
         if ci.store.list_user_ids() and os.environ.get("PCIM_ALLOW_ONBOARD") != "1":
             raise HTTPException(403, "onboarding is closed once a user exists (set PCIM_ALLOW_ONBOARD=1)")
+        if "*" in body.providers:   # privacy finding 9: egress to every vendor is never granted by an open endpoint
+            raise HTTPException(422, "name the providers; '*' is set at the terminal")
         if ci.store.get_user(body.user_id):
             raise HTTPException(409, "user exists")
         return ci.onboard(body.user_id, body.display_name, tuple(body.providers))
@@ -530,8 +558,11 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
         return guard(runs().steer, uid, pid, rid, body.message)
 
     @app.post("/v1/projects/{pid}/runs/{rid}/approvals/{tid}")
-    def run_approval(pid: str, rid: str, tid: str, body: RunApprovalIn, uid: str = Depends(user)):
+    def run_approval(pid: str, rid: str, tid: str, body: RunApprovalIn, uid: str = Depends(user),
+                     x_mayank_approver: str = Header(default="")):
         guard(ws.get_project, uid, pid)
+        if body.approve:
+            approver(x_mayank_approver)
         return guard(runs().resolve, uid, pid, rid, tid, approve=body.approve)
 
     def turn_out(t):
@@ -680,7 +711,7 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
         return guard(queue.get, uid, tid).public()
 
     @app.post("/v1/tasks/{tid}/approve")
-    def approve(tid: str, uid: str = Depends(user)):
+    def approve(tid: str, uid: str = Depends(user), _a: None = Depends(approver)):
         return turn_out(guard(agent.resolve, uid, tid, True))
 
     @app.post("/v1/tasks/{tid}/deny")
@@ -700,12 +731,12 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
         return {"mode": ws.get_mode(uid), "halted": ws.is_halted(uid), "grants": ws.all_auths(uid)}
 
     @app.put("/v1/autonomy")
-    def set_mode(body: ModeIn, uid: str = Depends(user)):
+    def set_mode(body: ModeIn, uid: str = Depends(user), _a: None = Depends(approver)):
         guard(ws.set_mode, uid, body.mode)
         return {"mode": body.mode}
 
     @app.post("/v1/autonomy/grants")
-    def grant_autonomy(body: GrantIn, uid: str = Depends(user)):
+    def grant_autonomy(body: GrantIn, uid: str = Depends(user), _a: None = Depends(approver)):
         return {"authorization_id": guard(ws.grant_autonomy, uid, body.project_id, body.tools, body.max_actions,
                                           body.max_seconds, body.ttl_minutes)}
 
@@ -718,7 +749,7 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
         return queue.halt(uid)
 
     @app.post("/v1/autonomy/resume")
-    def resume(uid: str = Depends(user)):
+    def resume(uid: str = Depends(user), _a: None = Depends(approver)):
         ws.set_halted(uid, False)
         return {"halted": False}
 
@@ -993,7 +1024,7 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
         tok = home / "token"
         if not tok.is_file():
             raise HTTPException(404, "this home has no token file")
-        return {"token": tok.read_text().strip()}
+        return {"token": tok.read_text().strip(), "approver": approver_secret}
 
     # The natural voice (voice.py): runs on this computer; no reply text leaves it.
     @app.get("/v1/mayank/voice")

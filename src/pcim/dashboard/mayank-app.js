@@ -77,9 +77,11 @@ async function staticApi(path, method) {
   throw new Error(READONLY);
 }
 
+// what approves, grants and resumes: given by the server at sign-in (handoff), held for this tab only
+function approver() { try { return sessionStorage.getItem("pcim_approver") || ""; } catch (_) { return ""; } }
 async function api(path, { method = "GET", body } = {}) {
   if (STATIC) return staticApi(path, method);
-  const r = await fetch(path, { method, headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+  const r = await fetch(path, { method, headers: { Authorization: "Bearer " + token, "Content-Type": "application/json", "X-Mayank-Approver": approver() },
                                 body: body ? JSON.stringify(body) : undefined });
   if (r.status === 401) {
     showGate(token ? "That token does not open the store this server reads. Each PCIM_HOME has its own token: use the token file of the home this server was started with." : "");
@@ -3903,7 +3905,7 @@ const EVENT_PLAIN = {
   "task.propose": "proposed a task", "task.approve": "a task was approved", "task.deny": "a task was refused",
   "task.finish": "finished a task", "task.cancel": "a task was cancelled", "task.undo": "undid a task",
   "task.expired": "a task's approval ran out", "task.duplicate": "left out a repeated task", "task.not_started": "a task did not start",
-  "task.tests_interrupted": "a test run was interrupted", "task.blocked_at_execution": "a task was stopped before it ran",
+  "task.tests_interrupted": "a test run was interrupted", "task.reconciled": "a change cut short by a crash was checked against the file", "task.blocked_at_execution": "a task was stopped before it ran",
   "run.start": "started a run", "run.done": "finished a run", "run.update": "a run moved on",
   "model.call": "asked a model", "model.start": "began asking a model", "model.error": "a model call failed",
   "memory.used": "drew on your memory",
@@ -3915,6 +3917,8 @@ const EVENT_PLAIN = {
   "goal.forget": "forgot a goal",
   "plan.execute": "carried out a plan", "plan.compile": "made a plan", "plan.approve": "a plan was approved",
   "plan.cancel": "a plan was cancelled", "plan.close_stale_session": "closed an idle session",
+  "plan.ir": "recorded what a plan is for", "plan.trace": "linked what a plan did to what it was for",
+  "plan.unsealed": "ran an older plan whose actions are not checked against a scope", "plan.ir_refused": "refused a plan that was changed after it was sealed", "plan.scope": "found a plan's actions outside what it allowed",
   "project.create": "started a project", "project.update": "updated a project", "project.delete": "deleted a project",
   "project.note": "wrote a project note", "project.note_resolved": "settled a project note", "project.note_release": "let go of a project note",
   "claim.add": "recorded a claim", "claim.resolve": "settled a claim", "claim.release": "let go of a claim",
@@ -4137,7 +4141,7 @@ async function start() {
     const code = handoffCode; handoffCode = "";
     try {
       const r = await fetch("/v1/mayank/handoff", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
-      if (r.ok) { token = (await r.json()).token || ""; try { sessionStorage.setItem("pcim_token", token); } catch (_) {} }
+      if (r.ok) { const got = await r.json(); token = got.token || ""; try { sessionStorage.setItem("pcim_token", token); sessionStorage.setItem("pcim_approver", got.approver || ""); } catch (_) {} }
     } catch (_) {}
   }
   if (!token && !STATIC) { showGate(); return; }

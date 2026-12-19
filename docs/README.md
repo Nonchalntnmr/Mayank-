@@ -69,6 +69,49 @@ superseded them. Dates are the last commit date.
 - `docs/release/HISTORY_REWRITE_MAP.txt`: old-to-new commit id map for that rewrite.
 - `docs/SECURITY_V1_INTEGRATION.md`: execution and acceptance integration slice for ALT-7 (banner inside).
 
+
+
+## OMEGA (2026-12-17)
+
+Working papers of the OMEGA multi-agent effort: Wave 1 audits and designs (some name tests and files before they existed; those are marked proposed), cross-examinations, and the results.
+
+- `docs/omega/OMEGA_RESULTS.md`: what OMEGA changed, measured before and after, and what it did not show (start here).
+- `docs/omega/OMEGA_BASELINE.md`: MAYANK at 10b6d73 before OMEGA, measured offline.
+- `docs/omega/OMEGA_COORDINATION.md`: coordination ledger: every agent, its branch, its review and its status.
+- `docs/omega/01_architecture.md`: architecture map and capability classification.
+- `docs/omega/02_intent.md`: intent compiler: IntentIR design (phase 1: reconnaissance and design).
+- `docs/omega/03_twin.md`: cognitive Twin: reconnaissance and design (Phase 1).
+- `docs/omega/04_memory.md`: long-term memory: reconnaissance and design (Agent 04, phase 1).
+- `docs/omega/05_planning.md`: planning, interruption and recovery (Agent 05).
+- `docs/omega/06_routing.md`: model orchestration: what routes, what the data says, the smallest improvement.
+- `docs/omega/07_formal_model.md`: MAYANK as a constrained sequential decision process.
+- `docs/omega/08_bayes.md`: bayesian machinery: what is implemented, whether it is right, whether the numbers are calibrated.
+- `docs/omega/09_control.md`: control theory review: every closed loop in MAYANK.
+- `docs/omega/10_complexity.md`: complexity and measured bottlenecks.
+- `docs/omega/11_information.md`: information: when to ask, and what to send.
+- `docs/omega/12_evaluation_plan.md`: evaluation inventory and the OMEGA evaluation design.
+- `docs/omega/12_invest_review.md`: cross-examination of the investment research workflow (`mayank memo`, commit ee194e5).
+- `docs/omega/13_thirdeye.md`: third Eye: epistemic verification (phase 1: recon, measurement, design).
+- `docs/omega/14_intent_review.md`: adversarial review of commit dfab1c8 (omega/intent).
+- `docs/omega/15_execution_integrity.md`: execution integrity: do executed actions stay aligned with the person's intent, and can that be shown afterwards?
+- `docs/omega/16_security.md`: security audit (Agent 16, read-only, with reproducers).
+- `docs/omega/17_privacy.md`: privacy and governance audit.
+- `docs/omega/17_twin_review.md`: cross-examination of `twin_model` (commit 6aac63b, branch omega/twin).
+- `docs/omega/18_reliability_review.md`: reliability review of omega/planning crash safety.
+- `docs/omega/19_terminal.md`: terminal experience: audit and design (phase 1).
+- `docs/omega/19_terminal_after.md`: terminal: frames after the fixes (phase 2).
+- `docs/omega/25_investment.md`: verified investment research: workflow design (phase 1).
+- `docs/omega/26_commercial.md`: commercial case: claims audit, positioning, design-partner plan, demo script.
+- `docs/omega/26_deliverables/demo_script.md`: five-minute demonstration script.
+- `docs/omega/26_deliverables/design_partner_proposal.md`: design-partner proposal (draft; fee, term and legal wording in [brackets] are open).
+- `docs/omega/26_deliverables/investor_brief.md`: MAYANK investor brief (draft, two pages).
+- `docs/omega/27_competition.md`: competition: AI for investment research, and assistants that cite or verify.
+- `docs/omega/29_redteam_thirdeye.md`: red team: Third Eye claim verifier.
+- `docs/omega/30_baseline.md`: baseline at origin/main.
+- `docs/omega/ARCHITECTURE.md`: architecture specification after OMEGA.
+- `docs/omega/manuscript/omega.tex`: manuscript: the formal model and the measurements (LaTeX).
+- `docs/omega/manuscript/refs.bib`: manuscript bibliography.
+
 ## History (superseded)
 
 - `docs/TEST_COMMANDS.md`: test commands for `integration/intent-compiler`; superseded by `scripts/check.sh` (2026-11-16).

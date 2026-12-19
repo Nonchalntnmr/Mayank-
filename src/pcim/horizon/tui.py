@@ -34,6 +34,7 @@ Commands
                    the exact command · enter on one puts it in the composer · /discover no N: never show it again
     /plain         the classic session (goals in a project folder, approvals, steering)
     /halt /resume  the stop-all switch (the same one the page uses)
+    /new           a new conversation: what you ask next is not read as following on from what came before
     /forget        delete this session's log          /lite      motion off or on
     /model NAME    answer with this model from now on (e.g. /model haiku: faster, cheaper)
     /model auto    let routing choose again           /model     the models you may use
@@ -56,9 +57,11 @@ from .nucleus import Nucleus, STATE_LABEL, CLAIM_COLOUR
 from .screen import Screen, color_depth
 from .session import Session
 
-GLYPH = {"pending": "·", "sourced": "●", "unsupported": "○", "agreed": "◐", "disputed": "✕", "contested": "◆", "computed": "✓"}
+GLYPH = {"pending": "·", "sourced": "●", "unsupported": "○", "agreed": "◐", "disputed": "✕", "contested": "◆", "computed": "✓",
+         "contradicted": "≠", "partial": "◔"}
 WORD = {"pending": "checking", "sourced": "near your records", "unsupported": "unsupported", "agreed": "models agree",
-        "disputed": "disputed", "contested": "contested", "computed": "computed and checked"}
+        "disputed": "disputed", "contested": "contested", "computed": "computed and checked",
+        "contradicted": "a record may say otherwise", "partial": "partly in your records"}
 KIND_WORD = {"memory": "memory", "project": "project", "goal": "goal", "task": "action", "run": "run", "agent": "agent",
              "claim": "claim", "hypothesis": "hypothesis", "skill": "skill", "plan": "plan", "exchange": "request",
              "decision": "decision", "note": "note", "model": "model", "knowledge": "knowledge", "commit": "commit"}
@@ -122,11 +125,26 @@ class App:
         self.first_frame_s: float | None = None
         self.composer_ready_s: float | None = None
         self.discovered: dict | None = None         # discover.run: what MAYANK can do for you that you have not used
+        self.ev_sel = 0                             # which evidence row of a claim ←/→ has chosen
+        self._sel_line: int | None = None           # where the selected row is in the text pane, so the pane can follow it
+        self._follow = False
+        self._more = 0
+        self.discarding = False                     # stopped waiting for a model call that cannot be interrupted
+        self.spent = 0.0                            # what this window's answers cost, from their own receipts
 
     # ------------------------------------------------------------------ inputs from the runtime
     def on_event(self, ev: dict) -> None:
+        k0 = ev.get("kind")
+        if self.discarding and ev.get("origin") in (None, "terminal") and k0 not in ("halt", "resume"):
+            if k0 in ("complete", "error"):   # the call you stopped waiting for has finished: its answer is dropped
+                self.discarding = False
+                self.toast("the call you stopped waiting for finished; its answer was dropped", P.ink3)
+            return
+        if k0 == "answer" and isinstance(ev.get("cost_usd"), (int, float)):
+            self.spent += float(ev["cost_usd"])
         if ev.get("kind") in ("execute",):
-            self.nucleus.apply(ev)
+            if str(ev.get("event", "")).startswith(ACTION_EVENTS):   # an audit entry for a model call or a route is not an action
+                self.nucleus.apply(ev)
             if self.run_started is not None:
                 line = activity_line(ev)
                 if line:
@@ -183,6 +201,27 @@ class App:
         self.scroll = 0
         self.nucleus.selected_entity = None
 
+    def _cancel(self) -> bool:
+        """Esc / ctrl-c while something runs. Queued questions go first; then a run the kernel can stop; then, for a model
+        call that cannot be interrupted, the window stops waiting (the call finishes on its own and its answer is
+        dropped). False when there is nothing to cancel."""
+        if self.pending:
+            n = len(self.pending)
+            self.pending = []
+            self.toast(f"dropped {n} queued question{'s' if n != 1 else ''}", P.amber)
+            return True
+        if self.stop_event is not None and not self.stop_event.is_set():
+            self.stop_event.set()
+            self.toast("stopping the run at its next step", P.amber)
+            return True
+        if self.mode == "answer" and not self.discarding and not self.session.turn.get("done"):
+            self.discarding = True
+            self.busy = False
+            self.session.turn["errors"].append("stopped waiting; the model call finishes on its own and its answer is dropped")
+            self.toast("stopped waiting (the call cannot be interrupted; its answer will be dropped)", P.amber, 6.0)
+            return True
+        return False
+
     def list_len(self) -> int:
         if self.mode in ("answer", "claim"):
             return len(self.session.turn["claims"])
@@ -200,9 +239,7 @@ class App:
                 self.ctrl_c_at = now
                 self.toast("stopping the run at its next step", P.amber)
                 return
-            if self.busy and now - self.ctrl_c_at > 2.0:
-                self.ctrl_c_at = now
-                self.toast("a question is running; ctrl-c again quits (the model call finishes on its own)", P.amber)
+            if self.busy and self._cancel():
                 return
             self.quit = True
             return
@@ -213,6 +250,8 @@ class App:
             self.screen.prev = None
             return
         if k == "esc":
+            if self.busy and self.mode == "answer" and self.focus == "composer" and self._cancel():
+                return
             self._back()
             return
         if k == "tab":
@@ -236,6 +275,11 @@ class App:
                 return
             if k == "enter" and n:
                 self._open_selected()
+                return
+            if k in ("left", "right") and self.mode == "claim":   # choose among the claim's evidence
+                c = self._claim()
+                if c and c.get("evidence"):
+                    self.ev_sel = (self.ev_sel + (1 if k == "right" else -1)) % len(c["evidence"])
                 return
             if k not in ("left", "right", "home", "end", "backspace") and len(k) == 1:
                 self.focus = "composer"   # typing goes back to the composer
@@ -290,12 +334,26 @@ class App:
             self.buf, self.cur = b[:c] + k + b[c:], c + 1
 
     def _select(self) -> None:
+        self._follow = True
+        self.ev_sel = 0
         if self.mode in ("answer", "claim"):
             self.nucleus.selected_claim = self.sel
         elif self.mode in ("memory", "entity") and self.search and self.search["rows"]:
             self.nucleus.selected_entity = self.search["rows"][self.sel]["id"]
 
+    def _claim(self) -> dict | None:
+        cl = self.session.turn["claims"]
+        return cl[min(self.sel, len(cl) - 1)] if cl else None
+
     def _open_selected(self) -> None:
+        if self.mode == "claim":   # enter on a claim already open: read the record it rests on
+            c = self._claim()
+            ev = (c or {}).get("evidence") or []
+            if ev:
+                self.jobs.put(("open_record", ev[min(self.ev_sel, len(ev) - 1)]))
+            else:
+                self.toast("this claim rests on none of your records", P.ink3)
+            return
         if self.mode == "discover" and self.discovered and self.discovered["findings"]:
             f = self.discovered["findings"][min(self.sel, len(self.discovered["findings"]) - 1)]
             self.focus = "composer"
@@ -325,6 +383,11 @@ class App:
                 self.quit = True
             elif cmd == "plain":
                 self.leave, self.quit = "plain", True
+            elif cmd == "new":   # a fresh conversation: what follows is not read as a follow-up
+                if self.busy:
+                    self.toast("still working on the last one", P.ink3)
+                else:
+                    self.jobs.put(("new", None))
             elif cmd in ("plan", "ask"):
                 if not arg:
                     self.toast(f"/{cmd} and what you want", P.ink3)
@@ -385,8 +448,8 @@ class App:
                     self._go("why")
                 else:
                     self.toast("no answer yet: ask something first", P.ink3)
-            elif cmd in ("m", "memory", "search", "s") or (cmd and not arg and cmd not in COMMANDS):
-                q = arg if cmd in ("m", "memory", "search", "s") else text[1:]
+            elif cmd in ("m", "memory", "search", "s"):
+                q = arg
                 if not q:
                     self.toast("/m and what to look for, e.g. /m eigenvalues", P.ink3)
                     return
@@ -424,14 +487,15 @@ class App:
                 self.nucleus.reduced = self.lite or self.reduced
                 self.toast("motion off" if self.lite else "motion on", P.ink3)
             else:
-                self.toast(f"no command /{cmd}; ? lists them", P.ink3)
+                from .commands import unknown
+                self.toast(unknown(cmd, COMMANDS), P.ink3, 6.0)
             return
         if self.runtime is None and self.boot_error:
             self.toast(self.boot_error, P.amber, 8.0)
             return
         if self.busy:
             self.pending.append(text)
-            self.toast("still answering; your question is next", P.ink3)
+            self.toast(f"still answering; {len(self.pending)} waiting (esc drops them)", P.ink3)
             return
         self.busy = True
         self.jobs.put(("ask", text))
@@ -477,7 +541,9 @@ class App:
         if W >= 104:
             nw = int(W * 0.46)
             return (1, top, nw, bottom - top), (nw + 3, top, W - nw - 6, bottom - top)
-        nh = max(7, int((bottom - top) * 0.42))
+        nh = min(max(7, int((bottom - top) * 0.42)), (bottom - top) - MIN_TEXT_ROWS - 1)   # the words come first
+        if nh < 5:
+            return None, (2, top, W - 4, bottom - top)
         return (1, top, W - 2, nh), (3, top + nh + 1, W - 6, bottom - top - nh - 1)
 
     def draw(self) -> Screen:
@@ -487,15 +553,21 @@ class App:
         W = s.cols
         s.put(1, 3, WORDMARK, P.ink)
         label = STATE_LABEL.get(self.nucleus.state, "")
-        if self.runtime and self.runtime_halted():
-            label = "halted"
+        halted = bool(self.runtime and self.runtime_halted())
+        if halted:   # halt stops actions (writes, test runs); a question is still answered
+            label = "actions halted"
         if self.busy and not label:
             label = "working"
-        if self.pinned and not label:
-            label = self.pinned.split(":")[-1]
         if label:
             text = caps(label)
-            s.put(1, W - 3 - len(text), text, P.amber if label in ("contradiction", "halted") else P.ink3)
+            if halted and len(text) + 30 <= W - 20:   # what halt does, in plain words after the label
+                text += "  ·  questions still answered"
+            if len(text) > W - 20:
+                text = label[: W - 20]
+            s.put(1, W - 3 - len(text), text, P.amber if halted or label == "contradiction" else P.ink3)
+        from .status import status_line
+        if not (self.boot_error and self.runtime is None):
+            s.put(2, 3, status_line(self, W - 6), P.ink3)
         self.nucleus.pin_meaning = self.mode in ("memory", "entity", "claim") or (self.focus == "list" and self.mode == "answer")
         nuc, content = self.layout()
         if nuc:
@@ -513,8 +585,16 @@ class App:
                 if msg:
                     s.put(y + h // 2, x + max(0, (w - len(msg)) // 2), msg, P.ink3)
         cx, cy, cw_, ch_ = content
+        self._sel_line = None
         lines = self.content(max(20, cw_))
         self.content_h = ch_
+        if self._follow and self._sel_line is not None:   # the selected row stays in view
+            if self._sel_line < self.scroll:
+                self.scroll = self._sel_line
+            elif self._sel_line >= self.scroll + ch_:
+                self.scroll = self._sel_line - ch_ + 3
+        self._follow = False
+        self._more = max(0, len(lines) - ch_ - self.scroll)   # lines below the pane: said in the hint row
         self.scroll = max(0, min(self.scroll, max(0, len(lines) - ch_)))
         for i, ln in enumerate(lines[self.scroll: self.scroll + ch_]):
             s.spans(cy + i, cx, ln, limit=cx + cw_)
@@ -544,6 +624,9 @@ class App:
         view = b[start:start + room]
         if not b and self.focus == "composer":
             ph = "ask anything  ·  /m searches your records  ·  ? keys"
+            if self.boot_error and self.runtime is None:   # nothing will answer: say so where the person is looking
+                ph = ("no identity here: run `alter setup`, then `mayank` again" if "identity" in self.boot_error.lower()
+                      else "your store could not be opened: see above")
             s.put(row, col, ph[:room], P.ink3)
             s.put(row, col, ph[:1], P.ink3, ul=True)
         else:
@@ -559,18 +642,26 @@ class App:
         else:
             self.notice = None
             hint = self.hint()
+            if self._more > 0:
+                hint = (hint + "  ·  " if hint else "") + f"pgdn: {self._more} more line{'s' if self._more != 1 else ''}"
             if hint:
                 s.put(H - 1, 5, hint[: W - 8], P.ink3)
         if self.composer_ready_s is None:
             self.composer_ready_s = time.monotonic() - self.started
 
     def hint(self) -> str:
+        if self.boot_error and self.runtime is None:
+            return "nothing can be asked until this is fixed  ·  /quit"
+        if self.pending:
+            return f"{len(self.pending)} question{'s' if len(self.pending) != 1 else ''} waiting  ·  esc drops {'it' if len(self.pending) == 1 else 'them'}"
+        if self.busy and self.mode == "answer" and not self.session.turn.get("done"):
+            return "esc stops waiting  ·  ctrl-c stops waiting, again quits"
         o = self.session.turn.get("objective") or {}
         if o.get("pending") and not o.get("running"):
             return "/allow  ·  /allow all  ·  /deny why  ·  /show what it would write  ·  /stop"
         if o.get("running"):
             return "working in " + str(o.get("project") or "the project") + "  ·  each write and test run waits for you  ·  /halt stops everything"
-        if self.focus == "list":
+        if self.focus == "list" and self.mode != "claim":
             return "↑↓ select  ·  enter open  ·  esc back"
         if self.mode == "answer" and self.session.turn["claims"]:
             return "tab claims  ·  /check asks a second model (one call)  ·  esc home"
@@ -578,7 +669,9 @@ class App:
             return "tab results  ·  esc back"
         if self.mode == "discover":
             return "tab suggestions  ·  enter: its command in the composer  ·  /discover no N  ·  esc back"
-        if self.mode in ("claim", "entity", "help", "why", "show"):
+        if self.mode == "claim":
+            return "←→ choose evidence  ·  enter opens that record  ·  ↑↓ other claims  ·  esc back"
+        if self.mode in ("entity", "help", "why", "show"):
             return "esc back"
         return ""
 
@@ -603,7 +696,8 @@ class App:
                              "projected to three dimensions): near means similar. Brightness at rest is the record's weight, "
                              f"faded by age with a {int(self.nucleus_half_life())}-day half-life; during a question it is "
                              "the record's measured relevance. Violet shells carry no record: they are structure. Amber "
-                             "is a contradiction. Branches above are the models routing chose; nodes below are the "
+                             "marks a possible conflict: a record may say otherwise, or two models disagree. It is a "
+                             "flag to look at, not a verdict. Branches above are the models routing chose; nodes below are the "
                              "answer's claims, joined to the records they rest on.", (P.ink2, False, False))], w)
         return out
 
@@ -696,16 +790,28 @@ class App:
                 fb = f" (then {', '.join(x.split(':')[-1] for x in p['fallbacks'][:2])})" if p.get("fallbacks") else ""
                 steps.append(f"pinned to {p['chosen']} (/model auto undoes it)" if p.get("pinned") else f"routed to {p['chosen']}{fb}")
         a = t["answer"]
+        answer_first = bool(a) and not t.get("objective")   # the answer, then how it was reached: the words come first
+        verdict = None
         if a:
             cost = a.get("cost_usd")
             bits = [f"answered by {a['served_by']}", f"in {a['seconds']:.1f} s" if a.get("seconds") is not None else None,
                     f"${cost:.4f}" if isinstance(cost, (int, float)) and cost else None,
                     f"{len(a.get('sent') or [])} record(s) sent"]
+            fo = a.get("follows") or {}
+            if fo.get("turns"):   # the earlier exchanges that went with it (conversation.py); /new starts afresh
+                bits.append(f"following on from {fo['turns']} earlier exchange{'s' if fo['turns'] != 1 else ''}")
             if a.get("test_double"):
                 bits.append("a test double, not a model")
             if a.get("status"):
                 bits.append(a["status"])
-            steps = [s for s in steps if not s.startswith("routed to")] + [" · ".join(b for b in bits if b)]
+            steps = [s for s in steps if not s.startswith("routed to")]
+            if answer_first:
+                verdict = " · ".join(b for b in bits if b)
+            else:
+                steps.append(" · ".join(b for b in bits if b))
+            steps += list(fo.get("left_out") or [])
+        if t.get("read_as"):
+            steps.append(f"read as {t['read_as']}: it continues the last calculation")
         if not t["done"] and not a and not t.get("objective"):
             waited = time.monotonic() - t.get("_t0", time.monotonic())
             who = (t["plan"] or {}).get("chosen")
@@ -716,19 +822,37 @@ class App:
                 steps.append(f"{name} is writing the objective · {waited:.0f} s")
             else:
                 steps.append(f"waiting for {name} · {waited:.0f} s" if t["plan"] else f"reading your records · {waited:.1f} s")
-        for s in steps:
-            out += blocks.wrap([(s, (P.ink3, False, False))], w, indent="  ", first="  ")
-        for e in t["errors"]:
-            out += blocks.wrap([(e, (P.amber, False, False))], w, indent="  ", first="  ")
-        if t.get("objective"):
-            out += self._objective(t["objective"], w)
-        for c in (a or {}).get("checks") or []:
-            mark = "✓" if c.get("ok") else "✕"
-            out += blocks.wrap([(f"{mark} {c.get('name')}: {c.get('how')}", (P.ink2 if c.get("ok") else P.amber, False, False))],
-                               w, indent="    ", first="  ")
-        if a:
+        def lines_steps():
+            o2: list = []
+            for s_ in steps:
+                o2 += blocks.wrap([(s_, (P.ink3, False, False))], w, indent="  ", first="  ")
+            for e in t["errors"]:
+                o2 += blocks.wrap([(e, (P.amber, False, False))], w, indent="  ", first="  ")
+            return o2
+
+        def lines_checks():
+            o2: list = []
+            for c in (a or {}).get("checks") or []:
+                mark = "✓" if c.get("ok") else "✕"
+                o2 += blocks.wrap([(f"{mark} {c.get('name')}: {c.get('how')}", (P.ink2 if c.get("ok") else P.amber, False, False))],
+                                  w, indent="    ", first="  ")
+            return o2
+        if answer_first:
+            out += blocks.render(blocks.parse(a.get("text") or ""), w)
+            out.append([])
+            out += blocks.wrap([(verdict, (P.ink3, False, False))], w, indent="  ", first="  ")
+            out += lines_checks()
+            out += lines_steps()
+        else:
+            out += lines_steps()
+            if t.get("objective"):
+                out += self._objective(t["objective"], w)
+            out += lines_checks()
+        if a and not answer_first:
             out.append([])
             out += blocks.render(blocks.parse(a.get("text") or ""), w)
+        elif a:
+            pass
         elif t.get("partial"):   # the answer as it is written; claims and checks wait for the whole of it
             out.append([])
             out += blocks.render(blocks.parse(t["partial"] + " ▍"), w)
@@ -747,13 +871,15 @@ class App:
             counts = {}
             for c in t["claims"]:
                 counts[c["state"]] = counts.get(c["state"], 0) + 1
-            out.append([("  " + "  ·  ".join(f"{n} {WORD[k]}" for k, n in counts.items()), (P.ink3, False, False))])
+            out.append([("  " + "  ·  ".join(f"{n} {WORD.get(k, k)}" for k, n in counts.items()), (P.ink3, False, False))])
             for c in t["claims"]:
                 sel = self.focus == "list" and self.sel == c["i"] and self.mode == "answer"
                 g = GLYPH.get(c["state"], "·")
                 col = CLAIM_COLOUR.get(c["state"], P.ink3)
                 tcol = P.ink if sel else P.ink2
                 first = ("▸ " if sel else "  ") + g + " "
+                if sel:
+                    self._sel_line = len(out)
                 lines = blocks.wrap([(c["text"], (tcol, False, False))], w, indent="    ", first=first)
                 lines[0][0] = (first[:2], (P.copper, False, False))
                 lines[0].insert(1, (g + " ", (col, False, False)))
@@ -944,7 +1070,7 @@ class App:
         col = CLAIM_COLOUR.get(c["state"], P.ink3)
         out = [self._label(f"claim {c['i'] + 1} of {len(t['claims'])}"), []]
         out += blocks.wrap([(c["text"], (P.ink, False, False))], w)
-        out += [[], [(GLYPH.get(c["state"], "·") + " " + WORD[c["state"]], (col, True, False))]]
+        out += [[], [(GLYPH.get(c["state"], "·") + " " + WORD.get(c["state"], c["state"]), (col, True, False))]]
         out += blocks.wrap([(uncertainty(c), (P.ink2, False, False))], w)
         out += [[], self._label("method")]
         out += blocks.wrap([(c.get("method") or "not checked yet", (P.ink2, False, False))], w)
@@ -952,11 +1078,12 @@ class App:
         out += [[], self._label("evidence")]
         if not ev:
             out.append([("none of your records", (P.ink3, False, False))])
-        for e in ev:
+        for j, e in enumerate(ev):
             mark = "  ◆ contested  " if e.get("conflict") else ""
+            chosen = self.focus == "list" and j == min(self.ev_sel, len(ev) - 1)
             out += blocks.wrap([(f"{KIND_WORD.get(e.get('kind'), e.get('kind'))} · ", (P.ink3, False, False)),
                                 (e.get("label", ""), (P.ink, False, False)), (mark, (P.amber, False, False))], w,
-                               indent="    ", first="  ")
+                               indent="    ", first="▸ " if chosen else "  ")
             sim = e.get("similarity")
             why = (f"similarity {sim:.2f}" if sim is not None else f"relevance {e.get('relevance', 0):.2f}") + \
                   (f" · shares {', '.join(e['shared'])}" if e.get("shared") else "")
@@ -1005,7 +1132,7 @@ class App:
             counts: dict = {}
             for c in t["claims"]:
                 counts[c["state"]] = counts.get(c["state"], 0) + 1
-            out += [[], self._label("claims"), [("  " + " · ".join(f"{n} {WORD[k]}" for k, n in counts.items()), (P.ink2, False, False))]]
+            out += [[], self._label("claims"), [("  " + " · ".join(f"{n} {WORD.get(k, k)}" for k, n in counts.items()), (P.ink2, False, False))]]
         sp = p.get("space") or {}
         if sp.get("considered"):
             out += [[], self._label("how the model was chosen")]
@@ -1042,6 +1169,8 @@ class App:
             out.append([("nothing found", (P.ink3, False, False))])
         for i, r in enumerate(sr["rows"]):
             sel = self.focus == "list" and self.sel == i
+            if sel:
+                self._sel_line = len(out)
             mark = "▸ " if sel else "  "
             colour = P.ink if r["about"] else P.ink3
             line = [(mark, (P.copper, False, False)), (f"{KIND_WORD.get(r['kind'], r['kind']):<9}", (P.ink3, False, False)),
@@ -1114,7 +1243,7 @@ def belief_plot(before: dict, after: dict, w: int, h: int) -> list[list]:
     W, H = cv.w, cv.h
 
     def curve(d, rgb, inten):
-        mu, sd = float(d["mean"]), max(float(d["sd"]), 1e-3)
+        mu, sd = float(d["mean"]), max(float(d.get("sd_mean", d["sd"])), 1e-3)   # how sure of the mean
         xs = [i / (W - 1) for i in range(W)]
         ys = [_m.exp(-0.5 * ((x - mu) / sd) ** 2) for x in xs]
         top = max(ys) or 1.0
@@ -1135,24 +1264,38 @@ def belief_plot(before: dict, after: dict, w: int, h: int) -> list[list]:
     return rows
 
 
+MIN_TEXT_ROWS = 14
+ACTION_EVENTS = ("task.", "plan.", "code.", "part.", "tool.", "goal.", "run.")
 COMMANDS = {"q", "quit", "exit", "m", "memory", "search", "s", "home", "claims", "check", "cockpit", "halt", "resume",
-            "forget", "lite", "help", "keys", "model", "plain", "why", "plan", "ask", "answer", "approve", "yes", "no",
+            "forget", "new", "lite", "help", "keys", "model", "plain", "why", "plan", "ask", "answer", "approve", "yes", "no",
             "fixed", "run", "allow", "deny", "done", "retry", "stop", "show", "autonomy", "undo", "discover"}
 
 
 # ---------------------------------------------------------------------- the worker: everything slow lives here
+def _refuse_jobs(app: App, events: "queue.Queue") -> None:
+    """With no store there is no runtime: a job that reaches the queue (a search, /plan, /halt) is answered, never left
+    waiting, and the composer is freed."""
+    while True:
+        job, _ = app.jobs.get()
+        if job == "stop":
+            return
+        events.put(("toast", "not available: there is no store to do that in (see the message above)"))
+        events.put(("idle", None))
+
+
 def worker(app: App, events: "queue.Queue", open_runtime) -> None:
     """Opens the runtime, then runs jobs (questions, searches, checks) one at a time. Each result comes back
     as an event on `events`; nothing here touches the screen."""
     try:
         rt = open_runtime()
     except SystemExit as e:
-        events.put(("boot_error", str(e) if str(e) not in ("2", "1") else
-                    "No ALTER identity here. Run `alter setup` first (it creates one), then `mayank` again."))
-        return
+        msg = (str(e) if str(e) not in ("2", "1") else
+               "No ALTER identity here. Run `alter setup` first (it creates one), then `mayank` again.")
+        events.put(("boot_error", msg))
+        return _refuse_jobs(app, events)
     except Exception as e:
         events.put(("boot_error", f"MAYANK could not open your store: {type(e).__name__}: {e}"[:300]))
-        return
+        return _refuse_jobs(app, events)
     events.put(("runtime", rt))
     rt.bus.listen(lambda ev: events.put(("event", ev)))
     try:   # the records at once, from what the store holds (no embedder needed)
@@ -1187,6 +1330,10 @@ def worker(app: App, events: "queue.Queue", open_runtime) -> None:
                     here = _here(rt.ci, rt.uid)
                 except Exception:
                     here = None
+                read_as = None if app.pinned else rt.conversation.resolve(arg)   # "times 3" after a calculation
+                if read_as:
+                    arg = read_as
+                    events.put(("toast", f"read as: {read_as}  (it continues the last calculation)"))
                 r = {"route": "ask", "why": f"you pinned {app.pinned}"} if app.pinned else front.route(arg, here)
                 if r["route"] != "kernel":
                     from .objective import is_ambition
@@ -1200,19 +1347,26 @@ def worker(app: App, events: "queue.Queue", open_runtime) -> None:
                     rt.objective(arg, pinned=app.pinned, here=here)
                 elif r["route"] == "kernel" and k is not None:
                     app.stop_event = threading.Event()
-                    rt.kernel_run(arg, k, why=r["why"], stop=app.stop_event, sid=app.sid)
+                    rt.kernel_run(arg, k, why=r["why"], stop=app.stop_event, sid=app.sid, follow=True, read_as=read_as)
                     app.stop_event = None
                 else:
                     if r["route"] == "goal":
                         events.put(("toast", f"{r['why']}. Here it is answered as a question; to have MAYANK work on "
                                     "it: /plain, or mayank execute \"…\""))
-                    t = rt.ask(arg, pinned=app.pinned)
+                    t = rt.ask(arg, pinned=app.pinned, follow=True)
                     _save_turn(kernel_box, app.sid, "ask", t)
                 events.put(("field", rt.field()))
+            elif job == "new":
+                import uuid
+                n = rt.conversation.clear()
+                app.sid = "ses_" + uuid.uuid4().hex[:12]
+                events.put(("toast", f"a new conversation: the {n} earlier exchange{'s' if n != 1 else ''} will not go "
+                                     "with what you ask next" if n else "a new conversation"))
+                events.put(("idle", None))
             elif job == "objective":
                 rt.objective(arg, pinned=app.pinned, here=_here_of(rt))
             elif job == "question":
-                t = rt.ask(arg, pinned=app.pinned)
+                t = rt.ask(arg, pinned=app.pinned, follow=True)
                 _save_turn(kernel_box, app.sid, "ask", t)
             elif job == "answer_objective":
                 plan_id, request, answers = arg
@@ -1283,6 +1437,16 @@ def worker(app: App, events: "queue.Queue", open_runtime) -> None:
                         events.put(("toast", f"answering with {key} from now on (/model auto undoes it)"))
                     else:
                         events.put(("toast", f"no model you may use is called {arg}; /model lists them"))
+            elif job == "open_record":
+                ents = rt.entities()
+                e = ents.get(arg.get("id"))
+                if not e:
+                    events.put(("toast", "that record is gone"))
+                else:
+                    links = [(ln["rel"], ents[ln["b"]]["label"] if ln["a"] == e["id"] else ents[ln["a"]]["label"])
+                             for ln in (rt._field or {}).get("links", [])
+                             if e["id"] in (ln["a"], ln["b"]) and ln["a"] in ents and ln["b"] in ents]
+                    events.put(("entity", {**e, "score": None, "about": True, "shared": arg.get("shared", []), "links": links}))
             elif job == "search":
                 res = rt.search(arg, k=24)
                 ents = rt.entities()
@@ -1318,7 +1482,9 @@ def worker(app: App, events: "queue.Queue", open_runtime) -> None:
             elif job == "forget":
                 from . import bus
                 n = bus.forget(rt.ci, rt.uid)
-                events.put(("toast", f"session log deleted ({n} stored version{'s' if n != 1 else ''})"))
+                rt.conversation.clear()   # what it held goes with the log: the next question starts fresh
+                events.put(("toast", f"session log deleted ({n} stored version{'s' if n != 1 else ''}); the "
+                                     "conversation starts again"))
             elif job == "cockpit":
                 events.put(("toast", cockpit(open_browser=True)))
         except Exception as e:
@@ -1421,7 +1587,7 @@ def _save_turn(kernel_box: dict, sid: str, route_: str, t) -> None:
     try:
         from ..front import add_turn
         add_turn(k.store, sid, route_, t.answer.get("interaction_id"), "error" if t.error else "answered", t.question,
-                 t.answer.get("text"))
+                 t.answer.get("text"), {"sent": list(t.answer.get("sent") or [])})
     except Exception:
         pass
 
@@ -1613,9 +1779,14 @@ def run(lite: bool | None = None, fps: float | None = None, open_rt=open_runtime
     def on_winch(*_):
         resized["v"] = True
 
+    def on_term(*_):   # closing the window (SIGHUP) or `kill` (SIGTERM): leave through the `finally` below, which restores it
+        app.quit = True
+
     prev_winch = signal.signal(signal.SIGWINCH, on_winch)
+    prev_term = signal.signal(signal.SIGTERM, on_term)
+    prev_hup = signal.signal(signal.SIGHUP, on_term)
     try:
-        tty.setraw(fd)
+        tty.setraw(fd, termios.TCSANOW)   # keys typed while it started are kept, not flushed
         out.write("\x1b[?1049h\x1b[?25l\x1b[?2004h")
         out.flush()
         last = time.monotonic()
@@ -1625,8 +1796,8 @@ def run(lite: bool | None = None, fps: float | None = None, open_rt=open_runtime
                 resized["v"] = False
                 sz = os.get_terminal_size()
                 app.screen.resize(sz.columns, sz.lines)
-            busy = app.busy or app.nucleus.state not in ("idle",) or app.nucleus.arrive < 1.0
-            quiet = time.monotonic() - idle_since > 45 and not busy
+            busy = app.busy or app.nucleus.state not in ("idle", "halted") or app.nucleus.arrive < 1.0
+            quiet = time.monotonic() - idle_since > (45 if app.nucleus.ambient else 8) and not busy
             rate = target if busy else (target / 2 if not quiet else 4.0)
             if app.lite or app.reduced:
                 rate = min(rate, 6.0)
@@ -1665,6 +1836,11 @@ def run(lite: bool | None = None, fps: float | None = None, open_rt=open_runtime
                     app.search = val
                     app.sel = 0
                     app._go("memory")
+                elif kind == "entity":
+                    app.entity = val
+                    app.search = app.search or {"query": "", "rows": [], "embedder": None}
+                    app.focus = "composer"
+                    app._go("entity")
                 elif kind == "event":
                     app.on_event(val)
                 elif kind == "toast":
@@ -1693,10 +1869,18 @@ def run(lite: bool | None = None, fps: float | None = None, open_rt=open_runtime
     finally:
         stop.set()
         app.jobs.put(("stop", None))
-        termios.tcsetattr(fd, termios.TCSADRAIN, old)
         signal.signal(signal.SIGWINCH, prev_winch)
-        out.write("\x1b[0m\x1b[?2004l\x1b[?25h\x1b[?1049l")
-        out.flush()
+        signal.signal(signal.SIGTERM, prev_term)
+        signal.signal(signal.SIGHUP, prev_hup)
+        try:   # the order matters: the screen sequence first (the terminal may already be going away)
+            out.write("\x1b[0m\x1b[?2004l\x1b[?25h\x1b[?1049l")
+            out.flush()
+        except OSError:
+            pass
+        try:
+            termios.tcsetattr(fd, termios.TCSADRAIN, old)
+        except (OSError, termios.error):
+            pass
         if app.runtime is not None:
             try:
                 app.runtime.mark_seen()

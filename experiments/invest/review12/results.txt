@@ -1,0 +1,8 @@
+before (ee194e5):
+tag precision: {'computed': '92/95=0.97', 'model-inference': '24/24=1.00', 'sourced': '70/74=0.95', 'unsupported': '4/6=0.67'}
+contradiction recall: 4/8 ; precision: 4/9 (extra true beyond the 8: 0)
+missed: ["revenue 'did not grow'", 'fiscal quarter mismatch', 'note 175 vs 150', "'has not contracted'"]
+after:
+tag precision: {'computed': '99/99=1.00', 'model-inference': '24/24=1.00', 'sourced': '80/80=1.00', 'unsupported': '3/3=1.00'}
+contradiction recall: 8/8 ; precision: 9/9 (extra true beyond the 8: 1)
+missed: []

@@ -61,7 +61,7 @@ def noninferiority_gate(candidate: np.ndarray, incumbent: np.ndarray, margin: fl
 
 class ContinualLearner:
     def __init__(self, store: Store, audit: AuditLog, prior: PopulationPrior, name: str = "pcim-context",
-                 snapshot_every: int = 10, forgetting: float = 1.0, greedy: bool = True):
+                 snapshot_every: int = 10, forgetting: float = 0.99, greedy: bool = True):
         self.store, self.audit, self.prior, self.name = store, audit, prior, name
         self.snapshot_every, self.forgetting, self.greedy = snapshot_every, forgetting, greedy
         self._cache: dict[str, BayesLinearPolicy] = {}

@@ -17,7 +17,7 @@ Inside the terminal view:
 | `tab` | move into the claims or results list |
 | `enter` on a claim | open its evidence, method, history and receipt |
 | `/check` | send the claims to a second, different model (one model call) |
-| `/halt`, `/resume` | the stop-all switch (the same one the page uses) |
+| `/halt`, `/resume` | the stop-all switch (the same one the page uses). It stops actions (writes, test runs); a question is still answered, and the title row says so: "actions halted · questions still answered" |
 | `/forget` | delete the session log |
 | `/lite` | turn motion off or on |
 | `/cockpit` | open the page |
@@ -32,7 +32,8 @@ Inside the terminal view:
 | `/undo [TASK]` | undo the latest write in this project, or the one named |
 | `/yes` · `/no` · `/fixed` | did the answer work? MAYANK learns from it, and shows how its belief moved |
 | `/plain` | hand over to the classic session (goals in a project folder, approvals, steering) |
-| `ctrl-c` | stop a running kernel run at its next step; quit when idle |
+| `esc`, `ctrl-c` | while something runs: drop the questions waiting, then stop a kernel run at its next step, then (for a model call, which cannot be interrupted) stop waiting: the call finishes on its own and its answer is dropped. `ctrl-c` quits when nothing runs |
+| `←` `→` on an open claim | choose among the records it rests on; `enter` opens that record |
 | `?` | list the keys |
 
 While a model works, the screen says which and for how long ("waiting for opus · 4 s"), from this window's own clock.
@@ -323,9 +324,16 @@ Frames are drawn on the main thread and model calls run on a worker thread, so d
 Frame rate:
 
 - 24 frames/s while something moves
-- 12 frames/s at rest
-- 4 frames/s after 45 s untouched
+- 12 frames/s for the first 8 s after, then 4 frames/s of checking, with nothing written while the picture is the same
+- at rest, with no event, nothing drifts: the nucleus' sway, spin, breathing and wobble run only while a real state is
+  active. Measured at 120x40 on an idle window: 36-54 KB/s before, 0 KB/s after. `MAYANK_AMBIENT=1` brings the
+  slow drift back
 - at most 6 frames/s in lite or reduced mode
+
+Layout: below about 100x44 the nucleus is not drawn (the words keep at least 14 rows); at 104 columns and up it stands
+beside them. The answer comes first, then how it was reached. A line under the wordmark names the model (routing, or
+the one you pinned), what this window's answers have cost, and anything switched off. A mistyped `/command` says
+"no command /x" and names the nearest; only `/m TEXT` searches.
 
 If the measured frame time passes 60% of the frame budget, the number of structure points drops.
 

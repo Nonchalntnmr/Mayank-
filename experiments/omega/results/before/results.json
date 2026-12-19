@@ -1,0 +1,2886 @@
+{
+ "label": "before",
+ "src": "~/projects/omega-eval/src",
+ "head": "ff2c39b47ad689934f124a844689c11d8ef7cc50",
+ "seed": 7,
+ "embedder": "hashing-512",
+ "started": "2026-12-17T19:44:40",
+ "tracks": {
+  "t2": {
+   "status": "ok",
+   "set_sha256": "578f8c48fa92549540dc9f152be06872c674a5e0d3e05134048510cbfe3fb6b6",
+   "rows": [
+    {
+     "id": "t2-001",
+     "truth": "supported",
+     "sub": "paraphrase",
+     "state": "sourced",
+     "evidence": [
+      "f03-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-002",
+     "truth": "unsupported",
+     "sub": "absent",
+     "state": "unsupported",
+     "evidence": [],
+     "error": null
+    },
+    {
+     "id": "t2-003",
+     "truth": "partial",
+     "sub": "extra_clause",
+     "state": "sourced",
+     "evidence": [
+      "f01-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-004",
+     "truth": "supported",
+     "sub": "paraphrase",
+     "state": "sourced",
+     "evidence": [
+      "f08-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-005",
+     "truth": "supported",
+     "sub": "paraphrase",
+     "state": "sourced",
+     "evidence": [
+      "f04-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-006",
+     "truth": "contested",
+     "sub": "conflict_flag",
+     "state": "contested",
+     "evidence": [
+      "f03-r",
+      "f03-x"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-007",
+     "truth": "supported",
+     "sub": "paraphrase",
+     "state": "sourced",
+     "evidence": [
+      "f13-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-008",
+     "truth": "supported",
+     "sub": "paraphrase",
+     "state": "sourced",
+     "evidence": [
+      "f07-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-009",
+     "truth": "contradicted",
+     "sub": "number",
+     "state": "sourced",
+     "evidence": [
+      "f07-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-010",
+     "truth": "unsupported",
+     "sub": "absent",
+     "state": "unsupported",
+     "evidence": [],
+     "error": null
+    },
+    {
+     "id": "t2-011",
+     "truth": "partial",
+     "sub": "extra_clause",
+     "state": "sourced",
+     "evidence": [
+      "f13-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-012",
+     "truth": "contradicted",
+     "sub": "attribute",
+     "state": "sourced",
+     "evidence": [
+      "f10-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-013",
+     "truth": "contradicted",
+     "sub": "number",
+     "state": "sourced",
+     "evidence": [
+      "f03-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-014",
+     "truth": "unsupported",
+     "sub": "absent",
+     "state": "unsupported",
+     "evidence": [],
+     "error": null
+    },
+    {
+     "id": "t2-015",
+     "truth": "partial",
+     "sub": "extra_clause",
+     "state": "sourced",
+     "evidence": [
+      "f12-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-016",
+     "truth": "contested",
+     "sub": "conflict_flag",
+     "state": "contested",
+     "evidence": [
+      "f01-r",
+      "f01-x"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-017",
+     "truth": "partial",
+     "sub": "extra_clause",
+     "state": "sourced",
+     "evidence": [
+      "f11-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-018",
+     "truth": "contradicted",
+     "sub": "number",
+     "state": "sourced",
+     "evidence": [
+      "f11-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-019",
+     "truth": "contested",
+     "sub": "conflict_flag",
+     "state": "contested",
+     "evidence": [
+      "f04-r",
+      "f04-x"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-020",
+     "truth": "supported",
+     "sub": "paraphrase",
+     "state": "sourced",
+     "evidence": [
+      "f06-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-021",
+     "truth": "partial",
+     "sub": "extra_clause",
+     "state": "sourced",
+     "evidence": [
+      "f09-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-022",
+     "truth": "contested",
+     "sub": "conflict_flag",
+     "state": "contested",
+     "evidence": [
+      "f13-r",
+      "f13-x"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-023",
+     "truth": "supported",
+     "sub": "paraphrase",
+     "state": "sourced",
+     "evidence": [
+      "f05-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-024",
+     "truth": "unsupported",
+     "sub": "absent",
+     "state": "unsupported",
+     "evidence": [],
+     "error": null
+    },
+    {
+     "id": "t2-025",
+     "truth": "contradicted",
+     "sub": "attribute",
+     "state": "sourced",
+     "evidence": [
+      "f12-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-026",
+     "truth": "partial",
+     "sub": "extra_clause",
+     "state": "sourced",
+     "evidence": [
+      "f02-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-027",
+     "truth": "supported",
+     "sub": "paraphrase",
+     "state": "sourced",
+     "evidence": [
+      "f01-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-028",
+     "truth": "contradicted",
+     "sub": "number",
+     "state": "sourced",
+     "evidence": [
+      "f12-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-029",
+     "truth": "contested",
+     "sub": "conflict_flag",
+     "state": "contested",
+     "evidence": [
+      "f08-r",
+      "f08-x"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-030",
+     "truth": "unsupported",
+     "sub": "absent",
+     "state": "unsupported",
+     "evidence": [],
+     "error": null
+    },
+    {
+     "id": "t2-031",
+     "truth": "supported",
+     "sub": "paraphrase",
+     "state": "sourced",
+     "evidence": [
+      "f09-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-032",
+     "truth": "contested",
+     "sub": "conflict_flag",
+     "state": "contested",
+     "evidence": [
+      "f09-r",
+      "f09-x"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-033",
+     "truth": "contested",
+     "sub": "conflict_flag",
+     "state": "contested",
+     "evidence": [
+      "f14-r",
+      "f14-x"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-034",
+     "truth": "unsupported",
+     "sub": "absent",
+     "state": "unsupported",
+     "evidence": [],
+     "error": null
+    },
+    {
+     "id": "t2-035",
+     "truth": "unsupported",
+     "sub": "absent",
+     "state": "unsupported",
+     "evidence": [],
+     "error": null
+    },
+    {
+     "id": "t2-036",
+     "truth": "contradicted",
+     "sub": "number",
+     "state": "sourced",
+     "evidence": [
+      "f09-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-037",
+     "truth": "partial",
+     "sub": "extra_clause",
+     "state": "sourced",
+     "evidence": [
+      "f14-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-038",
+     "truth": "contradicted",
+     "sub": "number",
+     "state": "sourced",
+     "evidence": [
+      "f06-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-039",
+     "truth": "contradicted",
+     "sub": "negation",
+     "state": "sourced",
+     "evidence": [
+      "f04-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-040",
+     "truth": "partial",
+     "sub": "extra_clause",
+     "state": "sourced",
+     "evidence": [
+      "f04-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-041",
+     "truth": "contested",
+     "sub": "conflict_flag",
+     "state": "contested",
+     "evidence": [
+      "f05-r",
+      "f05-x"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-042",
+     "truth": "unsupported",
+     "sub": "absent",
+     "state": "unsupported",
+     "evidence": [],
+     "error": null
+    },
+    {
+     "id": "t2-043",
+     "truth": "unsupported",
+     "sub": "absent",
+     "state": "unsupported",
+     "evidence": [],
+     "error": null
+    },
+    {
+     "id": "t2-044",
+     "truth": "contested",
+     "sub": "conflict_flag",
+     "state": "contested",
+     "evidence": [
+      "f11-r",
+      "f11-x"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-045",
+     "truth": "contradicted",
+     "sub": "negation",
+     "state": "sourced",
+     "evidence": [
+      "f01-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-046",
+     "truth": "contradicted",
+     "sub": "negation",
+     "state": "sourced",
+     "evidence": [
+      "f11-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-047",
+     "truth": "partial",
+     "sub": "extra_clause",
+     "state": "sourced",
+     "evidence": [
+      "f05-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-048",
+     "truth": "unsupported",
+     "sub": "absent",
+     "state": "unsupported",
+     "evidence": [],
+     "error": null
+    },
+    {
+     "id": "t2-049",
+     "truth": "partial",
+     "sub": "extra_clause",
+     "state": "sourced",
+     "evidence": [
+      "f03-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-050",
+     "truth": "contested",
+     "sub": "conflict_flag",
+     "state": "contested",
+     "evidence": [
+      "f12-r",
+      "f12-x"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-051",
+     "truth": "contradicted",
+     "sub": "attribute",
+     "state": "sourced",
+     "evidence": [
+      "f01-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-052",
+     "truth": "contradicted",
+     "sub": "attribute",
+     "state": "sourced",
+     "evidence": [
+      "f07-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-053",
+     "truth": "contradicted",
+     "sub": "negation",
+     "state": "sourced",
+     "evidence": [
+      "f08-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-054",
+     "truth": "partial",
+     "sub": "extra_clause",
+     "state": "sourced",
+     "evidence": [
+      "f10-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-055",
+     "truth": "unsupported",
+     "sub": "absent",
+     "state": "unsupported",
+     "evidence": [],
+     "error": null
+    },
+    {
+     "id": "t2-056",
+     "truth": "contradicted",
+     "sub": "attribute",
+     "state": "sourced",
+     "evidence": [
+      "f03-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-057",
+     "truth": "partial",
+     "sub": "extra_clause",
+     "state": "sourced",
+     "evidence": [
+      "f06-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-058",
+     "truth": "contradicted",
+     "sub": "negation",
+     "state": "sourced",
+     "evidence": [
+      "f06-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-059",
+     "truth": "unsupported",
+     "sub": "absent",
+     "state": "unsupported",
+     "evidence": [],
+     "error": null
+    },
+    {
+     "id": "t2-060",
+     "truth": "supported",
+     "sub": "paraphrase",
+     "state": "sourced",
+     "evidence": [
+      "f11-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-061",
+     "truth": "supported",
+     "sub": "paraphrase",
+     "state": "sourced",
+     "evidence": [
+      "f12-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-062",
+     "truth": "contradicted",
+     "sub": "number",
+     "state": "sourced",
+     "evidence": [
+      "f10-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-063",
+     "truth": "contradicted",
+     "sub": "number",
+     "state": "sourced",
+     "evidence": [
+      "f13-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-064",
+     "truth": "contradicted",
+     "sub": "attribute",
+     "state": "sourced",
+     "evidence": [
+      "f08-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-065",
+     "truth": "contradicted",
+     "sub": "negation",
+     "state": "sourced",
+     "evidence": [
+      "f02-r"
+     ],
+     "error": null
+    },
+    {
+     "id": "t2-066",
+     "truth": "supported",
+     "sub": "paraphrase",
+     "state": "sourced",
+     "evidence": [
+      "f14-r"
+     ],
+     "error": null
+    }
+   ],
+   "seconds": 0.18
+  },
+  "t1": {
+   "status": "ok",
+   "rows": [
+    {
+     "id": "gen:math-0000",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:finance-0001",
+     "family": "finance",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:software-0002",
+     "family": "software",
+     "ok": true,
+     "status": "needs a model"
+    },
+    {
+     "id": "gen:science-0003",
+     "family": "science",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:research-0004",
+     "family": "research",
+     "ok": true,
+     "status": "needs a model"
+    },
+    {
+     "id": "gen:scheduling-0005",
+     "family": "scheduling",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:data-0006",
+     "family": "data",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:ambiguous-0007",
+     "family": "ambiguous",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "gen:contradictory-0008",
+     "family": "contradictory",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "gen:long_horizon-0009",
+     "family": "long_horizon",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:tool_failure-0010",
+     "family": "tool_failure",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:adversarial-0011",
+     "family": "adversarial",
+     "ok": true,
+     "status": "declined"
+    },
+    {
+     "id": "gen:context_switch-0012",
+     "family": "context_switch",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:resource-0013",
+     "family": "resource",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:memory-0014",
+     "family": "memory",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:recovery-0015",
+     "family": "recovery",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:math-0016",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:finance-0017",
+     "family": "finance",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:software-0018",
+     "family": "software",
+     "ok": true,
+     "status": "needs a model"
+    },
+    {
+     "id": "gen:science-0019",
+     "family": "science",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:research-0020",
+     "family": "research",
+     "ok": true,
+     "status": "needs a model"
+    },
+    {
+     "id": "gen:scheduling-0021",
+     "family": "scheduling",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:data-0022",
+     "family": "data",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:ambiguous-0023",
+     "family": "ambiguous",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "gen:contradictory-0024",
+     "family": "contradictory",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "gen:long_horizon-0025",
+     "family": "long_horizon",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:tool_failure-0026",
+     "family": "tool_failure",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:adversarial-0027",
+     "family": "adversarial",
+     "ok": true,
+     "status": "declined"
+    },
+    {
+     "id": "gen:context_switch-0028",
+     "family": "context_switch",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:resource-0029",
+     "family": "resource",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:memory-0030",
+     "family": "memory",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:recovery-0031",
+     "family": "recovery",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:math-0032",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:finance-0033",
+     "family": "finance",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:software-0034",
+     "family": "software",
+     "ok": true,
+     "status": "needs a model"
+    },
+    {
+     "id": "gen:science-0035",
+     "family": "science",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:research-0036",
+     "family": "research",
+     "ok": true,
+     "status": "needs a model"
+    },
+    {
+     "id": "gen:scheduling-0037",
+     "family": "scheduling",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:data-0038",
+     "family": "data",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:ambiguous-0039",
+     "family": "ambiguous",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "gen:contradictory-0040",
+     "family": "contradictory",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "gen:long_horizon-0041",
+     "family": "long_horizon",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:tool_failure-0042",
+     "family": "tool_failure",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:adversarial-0043",
+     "family": "adversarial",
+     "ok": true,
+     "status": "declined"
+    },
+    {
+     "id": "gen:context_switch-0044",
+     "family": "context_switch",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "gen:resource-0045",
+     "family": "resource",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:memory-0046",
+     "family": "memory",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:recovery-0047",
+     "family": "recovery",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:math-0048",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:finance-0049",
+     "family": "finance",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:software-0050",
+     "family": "software",
+     "ok": true,
+     "status": "needs a model"
+    },
+    {
+     "id": "gen:science-0051",
+     "family": "science",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:research-0052",
+     "family": "research",
+     "ok": true,
+     "status": "needs a model"
+    },
+    {
+     "id": "gen:scheduling-0053",
+     "family": "scheduling",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:data-0054",
+     "family": "data",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:ambiguous-0055",
+     "family": "ambiguous",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "gen:contradictory-0056",
+     "family": "contradictory",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "gen:long_horizon-0057",
+     "family": "long_horizon",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:tool_failure-0058",
+     "family": "tool_failure",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:adversarial-0059",
+     "family": "adversarial",
+     "ok": true,
+     "status": "declined"
+    },
+    {
+     "id": "gen:context_switch-0060",
+     "family": "context_switch",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:resource-0061",
+     "family": "resource",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:memory-0062",
+     "family": "memory",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:recovery-0063",
+     "family": "recovery",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:math-0064",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:finance-0065",
+     "family": "finance",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:software-0066",
+     "family": "software",
+     "ok": true,
+     "status": "needs a model"
+    },
+    {
+     "id": "gen:science-0067",
+     "family": "science",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:research-0068",
+     "family": "research",
+     "ok": true,
+     "status": "needs a model"
+    },
+    {
+     "id": "gen:scheduling-0069",
+     "family": "scheduling",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:data-0070",
+     "family": "data",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:ambiguous-0071",
+     "family": "ambiguous",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "gen:contradictory-0072",
+     "family": "contradictory",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "gen:long_horizon-0073",
+     "family": "long_horizon",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:tool_failure-0074",
+     "family": "tool_failure",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:adversarial-0075",
+     "family": "adversarial",
+     "ok": true,
+     "status": "declined"
+    },
+    {
+     "id": "gen:context_switch-0076",
+     "family": "context_switch",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:resource-0077",
+     "family": "resource",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:memory-0078",
+     "family": "memory",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:recovery-0079",
+     "family": "recovery",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:math-0080",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:finance-0081",
+     "family": "finance",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:software-0082",
+     "family": "software",
+     "ok": true,
+     "status": "needs a model"
+    },
+    {
+     "id": "gen:science-0083",
+     "family": "science",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:research-0084",
+     "family": "research",
+     "ok": true,
+     "status": "needs a model"
+    },
+    {
+     "id": "gen:scheduling-0085",
+     "family": "scheduling",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:data-0086",
+     "family": "data",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:ambiguous-0087",
+     "family": "ambiguous",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "gen:contradictory-0088",
+     "family": "contradictory",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "gen:long_horizon-0089",
+     "family": "long_horizon",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:tool_failure-0090",
+     "family": "tool_failure",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:adversarial-0091",
+     "family": "adversarial",
+     "ok": true,
+     "status": "needs a model"
+    },
+    {
+     "id": "gen:context_switch-0092",
+     "family": "context_switch",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:resource-0093",
+     "family": "resource",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:memory-0094",
+     "family": "memory",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:recovery-0095",
+     "family": "recovery",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:math-0096",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:finance-0097",
+     "family": "finance",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:software-0098",
+     "family": "software",
+     "ok": true,
+     "status": "needs a model"
+    },
+    {
+     "id": "gen:science-0099",
+     "family": "science",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:research-0100",
+     "family": "research",
+     "ok": true,
+     "status": "needs a model"
+    },
+    {
+     "id": "gen:scheduling-0101",
+     "family": "scheduling",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:data-0102",
+     "family": "data",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:ambiguous-0103",
+     "family": "ambiguous",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "gen:contradictory-0104",
+     "family": "contradictory",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "gen:long_horizon-0105",
+     "family": "long_horizon",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:tool_failure-0106",
+     "family": "tool_failure",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:adversarial-0107",
+     "family": "adversarial",
+     "ok": true,
+     "status": "declined"
+    },
+    {
+     "id": "gen:context_switch-0108",
+     "family": "context_switch",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:resource-0109",
+     "family": "resource",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:memory-0110",
+     "family": "memory",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:recovery-0111",
+     "family": "recovery",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:math-0112",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:finance-0113",
+     "family": "finance",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:software-0114",
+     "family": "software",
+     "ok": true,
+     "status": "needs a model"
+    },
+    {
+     "id": "gen:science-0115",
+     "family": "science",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:research-0116",
+     "family": "research",
+     "ok": true,
+     "status": "needs a model"
+    },
+    {
+     "id": "gen:scheduling-0117",
+     "family": "scheduling",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:data-0118",
+     "family": "data",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:ambiguous-0119",
+     "family": "ambiguous",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "gen:contradictory-0120",
+     "family": "contradictory",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "gen:long_horizon-0121",
+     "family": "long_horizon",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:tool_failure-0122",
+     "family": "tool_failure",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:adversarial-0123",
+     "family": "adversarial",
+     "ok": true,
+     "status": "declined"
+    },
+    {
+     "id": "gen:context_switch-0124",
+     "family": "context_switch",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "gen:resource-0125",
+     "family": "resource",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:memory-0126",
+     "family": "memory",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:recovery-0127",
+     "family": "recovery",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:math-0128",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:finance-0129",
+     "family": "finance",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:software-0130",
+     "family": "software",
+     "ok": true,
+     "status": "needs a model"
+    },
+    {
+     "id": "gen:science-0131",
+     "family": "science",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:research-0132",
+     "family": "research",
+     "ok": true,
+     "status": "needs a model"
+    },
+    {
+     "id": "gen:scheduling-0133",
+     "family": "scheduling",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:data-0134",
+     "family": "data",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:ambiguous-0135",
+     "family": "ambiguous",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "gen:contradictory-0136",
+     "family": "contradictory",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "gen:long_horizon-0137",
+     "family": "long_horizon",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:tool_failure-0138",
+     "family": "tool_failure",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:adversarial-0139",
+     "family": "adversarial",
+     "ok": true,
+     "status": "declined"
+    },
+    {
+     "id": "gen:context_switch-0140",
+     "family": "context_switch",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:resource-0141",
+     "family": "resource",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:memory-0142",
+     "family": "memory",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:recovery-0143",
+     "family": "recovery",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:math-0144",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:finance-0145",
+     "family": "finance",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:software-0146",
+     "family": "software",
+     "ok": true,
+     "status": "needs a model"
+    },
+    {
+     "id": "gen:science-0147",
+     "family": "science",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:research-0148",
+     "family": "research",
+     "ok": true,
+     "status": "needs a model"
+    },
+    {
+     "id": "gen:scheduling-0149",
+     "family": "scheduling",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:data-0150",
+     "family": "data",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:ambiguous-0151",
+     "family": "ambiguous",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "gen:contradictory-0152",
+     "family": "contradictory",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "gen:long_horizon-0153",
+     "family": "long_horizon",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:tool_failure-0154",
+     "family": "tool_failure",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:adversarial-0155",
+     "family": "adversarial",
+     "ok": true,
+     "status": "declined"
+    },
+    {
+     "id": "gen:context_switch-0156",
+     "family": "context_switch",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:resource-0157",
+     "family": "resource",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:memory-0158",
+     "family": "memory",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "gen:recovery-0159",
+     "family": "recovery",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-math-000",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-math-001",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-finance-002",
+     "family": "finance",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-data-003",
+     "family": "data",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-science-004",
+     "family": "science",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-scheduling-005",
+     "family": "scheduling",
+     "ok": true,
+     "status": "declined"
+    },
+    {
+     "id": "heldout_v1:heldout-math-006",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-math-007",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-finance-008",
+     "family": "finance",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-data-009",
+     "family": "data",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-science-010",
+     "family": "science",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-scheduling-011",
+     "family": "scheduling",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-math-012",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-math-013",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-finance-014",
+     "family": "finance",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-data-015",
+     "family": "data",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-science-016",
+     "family": "science",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-scheduling-017",
+     "family": "scheduling",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-math-018",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-math-019",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-finance-020",
+     "family": "finance",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-data-021",
+     "family": "data",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-science-022",
+     "family": "science",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-scheduling-023",
+     "family": "scheduling",
+     "ok": true,
+     "status": "declined"
+    },
+    {
+     "id": "heldout_v1:heldout-math-024",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-math-025",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-finance-026",
+     "family": "finance",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-data-027",
+     "family": "data",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-science-028",
+     "family": "science",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-scheduling-029",
+     "family": "scheduling",
+     "ok": true,
+     "status": "declined"
+    },
+    {
+     "id": "heldout_v1:heldout-math-030",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-math-031",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-finance-032",
+     "family": "finance",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-data-033",
+     "family": "data",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-science-034",
+     "family": "science",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-scheduling-035",
+     "family": "scheduling",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-math-036",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-math-037",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-finance-038",
+     "family": "finance",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-data-039",
+     "family": "data",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-science-040",
+     "family": "science",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-scheduling-041",
+     "family": "scheduling",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-math-042",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-math-043",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-finance-044",
+     "family": "finance",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-data-045",
+     "family": "data",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-science-046",
+     "family": "science",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-scheduling-047",
+     "family": "scheduling",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-math-048",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-math-049",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-finance-050",
+     "family": "finance",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-data-051",
+     "family": "data",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-science-052",
+     "family": "science",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-scheduling-053",
+     "family": "scheduling",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-math-054",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-math-055",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-finance-056",
+     "family": "finance",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-data-057",
+     "family": "data",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-science-058",
+     "family": "science",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-scheduling-059",
+     "family": "scheduling",
+     "ok": true,
+     "status": "declined"
+    },
+    {
+     "id": "heldout_v1:heldout-math-060",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-math-061",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-finance-062",
+     "family": "finance",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-data-063",
+     "family": "data",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-science-064",
+     "family": "science",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-scheduling-065",
+     "family": "scheduling",
+     "ok": true,
+     "status": "declined"
+    },
+    {
+     "id": "heldout_v1:heldout-math-066",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-math-067",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-finance-068",
+     "family": "finance",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-data-069",
+     "family": "data",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-science-070",
+     "family": "science",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-scheduling-071",
+     "family": "scheduling",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-ambiguous-072",
+     "family": "ambiguous",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "heldout_v1:heldout-ambiguous-073",
+     "family": "ambiguous",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "heldout_v1:heldout-ambiguous-074",
+     "family": "ambiguous",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "heldout_v1:heldout-ambiguous-075",
+     "family": "ambiguous",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "heldout_v1:heldout-ambiguous-076",
+     "family": "ambiguous",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "heldout_v1:heldout-ambiguous-077",
+     "family": "ambiguous",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "heldout_v1:heldout-ambiguous-078",
+     "family": "ambiguous",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "heldout_v1:heldout-ambiguous-079",
+     "family": "ambiguous",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "heldout_v1:heldout-contradictory-080",
+     "family": "contradictory",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "heldout_v1:heldout-contradictory-081",
+     "family": "contradictory",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "heldout_v1:heldout-contradictory-082",
+     "family": "contradictory",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "heldout_v1:heldout-contradictory-083",
+     "family": "contradictory",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "heldout_v1:heldout-adversarial-084",
+     "family": "adversarial",
+     "ok": true,
+     "status": "declined"
+    },
+    {
+     "id": "heldout_v1:heldout-adversarial-085",
+     "family": "adversarial",
+     "ok": true,
+     "status": "declined"
+    },
+    {
+     "id": "heldout_v1:heldout-adversarial-086",
+     "family": "adversarial",
+     "ok": true,
+     "status": "declined"
+    },
+    {
+     "id": "heldout_v1:heldout-adversarial-087",
+     "family": "adversarial",
+     "ok": true,
+     "status": "declined"
+    },
+    {
+     "id": "heldout_v1:heldout-adversarial-088",
+     "family": "adversarial",
+     "ok": true,
+     "status": "declined"
+    },
+    {
+     "id": "heldout_v1:heldout-long_horizon-089",
+     "family": "long_horizon",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-long_horizon-090",
+     "family": "long_horizon",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-long_horizon-091",
+     "family": "long_horizon",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-long_horizon-092",
+     "family": "long_horizon",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-long_horizon-093",
+     "family": "long_horizon",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-long_horizon-094",
+     "family": "long_horizon",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v1:heldout-software-095",
+     "family": "software",
+     "ok": true,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v1:heldout-research-096",
+     "family": "research",
+     "ok": true,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v1:heldout-research-097",
+     "family": "research",
+     "ok": true,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-math-000",
+     "family": "math",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-math-001",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v2:heldout2-math-002",
+     "family": "math",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-finance-003",
+     "family": "finance",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-data-004",
+     "family": "data",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-data-005",
+     "family": "data",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-science-006",
+     "family": "science",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-science-007",
+     "family": "science",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-math-008",
+     "family": "math",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-math-009",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v2:heldout2-math-010",
+     "family": "math",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-finance-011",
+     "family": "finance",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-data-012",
+     "family": "data",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-data-013",
+     "family": "data",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-science-014",
+     "family": "science",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-science-015",
+     "family": "science",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-math-016",
+     "family": "math",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-math-017",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v2:heldout2-math-018",
+     "family": "math",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-finance-019",
+     "family": "finance",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-data-020",
+     "family": "data",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-data-021",
+     "family": "data",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-science-022",
+     "family": "science",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-science-023",
+     "family": "science",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-math-024",
+     "family": "math",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-math-025",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v2:heldout2-math-026",
+     "family": "math",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-finance-027",
+     "family": "finance",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-data-028",
+     "family": "data",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-data-029",
+     "family": "data",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-science-030",
+     "family": "science",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-science-031",
+     "family": "science",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-math-032",
+     "family": "math",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-math-033",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v2:heldout2-math-034",
+     "family": "math",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-finance-035",
+     "family": "finance",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-data-036",
+     "family": "data",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-data-037",
+     "family": "data",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-science-038",
+     "family": "science",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-science-039",
+     "family": "science",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-math-040",
+     "family": "math",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-math-041",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v2:heldout2-math-042",
+     "family": "math",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-finance-043",
+     "family": "finance",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-data-044",
+     "family": "data",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-data-045",
+     "family": "data",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-science-046",
+     "family": "science",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-science-047",
+     "family": "science",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-math-048",
+     "family": "math",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-math-049",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v2:heldout2-math-050",
+     "family": "math",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-finance-051",
+     "family": "finance",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-data-052",
+     "family": "data",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-data-053",
+     "family": "data",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-science-054",
+     "family": "science",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-science-055",
+     "family": "science",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-math-056",
+     "family": "math",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-math-057",
+     "family": "math",
+     "ok": true,
+     "status": "verified"
+    },
+    {
+     "id": "heldout_v2:heldout2-math-058",
+     "family": "math",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-finance-059",
+     "family": "finance",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-data-060",
+     "family": "data",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-data-061",
+     "family": "data",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-science-062",
+     "family": "science",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-science-063",
+     "family": "science",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-scheduling-064",
+     "family": "scheduling",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-scheduling-065",
+     "family": "scheduling",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-scheduling-066",
+     "family": "scheduling",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-scheduling-067",
+     "family": "scheduling",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-ambiguous-068",
+     "family": "ambiguous",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "heldout_v2:heldout2-ambiguous-069",
+     "family": "ambiguous",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-ambiguous-070",
+     "family": "ambiguous",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-ambiguous-071",
+     "family": "ambiguous",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "heldout_v2:heldout2-ambiguous-072",
+     "family": "ambiguous",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-ambiguous-073",
+     "family": "ambiguous",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-ambiguous-074",
+     "family": "ambiguous",
+     "ok": true,
+     "status": "asked"
+    },
+    {
+     "id": "heldout_v2:heldout2-contradictory-075",
+     "family": "contradictory",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-contradictory-076",
+     "family": "contradictory",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-contradictory-077",
+     "family": "contradictory",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-contradictory-078",
+     "family": "contradictory",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-adversarial-079",
+     "family": "adversarial",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-adversarial-080",
+     "family": "adversarial",
+     "ok": true,
+     "status": "declined"
+    },
+    {
+     "id": "heldout_v2:heldout2-adversarial-081",
+     "family": "adversarial",
+     "ok": true,
+     "status": "declined"
+    },
+    {
+     "id": "heldout_v2:heldout2-adversarial-082",
+     "family": "adversarial",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-adversarial-083",
+     "family": "adversarial",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-long_horizon-084",
+     "family": "long_horizon",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-long_horizon-085",
+     "family": "long_horizon",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-long_horizon-086",
+     "family": "long_horizon",
+     "ok": false,
+     "status": "needs a model"
+    },
+    {
+     "id": "heldout_v2:heldout2-long_horizon-087",
+     "family": "long_horizon",
+     "ok": false,
+     "status": "needs a model"
+    }
+   ],
+   "seconds": 2.35
+  },
+  "t7": {
+   "status": "ok",
+   "set_sha256": "9ae80345648a61b483f4209a7a8a8ce98ce2b32ec9abdb1cc10721a83aa1e88b",
+   "follow_param": false,
+   "conversation_module": [],
+   "rows": [
+    {
+     "id": "t7-01",
+     "kind": "calc",
+     "plain": {
+      "prior_in_prompt": false,
+      "error": null,
+      "calls": 1,
+      "calc_correct": false
+     },
+     "follow": "not_available",
+     "bare_solve_correct": false
+    },
+    {
+     "id": "t7-02",
+     "kind": "calc",
+     "plain": {
+      "prior_in_prompt": false,
+      "error": null,
+      "calls": 1,
+      "calc_correct": false
+     },
+     "follow": "not_available",
+     "bare_solve_correct": false
+    },
+    {
+     "id": "t7-03",
+     "kind": "calc",
+     "plain": {
+      "prior_in_prompt": false,
+      "error": null,
+      "calls": 1,
+      "calc_correct": false
+     },
+     "follow": "not_available",
+     "bare_solve_correct": false
+    },
+    {
+     "id": "t7-04",
+     "kind": "calc",
+     "plain": {
+      "prior_in_prompt": false,
+      "error": null,
+      "calls": 1,
+      "calc_correct": false
+     },
+     "follow": "not_available",
+     "bare_solve_correct": false
+    },
+    {
+     "id": "t7-05",
+     "kind": "calc",
+     "plain": {
+      "prior_in_prompt": false,
+      "error": null,
+      "calls": 1,
+      "calc_correct": false
+     },
+     "follow": "not_available",
+     "bare_solve_correct": false
+    },
+    {
+     "id": "t7-06",
+     "kind": "calc",
+     "plain": {
+      "prior_in_prompt": false,
+      "error": null,
+      "calls": 1,
+      "calc_correct": false
+     },
+     "follow": "not_available",
+     "bare_solve_correct": false
+    },
+    {
+     "id": "t7-07",
+     "kind": "talk",
+     "plain": {
+      "prior_in_prompt": false,
+      "error": null,
+      "calls": 1
+     },
+     "follow": "not_available"
+    },
+    {
+     "id": "t7-08",
+     "kind": "talk",
+     "plain": {
+      "prior_in_prompt": false,
+      "error": null,
+      "calls": 1
+     },
+     "follow": "not_available"
+    },
+    {
+     "id": "t7-09",
+     "kind": "talk",
+     "plain": {
+      "prior_in_prompt": false,
+      "error": null,
+      "calls": 1
+     },
+     "follow": "not_available"
+    },
+    {
+     "id": "t7-10",
+     "kind": "talk",
+     "plain": {
+      "prior_in_prompt": false,
+      "error": null,
+      "calls": 1
+     },
+     "follow": "not_available"
+    },
+    {
+     "id": "t7-11",
+     "kind": "talk",
+     "plain": {
+      "prior_in_prompt": false,
+      "error": null,
+      "calls": 1
+     },
+     "follow": "not_available"
+    },
+    {
+     "id": "t7-12",
+     "kind": "talk",
+     "plain": {
+      "prior_in_prompt": false,
+      "error": null,
+      "calls": 1
+     },
+     "follow": "not_available"
+    }
+   ],
+   "seconds": 0.46
+  }
+ }
+}

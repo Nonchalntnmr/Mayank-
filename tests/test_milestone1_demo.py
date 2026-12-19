@@ -206,13 +206,13 @@ def test_milestone1_sixteen_steps(tmp_path):
     w = c2.post(f"/v1/projects/{pid}/chat", headers=h, json={"message": "Fix the annualisation to 252 trading days.",
                                                              "provider": "openai"}).json()
     assert w["status"] == "awaiting_approval" and (repo / "src" / "sharpe.py").read_text() == SHARPE_365
-    w2 = c2.post(f"/v1/tasks/{w['pending'][0]}/approve", headers=h).json()
+    w2 = c2.post(f"/v1/tasks/{w['pending'][0]}/approve", headers={**h, "X-Mayank-Approver": c2.app.state.approver}).json()
     assert (repo / "src" / "sharpe.py").read_text() == SHARPE_252
     write = c2.get(f"/v1/tasks/{w['pending'][0]}", headers=h).json()
     assert write["status"] == "succeeded" and write["result"]["sha256_before"] != write["result"]["sha256_after"]
     assert w2["status"] == "awaiting_approval"  # run_tests next
     test_task = w2["pending"][0]
-    done = c2.post(f"/v1/tasks/{test_task}/approve", headers=h).json()
+    done = c2.post(f"/v1/tasks/{test_task}/approve", headers={**h, "X-Mayank-Approver": c2.app.state.approver}).json()
     assert done["status"] == "done" and done["text"] == "check.py passes."
     assert c2.get(f"/v1/tasks/{test_task}", headers=h).json()["result"]["exit_code"] == 0
     claim_b = next(c for c in c2.get(f"/v1/projects/{pid}/claims", headers=h).json() if c["id"] != claim_a["id"])

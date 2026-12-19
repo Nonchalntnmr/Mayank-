@@ -35,6 +35,8 @@ from pydantic.alias_generators import to_camel
 
 from .adapters.render import _clean
 from .registry import model_identity, vendor_of
+from .sovereignty.content import assert_safe_payload, labels
+from .sovereignty.credentials import find_credentials
 from .tasks import MODEL_HIDDEN
 from .types import new_id, utcnow
 from .workspace import ProviderAccessDenied
@@ -46,6 +48,13 @@ DECISIONS = ("verified", "refuted")
 _REF = re.compile(r"\b(?:task|note|mem|clm)_[0-9a-f]{20}\b")
 _FENCES = re.compile(r"<\s*/?\s*(project|claim|evidence)\b", re.IGNORECASE)
 
+
+
+def _credentials(text: str) -> list[str]:
+    """Credential-shaped kinds in `text`, also as it reads once JSON escaping (\\" and \\n) is undone: evidence
+    is sent as JSON, where `DB_PASSWORD = "..."` becomes `DB_PASSWORD = \\"...\\"` (S3)."""
+    plain = text.replace('\\"', '"').replace("\\n", "\n")
+    return sorted(set(labels(text) + find_credentials(text) + find_credentials(plain)))
 
 class AgentMessage(BaseModel):
     """The message format between CI and any model it delegates to. camelCase on the wire."""
@@ -347,6 +356,8 @@ class Gateway:
             text, why = self._resolve_ref(user_id, project, vendor, recipient, ref, xtask)
             if text is None:
                 withheld.append({"ref": ref, "reason": why})
+            elif found := _credentials(text):   # S3: evidence another vendor is sent is scanned like every other payload
+                withheld.append({"ref": ref, "reason": "holds a credential-shaped value (" + ", ".join(found)[:100] + ")"})
             else:
                 sent.append((ref, text))
 
@@ -369,6 +380,9 @@ class Gateway:
             claim=claim["statement"], evidence_refs=[ref for ref, _ in sent],
             uncertainty=claim.get("uncertainty") or None, requested_action="verify_claim",
             authorization_scope=list(SCOPES), timestamp=utcnow().isoformat())
+        if _credentials(user):
+            raise ValueError("the evidence message holds a credential-shaped value; nothing was sent")
+        assert_safe_payload(user)   # S3: the whole message, last, before anything is recorded or sent
         sha = hashlib.sha256((VERIFIER_SYSTEM + "\n\n" + user).encode()).hexdigest()
         out_id = self._record(user_id, out, {"vendor": vendor, "rendered_sha256": sha, "withheld": withheld})
         self.audit.append(user_id, "exchange.send", project=project_id, claim=claim_id, message=out_id,

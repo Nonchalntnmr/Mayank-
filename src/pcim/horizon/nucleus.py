@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import datetime as dt
 import math
+import os
 
 import numpy as np
 
@@ -46,7 +47,8 @@ STATE_LABEL = {
     "execute": "executing", "complete": "", "halted": "halted", "error": "", "objective": "objective",
 }
 CLAIM_COLOUR = {"pending": P.ink3, "sourced": P.plat, "unsupported": P.ink3, "agreed": P.cyan,
-                "disputed": P.amber, "contested": P.amber, "computed": P.ink}
+                "disputed": P.amber, "contested": P.amber, "computed": P.ink,
+                "contradicted": P.amber, "partial": P.ink3}
 
 
 def _ease(cur: float, target: float, dt_s: float, rate: float) -> float:
@@ -133,6 +135,8 @@ def _hash01(s: str) -> float:
 class Nucleus:
     def __init__(self, structure_n: int = 320, reduced: bool = False, body: bool = True):
         self.reduced = reduced
+        self.ambient = os.environ.get("MAYANK_AMBIENT", "") not in ("", "0")   # drift at rest: off unless asked for
+        self.ta = 0.0   # the clock of ambient motion: it runs only while something real is happening (or ambient is on)
         self.set_structure(structure_n)
         self.ids: list[str] = []
         self.index: dict[str, int] = {}
@@ -311,9 +315,12 @@ class Nucleus:
     def step(self, dt_s: float) -> None:
         dt_s = min(dt_s, 0.25)
         self.t += dt_s
-        spin = 0.0 if self.reduced else IDLE_SPIN * (0.55 if self.state in ("verify", "contradiction") else 1.0)
+        moving = self.ambient or self.state not in ("idle", "halted")   # at rest, with no event, nothing drifts
+        if moving:
+            self.ta += dt_s
+        spin = 0.0 if (self.reduced or not moving) else IDLE_SPIN * (0.55 if self.state in ("verify", "contradiction") else 1.0)
         self.spin = (self.spin + spin * dt_s + math.pi) % (2 * math.pi) - math.pi
-        sway = 0.0 if self.reduced else 0.22 * math.sin(self.t * 0.11)
+        sway = 0.0 if self.reduced else 0.22 * math.sin(self.ta * 0.11)
         if self.pin_meaning:
             self.form_target = 1.0
         elif self.state in ("idle", "error", "halted") and self.t - self.state_since > 6.0:
@@ -337,7 +344,7 @@ class Nucleus:
         for b in self.branches:
             b["grow"] = min(1.0, b["grow"] + dt_s / (0.01 if self.reduced else 0.5))
         for c in self.claims:
-            want = 1.0 if c["state"] in ("disputed", "contested") else 0.0
+            want = 1.0 if c["state"] in ("disputed", "contested", "contradicted") else 0.0
             c["split"] = _ease(c["split"], want, dt_s, 3.0)
         for p in self.paths:
             p[1] -= dt_s / 1.4
@@ -502,7 +509,7 @@ class Nucleus:
         w, h = cv.w, cv.h
         aspect = 1.0   # braille dots are near square (2 wide x 4 tall in a 1:2 cell)
         labels = []
-        breathe = 0.0 if self.reduced else 0.012 * math.sin(self.t * 0.9)
+        breathe = 0.0 if self.reduced else 0.012 * math.sin(self.ta * 0.9)
         # the body: the page's points, coloured as its shader colours them, fading as the records leave it
         if self.body is not None and self.form < 0.98:
             self._draw_body(cv, w, h, aspect, breathe)
@@ -512,7 +519,7 @@ class Nucleus:
             seed = self.struct_seed[::step]
             s = self.struct[::step] * (1.0 + breathe)
             wob = 0.0 if self.reduced else 0.015
-            s = s + wob * np.stack([np.sin(self.t * 0.4 + seed), np.cos(self.t * 0.31 + seed), np.zeros(len(s))], 1)
+            s = s + wob * np.stack([np.sin(self.ta * 0.4 + seed), np.cos(self.ta * 0.31 + seed), np.zeros(len(s))], 1)
             sx, sy, sz, _ = self._project(s, w, h, aspect)
             depth = np.clip(0.55 - sz * 0.25, 0.15, 0.8)
             dim = 0.20 if self.state in ("intent", "retrieve", "verify", "contradiction") else 0.30
