@@ -36,6 +36,7 @@ import threading
 import time
 from pathlib import Path
 
+from .adapters.base import keeping_warm
 from .adapters.mock_agent import MockAgentAdapter
 from .adapters.render import _clean, _label
 from .engine import PersonalCI, in_scope
@@ -589,7 +590,8 @@ class Agent:
                 from .sovereignty.content import assert_safe_payload
                 tools = self._tools(user_id, project_id)
                 assert_safe_payload({"system": st["system"], "messages": st["messages"], "tools": tools})
-                step = ad.agent_step(st["system"], st["messages"], tools)
+                with keeping_warm():  # the next step's CLI starts while this one runs (claude-cli)
+                    step = ad.agent_step(st["system"], st["messages"], tools)
             except Exception as e:  # recorded and re-raised, never swallowed; the transcript so far is saved
                 self.audit.append(user_id, "model.error", project=project_id, session=sid, provider=st["provider"],
                                   error=type(e).__name__)

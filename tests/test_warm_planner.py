@@ -15,7 +15,7 @@ import pytest
 
 from pcim import planner
 from pcim.adapters import claude_cli as cc
-from pcim.adapters.base import RenderedPrompt, streaming
+from pcim.adapters.base import RenderedPrompt, keep_warm_wanted, keeping_warm, streaming
 from pcim.adapters.claude_cli import ClaudeCLIAdapter, ClaudeCLIError
 from pcim.engine import PersonalCI
 from pcim.horizon import tui
@@ -36,8 +36,8 @@ def empty_pool():
 class _Started:
     """A started CLI waiting on stdin."""
 
-    def __init__(self, argv, kw, timeout_first=False):
-        self.args, self.kw = argv, kw
+    def __init__(self, argv, kw, timeout_first=False, result=None):
+        self.args, self.kw, self.result = argv, kw, result or RESULT
         self.given, self.killed, self.returncode = None, False, None
         self._timeout_first = timeout_first
         system_file = argv[argv.index("--system-prompt-file") + 1]
@@ -51,7 +51,7 @@ class _Started:
             self._timeout_first = False
             raise subprocess.TimeoutExpired(self.args, timeout)
         self.given, self.returncode = input, 0
-        return json.dumps(RESULT), ""
+        return json.dumps(self.result), ""
 
     def poll(self):
         return self.returncode
@@ -60,15 +60,15 @@ class _Started:
         self.killed, self.returncode = True, -9
 
 
-def _adapter(started, cold, **kw):
+def _adapter(started, cold, result=None, **kw):
     def popen(argv, **k):
-        p = _Started(argv, k)
+        p = _Started(argv, k, result=result)
         started.append(p)
         return p
 
     def run(argv, **k):
         cold.append((argv, k.get("input")))
-        return subprocess.CompletedProcess(argv, 0, stdout=json.dumps(RESULT), stderr="")
+        return subprocess.CompletedProcess(argv, 0, stdout=json.dumps(result or RESULT), stderr="")
     return ClaudeCLIAdapter(model="haiku", runner=run, popen=popen, isolate_identity=False, **kw)
 
 
@@ -168,6 +168,67 @@ def test_a_warm_call_that_times_out_is_killed_and_says_so():
     with pytest.raises(ClaudeCLIError) as e:
         a.generate(RenderedPrompt(system="SYS", user="q"))
     assert e.value.kind == "timeout" and started[0].killed and not started[0].system_file.exists()
+
+
+def test_at_most_warm_max_wait_at_once_and_the_oldest_goes_first():
+    started, cold = [], []
+    a = _adapter(started, cold)
+    for system in ("A", "B", "C", "D"):
+        a.prewarm(system)
+    assert len(cc._WARM) == cc.WARM_MAX == 3
+    assert started[0].killed and not any(p.killed for p in started[1:])
+
+
+# ------------------------------------------------------------------ an agent's steps
+AGENT_REPLY = dict(RESULT, result=json.dumps({"text": "ok", "tool_calls": []}))
+TOOLS = [{"name": "read_file", "description": "Read a file.", "input_schema": {"type": "object"}}]
+
+
+def test_each_step_of_an_agent_starts_the_next_steps_cli_while_it_runs():
+    started, cold = [], []
+    a = _adapter(started, cold, result=AGENT_REPLY)
+    msgs = [{"role": "user", "content": "go"}]
+    with keeping_warm():
+        assert a.agent_step("You help.", msgs, TOOLS).text == "ok"
+    assert len(cold) == 1 and len(started) == 1 and started[0].given is None   # step 1 cold, step 2's CLI started
+    assert started[0].system_at_start.endswith("You help.")                     # the same system prompt, PROTOCOL first
+    with keeping_warm():
+        a.agent_step("You help.", msgs, TOOLS)
+    assert started[0].given is not None and len(cold) == 1 and len(started) == 2
+    a.agent_step("You help.", msgs, TOOLS)                                       # outside an agent's loop
+    assert len(started) == 2 and started[1].given is not None and not cc._WARM  # took the last one, started none
+
+
+def test_a_one_shot_agent_step_leaves_nothing_running():
+    started, cold = [], []
+    a = _adapter(started, cold, result=AGENT_REPLY)
+    a.agent_step("Assess this claim.", [{"role": "user", "content": "x"}], TOOLS)   # exchange.py's verifier, say
+    assert started == [] and len(cold) == 1 and not cc._WARM and keep_warm_wanted() is False
+
+
+def test_the_agent_loop_asks_for_it_on_every_step(tmp_path):
+    from test_alter_goals import RUN, W, Here, runner, start
+    from pcim.adapters.mock_agent import MockAgentAdapter
+    from pcim.workspace import Workspace
+    seen = []
+
+    class Recording(MockAgentAdapter):
+        def agent_step(self, system, messages, tools, max_tokens=None):
+            seen.append(keep_warm_wanted())
+            return super().agent_step(system, messages, tools, max_tokens)
+    ci = PersonalCI(tmp_path / "data", seed=0)
+    ci.onboard("u", "U", providers=("mock",))
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "calc.py").write_text("def add(a, b):\n    return a - b\n")
+    ws = Workspace(ci)
+    p = ws.create_project("u", "Calc", objective="ship add()")
+    from test_alter_goals import CHECK
+    ws.authorize_workspace("u", p.id, str(repo), run_argv=CHECK, allow_write=True)
+    r, _ = runner(ci, Here(p.id, "Calc", {"mock"}, str(repo)), [])
+    r.agent.set_adapter("mock", None, Recording(script=[W(), RUN(), {"text": "Fixed add(); tests pass."}]))
+    r.run(start(r).id)
+    assert len(seen) >= 2 and all(seen) and keep_warm_wanted() is False
 
 
 # ------------------------------------------------------------------ the planner and the runtime
