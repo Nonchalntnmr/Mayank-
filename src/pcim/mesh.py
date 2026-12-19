@@ -205,7 +205,7 @@ def bench_embed(sentences: int = 64, reps: int = 3) -> dict | None:
     except Exception:  # noqa: BLE001 - not installed / not cached: nothing to measure
         return None
     rates = [sentences / t for t in _timed(lambda: emb.embed(texts), reps)]
-    return _summary(rates, "sentences/s", reps, f"{DEFAULT_SEMANTIC_MODEL}, batch of {sentences}")
+    return _summary(rates, "sentences/s", reps, f"{DEFAULT_SEMANTIC_MODEL} ({emb.runtime}), batch of {sentences}")
 
 
 def bench_server(base_url: str, model: str, timeout: float = 60.0) -> dict | None:

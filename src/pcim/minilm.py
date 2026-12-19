@@ -228,6 +228,14 @@ class MiniLM:
         return pooled / np.maximum(np.linalg.norm(pooled, axis=1, keepdims=True), 1e-12)
 
 
+def _weights(folder: Path) -> Path:
+    """The snapshot's one safetensors file, the encoder's weights. Weights split across files are not supported."""
+    found = sorted(folder.glob("*.safetensors"))
+    if len(found) != 1:
+        raise ValueError(f"{len(found)} safetensors files, not one")
+    return found[0]
+
+
 def _json(path: Path) -> dict:
     return json.loads(path.read_text()) if path.exists() else {}
 
@@ -285,6 +293,6 @@ def _load(folder: Path) -> "MiniLM | str":
         tok = Tokenizer.from_file(str(folder / "tokenizer.json"))
         tok.enable_truncation(max_length=max_len)  # the file's own settings (128, padded) are not what is used
         tok.no_padding()
-        return MiniLM(read_safetensors(folder / "model.safetensors"), cfg, tok, max_len)
+        return MiniLM(read_safetensors(_weights(folder)), cfg, tok, max_len)
     except Exception as e:  # a missing or unexpected file: sentence-transformers handles it as before
         return f"{type(e).__name__}: {e}"
