@@ -130,7 +130,7 @@ def test_the_narration_says_the_captions_the_page_shows():
         b = (SITE / "voice" / f["file"]).read_bytes()
         assert b[4:8] == b"ftyp" and b[8:12] == b"M4A ", f["file"]   # AAC in an MPEG-4 audio file
         assert len(b) < 150_000
-    assert 120 <= sum(f["seconds"] for f in man["files"]) <= 180     # the story, said, is under three minutes
+    assert 45 <= sum(f["seconds"] for f in man["files"]) <= 90
 
 
 def test_a_changed_caption_drops_the_voice():
@@ -181,9 +181,9 @@ def test_the_demo_tells_one_story_in_plain_words():
     story = re.search(r"const STORY = \[(.*?)\n\];", APP, re.S).group(1)
     steps = re.findall(r'\{ form: "([a-z]+)", text: "[^"]+",\s*math: ', story)
     assert len(steps) == len(re.findall(r'\{ form: "', story)), "every step shows an overlay"
-    assert set(steps) <= forms and {"human", "network", "hypotheses", "execution", "you"} <= set(steps)
+    assert set(steps) <= forms and {"human", "hypotheses", "you"} <= set(steps)
     overlays = story + "".join(re.search(rf"function {f}\(.*?\n\}}", APP, re.S).group(0)
-                               for f in ("chainPlain", "checkedPlain", "evidencePlain", "scorePlain"))
+                               for f in ("chainPlain",))
     for notation in ("logit", "PCA", "SHA-256", "Σ", "Brier", "Bayes", " BF", "P(", "odds", "<sub>", "<sup>", "⁄", " × "):
         assert notation not in overlays, notation
     acts = re.search(r"const STORY_ACTS = \{(.*?)\n\};", APP, re.S).group(1)
@@ -304,22 +304,21 @@ def test_the_demos_what_if_is_what_alter_itself_would_do(tmp_path, monkeypatch):
                            "sixteen seventeen eighteen nineteen twenty".split()))
     before, after = js["r"]["whatif"]["before"], out["belief"]["effective"]
     flipped = (before >= 0.5 > after) + sum(p["before"] >= 0.5 > p["after"] for p in py.values())
-    assert f"Sam is only {pc(before)} percent sure of that" in said
-    assert f"The assumption drops from {pc(before)} to {pc(after)} percent" in said
-    assert f"{words[len(py)]} of these beliefs rest on one assumption" in said
-    assert f"{words[flipped].capitalize()} parts of the plan that looked likely are now unlikely" in said   # crossed even odds
+    assert "two million dollars" in said
+    assert f"from {pc(before)} percent to {pc(after)} percent" in said
+    assert f"{words[len(py)].capitalize()} beliefs in the plan depend" in said
+    assert f"{words[flipped].capitalize()} beliefs cross below fifty percent" in said   # crossed even odds
     # the spine the talk climbs (storyPlan): the deepest belief, back through the deepest of what it rests on
     spine, cur = [], max(py.values(), key=lambda p: p["depth"])["id"]
     while cur != root:
         spine.insert(0, cur)
         cur = max(py[cur]["via"], key=lambda v: py[v]["depth"] if v in py else 0)
     assert len(spine) == max(p["depth"] for p in py.values())
-    assert "Step by step, the plan looks safe" in said              # every step up the plan stands at 90 percent or more
+    # The scenario starts with each dependent claim on the spine above 90 percent.
     assert all(round(vals[k][0], 9) >= 0.9 for k in spine), [(label[k], vals[k][0]) for k in spine]
-    # the two the talk names both cross even odds, and both are on the spine
+    # The budget decision the story names crosses even odds.
     find = lambda start: next(k for k in py if label[k].startswith(start))
-    named = {"moving two million dollars from cool roofs to street trees": find("Move the $2M cool-roof programme"),
-             "talk to the council in March": find("I should present the planting plan to the council")}
+    named = {"shifting money from cool roofs to trees": find("Move the $2M cool-roof programme")}
     for words_said, k in named.items():
         assert words_said in said and k in spine and py[k]["before"] >= 0.5 > py[k]["after"], label[k]
 

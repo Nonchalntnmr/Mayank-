@@ -3988,6 +3988,7 @@ async function replayLoop() {
   $("#livedot").classList.remove("on"); $("#livedot").classList.add("replay");   // not the green of a live feed
   $("#livetext").title = "Nothing here is happening now: these few events were recorded once, on made-up data, and play again and again.";
   if (!rec.events.length) return;
+  storyAuditEvent = rec.events[0];
   for (;;) {
     let at = 0;
     for (const ev of rec.events) {
@@ -4186,35 +4187,32 @@ async function start() {
 // Only a static build shows any of it: scripts/mayank_static.py passes the links, and the local app has none.
 const N_REC = () => S.model.entities.length.toLocaleString(), N_REL = () => S.model.links.length.toLocaleString();
 const STORY = [
-  { form: "human", text: "Every time you open a new chat, your AI has forgotten you. You explain yourself again, and again. ALTER remembers. This is one person's memory, kept on their own computer. Each point of light is something it knows about them: a fact, a goal, a decision, a doubt.",
-    math: () => `${N_REC()} things remembered<small>made-up, for this demonstration · kept on the person's own computer, not on anyone's server</small>`,
-    chapter: "It remembers you", quote: "Your AI should remember you." },
-  { form: "network", text: "It also remembers how those things connect. This supports that. This contradicts that. This came from there. That matters, because when one thing changes, everything resting on it should change too.",
-    math: () => `${N_REL()} connections<small>each line: one thing supporting, contradicting or coming from another</small>` },
-  { form: "constellation", text: "Arranged by meaning, the things a person keeps returning to gather together. You can see, at a glance, what someone cares about.",
-    math: `similar things sit together<small>arranged by what each one means, not by when it was written</small>` },
-  { form: "constellation", text: "Ask it about anything, and what it knows about that comes to you. Here: does tree canopy cool a street? The closer something is to the question, the nearer the centre it sits.",
-    math: `the closer, the nearer the centre<small>each thing as near the middle as it is close to the question · found here by its words</small>`,
-    act: "gather", quote: "Ask, and it comes to you." },
-  { form: "hypotheses", text: "Now meet Sam, who is planning street trees to cool a hot city. Each peak is something Sam believes, and its height is how sure Sam is. Step by step, the plan looks safe. But fifteen of these beliefs rest on one assumption: that it is the trees that cool a street, and not the wealth of the neighbourhoods that have them. Sam is only 69 percent sure of that.",
-    math: () => chainPlain(false), act: "web", chapter: "How sure is Sam?" },
-  { form: "hypotheses", text: "Then a new study arrives. When streets with the same income are compared, the cooling disappears. That is strong evidence against the assumption. Watch what happens.",
-    math: () => evidencePlain(), act: "web", then: "whatif", at: 0.6, pause: 2200, keep: true, chapter: "One fact", quote: "One fact." },
-  { form: "hypotheses", text: "The assumption drops from 69 to 18 percent, and everything built on it drops too, one step at a time. Thirteen parts of the plan that looked likely are now unlikely, including moving two million dollars from cool roofs to street trees, and Sam's talk to the council in March. One fact moved the whole plan.",
-    math: () => chainPlain(true), act: "whatif", keep: true, quote: "One fact moved the whole plan." },
-  { form: "hypotheses", text: "A notes app would have changed one line and left the rest of the plan standing, and wrong. ALTER shows Sam what to check first: the question that the most depends on. And it keeps score, so Sam can see whether weighing the evidence is making them less wrong over time.",
-    math: () => scorePlain(), then: "first", at: 0.4, keep: true },
-  { form: "execution", text: "When ALTER does work, it checks before it says done. Code is run against tests. Writing is held to what was asked. Answers point to where they came from. Done means checked, not just that a model said so.",
-    math: () => checkedPlain(), act: "execution",
-    chapter: "It checks its work" },
-  { form: "timeline", text: "And it grows. Every belief revised, every skill practised, every goal finished is kept, so the next answer starts from everything that came before it. That is what we mean by intelligence that compounds.",
-    math: `every day builds on the last<small>each point arrives when it was written</small>`, act: "timelapse", chapter: "It grows" },
-  { form: "you", text: "And it all belongs to the person. It lives on their own computer. They choose which AI sees what, they can read everything it did, and they can erase it all, at any time. Everything you have seen here is made-up demonstration data.",
-    math: `on your computer · you choose what each AI sees · erase it any time<small>every action is written to a log the person can check</small>`,
-    chapter: "It is yours" },
+  { form: "human", text: "Sam is deciding where to spend two million dollars. One study takes confidence in street trees from 69 percent to 18 percent. Which parts of the plan need another look?",
+    math: "Made-up city planning case", chapter: "Sam’s decision" },
+  { form: "hypotheses", text: "Sam thinks trees cool the street. Wealthier neighbourhoods also have more trees. Fifteen beliefs in the plan depend on telling those effects apart.",
+    math: () => chainPlain(false), chapter: "The assumption", act: "web" },
+  { form: "hypotheses", text: "In this example, the cooling disappears when streets with similar incomes are compared. Watch confidence change along each connection.",
+    math: () => storyEvidence(), chapter: "The new evidence", act: "whatif" },
+  { form: "hypotheses", text: "Thirteen beliefs cross below fifty percent. Before shifting money from cool roofs to trees, Sam can inspect the assumption behind that decision.",
+    math: () => chainPlain(true), chapter: "What to check first", act: "whatif", then: "first", at: 0.65, keep: true },
+  { form: "you", text: "The installed app keeps Sam’s records on Sam’s computer. With permission, selected context can go to the model provider. Sam can inspect the audit log.",
+    math: () => storyAudit(), chapter: "What leaves the computer" },
+  { form: "hypotheses", text: "Try the same assumption with weaker evidence. Choose a belief, pick a strength, and compare the result. This made-up case runs in your browser.",
+    math: '<button type="button" data-s="try" class="primary">Try your own evidence</button>', chapter: "Your turn" },
 ];
-const STORY_END = "Intelligence should compound. Every belief you revise, every skill you prove, every goal you finish should make the next one easier. ALTER is an early alpha, and whether it truly helps people is still being tested. Now it is your turn: tap any belief and test it with a fact of your own. Or see why ALTER exists, and try it on your own computer.";
-const STORY_END_QUOTE = "Intelligence should compound.";
+const STORY_END = "ALTER is an early alpha. Whether it improves real decisions is still being tested.";
+const STORY_END_QUOTE = "";
+function storyEvidence() {
+  const plan = story.plan;
+  if (!plan) return "";
+  const factor = plan.r.belief.arithmetic.steps.at(-1).factor;
+  return chainPlain(true) + `<details><summary>Show the rule</summary>The example assigns strong contrary evidence a factor of ${factor}. Multiply the prior odds by this factor, then convert back to a probability. Beliefs that depend on it inherit the change.</details>`;
+}
+function storyAudit() {
+  const ev = storyAuditEvent;
+  return ev ? `Recorded demo event #${esc(String(ev.seq))} <code>${esc(String(ev.event || "activity"))}</code>` : "Local audit log";
+}
+let storyAuditEvent = null;
 let story = null, storyAudio = null;
 const storyMs = text => Math.max(7000, Math.min(16000, 3200 + 46 * text.length));   // about the time it takes to read
 const outward = href => /^https?:/.test(href) ? ' target="_blank" rel="noopener"' : "";
@@ -4378,7 +4376,7 @@ function staticChrome() {
   }
   const L = STATIC.links;
   if (!L) return;
-  $("#brandlinks").innerHTML = `<button type="button" id="storybtn" title="a narrated story, under three minutes">▶ demo</button>`
+  $("#brandlinks").innerHTML = `<button type="button" id="storybtn" title="a six-step guided demo">▶ demo</button>`
     + [["check", "retraction check"], ["why", "why"], ["install", "install"], ["source", "source"]].filter(([k]) => L[k])
         .map(([k, label]) => `<a href="${esc(L[k])}"${outward(L[k])}>${label}</a>`).join("");
   $("#storybtn").onclick = () => startStory();
@@ -4387,6 +4385,15 @@ function staticChrome() {
     const b = e.target.closest("button[data-s]");
     if (!b || !story) return;
     ({ next: () => storyGo(story.i + 1), back: () => storyGo(story.i - 1), again: () => storyGo(0), close: stopStory, try: startTry,
+       pace: () => {
+         story.auto = !story.auto;
+         if (story.auto) storyGo(story.i);
+         else {
+           clearTimeout(story.timer);
+           stopStoryAudio();
+           b.textContent = "Play";
+         }
+       },
        sound: () => {   // blocked: this click is the gesture that lets it play; otherwise a plain on/off
          if (story.blocked) { story.blocked = false; localSet("mayank.storySound", "on"); } else localSet("mayank.storySound", soundOn() ? "off" : "on");
          if (soundOn()) toneCtx();
@@ -4428,7 +4435,7 @@ function startStory() {
   select(-1); clearSearch();
   localSet("mayank.demoSeen", "yes"); $("#storybtn").classList.remove("invite");
   if (TRY.on) tryRestore(false);
-  story = { i: 0, timer: 0, blocked: false };
+  story = { i: 0, timer: 0, blocked: false, auto: false };
   story.plan = storyPlan();
   if (STATIC.voice && soundOn() && navigator.userActivation?.isActive !== false) toneCtx();   // a click: the gesture that lets the cascade be heard
   document.body.classList.add("story");
@@ -4445,16 +4452,16 @@ function storyGo(i) {
   const el = $("#story"), math = typeof st.math === "function" ? st.math() : st.math;
   el.innerHTML = `<div class="in"><div class="caps">${esc(chapterOf(story.i))} · ${story.i + 1} of ${STORY.length}</div><p>${esc(st.text)}</p>`
     + (math ? `<div class="math">${math}</div>` : "")     // the code's own markup; anything from the data is escaped
-    + `<div class="ctl">${soundButton()}<button type="button" data-s="back"${story.i ? "" : " disabled"}>back</button>`
+    + `<div class="ctl">${soundButton()}<button type="button" data-s="pace">${story.auto ? "Pause" : "Play"}</button><button type="button" data-s="back"${story.i ? "" : " disabled"}>back</button>`
     + `<button type="button" data-s="next">next</button><button type="button" data-s="close" aria-label="Close the demo">close</button></div></div>`;
   el.classList.add("show");
   storyQuote(st.quote);
-  const at = story.i, next = () => { if (story && story.i === at) storyGo(at + 1); };
+  const at = story.i, next = () => { if (story && story.auto && story.i === at) storyGo(at + 1); };
   // narrated: the next step comes a beat after the voice ends (and never later than a safety margin); else reading time
   const beat = 900 + (st.pause || 0);
   const after = ms => () => { clearTimeout(story.timer); story.timer = setTimeout(next, ms); };
   const voiced = sayStory(STATIC.voice?.steps?.[at], after(beat), after(storyMs(st.text) + (st.pause || 0)));
-  story.timer = setTimeout(next, voiced ? storyMs(st.text) + 9000 + (st.pause || 0) : storyMs(st.text) + (st.pause || 0));
+  if (story.auto) story.timer = setTimeout(next, voiced ? storyMs(st.text) + 9000 + (st.pause || 0) : 15000);
   storyAct(st, at);
 }
 // What the form shows best: the busiest goal, the outcome most work serves, the most mastered skill.

@@ -77,9 +77,9 @@ def test_the_tour_numbers_are_the_screens_and_the_sound_starts_off():
     assert 'localGet("mayank.storySound", "off") === "on"' in APP
     chain = fn("chainPlain")
     assert "${n + 1} in all, counting itself" in chain and "of the ${P.ids.length} beliefs in this chain" in chain
-    checked = fn("checkedPlain")
-    assert 'e.meta.tool === "run_tests"' in checked and "test runs passed" in checked    # a test result, counted from the data
-    assert "math: () => checkedPlain()" in APP
+    assert "plan.r.belief.arithmetic.steps.at(-1).factor" in fn("storyEvidence")
+    assert "math: () => storyEvidence()" in APP
+
 
 
 def test_a_search_row_that_is_not_about_the_query_is_not_called_close():
