@@ -783,6 +783,12 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
   .uncovered { border-left: 3px solid #d6935f; padding: 4px 0 4px 10px; margin: 10px 0; }
   .uncovered h4 { margin: 0 0 4px; }
   .uncovered ol { margin: 0 0 4px; padding-left: 18px; }
+@media (max-width: 650px) {
+  body.story #story { bottom: max(8px, env(safe-area-inset-bottom)); max-height: 40dvh; overflow-y: auto; }
+  #story .ctl { gap: 8px; }
+  #story .ctl button { min-height: 44px; }
+  #story .math { white-space: normal; }
+}
 </style>
 </head>
 <body>
@@ -904,7 +910,7 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
   <p class="does" id="home-does" aria-live="polite"></p>
   <div class="starters" id="home-starters" role="group" aria-label="Or start from a question the records answer"></div>
   <p class="mem" id="home-mem">You control what MAYANK remembers.</p>
-  <button class="story" id="home-story" hidden>or watch the two-minute story</button>
+  <button class="story" id="home-story" hidden>or try the guided demo</button>
 </div>
 <div class="panel" id="intent" aria-live="polite"></div>
 <button id="watchbtn" class="panel" hidden></button>

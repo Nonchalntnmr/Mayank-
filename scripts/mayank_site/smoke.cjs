@@ -11,8 +11,7 @@
 //   returns it;
 // - Run, pressed on an empty box, opens the recorded test as the main view and moves the focus to it; a hypothesis
 //   nothing recorded matches opens the closest recorded test under a banner that says so;
-// - the demo button closes the home's card, and the demo's fourth step gathers around its question, put back when
-//   the next step comes;
+// - the demo closes the home card, reveals the evidence weight and a recorded event, and offers a what-if;
 // - on a phone, the page reaches ready, Run is a 44 px target, and a thought gathers;
 // - every page is sent with the security headers (CSP with frame-ancestors, nosniff, referrer and permissions
 //   policies) and none of them trips the CSP, the why, evidence and check pages included;
@@ -94,12 +93,14 @@ async function explore(page, text) {
     await p.evaluate(() => window.__mayank.homeOpen(true)); await p.waitForTimeout(400);
     await p.click("#storybtn"); await p.waitForTimeout(800);
     ok("the demo closes the home's card", (await p.evaluate(() => window.__mayank.story)) === 0 && !(await p.evaluate(() => window.__mayank.home.open)));
-    for (let k = 0; k < 3; k++) { await p.click('#story button[data-s="next"]'); await p.waitForTimeout(300); }
-    await p.waitForFunction(() => window.__mayank.gather.on, null, { timeout: 20000 }).catch(() => {});
-    const s = await p.evaluate(() => ({ step: window.__mayank.story, on: window.__mayank.gather.on, n: window.__mayank.gather.n }));
-    ok("the demo's fourth step gathers", s.step === 3 && s.on && s.n >= 3, s);
-    await p.click('#story button[data-s="next"]'); await p.waitForTimeout(1200);
-    ok("the next step puts it back", !(await p.evaluate(() => window.__mayank.gather.on)));
+    const next = p.locator('#story button[data-s="next"]');
+    await next.click(); await next.click();
+    await p.locator("#story summary").click();
+    ok("evidence shows its assigned weight", (await p.locator("#story details").innerText()).includes("0.1"));
+    await next.click(); await next.click();
+    ok("privacy shows a recorded event", (await p.locator("#story code").innerText()).length > 0);
+    await next.click();
+    ok("sixth step offers a what-if", await p.locator('#story [data-s="try"]').isVisible());
     await p.click('#story button[data-s="close"]'); await p.waitForTimeout(400);
     ok("no page errors (desktop)", d.errors.length === 0, d.errors.slice(0, 3));
     ok("nothing asked of another origin (desktop)", d.offsite.length === 0, d.offsite.slice(0, 3));
