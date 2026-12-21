@@ -33,6 +33,10 @@ updates:
       # Remove this when a release supports Python 3.14.
       - dependency-name: "kokoro-onnx"
         versions: [">=0.4.8"]
+      # transformers 5.27.x constrains this semantic-stack package below 1.0.
+      # Keep major tokenizers releases out until the semantic stack is upgraded together.
+      - dependency-name: "tokenizers"
+        versions: [">=1"]
     commit-message:
       prefix: "deps"
 

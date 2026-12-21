@@ -33,7 +33,7 @@ anthropic = ["anthropic>=1,<3"]
 neural = ["torch>=2.2"]
 # Local semantic embeddings for context selection (src/pcim/embed.py). Runs on this machine;
 # the model is downloaded once from Hugging Face.
-semantic = ["sentence-transformers>=6,<7"]
+semantic = ["sentence-transformers>=6,<7", "tokenizers>=0.22,<1"]
 # MCP server (pcim-mcp): the context layer under Claude Code, Codex, Gemini CLI.
 mcp = ["mcp>=2,<3"]
 # A natural voice for MAYANK that runs on this computer (src/pcim/voice.py): Kokoro-82M on ONNX Runtime.
