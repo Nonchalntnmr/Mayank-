@@ -4982,6 +4982,15 @@ function renderBreaks(rep, opts = {}) {
   BREAKS.rep = rep; clearInterval(BREAKS.timer);
   const live = rep.items.filter(x => x.live && x.strength !== "slight"), minor = rep.items.filter(x => x.live && x.strength === "slight"),
     answered = rep.items.filter(x => x.answered);
+  // What the test could not decide (a model reply that could not be read): said before any result, never hidden.
+  const unknownBlock = r => {
+    const u = [], unread = r.unread || [], nj = (r.unjudged || []).length, nv = (r.unverified || []).length;
+    if (nj) u.push(`${nj} record${nj === 1 ? " was" : "s were"} not judged: the model's reply could not be read, twice. Nothing below covers ${nj === 1 ? "it" : "them"}; test again.`);
+    if (unread.includes("assumptions")) u.push("What it rests on could not be worked out: the model's reply could not be read.");
+    if (unread.includes("together")) u.push("The pass that reads every record together could not be read; the record-by-record verdicts stand.");
+    if (nv) u.push(`${nv} threat${nv === 1 ? " was" : "s were"} not double-checked (the reviewer's reply could not be read): shown as found.`);
+    return u.map(x => `<p class="rec" role="note"><b>Not decided.</b> ${esc(x)}</p>`).join("");
+  };
   // Grouped (invalidate.condense): each argument once, strong ones and the first few moderate ones; the rest folded.
   // Nothing is dropped: every threat is still in "more".
   const groups = rep.groups && rep.groups.length ? rep.groups : null, byNote = new Map(rep.items.map(it => [it.note, it]));
@@ -4999,8 +5008,8 @@ function renderBreaks(rep, opts = {}) {
     : `<p class="rec">${esc(rep.model)} read ${rep.considered} of your ${rep.notes} records in ${rep.calls} calls${rep.cost_usd ? ` ($${(+rep.cost_usd).toFixed(3)})` : ""}${rep.withheld ? `; ${rep.withheld} withheld, because they may not go to this model` : ""}. Nothing was saved.</p>`;
   const html = `${closest}<span class="caps">${opts.recorded ? "a recorded test" : "testing your hypothesis"}</span><h3>${esc(rep.hypothesis)}</h3>${head}`
     + (rep.assumptions.length ? `<details class="rests"><summary>it rests on ${rep.assumptions.length} assumptions</summary><ol>${rep.assumptions.map(a => `<li><span class="on">${esc(a.id)}</span> ${esc(a.text)}</li>`).join("")}</ol></details>` : "")
-    + uncoveredBlock(rep)
-    + `<h4>${main.length ? (groups ? `${main.length} argument${main.length === 1 ? "" : "s"} could break it` : `${main.length} thing${main.length === 1 ? "" : "s"} could break it`) : "Nothing in your notes threatens it strongly"}</h4>`
+    + unknownBlock(rep) + uncoveredBlock(rep)
+    + `<h4>${main.length ? (groups ? `${main.length} argument${main.length === 1 ? "" : "s"} could break it` : `${main.length} thing${main.length === 1 ? "" : "s"} could break it`) : (rep.unjudged || []).length ? "Nothing in the records it could judge threatens it strongly" : "Nothing in your notes threatens it strongly"}</h4>`
     + `<ol class="threats">${main.map(row).join("")}</ol>`
     + (more.length ? `<details><summary>${groups ? `show all: ${more.length} more, weaker or repeating an argument above` : `${more.length} weaker, worth a look`}</summary><ol class="threats">${more.map(row).join("")}</ol></details>` : "")
     + (answered.length ? `<details><summary>${answered.length} your notes already answer</summary><ol class="threats">${answered.map(it => breakRow(it, order.indexOf(it))).join("")}</ol></details>` : "")

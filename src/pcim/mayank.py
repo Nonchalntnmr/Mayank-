@@ -1125,7 +1125,7 @@ def invalidate(ci, uid: str, hypothesis: str, provider: str = "claude-cli", mode
         "calls": 0, "cost_usd": 0.0}
     ci.audit.append(uid, "mayank.invalidate", ref=ref, provider=provider, model=model_name, records=len(notes),
                     withheld=withheld, considered=rep["considered"], calls=rep["calls"],
-                    threats=sum(1 for it in rep["items"] if it["live"]))
+                    threats=sum(1 for it in rep["items"] if it["live"]), unjudged=len(rep.get("unjudged") or []))
     rep.update({"id": ref, "provider": provider, "model": model_name,
                 "test_double": vendor_of(provider) in LOCAL_VENDORS and str(model_name).lower().startswith("mock"),
                 "withheld": withheld})
