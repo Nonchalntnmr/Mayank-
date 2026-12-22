@@ -69,6 +69,36 @@ def _load(raw) -> dict:
     return doc
 
 
+KEEP_REDACTED = ("kind", "origin", "ts", "seq", "interaction", "served_by", "cost_usd", "seconds", "test_double",
+                 "withheld", "follows")
+
+
+def redact(ci, uid: str, item_ids: set) -> int:
+    """The session log without what deleted memory items said: the answer that rested on one (its `sent`) and every
+    other event of the same question keep only their kind, time and numbers. Returns how many events changed."""
+    if not item_ids:
+        return 0
+    loaded = ci.store.load_policy_state(uid, STATE)
+    if not loaded or not any(e.get("kind") == "answer" and set(e.get("sent") or []) & item_ids
+                             for e in _load(loaded[1])["events"]):
+        return 0
+    box = {"n": 0}
+
+    def apply(cur):
+        doc = _load(cur)
+        hit = {e.get("interaction") for e in doc["events"]
+               if e.get("kind") == "answer" and set(e.get("sent") or []) & item_ids and e.get("interaction")}
+        for i, e in enumerate(doc["events"]):
+            if e.get("interaction") in hit and not e.get("redacted"):
+                doc["events"][i] = {k: v for k, v in e.items() if k in KEEP_REDACTED} | {"redacted": True}
+                box["n"] += 1
+        return json.dumps(doc, separators=(",", ":")).encode()
+
+    with _local:
+        ci.store.update_policy_state(uid, STATE, apply, note="MAYANK session: a memory item was deleted")
+    return box["n"]
+
+
 class Bus:
     """The session log of one person. In-process listeners hear each event at once; other processes
     read it with `since` (the page polls /v1/mayank/session, the terminal polls the store)."""
