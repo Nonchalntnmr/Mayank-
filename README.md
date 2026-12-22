@@ -52,6 +52,11 @@ Pre-registered, on 14 held-out written research scenarios, Claude Haiku 5.5, thr
   shown to be within the 5 points the protocol allowed). The pre-registered criterion was met.
 - Re-reading every note is quieter still but misses more threats. Whether the watch beats it once a
   researcher's notes no longer fit in one prompt has not been tested.
+- Not better than ordinary retrieval: on the same held-out scenarios (pre-registered, 2026-12-22), one call
+  that shows the model the 8 notes nearest each new note caught 88% of threats and raised 18% of the
+  already-answered objections, against the watch's 91% and 21%, at about a third of the cost; neither
+  difference is significant. What is measured is the value of reading new notes with your related notes in
+  view, not the watch's design over a simple retrieval.
 - Not better: on a one-off question, MAYANK's test is not better than one well-prompted answer from the
   same model (`experiments/invalidate/RESULTS.md`).
 - Not measured yet: watching new papers (an experiment is in progress), and anything with real users.

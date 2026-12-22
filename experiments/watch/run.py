@@ -15,6 +15,8 @@ Arms, all on the same model, each judging every arriving note at once:
 - **context**: the hypothesis, every note kept so far and the new note, on every arrival (re-reading everything);
 - **mayank**: pcim.watch: the study's assumptions worked out once from the kept notes, then the new note with those
   assumptions and the eight older notes nearest it.
+- **rag** (added 2026-12-22, PROTOCOL.md addendum): ordinary retrieval-augmented checking: the hypothesis, the RAG_K
+  kept notes nearest the new note (the same embedder) and the new note, in one call with plain's guide and reply.
 
 An arm alerts on a note when it judges it a threat no older note answers. Scored per arriving note: planted alerted
 (recall; "indirect via assumption" apart), decoys alerted (false alarms, "answered objection" apart), other notes
@@ -69,8 +71,22 @@ def stream_of(s: dict, others: list[dict], seed: int) -> tuple[list[dict], list[
     return kept, arriving, role
 
 
-def judge_one(ask, hypothesis: str, note: dict, context: list[dict] | None) -> tuple[bool, float]:
-    ctx = f"Every other note so far:\n{INV._fenced(context)}\n\n" if context is not None else ""
+RAG_K = 8   # notes retrieved for the rag arm: as many as the watch's remember step showed when this was designed
+
+
+def nearest(embed, note: dict, pool: list[dict], k: int = RAG_K) -> list[dict]:
+    """The k notes of `pool` nearest `note` by the embedder's cosine: what an ordinary RAG pipeline retrieves."""
+    if len(pool) <= k:
+        return list(pool)
+    nv = W._vec(embed, [note["text"]])[0]
+    pv = W._vec(embed, [n["text"] for n in pool])
+    order = (pv @ nv).argsort()[::-1][:k]
+    return [pool[int(i)] for i in order]
+
+
+def judge_one(ask, hypothesis: str, note: dict, context: list[dict] | None,
+              label: str = "Every other note so far") -> tuple[bool, float]:
+    ctx = f"{label}:\n{INV._fenced(context)}\n\n" if context is not None else ""
     user = f"Hypothesis: {hypothesis}\n\n{INV.FENCE}\n{ctx}The new note:\n{INV._fenced([note])}"
     text, cost = ask(GUIDE + TAIL, user)
     obj = INV._json(text) or {}
@@ -91,7 +107,11 @@ def run_one(arm: str, s: dict, others: list[dict], seed: int, ask, embed) -> dic
     else:
         seen = list(kept)
         for n in arriving:
-            a, c = judge_one(ask, s["hypothesis"], n, seen if arm == "context" else None)
+            if arm == "rag":
+                a, c = judge_one(ask, s["hypothesis"], n, nearest(embed, n, seen),
+                                 label="The older notes most related to it")
+            else:
+                a, c = judge_one(ask, s["hypothesis"], n, seen if arm == "context" else None)
             alerts[n["id"]] = a
             cost += c
             calls += 1
