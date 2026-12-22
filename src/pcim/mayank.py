@@ -1540,6 +1540,8 @@ def watch_start(ci, uid: str, hypothesis: str, provider: str = "claude-cli", mod
          "model": model, "assumptions": st["assumptions"], "seen": [n["id"] for n in notes],
          "hashes": {n["id"]: n["hash"] for n in notes if n.get("hash")}, "alerts": [],
          "answered": [], "checked": 0, "calls": st["calls"], "cost_usd": st["cost_usd"], "withheld": withheld}
+    if st.get("assumptions_unknown"):
+        w["assumptions_unknown"] = True
     _save_watch(ci, uid, w)
     ci.audit.append(uid, "mayank.watch", watch=w["id"], provider=provider, model=model_name, records=len(notes),
                     withheld=withheld)
@@ -1691,13 +1693,16 @@ def _check_one(ci, uid, w, limit, ws, paper_get, out, W, utcnow) -> None:
     todo = (fresh + edited)[:limit]
     st = {"hypothesis": w["hypothesis"], "assumptions": w["assumptions"],
           "known": [by[i] for i in w["seen"] if i in by], "alerts": [], "checked": 0, "calls": 0, "cost_usd": 0.0}
-    n_papers = 0
+    n_papers, unknown = 0, []
     try:
         for n in todo:
             again = n["id"] in seen
             if again:          # the edited section is checked as it is now, never answered by its old self
                 st["known"] = [k for k in st["known"] if k["id"] != n["id"]]
             v = W.check(st, n, ask, ci.embedder.embed)
+            if v.get("unknown"):   # nothing decided: not seen, its hash as it was, so the next check tries it again
+                unknown.append(n["id"])
+                continue
             if not again:
                 w["seen"].append(n["id"])
                 seen.add(n["id"])
@@ -1739,12 +1744,15 @@ def _check_one(ci, uid, w, limit, ws, paper_get, out, W, utcnow) -> None:
         _save_checked(ci, uid, w)
     if todo or n_papers:
         ci.audit.append(uid, "mayank.watch.check", watch=wid, model=model_name, records=len(todo), papers=n_papers,
-                        alerts=sum(1 for a in out["alerts"] if a["watch"] == wid), withheld=withheld)
-    out["checked"] += len(todo)
+                        alerts=sum(1 for a in out["alerts"] if a["watch"] == wid), unknown=len(unknown),
+                        withheld=withheld)
+    out["checked"] += len(todo) - len(unknown)
     out["papers"] = out.get("papers", 0) + n_papers
     entry = {"id": wid, "new": len(todo), "pending": max(0, len(fresh) + len(edited) - limit)}
     if edited:
         entry["edited"] = len(edited)
+    if unknown:        # replies that could not be read: these records come back at the next check
+        entry["unknown"] = len(unknown)
     out["watches"].append(entry)
 
 
@@ -1870,8 +1878,12 @@ def _check_papers(ci, uid: str, w: dict, st: dict, ask, out: dict, get=None) -> 
     wv = W._vec(ci.embedder.embed, [P.as_note(x)["text"] for x in works])
     near = (wv @ pv.T).max(axis=1)
     keep = [works[int(i)] for i in np.argsort(-near)[:P.PER_CHECK]]
+    unread = set()
     for work in keep:
         v = W.check(st, P.as_note(work), ask, ci.embedder.embed)
+        if v.get("unknown"):        # not seen: the next check finds it again (it is inside the look-back window)
+            unread.add(work["id"])
+            continue
         if st["known"] and st["known"][-1]["id"] == work["id"]:
             st["known"].pop()                          # a paper is answered by the person's notes, not by another paper
         v["why"] = re.sub(r"\[?paper:W\d+\]?|\bW\d{6,}\b", "this paper", v["why"])
@@ -1883,8 +1895,10 @@ def _check_papers(ci, uid: str, w: dict, st: dict, ask, out: dict, get=None) -> 
         elif v["threatens"]:
             w["answered"].append({**v, "text": work["title"], "url": work["url"], "at": utcnow().isoformat(), "paper": True})
     # only the works checked count as seen: the rest come back at the next check (the nearest first again)
-    pp["seen"] = sorted(seen | {work["id"] for work in keep})
+    pp["seen"] = sorted(seen | {work["id"] for work in keep if work["id"] not in unread})
     pp["deferred"] = max(0, len(works) - len(keep))
-    pp["checked"] = pp.get("checked", 0) + len(keep)
+    pp["checked"] = pp.get("checked", 0) + len(keep) - len(unread)
     pp["last"] = utcnow().isoformat()
-    return len(keep)
+    if unread:
+        out["unknown_papers"] = out.get("unknown_papers", 0) + len(unread)
+    return len(keep) - len(unread)
