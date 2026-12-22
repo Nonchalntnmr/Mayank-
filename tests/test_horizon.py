@@ -699,3 +699,18 @@ def test_terminal_and_page_word_every_claim_state_the_same_and_a_contradiction_i
     assert page == tui.WORD
     assert tui.WORD["contradicted"] == "a record may say otherwise"
     assert not re.search(r"\b(wrong|false|differs|contradicts)\b", tui.WORD["contradicted"])
+
+
+def test_only_an_independent_check_reads_as_checked_and_agreement_never_reads_as_evidence():
+    """Record support, a possible contradiction, agreement between models and an independent check are four different
+    things (engineering review 2026-12-19, P1 claims). Only the kernel's `computed`, which recomputes a second way,
+    may read as checked; `sourced` stays "near" a record and `agreed` stays agreement."""
+    import re
+    from pcim.horizon import tui, verify
+    strong = re.compile(r"\b(verified|checked|confirmed|proven|true|correct|supported|accurate)\b", re.I)
+    assert [s for s, w in tui.WORD.items() if strong.search(w)] == ["computed"]
+    assert "agree" in tui.WORD["agreed"] and "near" in tui.WORD["sourced"]
+    said = {s: verify.uncertainty({"state": s, "evidence": []}) for s in verify.STATES}
+    assert "not evidence" in said["agreed"] and "independent" in said["computed"]
+    assert [s for s, w in said.items() if "independent" in w] == ["computed"]
+    assert not any(strong.search(w) for s, w in said.items() if s in ("sourced", "agreed", "partial", "unsupported"))
