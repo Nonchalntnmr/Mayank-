@@ -32,7 +32,7 @@ import json
 
 import numpy as np
 
-from .invalidate import FENCE, STRENGTHS, TYPE_GUIDE, TYPES, _fenced, _json, _unit
+from .invalidate import FENCE, STRENGTHS, TYPE_GUIDE, TYPES, _fenced, _json, _unit, _yes_no
 
 FORMAT = "watch/1"
 CONTEXT_NOTES = 80     # notes shown when working out the study's assumptions (the most relevant, if there are more)
@@ -74,12 +74,8 @@ def _verdict(text):
     missing or garbled verdict as "no threat" and the string "false" as a threat; only true/false (or those words as
     a string) count."""
     obj = _json(text) if isinstance(text, str) else None
-    if not isinstance(obj, dict):
-        return None
-    t = obj.get("threatens")
-    if isinstance(t, str) and t.strip().lower() in ("true", "false"):
-        t = t.strip().lower() == "true"
-    return {**obj, "threatens": t} if isinstance(t, bool) else None
+    t = _yes_no(obj.get("threatens")) if isinstance(obj, dict) else None
+    return None if t is None else {**obj, "threatens": t}
 
 
 def start(hypothesis: str, notes: list[dict], ask, embed) -> dict:
