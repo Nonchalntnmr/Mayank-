@@ -676,6 +676,16 @@ class Store:
             row = self._db.execute("SELECT hash FROM audit ORDER BY seq DESC LIMIT 1").fetchone()
             return row["hash"] if row else "0" * 64
 
+    def audit_head_path(self) -> Path | None:
+        """Where the keyed checkpoint of the audit chain's head is kept: a file beside the database (none in memory)."""
+        return None if self.path == ":memory:" else Path(self.path + ".audit-head")
+
+    def audit_key(self) -> bytes:
+        key = getattr(self, "_audit_key", None)
+        if key is None:
+            key = self._audit_key = self.keyring.derive("audit-checkpoint")
+        return key
+
     def insert_audit(self, user_id: str, ts: str, event: str, payload: str, prev_hash: str, h: str) -> int:
         with self._lock:
             cur = self._db.execute(

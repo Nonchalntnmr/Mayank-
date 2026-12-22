@@ -55,6 +55,13 @@ class KeyRing:
         if len(kek) != 32:
             raise ValueError("master key must be 32 bytes")
         self._kek = AESGCM(kek)
+        self._raw = bytes(kek)
+
+    def derive(self, label: str) -> bytes:
+        """A 32-byte key for one purpose, derived from the master key and never stored (HMAC-SHA256 over a label):
+        whoever can edit the database but does not hold master.key cannot compute it."""
+        import hmac
+        return hmac.new(self._raw, b"pcim/derive/" + label.encode(), "sha256").digest()
 
     @classmethod
     def load_or_create(cls, path: Path, env_var: str = "PCIM_MASTER_KEY", store: Path | None = None) -> "KeyRing":
