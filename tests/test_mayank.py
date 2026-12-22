@@ -548,3 +548,35 @@ def test_a_watch_alerts_on_new_records_only_once_and_not_on_what_is_answered(wor
     assert mayank.watch_check(ci, "ana")["checked"] == 0
     events = [r["event"] for r in ci.store.query("SELECT event FROM audit WHERE user_id='ana' AND event LIKE 'mayank.watch%'")]
     assert events == ["mayank.watch", "mayank.watch.check", "mayank.watch.stop"]
+
+
+class _GarbledOnce(_Watcher):
+    """As _Watcher, but its first verdict on a record cannot be read."""
+    def __init__(self):
+        self.bad = 1
+
+    def generate(self, prompt, max_tokens=None):
+        from pcim import watch as W
+        from pcim.adapters.base import ModelResponse, Usage
+        if prompt.system == W.DETECT_SYSTEM and self.bad:
+            self.bad -= 1
+            return ModelResponse(text="I can't judge that.", usage=Usage(10, 5), cost_usd=0.0002, latency_ms=1.0,
+                                 stop_reason="end", model=self.model, provider="mock")
+        return super().generate(prompt, max_tokens)
+
+
+def test_a_record_whose_verdict_cannot_be_read_is_not_seen_and_is_checked_again(world):
+    ci = world["ci"]
+    ci.set_adapter("anthropic", "watcher-1", _GarbledOnce())
+    ci.consent("ana", "user", "egress", provider="anthropic", note="test")
+    w = mayank.watch_start(ci, "ana", "Morning study beats evening study", provider="anthropic", model="watcher-1")
+    ci.remember("ana", "The new thermistors drift 2 C in humid air", "fact")
+    r = mayank.watch_check(ci, "ana")
+    assert r["checked"] == 0 and r["alerts"] == [] and r["watches"][0]["unknown"] == 1     # never "no threat"
+    listed = mayank.watches(ci, "ana")["watches"][0]
+    assert listed["records_seen"] == len(w["seen"]) and listed["checked"] == 0 and listed["answered"] == []
+    r = mayank.watch_check(ci, "ana")                                                      # tried again: now read
+    assert r["checked"] == 1 and [a["text"] for a in r["alerts"]] == ["The new thermistors drift 2 C in humid air"]
+    assert "unknown" not in r["watches"][0] and mayank.watch_check(ci, "ana")["checked"] == 0
+    ev = ci.store.query("SELECT payload FROM audit WHERE user_id='ana' AND event='mayank.watch.check' ORDER BY seq")
+    assert [json.loads(e["payload"])["unknown"] for e in ev] == [1, 0] and w["id"]

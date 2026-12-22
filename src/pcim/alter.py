@@ -1198,13 +1198,37 @@ def _print_threat(it: dict) -> None:
         print(terminal_safe("             addressed, still standing" + (f": your note says “{said[:160]}”" if said else "")))
 
 
+def _all_clear(rep: dict) -> str:
+    """No strong threat, said only about the notes that were judged."""
+    return ("Nothing in the notes it could judge threatens it strongly." if rep.get("unjudged")
+            else "Nothing in your notes threatens it strongly.")
+
+
+def _unknown_lines(rep: dict) -> list[str]:
+    """What a test could not decide because a reply could not be read, said before its results."""
+    out, unread = [], set(rep.get("unread") or [])
+    if rep.get("unjudged"):
+        out.append(f"Not judged: {len(rep['unjudged'])} note(s). The model's reply about them could not be read, "
+                   "twice, so nothing below covers them; run the test again.")
+    if "assumptions" in unread:
+        out.append("What it rests on could not be worked out (the model's reply could not be read).")
+    if "together" in unread:
+        out.append("The pass that reads every note together could not be read; the note-by-note verdicts stand.")
+    if rep.get("unverified"):
+        out.append(f"Not double-checked: {len(rep['unverified'])} threat(s) (the reviewer's reply could not be "
+                   "read); shown as found.")
+    if rep.get("screened_whole"):
+        out.append(f"{rep['screened_whole']} batch(es) of notes could not be screened, so every note in them was read.")
+    return out
+
+
 def _print_groups(rep: dict) -> None:
     """The default view of a test: every strong argument and the first few moderate ones, each once, with the notes
     and distinct files behind it; the rest counted (`--all` lists every threat)."""
     by = {it["note"]: it for it in rep["items"]}
     shown = [g for g in rep["groups"] if g["shown"]]
     if not shown:
-        print("Nothing in your notes threatens it strongly.")
+        print(_all_clear(rep))
     else:
         print(f"{len(shown)} argument(s) could break it, strongest first:")
     for g in shown:
@@ -1351,6 +1375,8 @@ def _research(argv: list[str]) -> int:
         live = [x for x in rep["items"] if x["live"] and x["strength"] != "slight"]
         print(f"{rep['model']} read {rep['considered']} of {rep['notes']} notes in {rep['calls']} calls"
               + (f" (${rep['cost_usd']:.3f})" if rep["cost_usd"] else "") + (f"; {rep['withheld']} withheld" if rep["withheld"] else "") + ".")
+        for line in _unknown_lines(rep):
+            print(terminal_safe(line))
         if rep["assumptions"]:
             print("It rests on:")
             for a in rep["assumptions"]:
@@ -1367,7 +1393,7 @@ def _research(argv: list[str]) -> int:
         if groups and not show_all:
             _print_groups(rep)
         else:
-            print(f"{len(live)} thing(s) could break it:" if live else "Nothing in your notes threatens it strongly.")
+            print(f"{len(live)} thing(s) could break it:" if live else _all_clear(rep))
             for it in live:
                 _print_threat(it)
         weaker = [] if groups and not show_all else [x for x in rep["items"] if x["live"] and x["strength"] == "slight"]
@@ -1382,6 +1408,9 @@ def _research(argv: list[str]) -> int:
         w = mayank.watch_start(ci, uid, " ".join(words), provider=provider, model=model, ws=ws)
         print(f"Watching it ({w['id']}) with {provider}. Every note you add from now on is checked against it: "
               "alter research check")
+        if w.get("assumptions_unknown"):
+            print("What it rests on could not be worked out (the model's reply could not be read); checking does "
+                  "not use it.")
         if not _notes_may_go(ci, uid, w.get("provider") or provider):
             print(_allow_hint(w.get("provider") or provider))
         return 0
@@ -1389,12 +1418,17 @@ def _research(argv: list[str]) -> int:
         r = mayank.watch_check(ci, uid, ws=ws)
         notices = (r.get("retractions") or {}).get("alerts") or []
         news = bool(r["alerts"] or notices)
+        unknown = sum(x.get("unknown", 0) for x in r["watches"]) + r.get("unknown_papers", 0)
         if rest:       # for cron and scripts: silent unless something is new; exit 3 when it is
             if news and "--json" in rest:
                 print(json.dumps({"checked": r["checked"], "papers": r.get("papers", 0), "alerts": r["alerts"],
-                                  "retractions": notices, "paper_problems": r.get("paper_problems", [])}, indent=1))
+                                  "retractions": notices, "paper_problems": r.get("paper_problems", []),
+                                  "unknown": unknown}, indent=1))
             return 3 if news else 0
         print(f"Checked {r['checked']} new note(s)" + (f" and {r['papers']} new paper(s)" if r.get("papers") else "") + ".")
+        if unknown:
+            print(f"Not checked yet: {unknown} (the model's reply could not be read, so nothing was decided). "
+                  "The next check tries again.")
         busy = [x["id"] for x in r["watches"] if x.get("busy")]
         if busy:
             print(f"Already being checked elsewhere (the app, or another terminal), left alone: {', '.join(busy)}.")
