@@ -106,6 +106,13 @@ store, dropped by the system if the process dies): a second check waits two seco
 says so (`busy` in the reply; "Already being checked elsewhere" in the terminal). A stop or a rating made while a
 check runs is kept.
 
+**A reply that cannot be read decides nothing.** If the model's verdict on a new record or paper is not readable (not
+JSON, or no clear yes or no on whether it threatens the hypothesis), the record is *unknown*: it is never taken as "no
+threat", it does not count as checked, and the next check tries it again. The terminal says "Not checked yet: N",
+the reply carries `unknown` per watch (and `unknown_papers`), and the audit entry counts them. Before this, such a
+reply was read as "no threat" and the record was never looked at again. Assumptions that cannot be read are marked
+as not worked out (`assumptions_unknown`), never shown as a hypothesis that rests on nothing.
+
 **A digest, every morning.** `alter research digest` says, in one line and then in detail, what the watches did since the
 last digest: "312 new papers checked · 1 could break your hypothesis · 3 objections muted (your notes answer them) · 1
 cited paper retracted". It lists the alerts, an example of a muted objection with the note that answers it, new
