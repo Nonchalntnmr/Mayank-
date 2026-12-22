@@ -27,3 +27,24 @@ Reported whatever it shows, with per-scenario counts.
 32/45, mayank 36/45; answered objections raised: plain 8/11, context 1/11, mayank 3/11.
 
 **Budget.** Within the $10 for both experiments together.
+
+## Addendum, 2026-12-22: an ordinary-RAG arm (written before its runs)
+
+**Question.** Does the watch's two steps (detect on the note alone, then ask its memory whether a kept note answers
+it) do better than one ordinary retrieval-augmented call? Prompted by an outside review that asked for a comparison
+"against ordinary RAG".
+
+**Arm.** `rag`: the hypothesis, the 8 kept notes nearest the new note (`RAG_K`, the same embedder as the watch) and
+the new note, in one call, with `plain`'s guide and reply; an alert is a threat no shown note answers.
+
+**Runs.** First the development set, one run, `rag` and `mayank` (the code as it is now, with unreadable replies
+counted as unknown, #234), to see the size of any difference; then the held-out set, three runs, `rag` and `mayank`
+together, seed 7, Claude Haiku 5.5. The held-out scenarios were used once before (the run above); neither arm is
+tuned on them.
+
+**What counts** (decided now, before either run; the development run may only be reported, not used to move it):
+against `rag`, MAYANK raises at least 10 points fewer of the already-answered objections, with recall no more than 5
+points lower. If `rag` is as good or better, that is the result, and it is reported as plainly.
+
+**Budget.** About $2 (the development run about $0.3, the held-out run about $1.6), within the $10 for these
+experiments ($3.70 spent before this).
