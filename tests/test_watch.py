@@ -59,3 +59,50 @@ def test_a_note_that_responds_without_removing_a_threat_marks_it_addressed_and_i
     assert "rival interpretation" in W.DETECT_SYSTEM and "addressed_by" in W.ANSWERED_SYSTEM
     v2 = W.check(st, {"id": "t2", "text": "x"}, Model(threats={"t2"}, answers={"t2": ["k2"]}), EMB)
     assert v2["alert"] and v2["answered_by"] is None                                    # an id is a string, nothing else
+
+
+class _Garbled(Model):
+    """The detector's reply is fixed; everything else as Model."""
+    def __init__(self, reply, threats=()):
+        super().__init__(threats=set(threats), answers={})
+        self.reply = reply
+
+    def __call__(self, system, user):
+        if system == W.DETECT_SYSTEM:
+            self.calls.append(system)
+            return self.reply, 0.001
+        return super().__call__(system, user)
+
+
+def test_a_reply_that_cannot_be_read_is_unknown_never_no_threat():
+    """Not JSON, not an object, no clear yes or no: unknown. No alert, not counted as checked, not yet known (so the
+    caller checks it again), and the call is still paid for."""
+    for reply in [None, "", "Sorry, I can't judge that.", "[1, 2]", '{"why": "no verdict"}', '{"threatens": null}',
+                  '{"threatens": "maybe"}', '{"threatens": 1}', '{"threatens": 0}']:
+        m = _Garbled(reply)
+        st = W.start("Street trees cool blocks by 2 C", KEPT, m, EMB)
+        v = W.check(st, {"id": "g1", "text": "Pendant shields read 1.4 C high in full sun"}, m, EMB)
+        assert v["unknown"] and v["threatens"] is None and not v["alert"] and v["why"] == W.UNKNOWN_WHY, reply
+        assert st["checked"] == 0 and st["unknown"] == ["g1"] and st["alerts"] == [], reply
+        assert [k["id"] for k in st["known"]] == ["k1", "k2"], reply                 # not yet known: checked again later
+        assert st["calls"] == 2 and abs(st["cost_usd"] - 0.011) < 1e-9 and W.ANSWERED_SYSTEM not in m.calls, reply
+
+
+def test_true_and_false_as_strings_read_as_the_booleans():
+    m = _Garbled('{"threatens": "false", "why": "unrelated"}')
+    st = W.start("Street trees cool blocks by 2 C", KEPT, m, EMB)
+    v = W.check(st, {"id": "f1", "text": "Bought new zip ties"}, m, EMB)
+    assert v["threatens"] is False and not v["alert"] and "unknown" not in v and st["checked"] == 1   # bool("false") was a threat
+    m = _Garbled('{"threatens": " TRUE ", "why": "sun bias"}')
+    st = W.start("Street trees cool blocks by 2 C", KEPT, m, EMB)
+    v = W.check(st, {"id": "t1", "text": "Imagery taken at noon misses afternoon shade"}, m, EMB)
+    assert v["threatens"] is True and v["alert"] and st["checked"] == 1
+
+
+def test_assumptions_that_cannot_be_read_are_marked_unknown_not_shown_as_none():
+    st = W.start("H", KEPT, lambda s, u: ("I could not do that.", 0.01), EMB)
+    assert st["assumptions"] == [] and st["assumptions_unknown"]
+    st = W.start("H", KEPT, lambda s, u: ('{"assumptions": "none"}', 0.01), EMB)
+    assert st["assumptions_unknown"]
+    st = W.start("H", KEPT, lambda s, u: ('{"assumptions": []}', 0.01), EMB)
+    assert st["assumptions"] == [] and "assumptions_unknown" not in st
