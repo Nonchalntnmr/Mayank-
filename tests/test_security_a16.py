@@ -139,7 +139,7 @@ def test_jail_blocks_symlink_dotdot_and_git(tmp_path):
         jail(root, ".GIT/config", for_write=True)
 
 
-# ---------------------------------------------------------------- remaining work, asserted as xfail(strict)
+# ---------------------------------------------------------------- S4: the keyed head checkpoint
 def _log(tmp_path, n=6):
     s = Store(tmp_path / "a.db", KeyRing.ephemeral())
     log = AuditLog(s)
@@ -148,14 +148,12 @@ def _log(tmp_path, n=6):
     return s, log
 
 
-@pytest.mark.xfail(strict=True, reason="S4: tail truncation is not detected (no head anchor yet)")
 def test_s4_tail_truncation_is_detected(tmp_path):
     s, log = _log(tmp_path)
     s._db.execute("DELETE FROM audit WHERE seq > 3")
     assert log.verify()[0] is False
 
 
-@pytest.mark.xfail(strict=True, reason="S4: a full re-chain verifies (the chain is unkeyed)")
 def test_s4_full_rewrite_is_detected(tmp_path):
     s, log = _log(tmp_path)
     prev = "0" * 64
@@ -175,3 +173,52 @@ def test_s4_single_edit_and_head_deletion_are_detected(tmp_path):
     s2, log2 = _log(tmp_path / "x")
     s2._db.execute("DELETE FROM audit WHERE seq = 1")
     assert log2.verify()[0] is False
+
+
+def test_s4_the_checkpoint_is_keyed_and_beside_the_database(tmp_path):
+    import json as _json
+    import os as _os
+    s, log = _log(tmp_path)
+    cp = tmp_path / "a.db.audit-head"
+    doc = _json.loads(cp.read_text())
+    assert doc["seq"] == 6 and doc["hash"] == log.head() and len(doc["mac"]) == 64
+    assert _os.stat(cp).st_mode & 0o777 == 0o600 and log.verify() == (True, None)
+
+
+def test_s4_a_forged_checkpoint_is_detected(tmp_path):
+    import json as _json
+    s, log = _log(tmp_path)
+    cp = tmp_path / "a.db.audit-head"
+    s._db.execute("DELETE FROM audit WHERE seq > 3")
+    row = [dict(r) for r in s.list_audit()][-1]
+    cp.write_text(_json.dumps({"seq": row["seq"], "hash": row["hash"], "mac": "0" * 64}))   # no key: cannot sign
+    assert log.verify() == (False, 3)
+    cp.write_text("not json")
+    assert log.verify()[0] is False
+
+
+def test_s4_no_checkpoint_or_a_lagging_one_still_verifies(tmp_path):
+    import json as _json
+    s, log = _log(tmp_path)
+    cp = tmp_path / "a.db.audit-head"
+    lag = cp.read_text()
+    log.append("u", "evt", n=7)                      # another process appended after this checkpoint was written
+    cp.write_text(lag)
+    assert log.verify() == (True, None) and _json.loads(cp.read_text())["seq"] == 6
+    cp.unlink()                                      # a store made before checkpoints, or with it removed
+    assert log.verify() == (True, None)
+    mem = AuditLog(Store(":memory:", KeyRing.ephemeral()))
+    mem.append("u", "evt")
+    assert mem.verify() == (True, None)
+
+
+@pytest.mark.xfail(strict=True, reason="S4, the boundary: an older checkpoint restored with the truncated database")
+def test_s4_an_old_checkpoint_with_a_truncated_database_is_detected(tmp_path):
+    s, log = _log(tmp_path, n=3)
+    cp = tmp_path / "a.db.audit-head"
+    old = cp.read_text()                            # kept by whoever later truncates
+    for i in range(3):
+        log.append("u", "evt", n=10 + i)
+    s._db.execute("DELETE FROM audit WHERE seq > 3")
+    cp.write_text(old)
+    assert log.verify()[0] is False
