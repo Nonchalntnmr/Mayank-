@@ -1884,24 +1884,54 @@ def _rated(w: dict) -> dict:
     return {**n, "alerts": len(w["alerts"]), "unrated": len(w["alerts"]) - sum(n.values())}
 
 
+def _active_days(w: dict) -> set[str]:
+    """The days (UTC dates) the person did something on this watch: started it, added notes that were checked, rated
+    an alert, recorded a decision. A check that found only papers is the watch's doing, not theirs."""
+    days = {str(w.get("created") or "")[:10]}
+    days |= {str(e.get("at") or "")[:10] for e in w.get("log") or [] if e.get("checked")}
+    days |= {str((a.get("feedback") or {}).get("at") or "")[:10] for a in w.get("alerts") or [] if a.get("feedback")}
+    days |= {str(h.get("at") or "")[:10] for h in w.get("history") or []}
+    return {d for d in days if len(d) == 10}
+
+
 def watch_report(ci, uid: str) -> dict:
     """Per watch, counts only (no hypothesis, note or paper text, so it can be shared as it is): how long it has run,
-    what it checked, what it raised, how the person rated it, what it cost. A pilot's numbers."""
+    what it checked, what it raised, how the person rated it and decided, what it cost, and on how many days the
+    person did something with it. Activity is given as day offsets from the first watch, never as dates: which weeks
+    had activity is what a pilot's retention is read from. A pilot's numbers."""
+    import datetime as _dt
     from .types import utcnow
-    out = []
+    out, every_day = [], set()
     for w in sorted(_watches(ci, uid)["watches"].values(), key=lambda x: x["created"]):
         try:
             days = (utcnow() - __import__("datetime").datetime.fromisoformat(w["created"])).days
         except (TypeError, ValueError):
             days = None
+        active = _active_days(w)
+        every_day |= active
         out.append({"watch": w["id"], "days": days, "stopped": bool(w.get("stopped")), "checked": w["checked"],
                     "papers_checked": (w.get("papers") or {}).get("checked", 0), **_rated(w), **_decided(w),
-                    "answered": len(w.get("answered") or []), "cost_usd": round(w.get("cost_usd") or 0.0, 4)})
+                    "answered": len(w.get("answered") or []), "cost_usd": round(w.get("cost_usd") or 0.0, 4),
+                    "active_days": len(active)})
     tot = {k: sum(r[k] for r in out) for k in (*FEEDBACK, "alerts", "unrated", "checked", "papers_checked", "answered",
                                                "retained", "revised")}
     rated = tot["alerts"] - tot["unrated"]
     tot["useful_share"] = round(tot["useful"] / rated, 3) if rated else None
+    dates = sorted(_dt.date.fromisoformat(d) for d in every_day if _valid_date(d))
+    offsets = sorted({(d - dates[0]).days for d in dates}) if dates else []
+    tot["active_days"] = len(offsets)
+    tot["active_day_offsets"] = offsets                     # day 0 is the first watch's day
+    tot["weeks_active"] = sorted({o // 7 + 1 for o in offsets})   # week 1 is days 0-6
     return {"format": "watch-report/1", "watches": out, "total": tot}
+
+
+def _valid_date(d: str) -> bool:
+    import datetime as _dt
+    try:
+        _dt.date.fromisoformat(d)
+        return True
+    except ValueError:
+        return False
 
 
 def watch_papers(ci, uid: str, watch_id: str, on: bool = True, since: str | None = None, ws=None) -> dict:

@@ -85,3 +85,32 @@ def test_a_no_on_the_terminal_stops_before_any_call(home, monkeypatch, capsys):
 def test_without_a_hypothesis_off_a_terminal_it_says_how(home, capsys):
     assert alter.cmd_research(["start", str(home["notes"]), "--yes", *FLAGS]) == 2
     assert "--hypothesis" in capsys.readouterr().err and home["model"].calls == 0
+
+
+def test_disallow_takes_the_consent_back_and_stop_ends_a_watch(home, capsys):
+    assert alter.cmd_research(["start", str(home["notes"]), "--hypothesis", "H", "--yes", *FLAGS]) == 0
+    out = capsys.readouterr().out
+    assert "alter research disallow anthropic" in out and "{provider}" not in out
+    assert alter._notes_may_go(home["ci"], "ana", "anthropic")
+    assert alter.cmd_research(["disallow", "anthropic"]) == 0
+    assert "1 consent(s) taken back" in capsys.readouterr().out and not alter._notes_may_go(home["ci"], "ana", "anthropic")
+    assert alter.cmd_research(["disallow", "nobody"]) == 2
+    wid = mayank.watches(home["ci"], "ana")["watches"][0]["id"]
+    capsys.readouterr()
+    assert alter.cmd_research(["stop", wid]) == 0 and "Stopped watching" in capsys.readouterr().out
+    assert mayank.watches(home["ci"], "ana")["watches"][0]["stopped"] is True
+    assert alter.cmd_research(["stop", "wat_none"]) == 2
+
+
+def test_notes_marked_private_are_never_read_however_they_are_added(home, capsys):
+    v = home["notes"]
+    (v / "diary.md").write_text("---\nprivate: true\n---\nMy bank PIN and my worries about the grant.\n")
+    (v / "tagged.md").write_text("---\ntags:\n  - private\n---\nReviewer gossip.\n")
+    (v / "plan.md").write_text("# Plan\nMeasure at noon.\n\n## Reviews #private\nWhat referee 2 said about me.\n\n"
+                               "## Methods\nLoggers on every block.\n")
+    assert alter.cmd_research(["start", str(v), "--hypothesis", "H", "--yes", *FLAGS]) == 0
+    assert "Never read: 2 note(s) marked private and 1 #private section(s)." in capsys.readouterr().out
+    import datetime as dt
+    texts = " ".join(i.content for i in home["ci"].memory.current("ana", dt.datetime.now(dt.timezone.utc)))
+    assert "PIN" not in texts and "gossip" not in texts and "referee 2" not in texts
+    assert "Measure at noon" in texts and "Loggers on every block" in texts

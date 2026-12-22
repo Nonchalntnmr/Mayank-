@@ -949,7 +949,9 @@ def research_add(ci, uid: str, paths: list[str]) -> dict:
     """Notes from files and folders (.md, .markdown, .txt, .pdf) into memory, a paragraph per item (a PDF:
     a passage of a few sentences per item, reference list cut; pdftext), as source "notes" and untrusted
     (documents are data: ingest_text). A file already added (same bytes) is skipped. A PDF that gives no
-    text (no reader installed, encrypted, a scan, malformed) is counted under its reason, never guessed at."""
+    text (no reader installed, encrypted, a scan, malformed) is counted under its reason, never guessed at.
+    A Markdown note is read by the vault's rules: one marked `private: true` (or tagged `private`) is never read,
+    and its `#private` sections are left out."""
     from . import pdftext
     import hashlib
     from .types import utcnow
@@ -958,7 +960,7 @@ def research_add(ci, uid: str, paths: list[str]) -> dict:
         ci.consent(uid, "notes", "store", "*", note="alter research add")
     loaded = ci.store.load_policy_state(uid, NOTES_STATE)
     seen = json.loads(loaded[1]) if loaded else {}
-    added, skipped, big, items, pdfs, long_pdfs = 0, 0, 0, 0, 0, 0
+    added, skipped, big, items, pdfs, long_pdfs, private, private_sections = 0, 0, 0, 0, 0, 0, 0, 0
     no_text: dict[str, int] = {}
     other: dict[str, int] = {}
     files, links = _note_files(paths, other)
@@ -983,6 +985,13 @@ def research_add(ci, uid: str, paths: list[str]) -> dict:
             long_pdfs += bool(rd["cut"])
         else:
             text = data.decode("utf-8", errors="replace")
+            if f.suffix.lower() in (".md", ".markdown"):        # the vault's rules, wherever the note comes from
+                from . import vault as _vault
+                if _vault.is_private(_vault.parse_fm(text.lstrip("\ufeff"))[0]):
+                    private += 1                                # `private: true` or the tag: never read
+                    continue
+                text, cut = _vault.drop_private_sections(text)  # `## … #private` sections: left out
+                private_sections += cut
         rs = ci.ingest_text(uid, text, "notes", f.name)
         seen[h] = {"name": f.name, "items": len(rs), **({"dois": dois} if is_pdf and dois else {})}
         added += 1
@@ -996,7 +1005,8 @@ def research_add(ci, uid: str, paths: list[str]) -> dict:
     ci.audit.append(uid, "research.add", files=added, items=items, skipped=skipped, too_big=big, pdfs=pdfs,
                     no_text=sum(no_text.values()))
     return {"files": added, "items": items, "skipped": skipped, "too_big": big, "pdfs": pdfs, "no_text": no_text,
-            "other_kinds": other, "links": links, "long_pdfs": long_pdfs}
+            "other_kinds": other, "links": links, "long_pdfs": long_pdfs, "private": private,
+            "private_sections": private_sections}
 
 
 def research_scan(paths: list[str], get=None, progress=None) -> dict:
@@ -1247,10 +1257,11 @@ def _research_start(ci, uid: str, rest: list[str], ws) -> int:
             return 2
         r = research_add(ci, uid, paths)
         print(f"Added {r['files']} file(s) as {r['items']} note(s); {r['skipped']} already added. They stay on this "
-              "computer.")
+              "computer." + (f" Never read: {r['private']} note(s) marked private and {r['private_sections']} "
+                             "#private section(s)." if r["private"] or r["private_sections"] else ""))
     if not _notes_may_go(ci, uid, provider):
         print(f"To test a hypothesis, MAYANK sends the notes it reads to {provider} ({model}); nothing else of yours "
-              "leaves this computer, and `alter consent revoke` takes it back.")
+              f"leaves this computer, and `alter research disallow {provider}` takes it back.")
         ok = yes or (asks and input(f"Allow {provider} to read your added notes? [y/N] ").strip().lower() in ("y", "yes"))
         if not ok:
             print(f"Not allowed, so nothing was sent. Later: alter research allow {provider}", file=sys.stderr)
@@ -1425,6 +1436,8 @@ def _research(argv: list[str]) -> int:
             print(f"{r['long_pdfs']} long PDF(s): only their first {pdftext.MAX_PASSAGES} passages were kept.")
         if r["links"]:
             print(f"{r['links']} symbolic link(s) not followed.")
+        if r["private"] or r["private_sections"]:
+            print(f"Never read: {r['private']} note(s) marked private and {r['private_sections']} #private section(s).")
         dflt = os.environ.get("ALTER_RESEARCH_PROVIDER") or "claude-cli"
         print("They stay on this computer." + ("" if _notes_may_go(ci, uid, dflt) else " " + _allow_hint(dflt)))
         return 0 if r["files"] or r["skipped"] else 1
@@ -1434,10 +1447,28 @@ def _research(argv: list[str]) -> int:
             raise ValueError(f"unknown provider {rest[0]!r}; use one of {', '.join(PROVIDERS)}")
         g = ci.consent(uid, "notes", "egress", provider=rest[0], max_sensitivity=Sensitivity.PERSONAL)
         print(f"Your added notes may now go to {rest[0]} for research tests and watches (consent {g.id}; "
-              f"alter consent revoke takes it back).")
+              f"alter research disallow {rest[0]} takes it back).")
         return 0
     if sub == "start":
         return _research_start(ci, uid, rest, ws)
+    if sub == "disallow" and len(rest) == 1:
+        from .registry import vendor_of
+        if rest[0] not in PROVIDERS:
+            raise ValueError(f"unknown provider {rest[0]!r}; use one of {', '.join(PROVIDERS)}")
+        vendor = vendor_of(rest[0])
+        gone = [g for g in ci.ledger.grants(uid) if g.source == "notes" and g.purpose == "egress"
+                and g.revoked_at is None and g.provider in (vendor, "*")]
+        for g in gone:
+            ci.revoke(uid, g.id)
+        every = sum(1 for g in gone if g.provider == "*")
+        print(f"Your added notes may no longer go to {rest[0]}: {len(gone)} consent(s) taken back"
+              + (f", {every} of them for every provider" if every else "")
+              + ". Tests and watches with it read nothing until you allow it again.")
+        return 0
+    if sub == "stop" and len(rest) == 1:
+        mayank.watch_stop(ci, uid, rest[0])
+        print(f"Stopped watching ({rest[0]}). Its alerts, ratings and decisions are kept: alter research history {rest[0]}")
+        return 0
     if sub == "test" and rest:
         receipt_to, kept = None, []
         show_all = "--all" in rest
@@ -1609,6 +1640,9 @@ def _research(argv: list[str]) -> int:
         print(f"Rated: {t['useful']} useful, {t['knew']} already known, {t['noise']} noise; {t['unrated']} not rated."
               + (f" Useful: {t['useful_share']:.0%} of those rated." if t["useful_share"] is not None else ""))
         print(f"Decided: {t['retained']} kept the hypothesis, {t['revised']} revised it.")
+        if t["active_days"]:
+            print(f"Active on {t['active_days']} day(s); weeks with activity: "
+                  f"{', '.join(str(x) for x in t['weeks_active'])} (week 1 starts the day of your first watch).")
         print("alter research report --json prints the same counts, with no hypothesis, note or paper text, to share.")
         return 0
     if sub == "watches" and not rest:
@@ -1620,7 +1654,8 @@ def _research(argv: list[str]) -> int:
         return 0
     print('usage: alter research start [PATH…] [--hypothesis "…"] [--yes] | add PATH… | allow PROVIDER | test "hypothesis" | watch "hypothesis" | check | watches'
           ' | papers WATCH on|off | rate WATCH ALERT useful|knew|noise'
-          ' | decide WATCH ALERT retain|revise "why" [--to "new wording"] [--no-note] | history WATCH'
+          ' | decide WATCH ALERT retain|revise "why" [--to "new wording"] [--no-note] | history WATCH | stop WATCH'
+          ' | disallow PROVIDER'
           ' | report [--json] | retractions [on|off|check]'
           ' | digest [--json] [--since DATE] | check [--quiet] [--json]',
           file=sys.stderr)
