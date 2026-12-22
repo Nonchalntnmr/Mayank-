@@ -185,7 +185,8 @@ def test_one_left_unused_is_stopped_when_its_time_is_up_even_if_nothing_else_hap
     monkeypatch.setattr(cc, "WARM_MAX_AGE", 0.05)
     a.prewarm("SYS")
     t0 = time.monotonic()
-    while cc._WARM and time.monotonic() - t0 < 5:
+    # the sweep takes it from the pool, then stops it and removes its files: wait for all of that, not the first
+    while (cc._WARM or started[0].system_file.exists()) and time.monotonic() - t0 < 5:
         time.sleep(0.05)
     assert not cc._WARM and started[0].killed and started[0].given is None
     assert not started[0].system_file.exists()
