@@ -19,12 +19,14 @@ your own Claude account), or a local or OpenAI-compatible one (below). `docs/rel
 git clone https://github.com/Nonchalntnmr/Mayank-.git ~/projects/mayank
 cd ~/projects/mayank && scripts/install_alter.sh   # add --no-semantic to skip the 1 GB embedding model
 alter setup                                        # one-time: identity, checks the claude login
-alter research add ~/notes ~/papers                # folders or files: .md .markdown .txt .pdf
-alter research allow claude-cli                    # lets the research tools send these notes to Claude
-alter research test "street trees cool city blocks by 2 C at noon"
-alter research watch "street trees cool city blocks by 2 C at noon"
+alter research start ~/notes --hypothesis "street trees cool city blocks by 2 C at noon"
 alter research check                               # run after adding notes; checks every watch
 ```
+
+`research start` adds the notes (folders or files: .md .markdown .txt .pdf), asks once before they may go to the
+model, tests the hypothesis and keeps watching it. Step by step instead: `alter research add ~/notes`, `alter research
+allow claude-cli`, `alter research test "…"`, `alter research watch "…"`. Trying it for two weeks on your own
+research: `docs/RESEARCH_PILOT.md`.
 
 An Obsidian vault instead of folders: `alter permissions vault on --path <vault> --provider claude-cli`
 (notes with `private: true` or tagged `private`, and `#private` sections, are never read). New papers for a watch: `alter research papers <watch id> on`.
