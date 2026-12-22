@@ -16,6 +16,10 @@ new note is checked, as it arrives, in two steps:
 When a hypothesis is put under watch, its assumptions are worked out once, from it and the notes already kept, to
 show the person what it rests on; detection does not use them.
 
+A reply that cannot be read (not JSON, not an object, or no clear yes or no in "threatens") is *unknown*: never taken
+as "no threat", not counted as checked and not yet known, so the caller checks the note again later. Assumptions that
+cannot be read are marked `assumptions_unknown`, never shown as a study that rests on nothing.
+
     state = start(hypothesis, notes, ask, embed)     # one model call: the study's assumptions
     verdict = check(state, note, ask, embed)         # one model call per new note; the note joins what is known
 
@@ -28,12 +32,13 @@ import json
 
 import numpy as np
 
-from .invalidate import FENCE, STRENGTHS, TYPE_GUIDE, TYPES, _fenced, _json, _unit
+from .invalidate import FENCE, STRENGTHS, TYPE_GUIDE, TYPES, _fenced, _json, _unit, _yes_no
 
 FORMAT = "watch/1"
 CONTEXT_NOTES = 80     # notes shown when working out the study's assumptions (the most relevant, if there are more)
 RECALL_ALL_BELOW = 150 # kept notes: below this, a flagged note is checked against all of them, else the nearest
 RELATED = 30           # the nearest kept notes, for a larger store
+UNKNOWN_WHY = "the reply could not be read, so this note is not checked yet"
 
 START_SYSTEM = """You help a researcher keep watch over a hypothesis. From the hypothesis and the researcher's notes, \
 list what this study, specifically, depends on for the hypothesis to hold: the instruments, sensors, proxies and \
@@ -64,6 +69,15 @@ def _vec(embed, texts):
     return _unit(np.asarray(embed(list(texts)), dtype=np.float32))
 
 
+def _verdict(text):
+    """The detector's reply as a dict whose "threatens" is a clear yes or no, else None (unknown). bool() would read a
+    missing or garbled verdict as "no threat" and the string "false" as a threat; only true/false (or those words as
+    a string) count."""
+    obj = _json(text) if isinstance(text, str) else None
+    t = _yes_no(obj.get("threatens")) if isinstance(obj, dict) else None
+    return None if t is None else {**obj, "threatens": t}
+
+
 def start(hypothesis: str, notes: list[dict], ask, embed) -> dict:
     """Put a hypothesis under watch: the study's own assumptions, worked out from it and the notes already kept."""
     hypothesis = " ".join(str(hypothesis).split())
@@ -74,24 +88,35 @@ def start(hypothesis: str, notes: list[dict], ask, embed) -> dict:
         keep = set(int(i) for i in np.argsort(-sims)[:CONTEXT_NOTES])
         shown = [n for i, n in enumerate(notes) if i in keep]
     text, cost = ask(START_SYSTEM, f"Hypothesis: {hypothesis}\n\n{FENCE}\n{_fenced(shown)}")
-    obj = _json(text) or {}
+    obj = _json(text) if isinstance(text, str) else None
+    unread = not (isinstance(obj, dict) and isinstance(obj.get("assumptions"), list))
     assumptions = []
-    for a in obj.get("assumptions", []) if isinstance(obj, dict) else []:
+    for a in [] if unread else obj["assumptions"]:
         t = a.get("text") if isinstance(a, dict) else a
         if isinstance(t, str) and t.strip():
             assumptions.append({"id": f"a{len(assumptions) + 1}", "text": " ".join(t.split())[:300]})
-    return {"format": FORMAT, "hypothesis": hypothesis, "assumptions": assumptions[:12],
-            "known": [{"id": n["id"], "text": n["text"], "source": n.get("source")} for n in notes],
-            "alerts": [], "checked": 0, "calls": 1, "cost_usd": round(cost or 0.0, 6)}
+    st = {"format": FORMAT, "hypothesis": hypothesis, "assumptions": assumptions[:12],
+          "known": [{"id": n["id"], "text": n["text"], "source": n.get("source")} for n in notes],
+          "alerts": [], "checked": 0, "calls": 1, "cost_usd": round(cost or 0.0, 6)}
+    if unread:          # "could not be worked out", never a study that rests on nothing
+        st["assumptions_unknown"] = True
+    return st
 
 
 def check(state: dict, note: dict, ask, embed) -> dict:
-    """One new note against the watched hypothesis. It joins what is known whatever the verdict."""
+    """One new note against the watched hypothesis. It joins what is known whatever the verdict, unless the verdict
+    is unknown (a reply that cannot be read): then nothing is decided, and the caller checks the note again later."""
     known = state["known"]
     text, cost = ask(DETECT_SYSTEM, f"Hypothesis: {state['hypothesis']}\n\n{FENCE}\nThe new note:\n{_fenced([note])}")
-    obj = _json(text) or {}
-    obj = obj if isinstance(obj, dict) else {}
-    threat = bool(obj.get("threatens"))
+    obj = _verdict(text)
+    if obj is None:     # unknown, never "no threat": not checked, not yet known, paid for
+        state.setdefault("unknown", []).append(note["id"])
+        state["calls"] += 1
+        state["cost_usd"] = round(state["cost_usd"] + (cost or 0.0), 6)
+        return {"note": note["id"], "threatens": None, "unknown": True, "alert": False, "type": "other",
+                "strength": "moderate", "answered_by": None, "addressed_by": None, "addressed_text": "",
+                "answered_why": "", "why": UNKNOWN_WHY}
+    threat = obj["threatens"]
     calls, answered, answer_why, addressed, addressed_text = 1, None, "", None, ""
     if threat and known:
         pool = known

@@ -67,6 +67,14 @@ def _json(text: str):
     return None
 
 
+def _yes_no(x):
+    """A clear yes or no in a model's JSON: true or false, or those words as a string. Anything else (missing, null,
+    1, "maybe") is None: undecided. bool() would read a missing answer as no and the string "false" as yes."""
+    if isinstance(x, str) and x.strip().lower() in ("true", "false"):
+        return x.strip().lower() == "true"
+    return x if isinstance(x, bool) else None
+
+
 _FENCE_TAG = re.compile(r"<\s*/?\s*notes\s*>", re.IGNORECASE)
 
 
@@ -92,15 +100,23 @@ it needs. Be concrete and specific to this hypothesis. Reply with JSON only: \
 {"assumptions": [{"id": "a1", "text": "..."}, ...]} with 6 to 10 assumptions."""
 
 
-def decompose(ask: Ask, hypothesis: str) -> tuple[list[dict], float]:
+def _decompose(ask: Ask, hypothesis: str) -> tuple[list[dict], float, bool]:
+    """The assumptions, their cost, and whether the reply could not be read (then none are listed, and the report
+    says they could not be worked out: never a hypothesis that rests on nothing)."""
     text, cost = ask(DECOMPOSE_SYSTEM, f"Hypothesis: {hypothesis}")
-    obj = _json(text) or {}
+    obj = _json(text) if isinstance(text, str) else None
+    unread = not (isinstance(obj, dict) and isinstance(obj.get("assumptions"), list))
     out = []
-    for k, a in enumerate(obj.get("assumptions", []) if isinstance(obj, dict) else []):
+    for k, a in enumerate([] if unread else obj["assumptions"]):
         t = a.get("text") if isinstance(a, dict) else a
         if isinstance(t, str) and t.strip():
             out.append({"id": f"a{k + 1}", "text": " ".join(t.split())[:300]})
-    return out[:10], cost or 0.0
+    return out[:10], cost or 0.0, unread
+
+
+def decompose(ask: Ask, hypothesis: str) -> tuple[list[dict], float]:
+    out, cost, _ = _decompose(ask, hypothesis)
+    return out, cost
 
 
 # ---------------------------------------------------------------------------------------------------- 2. retrieve
@@ -184,18 +200,21 @@ invalidator. Reply with JSON only: {"verdicts": [{"note": "<id>", "verdict": "in
 "why": "one short sentence"}]}, one entry per note, every note included. Types: %s.""" % (json.dumps(list(TYPES)), TYPE_GUIDE)
 
 
+VERDICTS = ("invalidates", "supports", "neutral")
+
+
 def _judge_batch(ask: Ask, hypothesis: str, assumptions: list[dict], batch: list[dict]) -> tuple[list[dict], float]:
     user = (f"Hypothesis: {hypothesis}\n\nAssumptions it depends on:\n"
             + "\n".join(f"{a['id']}: {a['text']}" for a in assumptions)
             + f"\n\n{FENCE}\n{_fenced(batch)}")
     text, cost = ask(JUDGE_SYSTEM, user)
-    obj = _json(text) or {}
+    obj = _json(text) if isinstance(text, str) else None
+    rows = obj.get("verdicts") if isinstance(obj, dict) else None
     ids = {n["id"] for n in batch}
-    out = []
-    for v in obj.get("verdicts", []) if isinstance(obj, dict) else []:
-        if isinstance(v, dict) and v.get("note") in ids:
-            out.append(v)
-    return out, cost or 0.0
+    # only a real verdict on a note of this batch counts; a note left out (or a reply that cannot be read) is not
+    # judged, and run() judges it once more, then reports it: it is never taken as neutral
+    return [v for v in (rows if isinstance(rows, list) else [])
+            if isinstance(v, dict) and v.get("note") in ids and v.get("verdict") in VERDICTS], cost or 0.0
 
 
 # ---------------------------------------------------------------------------------------------------- 2. screen
@@ -206,24 +225,29 @@ doubt, keep it. Leave out only notes about something else entirely. Reply with J
 
 
 def screen(ask: Ask, hypothesis: str, assumptions: list[dict], notes: list[dict], chunk: int = SCREEN_CHUNK,
-           workers: int = 4) -> tuple[list[str], float, int]:
+           workers: int = 4) -> tuple[list[str], float, int, int]:
+    """The notes kept, the cost, the number of chunks, and how many chunks were kept whole because the reply could
+    not be read (when in doubt, keep it: an unreadable reply never drops a note)."""
     head = (f"Hypothesis: {hypothesis}\n\nAssumptions it depends on:\n"
             + "\n".join(f"{a['id']}: {a['text']}" for a in assumptions) + f"\n\n{FENCE}\n")
     parts = [notes[s:s + chunk] for s in range(0, len(notes), chunk)]
 
     def one(part):
         text, cost = ask(SCREEN_SYSTEM, head + _fenced(part))
-        obj = _json(text) or {}
+        obj = _json(text) if isinstance(text, str) else None
+        keep = obj.get("keep") if isinstance(obj, dict) else None
+        if not isinstance(keep, list):
+            return [n["id"] for n in part], cost or 0.0, 1
         ids = {n["id"] for n in part}
-        keep = obj.get("keep", []) if isinstance(obj, dict) else []
-        return [i for i in keep if i in ids], cost or 0.0
+        return [i for i in keep if i in ids], cost or 0.0, 0
 
-    kept, cost = [], 0.0
+    kept, cost, whole = [], 0.0, 0
     with cf.ThreadPoolExecutor(max(1, workers)) as pool:
-        for ids, c in pool.map(one, parts):
+        for ids, c, w in pool.map(one, parts):
             kept += ids
             cost += c
-    return kept, cost, len(parts)
+            whole += w
+    return kept, cost, len(parts), whole
 
 
 # ---------------------------------------------------------------------------------------------------- 3b. together
@@ -241,10 +265,12 @@ def together(ask: Ask, hypothesis: str, assumptions: list[dict], notes: list[dic
     user = (f"Hypothesis: {hypothesis}\n\nAssumptions it depends on:\n"
             + "\n".join(f"{a['id']}: {a['text']}" for a in assumptions) + f"\n\n{FENCE}\n{_fenced(notes)}")
     text, cost = ask(TOGETHER_SYSTEM, user)
-    obj = _json(text) or {}
+    obj = _json(text) if isinstance(text, str) else None
+    rows = obj.get("invalidators") if isinstance(obj, dict) else None
+    if not isinstance(rows, list):
+        return None, cost or 0.0           # could not be read: says nothing, and the report says so
     ids = {n["id"] for n in notes}
-    out = [v for v in (obj.get("invalidators", []) if isinstance(obj, dict) else []) if isinstance(v, dict) and v.get("note") in ids]
-    return out, cost or 0.0
+    return [v for v in rows if isinstance(v, dict) and v.get("note") in ids], cost or 0.0
 
 
 # ---------------------------------------------------------------------------------------------------- 4. verify
@@ -272,14 +298,18 @@ def verify(ask: Ask, hypothesis: str, assumptions: list[dict], candidates: list[
             + "\n".join(f"{a['id']}: {a['text']}" for a in assumptions)
             + f"\n\n{FENCE}\n{_fenced(context)}\n\nCandidates: " + ", ".join(candidates))
     text, cost = ask(VERIFY_SYSTEM, user)
-    obj = _json(text) or {}
+    obj = _json(text) if isinstance(text, str) else None
+    rows = obj.get("items") if isinstance(obj, dict) else None
+    if not isinstance(rows, list):
+        return None, cost or 0.0           # could not be read: no candidate is verified, and none is dropped
     ids = {n["id"] for n in context}
     out = {}
-    for it in obj.get("items", []) if isinstance(obj, dict) else []:
-        if isinstance(it, dict) and it.get("note") in candidates:
+    for it in rows:
+        keep = _yes_no(it.get("keep")) if isinstance(it, dict) else None
+        if keep is not None and it.get("note") in candidates:     # no clear keep: not verified, kept as found
             by, ad = (x if isinstance(x, str) else None for x in (it.get("answered_by"), it.get("addressed_by")))
             by = by if by in ids and by != it["note"] else None
-            out[it["note"]] = {"keep": bool(it.get("keep")), "strength": it.get("strength"), "answered_by": by,
+            out[it["note"]] = {"keep": keep, "strength": it.get("strength"), "answered_by": by,
                                "addressed_by": ad if not by and ad in ids and ad != it["note"] else None,
                                "why": str(it.get("why") or "")[:240]}
     return out, cost or 0.0
@@ -355,14 +385,14 @@ def run(hypothesis: str, notes: list[dict], ask: Ask, embed, *, workers: int = 4
         band: tuple[float, float] = (0.2, 0.8), show_moderate: int | None = SHOW_MODERATE) -> dict:
     """The full report: assumptions, then every note that could invalidate the hypothesis, live threats first."""
     hypothesis = " ".join(str(hypothesis).split())
-    calls, cost = 1, 0.0
-    assumptions, c = decompose(ask, hypothesis)
+    calls, cost, screened_whole = 1, 0.0, 0
+    assumptions, c, assumptions_unread = _decompose(ask, hypothesis)
     cost += c
     by = {n["id"]: n for n in notes}
     if len(notes) < read_whole_below:
         considered = [n["id"] for n in notes]
     else:
-        kept, c, n = screen(ask, hypothesis, assumptions, notes, workers=workers)
+        kept, c, n, screened_whole = screen(ask, hypothesis, assumptions, notes, workers=workers)
         cost += c
         calls += n
         near = retrieve(embed, notes, [hypothesis] + [a["text"] for a in assumptions], k)
@@ -378,12 +408,22 @@ def run(hypothesis: str, notes: list[dict], ask: Ask, embed, *, workers: int = 4
             verdicts += vs
             cost += c
             calls += 1
+        judged = {v["note"] for v in verdicts}
+        missing = [n for n in shown if n["id"] not in judged]     # left out of a reply, or a reply not readable
+        for vs, c in pool.map(lambda b: _judge_batch(ask, hypothesis, assumptions, b),
+                              [missing[s:s + batch] for s in range(0, len(missing), batch)]):
+            verdicts += vs                                        # judged once more; still missing is reported
+            cost += c
+            calls += 1
         joint, c = whole.result()
         cost += c
         calls += 1
         cov, c = cov_f.result()
         cost += c
         calls += 1 if assumptions and notes else 0
+    judged = {v["note"] for v in verdicts}
+    unjudged = [i for i in considered if i not in judged]
+    together_unread, joint = joint is None, joint or []
     cand: dict[str, dict] = {}
     for v in verdicts:
         if v.get("verdict") == "invalidates":
@@ -394,6 +434,7 @@ def run(hypothesis: str, notes: list[dict], ask: Ask, embed, *, workers: int = 4
     if cand:
         calls += 1
     cost += c
+    verify_unread, checked = checked is None, checked or {}
     names = {a["id"]: a["text"] for a in assumptions}
     items, set_aside = [], []
     for nid, v in cand.items():
@@ -420,7 +461,11 @@ def run(hypothesis: str, notes: list[dict], ask: Ask, embed, *, workers: int = 4
     for r, it in enumerate(items, 1):
         it["rank"] = r
     uncovered = [c["assumption"] for c in cov or [] if c["checked"] is False]
+    # what the run could not decide, because a reply could not be read: said with the results, never hidden in them
+    unread = [step for step, bad in (("assumptions", assumptions_unread), ("together", together_unread),
+                                     ("verify", verify_unread)) if bad]
     return {"format": FORMAT, "hypothesis": hypothesis, "assumptions": assumptions, "items": items,
             **condense(items, embed, band, show_moderate), "coverage": cov, "uncovered": uncovered,
             "set_aside": set_aside, "considered": len(considered), "notes": len(notes), "calls": calls,
-            "cost_usd": round(cost, 6)}
+            "cost_usd": round(cost, 6), "unread": unread, "unjudged": unjudged,
+            "unverified": [nid for nid in cand if nid not in checked], "screened_whole": screened_whole}

@@ -106,6 +106,13 @@ store, dropped by the system if the process dies): a second check waits two seco
 says so (`busy` in the reply; "Already being checked elsewhere" in the terminal). A stop or a rating made while a
 check runs is kept.
 
+**A reply that cannot be read decides nothing.** If the model's verdict on a new record or paper is not readable (not
+JSON, or no clear yes or no on whether it threatens the hypothesis), the record is *unknown*: it is never taken as "no
+threat", it does not count as checked, and the next check tries it again. The terminal says "Not checked yet: N",
+the reply carries `unknown` per watch (and `unknown_papers`), and the audit entry counts them. Before this, such a
+reply was read as "no threat" and the record was never looked at again. Assumptions that cannot be read are marked
+as not worked out (`assumptions_unknown`), never shown as a hypothesis that rests on nothing.
+
 **A digest, every morning.** `alter research digest` says, in one line and then in detail, what the watches did since the
 last digest: "312 new papers checked · 1 could break your hypothesis · 3 objections muted (your notes answer them) · 1
 cited paper retracted". It lists the alerts, an example of a muted objection with the note that answers it, new
@@ -136,7 +143,13 @@ file:
 </dict></plist>
 ```
 
-**What nobody has checked.** A threat that is in none of your notes cannot be found by reading your notes. So each test also grades every assumption the hypothesis rests on against the notes nearest it: **checked** (a note reports a result that would have come out differently were the assumption false), **partly** (a note bears on it but leaves a gap) or **no**. A confound note is not evidence on causal direction, and two groups do not test a linear relation. The ones graded no are listed first, each with what is left unchecked. It is one extra model call (about $0.004 on Haiku). If the reply cannot be read, coverage is shown as unknown, never as a blind spot. **Not measured yet**: on the demonstration's notebook it graded 5 of 10 assumptions unchecked, and a first, looser wording graded all 10 checked. That is why the rule is strict.
+**What nobody has checked.** A threat that is in none of your notes cannot be found by reading your notes. So each test also grades every assumption the hypothesis rests on against the notes nearest it: **checked** (a note reports a result that would have come out differently were the assumption false), **partly** (a note bears on it but leaves a gap) or **no**. A confound note is not evidence on causal direction, and two groups do not test a linear relation. The ones graded no are listed first, each with what is left unchecked. It is one extra model call (about $0.004 on Haiku). If the reply cannot be read, coverage is shown as unknown, never as a blind spot. The same holds for every step:
+a reply that cannot be read decides nothing. A screening reply that cannot be read keeps its whole batch; a note the
+judge's reply leaves out (or cannot be read about) is judged once more and, if it is still not judged, listed as
+**not judged**, and "nothing threatens it" is then said only of the notes that were judged; a reviewer's reply that
+cannot be read verifies nothing and drops nothing (the threats are shown as found, counted as not double-checked);
+assumptions and the read-together pass that cannot be read are said to be so. The terminal, the page and the receipt
+("What it could not decide") all show it, and the audit entry counts the notes not judged. **Not measured yet**: on the demonstration's notebook it graded 5 of 10 assumptions unchecked, and a first, looser wording graded all 10 checked. That is why the rule is strict.
 
 **Is a paper your notes rest on still standing?** `alter research retractions on` (or **check the papers my notes cite** in the watching panel) collects every DOI your notes, vault and added PDFs cite, reference lists included, and checks them with Crossref, which carries the Retraction Watch database. It runs about once a day, with `alter research check` or the app's own checks. Only the DOIs go there, never a note. A retraction, an expression of concern or a correction is raised once (again only if it gets worse), with the notes and PDFs that cite the paper and the watched hypotheses that rest on those notes. Measured (`experiments/retractions/`): 100 papers named by random Crossref retraction notices and 100 random articles, written into notes and a PDF reference list in seven ways. Blind, 99 of 100 retracted papers were alerted and no control was. The one miss was a DOI broken across a line inside its prefix, which is now handled. No model is called. A paper cited without a DOI cannot be checked.
 
