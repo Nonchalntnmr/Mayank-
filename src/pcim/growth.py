@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import dataclasses
 import datetime as dt
+from fractions import Fraction
 
 from . import spacing
 
@@ -59,6 +60,16 @@ DEPENDENCY_GAP = 0.25  # assisted rate minus unassisted rate that counts as a ga
 BASIS = ("From your recorded attempts only (`ci practice`, LEARN-mode outcomes). Mastery and review dates move on "
          "unassisted attempts only; review dates use FSRS-4.5's published default parameters, not ones fitted to "
          "you. This describes performance on these skills, not intelligence or ability in general.")
+
+
+TREND_STEP = Fraction(1, 5)    # a change of at least 0.2 in the share right is "improving" or "declining"
+
+
+def trend_direction(early_k: int, early_n: int, late_k: int, late_n: int) -> str:
+    """Improving, declining or flat, from the integer counts compared exactly with TREND_STEP. Never from rounded
+    floats: 0.6 - 0.4 is 0.19999999999999996, so 2/5 then 3/5 (a step of exactly 0.2) read as flat."""
+    d = Fraction(late_k, late_n) - Fraction(early_k, early_n)
+    return "improving" if d >= TREND_STEP else "declining" if -d >= TREND_STEP else "flat"
 
 
 def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float] | None:
@@ -113,9 +124,9 @@ def independence_report(skills: dict[str, dict], attempts: list[dict], now) -> d
             evidence["due_for_review"] = spacing.review_evidence(review)
         if len(un) >= 2 * MIN_EVIDENCE:
             half = len(un) // 2
-            early, late = _side(un[:half])["rate"], _side(un[half:])["rate"]
-            trend = ("improving" if late - early >= 0.2 else "declining" if early - late >= 0.2 else "flat")
-            trend_d = {"direction": trend, "early_rate": early, "late_rate": late, "n": len(un)}
+            es, ls = _side(un[:half]), _side(un[half:])
+            trend = trend_direction(es["correct"], es["n"], ls["correct"], ls["n"])
+            trend_d = {"direction": trend, "early_rate": es["rate"], "late_rate": ls["rate"], "n": len(un)}
         else:
             trend_d = {"direction": "not enough evidence", "n": len(un), "needs": 2 * MIN_EVIDENCE}
         state = skills.get(s)
