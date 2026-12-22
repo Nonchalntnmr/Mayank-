@@ -99,6 +99,45 @@ that works through a hidden assumption, but also more than half of the decoys. C
 single answer from the same model, it found about the same. A test is a thorough first pass, not a better reasoner
 than the model it uses.
 
+## One record per hypothesis
+
+`alter research start` keeps its test on the watch it starts. One record holds everything about the hypothesis:
+
+- its wording now, and each earlier wording;
+- its assumptions, with your word on each;
+- each threat the test found, kept as an **objection** with:
+  - an id (`obj_…`) and a state: `open`, `resolved` or `reopened`;
+  - the exact passage, the file it came from and the passage's sha256;
+  - every decision on it, oldest first. A second decision is added to the first, never written over it.
+- the threats another note of yours answers;
+- the notes the test read as **supporting** the hypothesis, with their passages;
+- what the last test could not decide.
+
+The watch reuses the test's assumptions, so starting one costs no second model call.
+
+```
+alter research show WATCH [--json]          the whole record (the page and the API show the same one)
+alter research assume WATCH confirm all     the assumptions hold
+alter research assume WATCH correct 2 "…"   how assumption 2 should read (the old wording is kept as "was")
+alter research assume WATCH drop 3          it does not hold; restore 3 takes that back
+alter research assume WATCH add "…"         one of your own
+alter research decide WATCH obj_… retain|revise "why" [--to "new wording"]
+alter research retest WATCH                 test again, as worded now, with the assumptions as you left them
+```
+
+**On a terminal, `start` asks** whether the assumptions hold: Enter confirms them all, a number corrects that one,
+and `d` with a number drops it. With `--yes` it doesn't ask.
+
+**What `retest` reads.** It reads your assumptions as you left them, without dropped ones. It doesn't work them out
+again.
+
+- A new threat becomes an open objection.
+- A note that already has an objection keeps it, with its decisions.
+- An objection on an assumption you dropped stays open until you decide it, and says that its assumption was dropped.
+
+Assumption changes are kept in the record's assumption log. The audit log records each action, never the words. The
+record's shape is contract `mayank/1` ([MAYANK_API_V1.md](MAYANK_API_V1.md)).
+
 ## Keep watching
 
 After a test, **keep watching this hypothesis** (or `POST /v1/mayank/watches`). From then on, every record you add

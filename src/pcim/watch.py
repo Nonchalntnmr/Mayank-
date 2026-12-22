@@ -78,9 +78,16 @@ def _verdict(text):
     return None if t is None else {**obj, "threatens": t}
 
 
-def start(hypothesis: str, notes: list[dict], ask, embed) -> dict:
-    """Put a hypothesis under watch: the study's own assumptions, worked out from it and the notes already kept."""
+def start(hypothesis: str, notes: list[dict], ask, embed, assumptions: list[dict] | None = None) -> dict:
+    """Put a hypothesis under watch: the study's own assumptions, worked out from it and the notes already kept, or
+    the ones given (a test's, or the person's own), with no model call."""
     hypothesis = " ".join(str(hypothesis).split())
+    if assumptions:
+        given = [{"id": str(a.get("id") or f"a{k}"), "text": " ".join(str(a.get("text") or "").split())[:300]}
+                 for k, a in enumerate([a for a in assumptions if str(a.get("text") or "").strip()][:12], 1)]
+        return {"format": FORMAT, "hypothesis": hypothesis, "assumptions": given,
+                "known": [{"id": n["id"], "text": n["text"], "source": n.get("source")} for n in notes],
+                "alerts": [], "checked": 0, "calls": 0, "cost_usd": 0.0}
     shown = notes
     if len(notes) > CONTEXT_NOTES:
         hv = _vec(embed, [hypothesis])[0]

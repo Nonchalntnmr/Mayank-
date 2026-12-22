@@ -919,6 +919,35 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
     def mayank_watch_stop(wid: str, uid: str = Depends(user)):
         return guard(mayank.watch_stop, ci, uid, wid)
 
+    @app.get("/v1/mayank/watches/{wid}")
+    def mayank_watch_show(wid: str, uid: str = Depends(user)):
+        """One hypothesis, all of it (contract mayank/1, docs/MAYANK_API_V1.md): its wordings, the assumptions with the
+        person's word on each, the objections with their state, provenance and decisions, the supporting notes, and
+        what the last test could not decide. No model call."""
+        return guard(mayank.watch_show, ci, uid, wid)
+
+    @app.post("/v1/mayank/watches/{wid}/assumptions/{aid}")
+    def mayank_watch_assumption(wid: str, aid: str, body: dict, uid: str = Depends(user)):
+        """Confirm, correct (with text), drop or restore one assumption ("all" confirms every one still proposed)."""
+        action, text = body.get("action"), body.get("text")
+        if action not in ("confirm", "correct", "drop", "restore") or (text is not None and not isinstance(text, str)):
+            raise HTTPException(422, "action is confirm, correct, drop or restore; text is text")
+        return guard(mayank.assumption_set, ci, uid, wid, aid, action, text)
+
+    @app.post("/v1/mayank/watches/{wid}/assumptions")
+    def mayank_watch_assumption_add(wid: str, body: dict, uid: str = Depends(user)):
+        """Add an assumption of the person's own."""
+        text = body.get("text")
+        if not isinstance(text, str):
+            raise HTTPException(422, "text is the assumption's words")
+        return guard(mayank.assumption_set, ci, uid, wid, "-", "add", text)
+
+    @app.post("/v1/mayank/watches/{wid}/retest")
+    def mayank_watch_retest(wid: str, uid: str = Depends(user)):
+        """Test the hypothesis again, as worded now, with the assumptions as the person left them (routed model calls)."""
+        return guard(mayank.watch_retest, ci, uid, wid, ws=ws)
+
+
     @app.post("/v1/mayank/amplify/{iid}/mark")
     def mayank_amplify_mark(iid: str, body: AmplifyMarkIn, uid: str = Depends(user)):
         """The person's verdict on their own first answer, once they have read MAYANK's. No model is called."""
