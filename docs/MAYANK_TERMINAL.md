@@ -202,14 +202,27 @@ Each state says how the claim was checked:
 
 | state | display text | meaning |
 |---|---|---|
-| sourced | **near your records** | One of the records sent with the question is close to the claim in meaning, or shares two or more of its subject words. The record is named, with its raw similarity and the embedder's relevance band. The claim view also says: *close is not the same as saying it: open a record to read what it says.* |
-| unsupported | | No record of yours is close to it; it is the model's statement alone. |
+| sourced | **near your records** | The closest sentence of a record sent with the question says what the claim says (strength `aligned`), or is close in meaning with nothing in it differing (strength `near`). Three or more content words in a row that the sentence does not have are a part of the claim it does not say, and are never shown as near. The record is named, with its raw similarity and the embedder's relevance band. The claim view also says: *close is not the same as saying it: open a record to read what it says.* |
+| partial | **partly in your records** | Part of the claim is in a record; the part that is not is named, and is unchecked. |
+| contradicted | **a record may say otherwise** | The closest record sentence is about the same thing and differs in a number, date, name, negation or opposite word; the difference is named. A flag to look at, not a verdict: the claim is not called false. |
+| unsupported | | No record of yours supports or contradicts it; it is the model's statement alone. |
 | agreed | | A second, different model did not dispute it. This is agreement, not evidence, and it is never shown as "verified". |
 | disputed | | A second model disputed it. Its reason and correction appear beside the claim. |
 | contested | | A record the claim rests on contradicts another of your memories. |
 | computed | **computed and checked** | The kernel computed it here and checked it a second, independent way (for example, recomputed with exact fractions); no model was asked. The only state backed by an independent method. |
 
 If no second model is available, `/check` says so and sends nothing.
+
+How often the states are wrong was measured on a fresh set that an independent author wrote, with research notes
+from 20 fields; the [results](../experiments/claims/RESULTS.md) give every figure. The held-out half was never used
+to build the check, and the figures below use the default embedder.
+
+- **"near your records":** wrong for 7 of 60 claims the notes do not back (12%; it was 25% before the
+  missing-clause rule).
+- **"a record may say otherwise":** fires on 7 of 55 claims that nothing contradicts (13%).
+- **Missed support:** 7 of 20 claims the notes do back are not shown as near.
+
+The notes were constructed, and the claims were read one at a time.
 
 ## Answers as objects
 

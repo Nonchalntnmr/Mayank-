@@ -689,8 +689,9 @@ def test_the_run_is_drawn_from_its_recorded_states():
 
 
 def test_terminal_and_page_word_every_claim_state_the_same_and_a_contradiction_is_a_flag():
-    """Third Eye's `contradicted` is wrong on about one supported claim in five on an unseen set (docs/omega/29), so
-    the person reads it as a flag to look at, never as a verdict; the page and the terminal must say the same words."""
+    """Third Eye's `contradicted` fires on about one claim in eight that nothing contradicts, on a fresh held-out set
+    (experiments/claims/RESULTS.md), so the person reads it as a flag to look at, never as a verdict; the page and
+    the terminal must say the same words."""
     import re
     from pcim.horizon import tui
     src = (DASH / "mayank-session.js").read_text()
