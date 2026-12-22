@@ -88,6 +88,9 @@ class TemporalMemory:
         self.audit = audit
         self.ledger = ledger
         self._index: dict[str, tuple[list[str], np.ndarray | None]] = {}
+        # (user_id, item_ids) -> {name: count}: copies of what deleted items said kept outside this store's
+        # interactions (the engine adds MAYANK's session log and the kernel's turns)
+        self.after_delete: list = []
 
     # ------------------------------------------------------------------ writes
     def remember(
@@ -223,7 +226,9 @@ class TemporalMemory:
         self.audit.append(user_id, "memory.pin", item=item_id, pinned=pinned)
 
     def delete(self, user_id: str, item_id: str, cascade: bool = True) -> list[str]:
-        """Irreversible. Destroys the item's key, and with cascade, everything derived from it."""
+        """Irreversible. Destroys the item's key, and with cascade, everything derived from it. First, the answers
+        that were given any of these items lose what they said (interactions, then `after_delete`): a copy that
+        cannot be reached is named in the audit entry, and never keeps the item."""
         self._owned(user_id, item_id)
         doomed, frontier = [], [item_id]
         while frontier:
@@ -235,10 +240,17 @@ class TemporalMemory:
                 if cascade:
                     nxt.extend(self.store.children_of(iid))
             frontier = nxt
+        redacted: dict = {"answers": self.store.redact_interactions(user_id, doomed)}
+        for fn in list(self.after_delete):
+            try:
+                for k, v in (fn(user_id, list(doomed)) or {}).items():
+                    redacted[k] = redacted.get(k, 0) + v
+            except Exception as e:
+                redacted.setdefault("unreached", []).append(type(e).__name__)
         for iid in doomed:
             self.store.delete_item(iid)
         self._index.pop(user_id, None)
-        self.audit.append(user_id, "memory.delete", items=doomed, cascade=cascade)
+        self.audit.append(user_id, "memory.delete", items=doomed, cascade=cascade, redacted=redacted)
         return doomed
 
     # ------------------------------------------------------------------ reads
