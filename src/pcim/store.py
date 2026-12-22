@@ -206,7 +206,8 @@ CREATE TABLE IF NOT EXISTS tasks (
   finished_at TEXT,
   duration_ms REAL,
   args_ct BLOB NOT NULL,
-  result_ct BLOB
+  result_ct BLOB,
+  scope_ct BLOB
 );
 CREATE INDEX IF NOT EXISTS tasks_project ON tasks(project_id, created_at);
 CREATE TABLE IF NOT EXISTS authorizations (
@@ -275,6 +276,7 @@ class Store:
                 self._db.execute("PRAGMA journal_mode=WAL")
             self._db.execute("PRAGMA secure_delete=ON")
             self._db.executescript(_SCHEMA)
+            self._add_missing_columns()
         self._dek_cache: dict[str, bytes] = {}
         # Decrypted items per user. Cleared on every item write through this Store, and whenever
         # SQLite's data_version shows another connection committed (a CLI next to the server),
@@ -282,6 +284,16 @@ class Store:
         self._items_cache: dict[str, list[MemoryItem]] = {}
         self._own_writes = 0
         self._data_version: int | None = None
+
+    # Columns added after a table was first created: (table, column, type). Added, never changed or dropped; a row
+    # written before has NULL there, which every reader takes as "none" (a task with no plan scope, as before).
+    ADDED_COLUMNS = (("tasks", "scope_ct", "BLOB"),)
+
+    def _add_missing_columns(self) -> None:
+        for table, column, kind in self.ADDED_COLUMNS:
+            have = {r[1] for r in self._db.execute(f"PRAGMA table_info({table})")}
+            if column not in have:
+                self._db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
 
     def items_generation(self) -> tuple[int, int]:
         """Changes whenever any item may have changed, here or in another process."""

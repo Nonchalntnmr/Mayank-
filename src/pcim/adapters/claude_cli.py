@@ -80,6 +80,7 @@ class _Warm:
 
 _WARM: dict[tuple, _Warm] = {}
 _WARM_LOCK = threading.Lock()
+_SWEEP: list = [None, None]   # the one pending sweep: [threading.Timer, when it is due (time.monotonic())]
 
 
 def _discard(w: _Warm) -> None:
@@ -95,11 +96,15 @@ def _discard(w: _Warm) -> None:
 
 
 def stop_warm(older_than: float | None = None) -> int:
-    """Stop started CLIs waiting for a prompt: all of them, or those older than `older_than` seconds."""
+    """Stop started CLIs waiting for a prompt: all of them (and the pending sweep), or those older than
+    `older_than` seconds."""
     now = time.monotonic()
     with _WARM_LOCK:
         gone = [k for k, w in _WARM.items() if older_than is None or now - w.started > older_than]
         stale = [_WARM.pop(k) for k in gone]
+        if older_than is None and _SWEEP[0] is not None:
+            _SWEEP[0].cancel()
+            _SWEEP[:] = [None, None]
     for w in stale:
         _discard(w)
     return len(stale)
@@ -108,10 +113,32 @@ def stop_warm(older_than: float | None = None) -> int:
 atexit.register(stop_warm)
 
 
-def _stop_later() -> None:
-    """Stop a started CLI that is still unused when its time is up, even if nothing else is asked meanwhile."""
-    t = threading.Timer(WARM_MAX_AGE + 1.0, stop_warm, kwargs={"older_than": WARM_MAX_AGE})
-    t.daemon = True
+def _sweep() -> None:
+    """Stop what is past its time, then wait for the next one still waiting, if any."""
+    with _WARM_LOCK:
+        _SWEEP[:] = [None, None]
+    stop_warm(older_than=WARM_MAX_AGE)
+    with _WARM_LOCK:
+        oldest = min((w.started for w in _WARM.values()), default=None)
+    if oldest is not None:
+        _stop_later(max(0.0, oldest + WARM_MAX_AGE - time.monotonic()) + 1.0)
+
+
+def _stop_later(delay: float | None = None) -> None:
+    """Stop a started CLI that is still unused when its time is up, even if nothing else is asked meanwhile. One timer
+    at most, however many were started and taken: it is due for the oldest one waiting and set again for the next
+    (a CLI taken meanwhile is simply not there when it fires)."""
+    delay = WARM_MAX_AGE + 1.0 if delay is None else delay
+    due = time.monotonic() + delay
+    with _WARM_LOCK:
+        pending, at = _SWEEP
+        if pending is not None and at <= due:
+            return
+        if pending is not None:
+            pending.cancel()
+        t = threading.Timer(delay, _sweep)
+        t.daemon = True
+        _SWEEP[:] = [t, due]
     t.start()
 
 PROTOCOL = """You are connected to CI through a text relay. You have no callable tools in this session. Your process's working directory is an empty sandbox, not the person's workspace.
@@ -636,15 +663,19 @@ class ClaudeCLIAdapter:
         return w
 
     def _run_warm(self, w: _Warm, prompt: str) -> tuple[subprocess.CompletedProcess, float, dict, bool | None, bool]:
+        """The call on a started CLI. This call owns it: on every exit that is not an answer (a timeout, an I/O
+        error, a cancellation) the CLI is stopped and reaped and its prompt file and configuration are removed."""
         t0 = time.perf_counter()
+        served = False
         try:
             out, err = w.proc.communicate(prompt, timeout=self.timeout)
+            served = True
         except subprocess.TimeoutExpired:
-            w.proc.kill()
-            w.proc.communicate()
-            self._cleanup(w.sys_path, w.cfg)
             raise ClaudeCLIError(f"claude CLI timed out after {self.timeout:g}s", retryable=True,
                                  kind="timeout") from None
+        finally:
+            if not served:
+                _discard(w)
         latency = (time.perf_counter() - t0) * 1000
         refetched = self._cleanup(w.sys_path, w.cfg)
         return (subprocess.CompletedProcess(w.proc.args, w.proc.returncode, out, err), latency, w.iso, refetched,
@@ -681,8 +712,13 @@ class ClaudeCLIAdapter:
         resolved_bin = _resolve_binary(self.binary)
         env = self._base_env()
         warm = self._take_warm(system, resolved_bin, env) if sink is None and self._popen is not None else None
-        if keep_warm and sink is None:  # after taking: this call never takes the one it starts for the next
-            self.prewarm(system)
+        try:
+            if keep_warm and sink is None:  # after taking: this call never takes the one it starts for the next
+                self.prewarm(system)
+        except BaseException:               # the one taken is this call's: never left running
+            if warm is not None:
+                _discard(warm)
+            raise
         if warm is not None:
             proc, latency, iso, refetched, isolated = self._run_warm(warm, prompt)
         else:

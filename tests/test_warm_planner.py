@@ -184,8 +184,10 @@ def test_one_left_unused_is_stopped_when_its_time_is_up_even_if_nothing_else_hap
     a = _adapter(started, cold)
     monkeypatch.setattr(cc, "WARM_MAX_AGE", 0.05)
     a.prewarm("SYS")
+    # The timer removes the pool entry before it kills the CLI and deletes the prompt.
+    # Wait for that last step so the assertions cannot race cleanup.
     t0 = time.monotonic()
-    while cc._WARM and time.monotonic() - t0 < 5:
+    while started[0].system_file.exists() and time.monotonic() - t0 < 5:
         time.sleep(0.05)
     assert not cc._WARM and started[0].killed and started[0].given is None
     assert not started[0].system_file.exists()
@@ -332,3 +334,47 @@ def test_the_worker_starts_it_without_changing_the_screen(rt, monkeypatch):
         kinds.append(events.get_nowait()[0])
     app.jobs.put(("stop", None))
     assert calls == ["claude-cli:opus"] and "idle" not in kinds
+
+
+class _Broken(_Started):
+    """A started CLI whose pipe fails mid-call (not a timeout)."""
+
+    def communicate(self, input=None, timeout=None):
+        if self.killed:
+            return "", ""
+        raise BrokenPipeError(32, "Broken pipe")
+
+
+def test_a_started_cli_that_fails_mid_call_is_stopped_and_its_files_removed():
+    started = []
+
+    def popen(argv, **kw):
+        started.append(_Broken(argv, kw))
+        return started[-1]
+    a = ClaudeCLIAdapter(model="haiku", runner=lambda *x, **k: None, popen=popen, isolate_identity=False)
+    assert a.prewarm("SYS") is True
+    with pytest.raises(BrokenPipeError):
+        a.generate(RenderedPrompt("SYS", "the request"))
+    p = started[0]
+    assert p.killed and not p.system_file.exists() and not cc._WARM       # stopped, reaped, its prompt file gone
+
+
+def test_many_started_and_taken_leave_one_sweep_timer_at_most():
+    started, cold = [], []
+    a = _adapter(started, cold)
+    before = threading.active_count()
+    for k in range(8):
+        a.prewarm(f"SYS {k}")
+        a.generate(RenderedPrompt(f"SYS {k}", "the request"))
+    assert len(started) == 8 and all(p.given == "the request" for p in started) and not cc._WARM
+    assert threading.active_count() - before <= 1 and cc._SWEEP[0] is not None
+    cc.stop_warm()
+    assert cc._SWEEP == [None, None]
+
+
+def test_a_sweep_due_sooner_replaces_a_later_one(monkeypatch):
+    cc._stop_later(60.0)
+    later = cc._SWEEP[0]
+    monkeypatch.setattr(cc, "WARM_MAX_AGE", 0.05)
+    cc._stop_later()
+    assert cc._SWEEP[0] is not later and later.finished.is_set()          # the later one is cancelled
