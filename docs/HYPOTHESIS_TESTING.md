@@ -3,6 +3,11 @@
 MAYANK's research tools answer one question: **what could break my hypothesis?** They read your notes with a model
 you have allowed, and nothing is saved by a test.
 
+**In one command.** `alter research start ~/notes --hypothesis "your hypothesis"` adds the notes (a folder, an
+Obsidian vault or files), asks once before they may go to the model (`--yes` says yes; nothing is assumed, and a no
+stops before any call), tests the hypothesis, keeps watching it, and says what to do each day. On a terminal it asks
+for whatever it is not told. The sections below are each step on its own.
+
 ## Where your notes come from
 
 - **Your Obsidian vault**, once you have sent it to that model's vendor: `alter permissions vault on --path <vault>
