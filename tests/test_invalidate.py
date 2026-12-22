@@ -142,3 +142,97 @@ def test_new_threat_types_are_offered_and_an_addressed_threat_stays_live_after_o
     assert got["n006"]["addressed"] is None and got["n004"]["type"] == "reverse causation"
     # strong open, strong addressed, moderate, then answered
     assert [it["note"] for it in rep["items"]] == ["n004", "n003", "n006", "n005"]
+
+
+class Unreadable(Model):
+    """Model, but a reply cannot be read whenever `when(system, user)` says so (the call is still paid for)."""
+
+    def __init__(self, when, reply="Sorry, I can't help with that.", **kw):
+        super().__init__(**kw)
+        self.when, self.reply = when, reply
+
+    def __call__(self, system, user):
+        if self.when(system, user):
+            self.prompts.append((system, user))
+            return self.reply, 0.001
+        return super().__call__(system, user)
+
+
+STRONG = {"verdict": "invalidates", "target": "hypothesis", "type": "counterexample", "strength": "strong"}
+
+
+def test_a_note_the_judge_leaves_out_is_judged_once_more():
+    class LeavesOut(Model):
+        left_out = False
+
+        def __call__(self, system, user):
+            if system == INV.JUDGE_SYSTEM and "[n007]" in user and not self.left_out:
+                self.left_out = True
+                self.prompts.append((system, user))
+                rows = [{"note": i, "verdict": "neutral"} for i in ids_in(user) if i != "n007"]
+                rows.append({"note": "n003", "verdict": "maybe"})              # not a verdict: n003 is judged again
+                return json.dumps({"verdicts": rows}), 0.002
+            return super().__call__(system, user)
+    m = LeavesOut(judge={"n007": STRONG})
+    rep = INV.run("Street trees cool streets by 3 C", notes(30), m, EMB, workers=1)
+    judged = [u for s, u in m.prompts if s == INV.JUDGE_SYSTEM]
+    assert len(judged) == 3 + 1 and ids_in(judged[-1]) == ["n007"]        # n003 had a verdict too ("neutral")
+    assert rep["unjudged"] == [] and [it["note"] for it in rep["items"]] == ["n007"] and rep["unread"] == []
+
+
+def test_notes_still_not_judged_are_listed_and_never_taken_as_neutral():
+    m = Unreadable(lambda s, u: s == INV.JUDGE_SYSTEM and "[n003]" in u, judge={"n020": STRONG})
+    rep = INV.run("Street trees cool streets by 3 C", notes(30), m, EMB, workers=1)
+    assert [s for s, _ in m.prompts].count(INV.JUDGE_SYSTEM) == 3 + 1     # the batch with n003, once more
+    assert rep["unjudged"] == [f"n{k:03d}" for k in range(1, 13)] and [it["note"] for it in rep["items"]] == ["n020"]
+    assert rep["calls"] == 1 + 3 + 1 + 1 + 1 + 1                          # + the second try, together, coverage, verify
+
+
+def test_a_screening_reply_that_cannot_be_read_keeps_its_whole_chunk():
+    m = Unreadable(lambda s, u: s == INV.SCREEN_SYSTEM and "[n001]" in u, keep={"n150"})
+    rep = INV.run("Street trees cool streets", notes(300), m, EMB, workers=1, read_whole_below=120, k=3)
+    assert rep["screened_whole"] == 1 and rep["considered"] >= 40          # the first 40 notes, all of them read
+    shown = {i for s, u in m.prompts if s == INV.JUDGE_SYSTEM for i in ids_in(u)}
+    assert {f"n{k:03d}" for k in range(1, 41)} <= shown and "n150" in shown
+
+
+def test_a_together_or_reviewer_reply_that_cannot_be_read_decides_nothing():
+    m = Unreadable(lambda s, u: s in (INV.TOGETHER_SYSTEM, INV.VERIFY_SYSTEM), judge={"n004": STRONG})
+    rep = INV.run("Street trees cool streets by 3 C", notes(20), m, EMB, workers=1)
+    assert rep["unread"] == ["together", "verify"] and rep["unverified"] == ["n004"]
+    it = rep["items"][0]                                                   # shown as found: live, its own strength
+    assert it["note"] == "n004" and it["live"] and it["strength"] == "strong" and rep["set_aside"] == []
+
+
+def test_a_reviewer_keep_must_be_a_clear_yes_or_no():
+    verify = {"n004": {"keep": "false"}, "n005": {"keep": "maybe"}, "n006": {"keep": None}}
+    m = Model(judge={"n004": STRONG, "n005": STRONG, "n006": STRONG}, verify=verify)
+    rep = INV.run("Street trees cool streets by 3 C", notes(20), m, EMB, workers=1)
+    assert [x["note"] for x in rep["set_aside"]] == ["n004"]               # "false" is no (bool("false") was yes)
+    assert rep["unverified"] == ["n005", "n006"] and rep["unread"] == []
+    assert {it["note"]: it["strength"] for it in rep["items"]} == {"n004": "slight", "n005": "strong", "n006": "strong"}
+
+
+def test_assumptions_that_cannot_be_read_are_said_to_be_so():
+    m = Unreadable(lambda s, u: s == INV.DECOMPOSE_SYSTEM)
+    rep = INV.run("Street trees cool streets by 3 C", notes(10), m, EMB, workers=1)
+    assert rep["assumptions"] == [] and rep["unread"] == ["assumptions"]
+    assert INV.decompose(m, "H") == ([], 0.001)                            # the public helper keeps its shape
+
+
+def test_the_terminal_says_what_was_not_decided_and_no_all_clear_covers_it():
+    from pcim import alter
+    rep = {"unjudged": ["n001", "n002"], "unread": ["assumptions", "together"], "unverified": ["n009"],
+           "screened_whole": 1}
+    lines = alter._unknown_lines(rep)
+    assert len(lines) == 5 and lines[0].startswith("Not judged: 2 note(s)") and "run the test again" in lines[0]
+    assert alter._all_clear(rep) == "Nothing in the notes it could judge threatens it strongly."
+    assert alter._unknown_lines({}) == [] and alter._all_clear({}) == "Nothing in your notes threatens it strongly."
+
+
+def test_the_receipt_says_what_it_could_not_decide():
+    from pcim import receipt as RC
+    lines = RC._undecided({"unread": ["verify"], "unjudged": [{"note": "n1", "file": "notes.md", "paragraph": 4}],
+                           "unverified": [{"note": "n2", "file": "a.md"}], "screened_whole": 0})
+    assert lines[0] == "## What it could not decide [computed]" and "notes.md ¶4" in lines[2]
+    assert any("Not double-checked" in x for x in lines) and RC._undecided({}) == []

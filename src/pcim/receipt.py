@@ -129,6 +129,10 @@ def build(ci, uid: str, rep: dict, *, started: str, finished: str | None = None,
                       "checked": c.get("checked"), "gap": _clean(c.get("gap")),
                       "evidence": c.get("evidence") or []} for c in rep.get("coverage") or []],
         "threats": threats,
+        "undecided": {"kind": "computed", "unread": list(rep.get("unread") or []),
+                      "unjudged": [where(n) for n in rep.get("unjudged") or []],
+                      "unverified": [where(n) for n in rep.get("unverified") or []],
+                      "screened_whole": int(rep.get("screened_whole") or 0)},
         "arguments": [{"kind": "model", "rank": g.get("rank"), "strength": g.get("strength"), "type": g.get("type"),
                        "against": g.get("target"), "why": _clean(g.get("why")), "shown": bool(g.get("shown")),
                        "addressed": bool(g.get("addressed")), "lead": where(g["lead"]),
@@ -148,6 +152,25 @@ def _loc(x: dict) -> str:
     return f"{f} ¶{x['paragraph']}" if x.get("paragraph") is not None else f
 
 
+def _undecided(u: dict) -> list[str]:
+    """What the run could not decide because a model's reply could not be read; nothing when it decided everything."""
+    L, unread = [], set(u.get("unread") or [])
+    if u.get("unjudged"):
+        L.append(f"- **Not judged:** {len(u['unjudged'])} note(s); the model's reply about them could not be read, "
+                 "twice. Nothing below covers them: " + ", ".join(_loc(x) for x in u["unjudged"][:20])
+                 + (" …" if len(u["unjudged"]) > 20 else ""))
+    if "assumptions" in unread:
+        L.append("- **What it rests on** could not be worked out: the model's reply could not be read.")
+    if "together" in unread:
+        L.append("- **The pass that reads every note together** could not be read; the note-by-note verdicts stand.")
+    if u.get("unverified"):
+        L.append(f"- **Not double-checked:** {len(u['unverified'])} threat(s); the reviewer's reply could not be read, "
+                 "so they are shown as found.")
+    if u.get("screened_whole"):
+        L.append(f"- {u['screened_whole']} batch(es) of notes could not be screened, so every note in them was read.")
+    return (["## What it could not decide [computed]", ""] + L + [""]) if L else []
+
+
 def markdown(r: dict) -> str:
     """The receipt as a page a person reads. Each line says what kind of claim it is."""
     run = r["run"]
@@ -161,8 +184,9 @@ def markdown(r: dict) -> str:
          f"- Read {run['considered']} of {run['notes']} notes in {run['calls']} model calls, ${run['cost_usd']:.4f}"
          + (f"; {run['withheld']} withheld (no consent for this model)" if run.get("withheld") else ""),
          f"- Started {run['started']}, finished {run['finished']}",
-         f"- ALTER {run['alter_version']}" + (f", commit {run['git_sha'][:12]}" if run.get("git_sha") else ""), "",
-         "## What was read [computed]", ""]
+         f"- ALTER {run['alter_version']}" + (f", commit {run['git_sha'][:12]}" if run.get("git_sha") else ""), ""]
+    L += _undecided(r.get("undecided") or {})
+    L += ["## What was read [computed]", ""]
     for f in r["files"]:
         L.append(f"- {f['file']}: {f['notes']} notes, sha256 `{(f['sha256'] or '')[:16]}…`" + (" · cited below" if f["cited"] else ""))
     L += ["", "## What left this computer [computed]", ""]
