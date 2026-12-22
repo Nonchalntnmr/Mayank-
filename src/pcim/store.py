@@ -764,6 +764,50 @@ class Store:
                 (reward, ct, _ts(utcnow()), interaction_id),
             )
 
+    # A redacted interaction's receipt keeps these: ids, counts, hashes, the route, twin dimension names (no values),
+    # the mode. Anything else (the retrieval plan's model-written queries, the selection's explanation, a refusal,
+    # the provider's context) can carry text, and goes.
+    RECEIPT_KEEP = frozenset({
+        "route", "provider", "model", "assist_mode", "task_type_probs", "sent", "withheld_by_egress",
+        "candidates_considered", "plan_usage", "plan_model", "embedder", "out_of_scope", "context_tokens", "budget",
+        "policy", "policy_version", "usage", "cost_usd", "latency_ms", "stop_reason", "prompt_sha256",
+        "egress_audit_hash", "intelligence_mode", "project_id", "twin"})
+
+    def redact_interactions(self, user_id: str, item_ids) -> int:
+        """Answers that were given any of these memory items (their `selected`) lose what they said: the response
+        and the feedback go, and the receipt keeps only RECEIPT_KEEP, sealed again under the interaction's own key.
+        The question, the counts, the cost and the policy's numbers stay: learning and the audit read those. One
+        transaction. Returns how many were redacted."""
+        import datetime as _dt
+        doomed = set(item_ids)
+        if not doomed:
+            return 0
+        n = 0
+        with self._lock:
+            self._db.execute("BEGIN IMMEDIATE")
+            try:
+                rows = self._db.execute("SELECT id, key_id, selected, payload_ct FROM interactions WHERE user_id=?",
+                                        (user_id,)).fetchall()
+                for r in rows:
+                    if r["payload_ct"] is None or not (set(json.loads(r["selected"]) if r["selected"] else []) & doomed):
+                        continue
+                    dek = self._dek(r["key_id"])
+                    p = json.loads(unseal(dek, r["payload_ct"], r["id"]))
+                    if p.get("redacted") and not p.get("response"):
+                        continue
+                    receipt = {k: v for k, v in (p.get("receipt") or {}).items() if k in self.RECEIPT_KEEP}
+                    new = {"task": p.get("task", ""), "response": "", "receipt": receipt,
+                           "redacted": {"why": "a memory item it was given was deleted",
+                                        "at": _dt.datetime.now(_dt.timezone.utc).isoformat()}}
+                    self._db.execute("UPDATE interactions SET payload_ct=?, feedback_ct=NULL WHERE id=?",
+                                     (seal(dek, json.dumps(new).encode(), r["id"]), r["id"]))
+                    n += 1
+                self._db.execute("COMMIT")
+            except Exception:
+                self._db.execute("ROLLBACK")
+                raise
+        return n
+
     def delete_interaction(self, interaction_id: str) -> bool:
         with self._lock:
             row = self._db.execute("SELECT key_id FROM interactions WHERE id=?", (interaction_id,)).fetchone()

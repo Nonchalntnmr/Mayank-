@@ -210,6 +210,7 @@ class PersonalCI:
         self.ledger = ConsentLedger(store, self.audit)
         self.egress = EgressGuard(store, self.ledger, self.audit)
         self.memory = TemporalMemory(store, self.embedder, self.audit, self.ledger)
+        self.memory.after_delete.append(self._redact_copies)
         self.learner = ContinualLearner(store, self.audit, prior or designed_prior())
         self.budget_tokens = budget_tokens
         self.plan_context = plan_context  # ask() plans retrieval with the answering model when it can
@@ -737,6 +738,22 @@ class PersonalCI:
     def activate_weekly(self, user_id: str, version: int) -> None:
         self.store.activate_policy_version(user_id, TWIN_STATE, version)
         self.audit.append(user_id, "twin.rollback", version=version)
+
+    def _redact_copies(self, user_id: str, item_ids: list[str]) -> dict:
+        """What deleted memory items said, kept outside the interactions table: MAYANK's session log (an answer that
+        rested on one, with the claims and checks of the same question) and, for the identity MAYANK's kernel runs
+        as, the kernel's saved turns (their answers) and its answer cache (cleared whole: it does not record what an
+        answer rested on)."""
+        from pathlib import Path as _P
+
+        from .horizon import bus
+        out = {"session": bus.redact(self, user_id, set(item_ids))}
+        home = None if self.store.path == ":memory:" else _P(self.store.path).parent
+        if home is not None:
+            from .kernel import telemetry
+            if telemetry.owner(self, home) == user_id:
+                out.update(telemetry.redact(home, set(item_ids)))
+        return out
 
     def forget_weekly(self, user_id: str) -> int:
         """Delete every weekly snapshot and every --deep request (the digests CI sent)."""
