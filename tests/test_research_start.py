@@ -124,3 +124,16 @@ def test_consent_given_for_claude_cli_is_seen_as_given(home, capsys):
     capsys.readouterr()
     assert alter.cmd_research(["add", str(home["notes"])]) in (0, 1)
     assert "alter research allow claude-cli" not in capsys.readouterr().out          # no stale hint
+
+
+def test_the_report_says_what_could_break_it_first_and_quotes_notes_on_one_line(home, capsys):
+    assert alter._quote("# Sleep log\nThe evening group\n\n## slept less", 200) == "Sleep log The evening group slept less"
+    assert alter._quote("x" * 300, 10) == "x" * 9 + "…"
+    rep = {"considered": 3, "notes": 3, "model": "m", "calls": 4, "cost_usd": 0.0, "withheld": 0, "groups": None,
+           "assumptions": [{"id": "a1", "text": "the loggers read true"}], "coverage": [],
+           "items": [{"note": "n1", "live": True, "strength": "strong", "type": "confound", "target": "hypothesis",
+                      "text": "# Sleep log\nThe evening group slept less", "why": "sleep", "answered": None}]}
+    assert alter._print_test(rep, "claude-cli") == 0
+    out = capsys.readouterr().out
+    assert out.index("could break it") < out.index("It rests on 1 assumption(s)")
+    assert "another explanation: Sleep log The evening group slept less" in out

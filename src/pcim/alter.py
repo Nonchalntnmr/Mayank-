@@ -1191,6 +1191,13 @@ def _print_retractions(r: dict, verbose: bool = False) -> None:
             print(terminal_safe(f"             your watched hypothesis rests on it: “{w['hypothesis'][:90]}”"))
 
 
+def _quote(text, n: int) -> str:
+    """A note's words on one line for the terminal: Markdown heading marks and line breaks folded, cut at n."""
+    s = " ".join(re.sub(r"^\s*#{1,6}\s+", "", line) for line in str(text or "").splitlines())
+    s = " ".join(s.split())
+    return s if len(s) <= n else s[: n - 1] + "…"
+
+
 def _print_threat(it: dict) -> None:
     what = {"direct contradiction": "contradicts it", "indirect via assumption": "breaks what it rests on",
             "counterexample": "a counterexample", "confound": "another explanation", "failed replication": "did not replicate",
@@ -1199,13 +1206,13 @@ def _print_threat(it: dict) -> None:
             "identification": "the design can't isolate it", "rival interpretation": "another reading fits"
             }.get(it["type"], "a problem")
     on = f" [{it['target']}]" if it.get("target") and it["target"] != "hypothesis" else ""
-    print(terminal_safe(f"  - {it['strength']:8} {what}{on}: {it['text'][:220]}"))
+    print(terminal_safe(f"  - {it['strength']:8} {what}{on}: {_quote(it['text'], 220)}"))
     if it.get("why"):
         print(terminal_safe(f"             why: {it['why'][:220]}"))
     ad = it.get("addressed")     # a test's {"by", "text", …}, a digest's text, or a watch alert's addressed_by
     said = (ad.get("text") if isinstance(ad, dict) else ad) or it.get("addressed_text") or ""
     if ad or it.get("addressed_by"):
-        print(terminal_safe("             addressed, still standing" + (f": your note says “{said[:160]}”" if said else "")))
+        print(terminal_safe("             addressed, still standing" + (f": your note says “{_quote(said, 160)}”" if said else "")))
 
 
 def _all_clear(rep: dict) -> str:
@@ -1300,19 +1307,7 @@ def _print_test(rep: dict, provider: str, show_all: bool = False) -> int:
           + (f" (${rep['cost_usd']:.3f})" if rep["cost_usd"] else "") + (f"; {rep['withheld']} withheld" if rep["withheld"] else "") + ".")
     for line in _unknown_lines(rep):
         print(terminal_safe(line))
-    if rep["assumptions"]:
-        print("It rests on:")
-        for a in rep["assumptions"]:
-            print(terminal_safe(f"  {a['id']}: {a['text']}"))
-    cov = rep.get("coverage") or []
-    un, part = [c for c in cov if c["checked"] is False], [c for c in cov if c.get("grade") == "partly"]
-    if un:
-        print(f"Nothing in your notes checks {len(un)} of them (no result would have come out differently were it false):")
-        for c in un:
-            print(terminal_safe(f"  {c['assumption']}: {c['text']}" + (f"\n        left unchecked: {c['gap']}" if c.get("gap") else "")))
-    if part:
-        print(f"Only partly checked: {', '.join(c['assumption'] for c in part)}.")
-    groups = rep.get("groups")
+    groups = rep.get("groups")             # what could break it first: the answer to the question asked
     if groups and not show_all:
         _print_groups(rep)
     else:
@@ -1323,6 +1318,19 @@ def _print_test(rep: dict, provider: str, show_all: bool = False) -> int:
     answered = [x for x in rep["items"] if x["answered"]]
     if weaker or answered:
         print(f"Also: {len(weaker)} weaker, {len(answered)} your notes already answer (alter mayank shows them).")
+    if rep["assumptions"]:                 # then what it rests on, and which of that nothing in the notes checks
+        print(f"\nIt rests on {len(rep['assumptions'])} assumption(s):")
+        for a in rep["assumptions"]:
+            print(terminal_safe(f"  {a['id']}: {a['text']}"))
+    cov = rep.get("coverage") or []
+    un, part = [c for c in cov if c["checked"] is False], [c for c in cov if c.get("grade") == "partly"]
+    if un:
+        print(f"Nothing in your notes checks {len(un)} of them (no result would have come out differently were it false):")
+        for c in un:
+            print(terminal_safe(f"  {c['assumption']}: {_quote(c['text'], 160)}"
+                                + (f"\n        left unchecked: {c['gap']}" if c.get("gap") else "")))
+    if part:
+        print(f"Only partly checked: {', '.join(c['assumption'] for c in part)}.")
     return 0
 
 
@@ -1626,7 +1634,7 @@ def _research(argv: list[str]) -> int:
         print(terminal_safe(f"Watching since {h['created'][:10]}: \u201c{h['first']}\u201d"))
         for e in h["history"]:
             what = "kept it" if e["decision"] == "retain" else f"revised it to \u201c{e.get('to', '')[:160]}\u201d"
-            print(terminal_safe(f"  {e['at'][:10]}  {what}, after \u201c{e.get('alert_text', '')[:120]}\u201d"))
+            print(terminal_safe(f"  {e['at'][:10]}  {what}, after \u201c{_quote(e.get('alert_text', ''), 120)}\u201d"))
             print(terminal_safe(f"              because {e['why'][:300]}"))
         if not h["history"]:
             print("  No decisions yet: alter research decide WATCH ALERT retain|revise \"why\" [--to \"new wording\"]")
