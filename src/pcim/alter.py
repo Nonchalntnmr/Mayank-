@@ -1369,8 +1369,11 @@ def cmd_research(argv: list[str]) -> int:
 
 
 def _notes_may_go(ci, uid: str, provider: str = "claude-cli") -> bool:
+    """May added notes go to this provider? Consent is kept per vendor (claude-cli's is anthropic): asked by the
+    provider's name, the ledger never matched, so `add` always said consent was missing and `start` asked again."""
+    from .registry import vendor_of
     from .types import Sensitivity, utcnow
-    return bool(ci.ledger.allows(uid, "notes", "egress", provider, Sensitivity.PERSONAL, utcnow())[0])
+    return bool(ci.ledger.allows(uid, "notes", "egress", vendor_of(provider), Sensitivity.PERSONAL, utcnow())[0])
 
 
 ALLOW_HINT = "To let research tests and watches send your added notes to a model: alter research allow claude-cli"

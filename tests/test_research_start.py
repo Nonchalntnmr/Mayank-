@@ -114,3 +114,13 @@ def test_notes_marked_private_are_never_read_however_they_are_added(home, capsys
     texts = " ".join(i.content for i in home["ci"].memory.current("ana", dt.datetime.now(dt.timezone.utc)))
     assert "PIN" not in texts and "gossip" not in texts and "referee 2" not in texts
     assert "Measure at noon" in texts and "Loggers on every block" in texts
+
+
+def test_consent_given_for_claude_cli_is_seen_as_given(home, capsys):
+    """claude-cli's consent is kept under its vendor (anthropic); asked by the provider's name it was never found."""
+    assert not alter._notes_may_go(home["ci"], "ana", "claude-cli")
+    assert alter.cmd_research(["allow", "claude-cli"]) == 0
+    assert alter._notes_may_go(home["ci"], "ana", "claude-cli")
+    capsys.readouterr()
+    assert alter.cmd_research(["add", str(home["notes"])]) in (0, 1)
+    assert "alter research allow claude-cli" not in capsys.readouterr().out          # no stale hint
