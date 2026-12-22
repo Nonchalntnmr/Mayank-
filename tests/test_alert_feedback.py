@@ -107,3 +107,29 @@ def test_api_rate_and_report(watched):
 def test_panel_has_rating_buttons_off_the_demo():
     js = (ROOT / "src" / "pcim" / "dashboard" / "mayank-app.js").read_text()
     assert '${STATIC ? "" : fbButtons(w.id, a)}' in js and "/feedback`" in js and 'verdict = on ? "clear"' in js
+
+
+def test_the_report_says_which_weeks_had_activity_as_offsets_not_dates(watched):
+    import datetime as dt
+    ci, wid = watched["ci"], watched["w"]
+    t0 = dt.datetime(2026, 11, 1, 9, tzinfo=dt.timezone.utc)
+    at = lambda d: (t0 + dt.timedelta(days=d)).isoformat()                        # noqa: E731
+
+    def back(w):
+        w["created"] = at(0)
+        w["log"] = [{"at": at(d), "checked": 2, "papers": 0} for d in (1, 9, 23)]
+        w["log"].append({"at": at(30), "checked": 0, "papers": 4})              # papers only: the watch's doing
+        w["alerts"][0]["feedback"] = {"verdict": "useful", "at": at(24)}
+        w["history"] = [{"at": at(24), "decision": "retain", "alert": w["alerts"][0]["note"], "why": "x",
+                         "hypothesis": w["hypothesis"]}]
+    mayank._update_watch(ci, "ana", wid, back)
+    rep = mayank.watch_report(ci, "ana")
+    t = rep["total"]
+    assert t["active_day_offsets"] == [0, 1, 9, 23, 24] and t["active_days"] == 5 and t["weeks_active"] == [1, 2, 4]
+    assert rep["watches"][0]["active_days"] == 5 and "2026-11" not in json.dumps(rep)
+
+
+def test_the_cli_report_says_the_weeks(watched, monkeypatch, capsys):
+    monkeypatch.setattr(alter.T, "_open", lambda: (watched["ci"], "ana"))
+    assert alter.cmd_research(["report"]) == 0
+    assert "Active on 1 day(s); weeks with activity: 1" in capsys.readouterr().out
