@@ -805,6 +805,13 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
 #wsbadge.demo { color: var(--cyan); border-color: rgba(134, 201, 207, .5); } #wsbadge.workspace { color: var(--copper); border-color: rgba(214, 147, 95, .5); }
 #workspace { position: fixed; left: 16px; right: 16px; top: 60px; bottom: 16px; z-index: 9; overflow-y: auto; padding: 22px 28px 28px; background: rgba(15, 13, 12, .94); }
 #workspace[hidden] { display: none; }
+/* a section open: the badge and the disclosure move up beside the wordmark, never over the panel's text; the field's
+   own controls are Explore's and step aside */
+body:has(#workspace:not([hidden])) #wsbadge { top: 24px; bottom: auto; left: 200px; }
+body:has(#workspace:not([hidden])) #resultbtn { top: 23px; bottom: auto; left: 370px; }
+body:has(#workspace:not([hidden])) #forms, body:has(#workspace:not([hidden])) #formnote,
+body:has(#workspace:not([hidden])) #legendwrap { visibility: hidden; }
+@media (max-width: 1100px) { body:has(#workspace:not([hidden])) #resultbtn { display: none; } }
 #workspace .wssec[hidden] { display: none; }
 #workspace .wsbody { max-width: 860px; }
 #workspace h2 { margin: 0 40px 4px 0; font-size: 20px; } #workspace h2:focus { outline: none; }

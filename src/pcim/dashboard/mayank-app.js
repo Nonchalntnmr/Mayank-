@@ -5541,14 +5541,15 @@ function secRecord(r) {
   h += `<h4>Assumptions</h4>` + (r.assumptions_unknown ? `<p class="rec">The model's reply could not be read, so this list is not "none".</p>` : "")
     + (a.length ? `<ul class="items">${a.map(x => `<li><span class="chip">${esc(x.status)}</span>${esc(x.text)}${x.was ? `<div class="rec">first worded: ${esc(trunc(x.was, 200))}</div>` : ""}
         <div class="acts"><input data-atext aria-label="Corrected wording for this assumption" placeholder="corrected wording" style="max-width:260px">
-        <button data-assume="confirm" data-w="${esc(r.id)}" data-a="${esc(x.id)}">confirm</button><button data-assume="correct" data-w="${esc(r.id)}" data-a="${esc(x.id)}">correct</button>
-        <button data-assume="drop" data-w="${esc(r.id)}" data-a="${esc(x.id)}">drop</button>${x.status === "dropped" ? `<button data-assume="restore" data-w="${esc(r.id)}" data-a="${esc(x.id)}">restore</button>` : ""}</div></li>`).join("")}</ul>`
+        ${x.status === "dropped" ? `<button data-assume="restore" data-w="${esc(r.id)}" data-a="${esc(x.id)}">restore</button>`
+          : (x.status === "confirmed" ? "" : `<button data-assume="confirm" data-w="${esc(r.id)}" data-a="${esc(x.id)}">confirm</button>`)
+            + `<button data-assume="correct" data-w="${esc(r.id)}" data-a="${esc(x.id)}">correct</button><button data-assume="drop" data-w="${esc(r.id)}" data-a="${esc(x.id)}">drop</button>`}</div></li>`).join("")}</ul>`
       : `<p class="rec">None recorded.</p>`)
     + `<div class="acts"><label class="sr" for="add-a">Add an assumption</label><input id="add-a" placeholder="an assumption this hypothesis rests on" style="max-width:420px"><button data-assume-add="${esc(r.id)}">add</button></div>`;
   const live = (r.objections || []);
   h += `<h4>Objections</h4>` + (live.length ? `<ol class="items">${live.map(o => `<li id="obj-${esc(o.id)}"><span class="chip ${esc(o.strength)}">${esc(o.strength || "?")}</span><span class="chip ${o.state === "reopened" ? "reopened" : ""}">${esc(o.state)}</span>${o.origin ? `<span class="chip">${esc(o.origin)}</span>` : ""}
       <blockquote>${esc(trunc(demoless(o.text), 600))}</blockquote>
-      <div class="rec">file: ${esc(o.file || o.source || "unknown")} · sha256 of the passage: <span class="sha">${esc(o.sha256 || "none recorded")}</span></div>
+      <div class="rec">${o.file ? `file: ${esc(o.file)}` : `source: ${esc(o.source || "unknown")}`} · sha256 of the passage: <span class="sha">${esc(o.sha256 || "none recorded")}</span></div>
       <div class="rec">why it threatens: ${esc(trunc(o.why || "", 400))}</div>
       ${o.assumption || o.target ? `<div class="rec">attacks assumption: ${esc(trunc(o.assumption || o.target, 200))}${o.assumption_status ? ` (${esc(o.assumption_status)})` : ""}</div>` : ""}
       ${(o.decisions || []).length > 1 ? `<div class="rec">${o.decisions.length} decisions so far; the latest is shown.</div>` : ""}
