@@ -1452,9 +1452,16 @@ def _save_checked(ci, uid: str, w: dict) -> None:
             if now.get("stopped"):
                 w["stopped"] = True
             rated = {(a.get("note"), a.get("at")): a.get("feedback") for a in now.get("alerts") or [] if "feedback" in a}
+            decided = {(a.get("note"), a.get("at")): a["decision"] for a in now.get("alerts") or [] if a.get("decision")}
             for a in w["alerts"]:
                 if (a.get("note"), a.get("at")) in rated:
                     a["feedback"] = rated[(a.get("note"), a.get("at"))]
+                if (a.get("note"), a.get("at")) in decided:
+                    a["decision"] = decided[(a.get("note"), a.get("at"))]
+            for k in ("hypothesis", "history", "assumptions_from"):     # a decision made while the check ran wins
+                if k in now:
+                    w[k] = now[k]
+            w["seen"] = list(dict.fromkeys(w["seen"] + [i for i in now.get("seen") or [] if i not in w["seen"]]))
             np_, wp = now.get("papers") or {}, w.get("papers") or {}
             if np_.get("queries") != wp.get("queries"):
                 w["papers"] = np_ or None                 # set up again (or first) while the check ran: theirs wins
@@ -1790,6 +1797,84 @@ def alert_feedback(ci, uid: str, watch_id: str, note_id: str, verdict: str) -> d
     return {"watch": watch_id, "note": note_id, "verdict": None if verdict == "clear" else verdict, **_rated(w)}
 
 
+DECISIONS = ("retain", "revise")      # keep the hypothesis as it is / change its wording
+
+
+def alert_decide(ci, uid: str, watch_id: str, note_id: str, decision: str, why: str, to: str | None = None,
+                 keep_note: bool = True) -> dict:
+    """The person's decision on one alert, with their reasons: keep the hypothesis as it is ("retain") or change its
+    wording ("revise", with the new wording, which the watch checks from then on). Kept with the alert and in the
+    watch's history, on this computer: the history is how the hypothesis, and the reasons for it, changed.
+    With `keep_note`, the reasons are also kept as a note of the person's, known to this watch at once (not checked
+    by it), so a later objection they respond to is shown with them. No model call; the audit log records the
+    decision, never its words."""
+    from .types import utcnow
+    if decision not in DECISIONS:
+        raise ValueError("the decision is retain or revise")
+    why = " ".join(str(why or "").split())[:1000]
+    if not why:
+        raise ValueError("say why: the reasons are what the decision keeps")
+    to = " ".join(str(to or "").split())[:1000]
+    if decision == "revise" and not to:
+        raise ValueError('say the new wording: --to "the revised hypothesis"')
+    at = utcnow().isoformat()
+    old = {}
+
+    def check(w):
+        if not [a for a in w["alerts"] if a.get("note") == note_id]:
+            raise KeyError(note_id)
+        if decision == "revise" and to == w["hypothesis"]:
+            raise ValueError("the new wording is the same as the old")
+        old["hypothesis"] = w["hypothesis"]
+    _update_watch(ci, uid, watch_id, check)
+    note_id_kept = None
+    if keep_note:
+        said = ("kept it" if decision == "retain" else f"revised it to \u201c{to}\u201d")
+        item = ci.remember(uid, f"My decision on the hypothesis \u201c{old['hypothesis'][:300]}\u201d: {said}, "
+                                f"because {why}", "fact")
+        note_id_kept = getattr(getattr(item, "item", None), "id", None)     # a WriteResult's item
+
+    def apply(w):
+        hit = [a for a in w["alerts"] if a.get("note") == note_id]
+        if not hit:
+            raise KeyError(note_id)
+        d = {"decision": decision, "why": why, "at": at, **({"to": to} if decision == "revise" else {})}
+        for a in hit:
+            a["decision"] = d
+        entry = {"at": at, "decision": decision, "alert": note_id, "alert_text": str(hit[-1].get("text") or "")[:300],
+                 "why": why, "hypothesis": w["hypothesis"]}
+        if decision == "revise":
+            entry["to"] = to
+            w.setdefault("assumptions_from", w["hypothesis"])       # what they were worked out for
+            w["hypothesis"] = to
+        if note_id_kept:
+            entry["note"] = note_id_kept
+            if note_id_kept not in w["seen"]:   # known to this watch at once: it answers later objections, unjudged
+                w["seen"].append(note_id_kept)
+        w.setdefault("history", []).append(entry)
+    w = _update_watch(ci, uid, watch_id, apply)
+    ci.audit.append(uid, "mayank.watch.decision", watch=watch_id, decision=decision, kept_note=bool(note_id_kept))
+    return {"watch": watch_id, "note": note_id, "decision": decision, "hypothesis": w["hypothesis"],
+            "kept_note": note_id_kept, "history": len(w.get("history") or [])}
+
+
+def watch_history(ci, uid: str, watch_id: str) -> dict:
+    """How a watched hypothesis changed: its first wording, every decision with its reasons, oldest first, and the
+    wording now. No model call."""
+    w = _watches(ci, uid)["watches"].get(watch_id)
+    if w is None:
+        raise KeyError(watch_id)
+    hist = list(w.get("history") or [])
+    return {"watch": watch_id, "created": w["created"], "first": hist[0]["hypothesis"] if hist else w["hypothesis"],
+            "now": w["hypothesis"], "history": hist, "stopped": bool(w.get("stopped"))}
+
+
+def _decided(w: dict) -> dict:
+    hist = w.get("history") or []
+    return {"retained": sum(1 for h in hist if h.get("decision") == "retain"),
+            "revised": sum(1 for h in hist if h.get("decision") == "revise")}
+
+
 def _rated(w: dict) -> dict:
     n = {k: 0 for k in FEEDBACK}
     for a in w["alerts"]:
@@ -1810,9 +1895,10 @@ def watch_report(ci, uid: str) -> dict:
         except (TypeError, ValueError):
             days = None
         out.append({"watch": w["id"], "days": days, "stopped": bool(w.get("stopped")), "checked": w["checked"],
-                    "papers_checked": (w.get("papers") or {}).get("checked", 0), **_rated(w),
+                    "papers_checked": (w.get("papers") or {}).get("checked", 0), **_rated(w), **_decided(w),
                     "answered": len(w.get("answered") or []), "cost_usd": round(w.get("cost_usd") or 0.0, 4)})
-    tot = {k: sum(r[k] for r in out) for k in (*FEEDBACK, "alerts", "unrated", "checked", "papers_checked", "answered")}
+    tot = {k: sum(r[k] for r in out) for k in (*FEEDBACK, "alerts", "unrated", "checked", "papers_checked", "answered",
+                                               "retained", "revised")}
     rated = tot["alerts"] - tot["unrated"]
     tot["useful_share"] = round(tot["useful"] / rated, 3) if rated else None
     return {"format": "watch-report/1", "watches": out, "total": tot}

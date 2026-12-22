@@ -5104,6 +5104,17 @@ async function watchesCheck() {
 // Rating an alert (useful / already knew / noise) is how anyone learns whether the watch is worth reading: it stays
 // on this computer, and `alter research report` counts it. Pressing the chosen one again takes it back.
 const FEEDBACK = [["useful", "useful"], ["knew", "already knew"], ["noise", "noise"]];
+// The decision an alert led to: keep the hypothesis, or revise its wording, with the reasons (kept on this computer,
+// and as a note of yours, so a later objection they respond to is shown with them).
+function decideBlock(wid, a) {
+  if (a.decision) return `<div class="rec decided">${a.decision.decision === "revise" ? `You revised it to “${esc(trunc(a.decision.to || "", 160))}”` : "You kept it"}, because ${esc(trunc(a.decision.why, 240))}</div>`;
+  return `<details class="decide"><summary>record your decision</summary><textarea data-why rows="2" placeholder="why: what you concluded, and on what grounds" aria-label="why"></textarea><input data-to placeholder="the new wording, to revise it" aria-label="the new wording"><button data-decide="retain" data-w="${esc(wid)}" data-n="${esc(a.note)}">keep the hypothesis</button> <button data-decide="revise" data-w="${esc(wid)}" data-n="${esc(a.note)}">revise it</button></details>`;
+}
+function historyBlock(w) {
+  const h = w.history || [];
+  if (!h.length) return "";
+  return `<details class="history"><summary>${h.length} decision${h.length === 1 ? "" : "s"} on this hypothesis</summary><ol>${h.map(e => `<li><span class="rec">${esc(when(e.at))}</span> ${e.decision === "revise" ? `revised from “${esc(trunc(e.hypothesis, 120))}”` : "kept it"}, because ${esc(trunc(e.why, 200))}</li>`).join("")}</ol></details>`;
+}
 function fbButtons(wid, a) {
   const cur = a.feedback && a.feedback.verdict;
   return `<span class="fb" role="group" aria-label="rate this alert">${FEEDBACK.map(([v, label]) =>
@@ -5138,7 +5149,8 @@ function showWatches() {
   const rows = WATCH.list.map(w => `<li><h4>${esc(w.hypothesis)}</h4><p class="rec">since ${esc(when(w.created))} · ${w.checked} new record${w.checked === 1 ? "" : "s"} checked · ${esc(w.model || "")}`
     + `${w.answered.length ? ` · ${w.answered.length} raised and already answered by your notes` : ""}</p>`
     + (w.papers && w.papers.on ? `<p class="rec">Also new papers (OpenAlex), searched as: ${w.papers.queries.map(q => `“${esc(q)}”`).join(", ")}. Only these searches go to OpenAlex. ${w.papers.checked || 0} papers checked.${w.papers.problem ? ` ${esc(w.papers.problem)}.` : ""}</p>` : "")
-    + (w.alerts.length ? `<ol class="threats">${w.alerts.slice().reverse().map(a => `<li class="live"><div class="bt"><b>${a.paper ? "a new paper · " : ""}${esc(BREAK_TYPE[a.type] || a.type)}</b><span class="st ${esc(a.strength)}">${esc(a.strength)}</span></div><div class="bn">${esc(trunc(demoless(a.text), 260))}${a.source && a.source !== "user" ? ` <span class="src">${esc(demoless(a.source))}</span>` : ""}</div><div class="bw">${esc(a.why)}</div>${a.addressed_by ? addressedLine(a.addressed_text) : ""}${a.url && /^https:\/\//.test(a.url) ? `<a class="rec" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">read the paper</a> · ` : ""}<span class="rec">${esc(when(a.at))}</span>${STATIC ? "" : fbButtons(w.id, a)}</li>`).join("")}</ol>` : `<p class="rec">Nothing new could break it yet.</p>`)
+    + (w.alerts.length ? `<ol class="threats">${w.alerts.slice().reverse().map(a => `<li class="live"><div class="bt"><b>${a.paper ? "a new paper · " : ""}${esc(BREAK_TYPE[a.type] || a.type)}</b><span class="st ${esc(a.strength)}">${esc(a.strength)}</span></div><div class="bn">${esc(trunc(demoless(a.text), 260))}${a.source && a.source !== "user" ? ` <span class="src">${esc(demoless(a.source))}</span>` : ""}</div><div class="bw">${esc(a.why)}</div>${a.addressed_by ? addressedLine(a.addressed_text) : ""}${a.url && /^https:\/\//.test(a.url) ? `<a class="rec" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">read the paper</a> · ` : ""}<span class="rec">${esc(when(a.at))}</span>${STATIC ? "" : fbButtons(w.id, a)}${STATIC ? "" : decideBlock(w.id, a)}</li>`).join("")}</ol>` : `<p class="rec">Nothing new could break it yet.</p>`)
+    + historyBlock(w)
     + (w.papers && w.papers.on ? `<button data-papers-off="${esc(w.id)}">stop watching papers</button> ` : `<button data-papers="${esc(w.id)}">also watch new papers</button> `)
     + `<button data-stop="${esc(w.id)}">stop watching</button></li>`).join("");
   breaksPanel(`<span class="caps">watching</span><h3>Your hypotheses, under watch</h3><p class="rec">Every record you add is checked against each one as MAYANK finds it.</p>${STATIC ? "" : `<p class="rec" id="digest"></p><div id="retract"></div>`}<ol class="watches">${rows}</ol>`);
@@ -5153,6 +5165,14 @@ function showWatches() {
     const on = b.classList.contains("on"), verdict = on ? "clear" : b.dataset.fb;
     b.disabled = true;
     try { await api(`/v1/mayank/watches/${encodeURIComponent(b.dataset.w)}/alerts/${encodeURIComponent(b.dataset.n)}/feedback`, { method: "POST", body: { verdict } }); await watchesChip(); showWatches(); }
+    catch (err) { b.disabled = false; toast(err.message, 6000); }
+  });
+  $("#breaks").querySelectorAll("button[data-decide]").forEach(b => b.onclick = async () => {
+    const box = b.closest("details"), why = box.querySelector("[data-why]").value.trim(), to = box.querySelector("[data-to]").value.trim();
+    if (!why) { toast("Say why: the reasons are what the decision keeps.", 5000); return; }
+    if (b.dataset.decide === "revise" && !to) { toast("Write the new wording to revise it.", 5000); return; }
+    b.disabled = true;
+    try { await api(`/v1/mayank/watches/${encodeURIComponent(b.dataset.w)}/alerts/${encodeURIComponent(b.dataset.n)}/decision`, { method: "POST", body: { decision: b.dataset.decide, why, ...(b.dataset.decide === "revise" ? { to } : {}) } }); await watchesChip(); showWatches(); }
     catch (err) { b.disabled = false; toast(err.message, 6000); }
   });
   $("#breaks").querySelectorAll("button[data-stop]").forEach(b => b.onclick = async () => {
