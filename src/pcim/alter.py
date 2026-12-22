@@ -1382,6 +1382,9 @@ def _research(argv: list[str]) -> int:
         w = mayank.watch_start(ci, uid, " ".join(words), provider=provider, model=model, ws=ws)
         print(f"Watching it ({w['id']}) with {provider}. Every note you add from now on is checked against it: "
               "alter research check")
+        if w.get("assumptions_unknown"):
+            print("What it rests on could not be worked out (the model's reply could not be read); checking does "
+                  "not use it.")
         if not _notes_may_go(ci, uid, w.get("provider") or provider):
             print(_allow_hint(w.get("provider") or provider))
         return 0
@@ -1389,12 +1392,17 @@ def _research(argv: list[str]) -> int:
         r = mayank.watch_check(ci, uid, ws=ws)
         notices = (r.get("retractions") or {}).get("alerts") or []
         news = bool(r["alerts"] or notices)
+        unknown = sum(x.get("unknown", 0) for x in r["watches"]) + r.get("unknown_papers", 0)
         if rest:       # for cron and scripts: silent unless something is new; exit 3 when it is
             if news and "--json" in rest:
                 print(json.dumps({"checked": r["checked"], "papers": r.get("papers", 0), "alerts": r["alerts"],
-                                  "retractions": notices, "paper_problems": r.get("paper_problems", [])}, indent=1))
+                                  "retractions": notices, "paper_problems": r.get("paper_problems", []),
+                                  "unknown": unknown}, indent=1))
             return 3 if news else 0
         print(f"Checked {r['checked']} new note(s)" + (f" and {r['papers']} new paper(s)" if r.get("papers") else "") + ".")
+        if unknown:
+            print(f"Not checked yet: {unknown} (the model's reply could not be read, so nothing was decided). "
+                  "The next check tries again.")
         busy = [x["id"] for x in r["watches"] if x.get("busy")]
         if busy:
             print(f"Already being checked elsewhere (the app, or another terminal), left alone: {', '.join(busy)}.")
