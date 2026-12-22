@@ -35,6 +35,8 @@ background, and nothing runs in parallel.
 
 from __future__ import annotations
 
+import re
+
 import contextlib
 import fcntl
 import os
@@ -573,8 +575,29 @@ def _pending_detail(queue: TaskQueue, uid: str, ids: list[str]) -> list[dict]:
     return out
 
 
-def _contract_outcomes(rec: dict, evidence_ok: bool, attempted: bool) -> dict:
-    """Judge each outcome in contract mode from tool evidence, never from model claims."""
+def _written(tasks: list[dict]) -> set[str]:
+    """The files a run changed: its successful write_file tasks."""
+    return {intent_trace._norm((t.get("args") or {}).get("path", "")) for t in tasks
+            if t.get("tool") == "write_file" and t.get("status") == "succeeded"}
+
+
+def _named_files(o: dict) -> list[str]:
+    """The files a deliverable names in its own words (its text and done_when): what it can be checked against. A
+    version number or an abbreviation ("e.g") is not a file."""
+    text = f"{o.get('text') or ''}\n{o.get('done_when') or ''}"
+    out = set()
+    for m in intent_trace._PATH.finditer(text):
+        tok = m.group(1)
+        if re.fullmatch(r"\d+\.\d+", tok) or (len(tok.rsplit(".", 1)[-1]) < 2 and "/" not in tok):
+            continue
+        out.add(intent_trace._norm(tok))
+    return sorted(out)
+
+
+def _contract_outcomes(rec: dict, evidence_ok: bool, attempted: bool, written: set[str] | None = None) -> dict:
+    """Judge each outcome in contract mode from tool evidence, never from model claims. A deliverable that names
+    files is met only if this run changed each of them (with the session's evidence); one that names none rests on
+    the session's evidence, and says so. `written`: the files the run changed (None: not judged per file)."""
     spec, out = rec["spec"], {}
     prev = rec.get("outcomes_state") or {}
     for o in spec.get("outcomes", []):
@@ -585,9 +608,16 @@ def _contract_outcomes(rec: dict, evidence_ok: bool, attempted: bool) -> dict:
             out[o["id"]] = {"status": "yours_pending"}
             continue
         met = attempted and evidence_ok
+        basis = rec.get("_evidence_basis") or "the session's task records"
+        named = _named_files(o) if written is not None and o.get("kind") == "deliverable" else []
+        if met and named:
+            missing = [f for f in named if not any(intent_trace._same(w, f) for w in written)]
+            out[o["id"]] = ({"status": "unmet", "missing": missing,
+                             "judged_by": f"the files it names: {', '.join(missing)} not changed in this run"}
+                            if missing else {"status": "met", "judged_by": f"{basis}; changed {', '.join(named)}"})
+            continue
         # what "met" rests on, said plainly: the session's evidence, not a check of this outcome
-        out[o["id"]] = {"status": "met" if met else "unmet",
-                        "judged_by": rec.get("_evidence_basis") or "the session's task records"}
+        out[o["id"]] = {"status": "met" if met else "unmet", "judged_by": basis}
     return out
 
 
@@ -689,7 +719,8 @@ def _execute_contract(ci, uid: str, rec: dict, project_id: str, vendors: set[str
             state.setdefault(sid, {"status": "not_started"})
 
     rec["steps_state"] = state
-    rec["outcomes_state"] = _contract_outcomes(rec, evidence_ok, attempted=(cs.get("status") == "done"))
+    rec["outcomes_state"] = _contract_outcomes(rec, evidence_ok, attempted=(cs.get("status") == "done"),
+                                               written=_written(_plan_tasks(queue, uid, project_id, rec)))
     scope = _scope_check(ci, uid, queue, project_id, rec)
     if scope:
         _unmeet(rec, scope)
