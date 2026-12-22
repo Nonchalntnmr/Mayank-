@@ -66,6 +66,7 @@ class Task:
     duration_ms: float | None
     args: dict
     result: dict | None
+    scope: dict | None = None      # the approved plan's scope it was proposed under (None: not part of a plan run)
 
     def public(self, include_backup: bool = False) -> dict:
         d = dataclasses.asdict(self)
@@ -122,6 +123,7 @@ class TaskQueue:
             finished_at=r["finished_at"], duration_ms=r["duration_ms"],
             args=self.store.open_json(key, r["args_ct"], f"{r['id']}/args"),
             result=self.store.open_json(key, r["result_ct"], f"{r['id']}/result"),
+            scope=self.store.open_json(key, r["scope_ct"], f"{r['id']}/scope") if "scope_ct" in r.keys() else None,
         )
 
     def list(self, user_id: str, project_id: str | None = None, status: str | None = None, limit: int = 200) -> list[Task]:
@@ -137,16 +139,20 @@ class TaskQueue:
 
     # ------------------------------------------------------------------ lifecycle
     def propose(self, user_id: str, project_id: str, tool: str, args: dict, requested_by: str = "model",
-                session_id: str | None = None, tool_use_id: str | None = None) -> Task:
+                session_id: str | None = None, tool_use_id: str | None = None, scope: dict | None = None) -> Task:
+        """`scope`: the approved plan's scope this proposal is made under (intent_trace.scope_of). The governor
+        refuses what it does not allow, now and again at execution; it is sealed with the task."""
         # The duplicate check and the insert as one unit, so the same model call proposed twice at once is still one
         # task. Only those: the run itself happens after, never while holding the database's write lock.
         with self.store.write_transaction():
-            tid, status, new = self._record_proposal(user_id, project_id, tool, args, requested_by, session_id, tool_use_id)
+            tid, status, new = self._record_proposal(user_id, project_id, tool, args, requested_by, session_id,
+                                                     tool_use_id, scope)
         if new and status == "approved":
             self._execute(user_id, tid)
         return self.get(user_id, tid)
 
-    def _record_proposal(self, user_id, project_id, tool, args, requested_by, session_id, tool_use_id) -> tuple[str, str, bool]:
+    def _record_proposal(self, user_id, project_id, tool, args, requested_by, session_id, tool_use_id,
+                         scope=None) -> tuple[str, str, bool]:
         if session_id and tool_use_id:  # the same model call proposed twice is one task, never a second side effect
             dup = self.store.query("SELECT id FROM tasks WHERE session_id=? AND tool_use_id=? AND user_id=?",
                                    (session_id, tool_use_id, user_id))
@@ -157,7 +163,7 @@ class TaskQueue:
         d = None
         try:
             validate_args(tool, args)
-            d = self.gov.decide(user_id, project_id, tool, args)
+            d = self.gov.decide(user_id, project_id, tool, args, scope=scope)
             status, reason, aid = {"execute": "approved", "approve": "awaiting_approval", "deny": "denied"}[d.action], \
                 d.reason, d.authorization_id
         except ToolError as e:
@@ -165,10 +171,12 @@ class TaskQueue:
             args = args if isinstance(args, dict) else {"raw": str(args)[:2000]}
         self.store.execute(
             "INSERT INTO tasks(id, user_id, project_id, session_id, tool, risk, status, requested_by, tool_use_id, "
-            "authorization_id, reason, created_at, updated_at, approved_at, args_ct) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "authorization_id, reason, created_at, updated_at, approved_at, args_ct, scope_ct) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (tid, user_id, project_id, session_id, tool, RISK.get(tool, "unknown"), status, requested_by, tool_use_id,
              aid, reason, now, now, now if status == "approved" else None,
-             self._seal(user_id, project_id, args, tid, "args")),
+             self._seal(user_id, project_id, args, tid, "args"),
+             self._seal(user_id, project_id, scope, tid, "scope") if scope else None),
         )
         self.audit.append(user_id, "task.propose", task=tid, project=project_id, tool=tool[:40], status=status,
                           requested_by=requested_by[:40], authorization=aid,
@@ -477,7 +485,7 @@ class TaskQueue:
     def _execute_task(self, user_id: str, t: Task, test_lock_fd: int | None = None) -> None:
         task_id = t.id
         try:
-            d = self.gov.recheck(user_id, t.project_id, t.tool, t.args, t.authorization_id)
+            d = self.gov.recheck(user_id, t.project_id, t.tool, t.args, t.authorization_id, scope=t.scope)
             counted = d.action == "execute" and t.authorization_id and self.ws.consume(t.authorization_id)
         except Exception as e:                       # never left "approved" with nothing to move it on
             log.exception("task %s could not start", task_id)

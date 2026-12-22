@@ -96,8 +96,8 @@ class _Writer:
 def test_a_check_is_written_from_the_skills_name_alone(ci):
     ci.remember("ana", "My bank PIN is not something to send anywhere", "fact")
     w = _Writer('```json\n{"question": "What is 3/4 + 1/8?", "answer": "7/8"}\n```')
-    ci.set_adapter("mock", "x", w)
-    q = you.write_check(ci, "ana", "  fractions ", pinned="mock:x")
+    ci.set_adapter("mock", "mock-agent", w)
+    q = you.write_check(ci, "ana", "  fractions ", pinned="mock:mock-agent")
     assert q["question"] == "What is 3/4 + 1/8?" and q["answer"] == "7/8" and q["model"] == "mock-writer"
     p = w.prompts[0]
     assert p.user == "Skill: fractions" and p.system == you.CHECK_SYSTEM      # nothing else of the person's
@@ -107,9 +107,9 @@ def test_a_check_is_written_from_the_skills_name_alone(ci):
 
 @pytest.mark.parametrize("text", ["not json", '{"question": "", "answer": "x"}', '["a list"]'])
 def test_an_unusable_reply_is_said_plainly(ci, text):
-    ci.set_adapter("mock", "x", _Writer(text))
+    ci.set_adapter("mock", "mock-agent", _Writer(text))
     with pytest.raises(ValueError):
-        you.write_check(ci, "ana", "fractions", pinned="mock:x")
+        you.write_check(ci, "ana", "fractions", pinned="mock:mock-agent")
 
 
 def test_your_own_mark_is_recorded_as_a_check_done_alone(ci):
@@ -215,3 +215,58 @@ def test_a_question_that_arrives_before_how_sure_waits_and_one_after_is_shown_at
     app.trying = {"skill": "fractions", "step": "sure"}
     app.submit("80")
     assert app.trying["step"] == "writing"                         # not written yet: it shows when it comes
+
+
+def test_a_pinned_check_goes_through_consent_at_the_moment_of_use(ci):
+    """A pin is resolved by routing when the question is written: once the grant is revoked, or for a pin that is no
+    model CI knows, nothing is sent and no other model is tried."""
+    w = _Writer('{"question": "What is 3/4 + 1/8?", "answer": "7/8"}')
+    ci.set_adapter("mock", "mock-agent", w)
+    assert you.write_check(ci, "ana", "fractions", pinned="mock:mock-agent")["answer"] == "7/8" and len(w.prompts) == 1
+    with pytest.raises(ValueError, match="not a model CI knows"):
+        you.write_check(ci, "ana", "fractions", pinned="mock:x")
+    for g in ci.ledger.grants("ana"):
+        ci.revoke("ana", g.id)
+    assert "mock" not in ci.authorized_vendors("ana")
+    with pytest.raises(ValueError, match="not authorized"):
+        you.write_check(ci, "ana", "fractions", pinned="mock:mock-agent")
+    with pytest.raises(ValueError):
+        you.write_check(ci, "ana", "fractions")                                  # unpinned: refused the same way
+    assert len(w.prompts) == 1                                                   # nothing after the first
+
+
+@pytest.mark.parametrize("counts,direction", [
+    ((2, 5, 3, 5), "improving"),        # exactly 0.2: 0.6 - 0.4 was 0.19999999999999996, read as flat
+    ((3, 5, 2, 5), "declining"),
+    ((0, 5, 1, 5), "improving"),
+    ((2, 10, 4, 10), "improving"),
+    ((2, 5, 3, 6), "flat"),             # unequal halves: 0.1
+    ((2, 5, 11, 19), "flat"),           # 0.179, just below
+    ((1, 3, 3, 4), "improving"),        # 0.417
+])
+def test_the_trend_compares_the_counts_exactly(counts, direction):
+    from pcim import growth
+    assert growth.trend_direction(*counts) == direction
+
+
+def test_two_of_five_then_three_of_five_alone_is_getting_better_in_both_readings(ci):
+    for ok in (True, True, False, False, False, True, True, True, False, False):
+        ci.probe("ana", "fractions", ok)
+    m = you.model(ci, "ana")
+    assert m["trend"]["direction"] == "improving" and (m["trend"]["early"]["correct"], m["trend"]["late"]["correct"]) == (2, 3)
+    assert you.headline(m).startswith("You are getting better on your own: right 3/5 alone lately, against 2/5")
+    assert "different skills" not in you.headline(m) and m["trend"]["mix"]["same_skills"] == 1.0
+    from pcim import growth
+    rep = growth.independence_report(ci.store.list_skills("ana"), ci.attempts("ana"), dt.datetime.now(dt.timezone.utc))
+    assert rep["skills"]["fractions"]["trend"]["direction"] == "improving"
+
+
+def test_when_the_halves_practised_different_skills_the_line_says_so(ci):
+    for _ in range(4):
+        ci.probe("ana", "proofs", False)
+    for _ in range(4):
+        ci.probe("ana", "fractions", True)
+    m = you.model(ci, "ana")
+    assert m["trend"]["mix"] == {"early": {"proofs": 4}, "late": {"fractions": 4}, "same_skills": 0.0}
+    line = you.headline(m)
+    assert line.startswith("You are getting better on your own") and "at first mostly proofs, lately mostly fractions" in line

@@ -60,18 +60,82 @@ def writing_script():
 
 
 @pytest.mark.parametrize("mode", [None, "contract"])
-def test_read_only_plan_that_writes_ends_not_done_with_the_writes_listed(setup, mode):
+def test_a_read_only_plan_cannot_write_or_run_tests_even_under_autonomy(setup, mode):
+    """The approved plan's scope is enforced before a side effect: under an autonomy grant for writes and test runs,
+    a read-only plan's writes and test run are refused when proposed. Nothing on disk changes, no test process
+    starts, each refused task says why, and the run does not end done. Nothing out of scope ran, so the check made
+    after the actions (kept for defense in depth) has nothing to list."""
     ci, ws, agent, p, repo = setup
     ws.grant_autonomy("u", p.id, ["write_file", "run_tests"])
+    before = {f.name: f.read_text() for f in repo.iterdir()}
     rec = readonly_plan(ci, p, mode)
     agent.set_adapter("mock", None, writing_script())
     out = drive(ci, agent, p, rec)
-    assert out["status"] == "incomplete" and out["status"] != "done"
-    listed = "\n".join(out["scope_violations"])
-    assert "extra_unrequested.py" in listed and "calc.py" in listed and "ran the tests" in listed
-    assert all(o["status"] != "met" for o in out["outcomes_state"].values())
-    assert any(e["event"] == "plan.scope" for e in ci.audit.entries("u"))
-    assert "Actions outside" in px.render({"plan": out}) and "extra_unrequested.py" in px.render({"plan": out})
+    assert {f.name: f.read_text() for f in repo.iterdir()} == before
+    tasks = agent.queue.list("u", p.id, limit=100)
+    acts = [t for t in tasks if t.tool in ("write_file", "run_tests")]
+    assert len(acts) == 3 and all(t.status == "denied" and "outside the approved plan" in t.reason for t in acts)
+    assert [t.status for t in tasks if t.tool == "read_file"] == ["succeeded"]          # reads are not judged
+    assert all(t.scope and t.scope["plan"] == rec["id"] and t.scope["ir_mac"] == rec["ir_mac"] for t in tasks)
+    assert out["status"] != "done" and all(o["status"] != "met" for o in out["outcomes_state"].values())
+    assert not out.get("scope_violations")
+
+
+def test_without_autonomy_an_out_of_scope_action_is_refused_not_offered_for_approval(setup):
+    ci, ws, agent, p, repo = setup
+    rec = readonly_plan(ci, p)
+    agent.set_adapter("mock", None, MockAgentAdapter(script=[
+        {"text": "w", "tool_uses": [W("t1", "calc.py", "def add(a, b):\n    return 0\n")]}, {"text": "Done."}]))
+    px.execute(ci, "u", rec["id"], p.id, {"mock"}, provider="mock", agent=agent)
+    t = [t for t in agent.queue.list("u", p.id, limit=10) if t.tool == "write_file"][0]
+    assert t.status == "denied" and "no write permission" in t.reason                  # never awaiting approval
+    assert (repo / "calc.py").read_text() == "def add(a, b):\n    return a + b\n"
+
+
+def test_the_scope_travels_with_the_task_and_the_recheck_applies_it(setup):
+    from pcim import intent_trace as itr
+    from pcim.governor import Governor
+    from pcim.tasks import TaskQueue
+    ci, ws, agent, p, repo = setup
+    rec = readonly_plan(ci, p)
+    scope = itr.scope_of(rec, step="s1")
+    t = agent.queue.propose("u", p.id, "read_file", {"path": "calc.py"}, session_id=None, scope=scope)
+    again = TaskQueue(ws, Governor(ws)).get("u", t.id)                                 # as after a restart
+    assert again.scope == scope and again.scope["step"] == "s1"
+    gov = Governor(ws)
+    d = gov.recheck("u", p.id, "write_file", {"path": "calc.py", "content": "x", "reason": "r"}, None, scope=scope)
+    assert d.action == "deny" and "outside the approved plan" in d.reason
+    assert gov.recheck("u", p.id, "read_file", {"path": "calc.py"}, None, scope=scope).action == "execute"
+
+
+def test_a_send_without_a_plan_ends_the_sessions_scope(setup):
+    ci, ws, agent, p, repo = setup
+    ws.grant_autonomy("u", p.id, ["write_file"])
+    rec = readonly_plan(ci, p)
+    from pcim import intent_trace as itr
+    agent.set_adapter("mock", None, MockAgentAdapter(script=[
+        {"text": "w", "tool_uses": [W("t1", "notes.md", "a\n")]}, {"text": "ok"},
+        {"text": "w", "tool_uses": [W("t2", "notes.md", "b\n")]}, {"text": "ok"}]))
+    agent.send("u", p.id, "plan step", "mock", None, scope=itr.scope_of(rec))
+    agent.send("u", p.id, "an ordinary request", "mock", None)
+    w1, w2 = sorted((t for t in agent.queue.list("u", p.id, limit=10) if t.tool == "write_file"), key=lambda t: t.created_at)
+    assert w1.status == "denied" and w1.scope                                  # held to the plan
+    assert w2.scope is None and "outside the approved plan" not in (w2.reason or "")   # no longer
+
+
+def test_an_older_store_gains_the_scope_column_and_its_tasks_have_none(tmp_path):
+    import sqlite3
+    from pcim.store import _SCHEMA
+    db = tmp_path / "old.db"
+    con = sqlite3.connect(db)
+    con.executescript(_SCHEMA.replace("  result_ct BLOB,\n  scope_ct BLOB\n", "  result_ct BLOB\n"))
+    assert "scope_ct" not in {r[1] for r in con.execute("PRAGMA table_info(tasks)")}
+    con.close()
+    from pcim.engine import PersonalCI
+    ci = PersonalCI(tmp_path, seed=0)                                                  # a fresh store opens fine too
+    from pcim.store import Store
+    st = Store(db, ci.store.keyring)
+    assert "scope_ct" in {r[1] for r in st._db.execute("PRAGMA table_info(tasks)")}
 
 
 def test_tampered_ir_refuses_to_execute(setup):

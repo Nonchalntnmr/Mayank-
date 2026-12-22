@@ -34,7 +34,7 @@ from .adapters.base import RenderedPrompt
 KNOW_MASTERY = 0.85
 MIN = 3            # unassisted attempts (or self-checks) before a skill is placed in a group
 OVERSURE = 0.2     # mean stated confidence minus accuracy that counts as surer than the results
-TREND_STEP = 0.2   # growth.independence_report's rule for "improving" or "declining"
+MIXED_BELOW = 0.5  # under this share of the attempts on skills both halves practised, the halves did different work
 
 CHECK_SYSTEM = ("You write one practice question that tests a single skill, for a person checking whether they can "
                 "do it on their own, without help. The question must be answerable in a few lines without tools and "
@@ -57,9 +57,18 @@ def _trend(unassisted: list[dict]) -> dict:
     a, b = unassisted[:half], unassisted[half:]
     early = _rate(sum(x["correct"] for x in a), len(a))
     late = _rate(sum(x["correct"] for x in b), len(b))
-    d = late["rate"] - early["rate"]
-    direction = "improving" if d >= TREND_STEP else "declining" if -d >= TREND_STEP else "flat"
-    return {"direction": direction, "n": n, "early": early, "late": late}
+    direction = growth.trend_direction(early["correct"], early["n"], late["correct"], late["n"])
+    return {"direction": direction, "n": n, "early": early, "late": late, "mix": _mix(a, b)}
+
+
+def _mix(a: list[dict], b: list[dict]) -> dict:
+    """What each half practised, and the share of all the attempts that were on skills both halves practised: a
+    change in what was practised can move the overall share right without any one skill getting better."""
+    from collections import Counter
+    ea, la = Counter(x["skill"] for x in a), Counter(x["skill"] for x in b)
+    both = set(ea) & set(la)
+    same = (sum(ea[s] for s in both) + sum(la[s] for s in both)) / ((len(a) + len(b)) or 1)
+    return {"early": dict(ea.most_common()), "late": dict(la.most_common()), "same_skills": round(same, 3)}
 
 
 def model(ci, uid: str, now=None) -> dict:
@@ -112,8 +121,14 @@ def headline(m: dict) -> str:
     e, late = t["early"], t["late"]
     verb = {"improving": "getting better on your own", "declining": "doing worse on your own",
             "flat": "about the same on your own"}[t["direction"]]
-    return (f"You are {verb}: right {late['correct']}/{late['n']} alone lately, against "
+    line = (f"You are {verb}: right {late['correct']}/{late['n']} alone lately, against "
             f"{e['correct']}/{e['n']} at first ({t['n']} attempts without help).")
+    mix = t.get("mix") or {}
+    if mix and mix["same_skills"] < MIXED_BELOW:
+        first, last = next(iter(mix["early"]), "?"), next(iter(mix["late"]), "?")
+        line += (f" Mostly different skills in each half (at first mostly {first}, lately mostly {last}), so this "
+                 "compares different work, not one skill over time.")
+    return line
 
 
 def render(m: dict) -> str:
@@ -138,20 +153,20 @@ def render(m: dict) -> str:
 
 
 def write_check(ci, uid: str, skill: str, pinned: str | None = None) -> dict:
-    """One practice question for `skill` and its reference answer, from a routed model. The model is sent the skill's
-    name only: no record, no note, no profile. {"question", "answer", "model"}; raises ValueError when no usable
+    """One practice question for `skill` and its reference answer, from a routed model (a pinned one too goes through
+    routing, so consent is checked when the question is written). The model is sent the skill's name only: no record,
+    no note, no profile. {"question", "answer", "model"}; raises ValueError when no usable
     question came back (the person can still check themselves on something of their own and mark it)."""
     from .sovereignty.content import assert_safe_payload
     skill = " ".join(str(skill).split())[:120]
     if not skill:
         raise ValueError("name a skill")
-    if pinned:
-        provider, _, model = pinned.partition(":")
-    else:
-        plan = ci.route(uid, f"Write one practice question with a short reference answer for: {skill}")
-        if plan.chosen is None:
-            raise ValueError(plan.refused or "no model you have authorised can write a question")
-        provider, model = plan.chosen.entry.provider, plan.chosen.entry.model
+    # a pin is resolved through routing here, at the moment of use, like any request: a grant revoked or expired
+    # since the pin was set, or a pinned model now unavailable, stops it before any call, with no other model instead
+    plan = ci.route(uid, f"Write one practice question with a short reference answer for: {skill}", pinned=pinned)
+    if plan.chosen is None:
+        raise ValueError(plan.refused or "no model you have authorised can write a question")
+    provider, model = plan.chosen.entry.provider, plan.chosen.entry.model
     prompt = RenderedPrompt(CHECK_SYSTEM, f"Skill: {skill}")
     assert_safe_payload(prompt)
     resp = ci._adapter(provider, model or None).generate(prompt)

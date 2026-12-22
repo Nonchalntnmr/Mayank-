@@ -85,6 +85,8 @@ action go ahead (`/allow all`: every one waiting), `/deny why` refuses it; each 
 as `ci approve` does, and the run carries on. `/done ID` marks a step only the person can do, `/retry` re-runs a stopped
 part, `/stop` cancels the run, and `/halt` still stops everything. The view never allows an action for the person.
 
+**What the objective allows, before anything runs.** The approved objective's scope (its sealed IR: the permissions its steps need, its hard constraints such as "do not modify any file", and the files it names) travels with every action its run proposes (`intent_trace.scope_of`, sealed with the task). The governor refuses an action outside it when it is proposed and again when it is about to run (`Governor.decide`, `Governor.recheck`), so a read-only objective leaves your files unchanged and starts no test run, even under an autonomy grant, after an approval or after a restart. A plan narrows authority and never grants it: an action inside its scope still needs everything it needed before. The check made after the actions stays, as a second line. A message sent outside a plan ends the scope for what is proposed after it; a legacy plan with no IR has none.
+
 In the figure each step takes its recorded state: done steps brighten, a working step breathes cyan, a step waiting on
 the person is amber, their own part is copper, and every action the agent takes travels out from the person to the step
 it serves.

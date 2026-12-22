@@ -574,7 +574,7 @@ def test_a_record_whose_verdict_cannot_be_read_is_not_seen_and_is_checked_again(
     r = mayank.watch_check(ci, "ana")
     assert r["checked"] == 0 and r["alerts"] == [] and r["watches"][0]["unknown"] == 1     # never "no threat"
     listed = mayank.watches(ci, "ana")["watches"][0]
-    assert listed["records_seen"] == 0 and listed["checked"] == 0 and listed["answered"] == []
+    assert listed["records_seen"] == len(w["seen"]) and listed["checked"] == 0 and listed["answered"] == []
     r = mayank.watch_check(ci, "ana")                                                      # tried again: now read
     assert r["checked"] == 1 and [a["text"] for a in r["alerts"]] == ["The new thermistors drift 2 C in humid air"]
     assert "unknown" not in r["watches"][0] and mayank.watch_check(ci, "ana")["checked"] == 0
