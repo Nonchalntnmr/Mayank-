@@ -161,9 +161,25 @@ class Governor:
             return {"level": "high", "reasons": [f"its risk could not be assessed ({type(e).__name__})"], "reversible": False}
         return {"level": "high", "reasons": [f"{tool} has no risk assessment"], "reversible": False}
 
-    def decide(self, user_id: str, project_id: str, tool: str, args: dict) -> Decision:
+    @staticmethod
+    def _outside_plan(scope: dict | None, tool: str, args: dict) -> "Decision | None":
+        """An approved plan's scope, intersected with the authority there is: it can refuse an action (a write a
+        read-only plan never asked for, a test run it forbids), and never allows one the rest would not."""
+        if not scope:
+            return None
+        from .intent_trace import scope_refusal
+        why = scope_refusal(scope, tool, args)
+        if not why:
+            return None
+        plan = str(scope.get("plan") or "")[-8:]
+        return Decision("deny", f"outside the approved plan {plan}: " + "; ".join(why) + "; nothing ran")
+
+    def decide(self, user_id: str, project_id: str, tool: str, args: dict, scope: dict | None = None) -> Decision:
         from . import risk as R
         d, ws = self._base_checks(user_id, project_id, tool, args)
+        if d:
+            return d
+        d = self._outside_plan(scope, tool, args)
         if d:
             return d
         risk = RISK[tool]
@@ -188,10 +204,15 @@ class Governor:
         return Decision("approve", f"{tool} {'runs code' if risk == 'run' else 'changes files'}; "
                                    f"{mode} mode needs your approval ({R.words(r)})", risk=r)
 
-    def recheck(self, user_id: str, project_id: str, tool: str, args: dict, authorization_id: str | None) -> Decision:
-        """At execution time: everything except the approval itself is checked again."""
+    def recheck(self, user_id: str, project_id: str, tool: str, args: dict, authorization_id: str | None,
+                scope: dict | None = None) -> Decision:
+        """At execution time: everything except the approval itself is checked again, the plan's scope included (it
+        travels with the task, so an approval, a restart or a grant made since cannot widen it)."""
         from . import risk as R
         d, ws = self._base_checks(user_id, project_id, tool, args)
+        if d:
+            return d
+        d = self._outside_plan(scope, tool, args)
         if d:
             return d
         if authorization_id:  # an autonomous execution must still be covered now, and still within its risk
