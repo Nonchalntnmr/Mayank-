@@ -3972,14 +3972,14 @@ function onEvent(ev, opts = {}) {
   row.className = "fresh"; tick.prepend(row); setTimeout(() => row.classList.remove("fresh"), 2500);
   while (tick.children.length > 9) tick.lastChild.remove();
   S.lastEvents.push(ev); if (S.lastEvents.length > 50) S.lastEvents.shift();
-  if (!opts.replay) {   // a live audit event (or the recorded one a snapshot replays): the body is executing, and a pulse runs out the nerves
+  if (!opts.replay && !opts.sample) {   // a live audit event (not a recorded one a snapshot replays: that moves nothing): the body is executing, and a pulse runs out the nerves
     S.execLevel = Math.min(1, S.execLevel + 0.4); S.execAt = performance.now(); R.pulseWave(1, 0.8);
   }
   if (STRUCTURAL.test(ev.event) && !STATIC && !opts.replay) { scheduleRefresh(); if (/^memory\./.test(ev.event)) setTimeout(watchesCheck, 2000); }
 }
 function setLive(on, text) {
   S.live = on; $("#livedot").classList.toggle("on", on);
-  $("#livetext").textContent = text || (on ? `live · audit #${S.cursor}` : "reconnecting");
+  $("#livetext").textContent = text || (on ? `connected to the audit chain · #${S.cursor}` : "reconnecting");
 }
 async function replayLoop() {
   // the audit events recorded when this snapshot was made, replayed on a loop with their own timing
@@ -4163,7 +4163,8 @@ async function start() {
   if (!STATIC) { const last = localGet("mayank.form", "human"); if (FORMS.includes(last)) S.form = last; }   // where they left off
   setForm(S.form, { frame: false });
   const f = frameFor(S.form); R.camera.theta = 0.9; R.camera.radius = 5.2; R.camera.phi = 1.3; R.camera.frame(f[0], f[1], f[2], f[3], 3800);
-  if (STATIC) { replayLoop(); staticChrome(); } else { setLive(true, "live"); liveLoop(); startSession({ api, S, R, $ }); watchesChip().then(watchesCheck); $("#watchbtn").onclick = showWatches; }
+  if (STATIC) { replayLoop(); staticChrome(); } else { setLive(false, "connecting to the audit chain"); liveLoop(); startSession({ api, S, R, $ }); watchesChip().then(watchesCheck); $("#watchbtn").onclick = showWatches; }
+  sectionsStart();
   fpsT = performance.now(); frames = 0;   // the first second is setup, not drawing
   window.__mayank.ready = true;
   homeWire();
@@ -4361,6 +4362,7 @@ function scorePlain() {
 
 function staticChrome() {
   document.body.classList.add("static");
+  $("#ticker").setAttribute("aria-label", "Recorded events, replayed in a loop: nothing here is happening now");
   // the audio engine starts on the first press anywhere (once, and it takes a long frame), before that press sets anything
   // moving; after that a cascade's tones cost nothing. Only if they will be heard.
   // The first key pressed in the box already counts as a gesture, so it starts there: by the time of the click it is running.
@@ -4377,9 +4379,11 @@ function staticChrome() {
   const L = STATIC.links;
   if (!L) return;
   $("#brandlinks").innerHTML = `<button type="button" id="storybtn" title="a six-step guided demo">▶ demo</button>`
+    + `<button type="button" id="brand-results">what was measured</button>`
     + [["check", "retraction check"], ["why", "why"], ["install", "install"], ["source", "source"]].filter(([k]) => L[k])
         .map(([k, label]) => `<a href="${esc(L[k])}"${outward(L[k])}>${label}</a>`).join("");
   $("#storybtn").onclick = () => startStory();
+  $("#brand-results").onclick = openDisclosure;
   if (localGet("mayank.demoSeen", "") !== "yes" && !["#demo", "#try"].includes(location.hash)) $("#storybtn").classList.add("invite");   // once: the glow says where to start
   $("#story").onclick = e => {
     const b = e.target.closest("button[data-s]");
@@ -5127,7 +5131,7 @@ async function retractBlock() {
   const el = $("#retract");
   if (!el) return;
   let k;
-  try { k = await api("/v1/mayank/retractions"); } catch (_) { return; }
+  try { k = await api("/v1/mayank/retractions"); } catch (_) { el.innerHTML = `<p class="rec">Could not read the retraction check.</p>`; return; }
   const papers = k.papers.map(p => `<li class="live"><div class="bt"><b>${esc(RETRACT_WORD[p.status] || p.status)}</b><span class="st ${p.status === "retracted" ? "strong" : "moderate"}">${esc((p.notices[0] || {}).date || "")}</span></div><div class="bn">${esc(trunc(p.title || p.doi, 200))}</div><a class="rec" href="https://doi.org/${encodeURIComponent(p.doi).replace(/%2F/g, "/")}" target="_blank" rel="noopener noreferrer">${esc(p.doi)}</a></li>`).join("");
   el.innerHTML = k.on
     ? `<p class="rec">Papers your notes cite: ${k.checked} checked with Crossref${k.last ? ` (${esc(when(k.last))})` : ""}. ${k.papers.length ? "These have a notice:" : "None retracted or corrected."}</p>${papers ? `<ol class="threats">${papers}</ol>` : ""}<button id="retract-check">check them now</button> <button id="retract-off">stop checking</button>`
@@ -5153,7 +5157,7 @@ function showWatches() {
     + historyBlock(w)
     + (w.papers && w.papers.on ? `<button data-papers-off="${esc(w.id)}">stop watching papers</button> ` : `<button data-papers="${esc(w.id)}">also watch new papers</button> `)
     + `<button data-stop="${esc(w.id)}">stop watching</button></li>`).join("");
-  breaksPanel(`<span class="caps">watching</span><h3>Your hypotheses, under watch</h3><p class="rec">Every record you add is checked against each one as MAYANK finds it.</p>${STATIC ? "" : `<p class="rec" id="digest"></p><div id="retract"></div>`}<ol class="watches">${rows}</ol>`);
+  breaksPanel(`<span class="caps">watching</span><h3>Your hypotheses, under watch</h3><p class="rec">New records are checked against each one when this page opens and after records arrive, not continuously: only new records cost a model call.</p>${STATIC ? "" : `<p class="rec" id="digest"></p><div id="retract"></div>`}<ol class="watches">${rows}</ol>`);
   if (!STATIC) { retractBlock(); digestLine(); }
   $("#breaks").querySelectorAll("button[data-papers], button[data-papers-off]").forEach(b => b.onclick = async () => {
     const id = b.dataset.papers || b.dataset.papersOff, on = !!b.dataset.papers;
@@ -5403,6 +5407,288 @@ for (const id of ["intent", "inspector", "answer"]) {
 }
 new MutationObserver(stripRoom).observe(document.body, { attributes: true, attributeFilter: ["class"] });   // a what-if's smaller sheet, the home
 addEventListener("resize", stripRoom);
+// ------------------------------------------------------------------ the five sections
+// NOW (what needs the person), MIND (hypotheses, evidence, the record of one), INTENTIONS (objectives the person
+// confirmed), AUTHORITY (permissions, approvals, receipts), CAPTURE (what the person gives MAYANK, and what leaves this
+// machine). Explore is the field of records and its forms, unchanged. Every list is read from an existing endpoint; where
+// there is none, the section says so in one line and shows nothing invented. A record of one hypothesis is read from
+// contract mayank/1 (docs/MAYANK_API_V1.md). The recorded demonstration has no server behind it: its sections say so.
+const SEC = { open: null, ret: null, seq: 0, mind: null, focusObj: null, records: [] };
+const SECTION_IDS = ["now", "mind", "intentions", "authority", "capture"];
+const STRENGTH_RANK = { strong: 3, moderate: 2, slight: 1 };
+const secBody = name => $("#body-" + name);
+const secCall = (path, method = "GET", body) => api(path, { method, body });
+const secGap = text => `<p class="gap">${esc(text)}</p>`;
+const secMC = () => `<span class="model">(${esc(MODEL_CALL())})</span>`;
+// What was measured, said plainly wherever the page says what MAYANK can do (the 22 December 2026 comparison, pre-registered).
+const DISCLOSURE = `<p>The hypothesis watch was compared, pre-registered, against ordinary retrieval (RAG) on 14 held-out scenarios × 3 runs.</p>
+  <p><b>RAG</b> caught 88% of planted threats and alerted on 18% of already-answered objections, for $0.36.<br><b>The watch</b> caught 91% and alerted on 21%, for $1.03.</p>
+  <p>The difference is not significant, so <b>the watch is not better than ordinary retrieval</b>. The full tables and the protocol are in <span class="mono">experiments/watch/RESULTS.md</span>.</p>
+  <p class="note">Scenarios are synthetic. Nothing here shows that MAYANK helps a researcher decide better; that has not been measured.</p>`;
+function openDisclosure() {
+  const el = $("#disclosure");
+  el.innerHTML = `<button class="x" id="disc-x" aria-label="Close (Esc)">×</button><span class="caps">pre-registered comparison · 22 December 2026</span><h2 id="disc-h" tabindex="-1">What was measured</h2>${DISCLOSURE}`;
+  el.classList.add("show"); $("#disc-x").onclick = closeDisclosure; $("#disc-h").focus();
+}
+function closeDisclosure() { $("#disclosure").classList.remove("show"); const b = $("#resultbtn"); b && b.focus(); }
+function secBadge() {      // never ambiguous: made-up data, or this person's own workspace
+  const b = $("#wsbadge");
+  if (STATIC) { b.className = "demo"; b.textContent = PRIVATE ? "Private demonstration · made-up data" : "Recorded demonstration · made-up data"; b.title = "Nothing on this page is yours: the records are made up, and nothing here reaches an ALTER."; }
+  else { b.className = "workspace"; b.textContent = "Your workspace"; b.title = "This page is reading your own ALTER, on this computer."; }
+}
+function secOpen(name, { focus = true } = {}) {
+  if (!SECTION_IDS.includes(name)) return;
+  if (HOME.open) homeOpen(false);
+  if (SEC.open === null) SEC.ret = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+  SEC.open = name;
+  $("#workspace").hidden = false;
+  for (const id of SECTION_IDS) { $("#sec-" + id).hidden = id !== name; const b = $("#secbtn-" + id); if (id === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
+  $("#sec-explore").setAttribute("aria-pressed", "false");
+  secRender(name);
+  if (focus) $("#h-" + name).focus({ preventScroll: true });
+}
+function secClose() {
+  if (SEC.open === null) return;
+  SEC.open = null; SEC.seq++;
+  $("#workspace").hidden = true;
+  SECTION_IDS.forEach(id => $("#secbtn-" + id).removeAttribute("aria-current"));
+  $("#sec-explore").setAttribute("aria-pressed", "true");
+  const back = SEC.ret; SEC.ret = null;
+  if (back && document.contains(back) && back.focus) back.focus({ preventScroll: true });
+}
+async function secRender(name) {
+  const seq = ++SEC.seq, el = secBody(name);
+  el.innerHTML = `<p class="rec" role="status">Reading…</p>`;
+  let html;
+  try { html = await ({ now: secNow, mind: secMind, intentions: secIntentions, authority: secAuthority, capture: secCapture })[name](); }
+  catch (err) { html = `<p class="rec" role="alert">Could not read this: ${esc(err.message)}</p>`; }
+  if (seq !== SEC.seq || SEC.open !== name) return;
+  el.innerHTML = html;
+  secWire(el, name);
+}
+// every watch and its record (contract mayank/1), read with no model call
+async function secRecords() {
+  const list = (await secCall("/v1/mayank/watches")).watches || [];
+  const recs = await Promise.all(list.map(w => secCall(`/v1/mayank/watches/${encodeURIComponent(w.id)}`).catch(() => null)));
+  SEC.records = recs.filter(Boolean);
+  return SEC.records;
+}
+const secDemoNote = what => `<p class="rec">This is the recorded demonstration, on made-up data, with no ALTER behind it, so there is no ${esc(what)} to list. In your own workspace this section reads it. The guided demo (▶ demo) and the recorded test show what a hypothesis record looks like.</p>`;
+const secFirstRun = () => `<div class="guide"><h3 style="margin-top:0">Start with one hypothesis</h3>
+  <ol><li>Write it down below.</li><li>Test it once, or put it under watch: MAYANK reads your notes for what could prove it wrong ${secMC()}.</li>
+  <li>Come back to Mind: the record shows the wording, the assumptions, each objection with the passage it comes from, and your decisions.</li></ol>
+  <label for="fr-in" class="caps">Your hypothesis</label>
+  <input id="fr-in" autocomplete="off" spellcheck="false" placeholder="A hypothesis you hold…">
+  <div class="acts"><button class="primary" data-fr="watch">Put it under watch ${secMC()}</button><button data-fr="test">Test it once ${secMC()}</button></div></div>`;
+
+// ---- NOW: open and reopened objections across the watched hypotheses, strongest first, then beliefs due and approvals waiting
+async function secNow() {
+  if (STATIC) return secDemoNote("inbox");
+  const recs = await secRecords();
+  const watched = recs.filter(r => !r.stopped);
+  const items = [];
+  for (const r of watched) for (const o of r.objections || []) if (o.state === "open" || o.state === "reopened") items.push({ r, o });
+  items.sort((a, b) => (STRENGTH_RANK[b.o.strength] || 0) - (STRENGTH_RANK[a.o.strength] || 0) || String(b.o.at || "").localeCompare(String(a.o.at || "")));
+  const due = await secCall("/v1/mayank/beliefs/due").catch(() => null);
+  const tasks = await secCall("/v1/tasks?status=awaiting_approval").catch(() => null);
+  const n = items.length + (due ? due.count : 0) + (tasks ? tasks.length : 0);
+  const badge = $("#secn-now"); badge.hidden = !n; badge.textContent = n;
+  let h = "";
+  if (!watched.length) h += `<p class="rec">Nothing is being watched yet, so no objection can need you.</p>` + secFirstRun();
+  else h += `<h3>Objections that need your decision</h3>` + (items.length ? `<ol class="items">${items.map(({ r, o }) => `<li>
+      <span class="chip ${esc(o.strength)}">${esc(o.strength || "?")}</span><span class="chip ${o.state === "reopened" ? "reopened" : ""}">${esc(o.state)}</span>
+      <blockquote>${esc(trunc(demoless(o.text), 420))}</blockquote>
+      <div class="rec">${esc(o.file || o.source || "a note")} · against: ${esc(trunc(r.hypothesis, 140))}</div>
+      <div class="acts"><button data-inspect="${esc(r.id)}" data-obj="${esc(o.id)}">inspect</button><button data-decide-open="${esc(o.id)}">decide</button></div>
+      <div data-decide-box="${esc(o.id)}">${secDecideForm(r.id, o)}</div></li>`).join("")}</ol>`
+      : `<p class="rec">No open or reopened objection across ${watched.length} watched hypothes${watched.length === 1 ? "is" : "es"}. That says only that no test or watch has raised one; it does not say your hypotheses hold.</p>`);
+  h += `<h3>Beliefs due to resolve</h3>` + (due === null ? secGap("Could not read the beliefs due.")
+    : due.count ? `<ul class="items">${due.due.map(b => `<li>${esc(trunc(b.label, 200))}<div class="rec">resolve by ${esc(b.resolve_by || "")}</div></li>`).join("")}</ul><div class="acts"><button id="now-due">show them in Explore</button></div>`
+      : `<p class="rec">None is due.</p>`);
+  h += `<h3>Approvals waiting</h3>` + (tasks === null ? secGap("Could not read the approvals.")
+    : tasks.length ? `<ul class="items">${tasks.map(t => `<li><b>${esc(t.tool)}</b> <span class="chip">${esc(t.risk)}</span><div class="rec">${esc(trunc(t.reason || JSON.stringify(t.args), 200))}</div>
+        <div class="acts"><button class="primary" data-task="approve" data-id="${esc(t.id)}">approve and run</button><button class="danger" data-task="deny" data-id="${esc(t.id)}">deny</button></div></li>`).join("")}</ul>`
+      : `<p class="rec">None is waiting.</p>`);
+  return h;
+}
+function secDecideForm(wid, o) {
+  if (o.decision && o.decision.decision) return `<div class="rec">Decided: ${o.decision.decision === "revise" ? `revised to “${esc(trunc(o.decision.to || "", 160))}”` : "kept it"}, because ${esc(trunc(o.decision.why || "", 240))}</div>`;
+  return `<details class="decide"><summary>record your decision</summary>
+    <label class="rec" for="why-${esc(o.id)}">Why (required): what you concluded, on what grounds</label><textarea id="why-${esc(o.id)}" data-why rows="2"></textarea>
+    <label class="rec" for="to-${esc(o.id)}">New wording (only to revise it)</label><input id="to-${esc(o.id)}" data-to>
+    <div class="acts"><button data-decision="retain" data-w="${esc(wid)}" data-o="${esc(o.id)}">keep the hypothesis (retain)</button><button data-decision="revise" data-w="${esc(wid)}" data-o="${esc(o.id)}">revise it</button></div></details>`;
+}
+
+// ---- MIND: the hypotheses, then one record (contract mayank/1)
+async function secMind() {
+  if (STATIC) return secDemoNote("hypothesis record") + `<p class="rec">Is a paper a note cites retracted? <a href="${esc((STATIC.links || {}).check || "/check.html")}">Open the retraction check</a> (the page checks DOIs you paste; nothing is stored).</p><h3>What was measured</h3>${DISCLOSURE}`;
+  const recs = await secRecords();
+  if (!recs.length) return `<p class="rec">No hypothesis yet.</p>` + secFirstRun() + secTail();
+  let h = `<h3>Hypotheses</h3><ul class="items" aria-label="Hypotheses">${recs.map(r => `<li><button data-open-rec="${esc(r.id)}" aria-pressed="${r.id === SEC.mind}">${esc(trunc(r.hypothesis, 110))}</button>
+    <span class="rec">${r.stopped ? "stopped · " : ""}${(r.counts && r.counts.open) || 0} open · ${(r.counts && r.counts.reopened) || 0} reopened · ${(r.counts && r.counts.resolved) || 0} resolved</span></li>`).join("")}</ul>
+    <details><summary>add another hypothesis</summary>${secFirstRun()}</details>`;
+  const r = recs.find(x => x.id === SEC.mind) || (recs.length === 1 ? recs[0] : null);
+  if (r) { SEC.mind = r.id; h += secRecord(r); } else h += `<p class="rec">Choose a hypothesis to see its record.</p>`;
+  return h + secTail();
+}
+const secTail = () => `<h3>Retraction check</h3><div id="retract"><p class="rec">Reading…</p></div><h3>What was measured</h3>${DISCLOSURE}`;
+const secWhen = t => (STATIC ? "a made-up date" : when(t));
+function secRecord(r) {
+  const a = r.assumptions || [], t = r.test;
+  let h = `<h3 id="rec-top" tabindex="-1">The record</h3>${r.contract && r.contract !== "mayank/1" ? `<p class="rec" role="alert">This record is contract ${esc(r.contract)}; this page reads mayank/1, so some fields may be missing.</p>` : ""}
+    <h4>Wording</h4><p>${esc(r.hypothesis)}</p><p class="rec">watching since ${esc(secWhen(r.created))}${r.stopped ? " · stopped (the record stays)" : ""} · ${r.checked || 0} notes checked · ${r.calls || 0} model calls${r.cost_usd != null ? ` · $${(+r.cost_usd).toFixed(4)}` : ""}</p>`;
+  if ((r.versions || []).length > 1) h += `<details><summary>${r.versions.length} versions of the wording</summary><ol class="items">${r.versions.map(v => `<li>${esc(v.wording)}<div class="rec">${esc(secWhen(v.at))}${v.why ? ` · because ${esc(trunc(v.why, 200))}` : ""}</div></li>`).join("")}</ol></details>`;
+  h += `<h4>Assumptions</h4>` + (r.assumptions_unknown ? `<p class="rec">The model's reply could not be read, so this list is not "none".</p>` : "")
+    + (a.length ? `<ul class="items">${a.map(x => `<li><span class="chip">${esc(x.status)}</span>${esc(x.text)}${x.was ? `<div class="rec">first worded: ${esc(trunc(x.was, 200))}</div>` : ""}
+        <div class="acts"><input data-atext aria-label="Corrected wording for this assumption" placeholder="corrected wording" style="max-width:260px">
+        <button data-assume="confirm" data-w="${esc(r.id)}" data-a="${esc(x.id)}">confirm</button><button data-assume="correct" data-w="${esc(r.id)}" data-a="${esc(x.id)}">correct</button>
+        <button data-assume="drop" data-w="${esc(r.id)}" data-a="${esc(x.id)}">drop</button>${x.status === "dropped" ? `<button data-assume="restore" data-w="${esc(r.id)}" data-a="${esc(x.id)}">restore</button>` : ""}</div></li>`).join("")}</ul>`
+      : `<p class="rec">None recorded.</p>`)
+    + `<div class="acts"><label class="sr" for="add-a">Add an assumption</label><input id="add-a" placeholder="an assumption this hypothesis rests on" style="max-width:420px"><button data-assume-add="${esc(r.id)}">add</button></div>`;
+  const live = (r.objections || []);
+  h += `<h4>Objections</h4>` + (live.length ? `<ol class="items">${live.map(o => `<li id="obj-${esc(o.id)}"><span class="chip ${esc(o.strength)}">${esc(o.strength || "?")}</span><span class="chip ${o.state === "reopened" ? "reopened" : ""}">${esc(o.state)}</span>${o.origin ? `<span class="chip">${esc(o.origin)}</span>` : ""}
+      <blockquote>${esc(trunc(demoless(o.text), 600))}</blockquote>
+      <div class="rec">file: ${esc(o.file || o.source || "unknown")} · sha256 of the passage: <span class="sha">${esc(o.sha256 || "none recorded")}</span></div>
+      <div class="rec">why it threatens: ${esc(trunc(o.why || "", 400))}</div>
+      ${o.assumption || o.target ? `<div class="rec">attacks assumption: ${esc(trunc(o.assumption || o.target, 200))}${o.assumption_status ? ` (${esc(o.assumption_status)})` : ""}</div>` : ""}
+      ${(o.decisions || []).length > 1 ? `<div class="rec">${o.decisions.length} decisions so far; the latest is shown.</div>` : ""}
+      ${secDecideForm(r.id, o)}</li>`).join("")}</ol>` : `<p class="rec">No objection recorded.</p>`);
+  if ((r.answered || []).length) h += `<details><summary>${r.answered.length} raised, and already answered by your notes</summary><ul class="items">${r.answered.map(x => `<li>${esc(trunc(x.text, 300))}<div class="rec">answered by ${esc(trunc(x.answered_by || "", 200))}${x.why ? ` · ${esc(trunc(x.why, 200))}` : ""}</div></li>`).join("")}</ul></details>`;
+  h += `<h4>Decision history</h4>` + ((r.history || []).length ? `<ol class="items">${r.history.map(e => `<li><span class="rec">${esc(secWhen(e.at))}</span> ${e.decision === "revise" ? `revised${e.to ? ` to “${esc(trunc(e.to, 140))}”` : ""}` : "kept it"} against “${esc(trunc(e.alert_text || "", 140))}”, because ${esc(trunc(e.why || "", 240))}</li>`).join("")}</ol>` : `<p class="rec">No decision yet.</p>`);
+  h += `<h4>Supporting notes</h4>` + ((r.support || []).length ? `<ul class="items">${r.support.map(x => `<li><blockquote>${esc(trunc(x.text, 360))}</blockquote><div class="rec">${esc(x.source || x.origin || "")}${x.sha256 ? ` · <span class="sha">${esc(x.sha256)}</span>` : ""}${x.why ? ` · ${esc(trunc(x.why, 200))}` : ""}</div></li>`).join("")}</ul>` : `<p class="rec">The last test read no note as supporting it.</p>`);
+  const cnt = v => Array.isArray(v) ? v.length : (v || 0);
+  h += `<h4>What the last test could not decide</h4>` + (t ? `<p class="rec">Tested ${esc(secWhen(t.at))} · considered ${cnt(t.considered)}, read ${cnt(t.notes)} notes · ${t.calls || 0} model calls${t.cost_usd != null ? ` · $${(+t.cost_usd).toFixed(4)}` : ""}</p>
+      <ul class="items"><li>${cnt(t.unread)} could not be read</li><li>${cnt(t.unjudged)} were not judged</li><li>${cnt(t.unverified)} objections could not be verified against their source</li><li>${cnt(t.uncovered)} not covered</li></ul>` : `<p class="rec">No test has been recorded for this hypothesis.</p>`);
+  h += `<div class="acts"><button class="primary" id="mind-retest" data-w="${esc(r.id)}">Test again ${secMC()}</button>${r.stopped ? "" : `<button data-stop-watch="${esc(r.id)}">stop watching</button>`}</div>
+    <p class="rec">Test again re-reads your notes with the assumptions as you left them. It sends passages of your notes and the hypothesis to the AI model. Contract ${esc(r.contract || "mayank/1")}.</p>`;
+  return h;
+}
+
+// ---- INTENTIONS: objectives the person created (projects: objective, success criteria), and their runs
+async function secIntentions() {
+  if (STATIC) return secDemoNote("objective");
+  const projects = await secCall("/v1/projects");
+  const h = `<p class="rec">Objectives you confirmed by creating them (a project's objective and success criteria), and the runs started toward them.</p>`;
+  if (!projects.length) return h + `<p class="rec">No objective exists yet. Create one from a terminal: <span class="mono">alter goals start</span> (list them with <span class="mono">alter goals list</span>).</p>`;
+  const runs = await Promise.all(projects.map(p => secCall(`/v1/projects/${encodeURIComponent(p.id)}/runs`).catch(() => null)));
+  const runList = i => (runs[i] && (runs[i].runs || (Array.isArray(runs[i]) ? runs[i] : []))) || [];
+  return h + `<ol class="items">${projects.map((p, i) => `<li><h4>${esc(p.name)} <span class="chip">${esc(p.status)}</span></h4><p>${esc(trunc(p.objective, 400))}</p>
+    ${p.success_criteria ? `<div class="rec">done when: ${esc(trunc(p.success_criteria, 300))}</div>` : ""}${(p.constraints || []).length ? `<div class="rec">constraints: ${esc(p.constraints.join("; "))}</div>` : ""}
+    ${runList(i).length ? `<ul>${runList(i).map(x => `<li class="rec">run: ${esc(trunc(x.objective || x.id, 160))} · ${esc(x.status || "")}</li>`).join("")}</ul>` : `<div class="rec">No run yet.</div>`}</li>`).join("")}</ol>`
+    + secGap("Plans and compiled intent have no list endpoint yet, so none is shown here.");
+}
+
+// ---- AUTHORITY: the mode and grants, consent, approvals, receipts (the audit chain)
+async function secAuthority() {
+  if (STATIC) return secDemoNote("permission or receipt");
+  const [aut, con, tasks, audit] = await Promise.all([secCall("/v1/autonomy").catch(() => null), secCall("/v1/consent").catch(() => null),
+    secCall("/v1/tasks").catch(() => null), secCall("/v1/audit?limit=15").catch(() => null)]);
+  let h = `<h3>Autonomy</h3>` + (aut ? `<p>Mode: <span class="chip">${esc(aut.mode)}</span>${aut.halted ? ` <span class="chip strong">stop-all is on: no tool runs</span>` : ""}</p>
+    ${(aut.grants || []).length ? `<ul class="items">${aut.grants.map(g => `<li class="rec">${esc(typeof g === "string" ? g : JSON.stringify(g).slice(0, 220))}</li>`).join("")}</ul>` : `<p class="rec">No standing grant.</p>`}
+    <div class="acts">${aut.halted ? `<button data-aut="resume">lift stop-all</button>` : `<button class="danger" data-aut="halt">stop all</button>`}<button id="aut-did">what it did</button></div>` : secGap("Could not read the autonomy state."));
+  h += `<h3>What you allowed to leave this machine (consent)</h3>` + (con ? (con.length ? `<ul class="items">${con.map(g => `<li><b>${esc(g.provider)}</b> · ${esc(g.purpose)} · up to ${esc(g.max_sensitivity)} <span class="chip">${g.active ? "active" : "revoked"}</span><div class="rec">source: ${esc(g.source)}</div></li>`).join("")}</ul>` : `<p class="rec">You have granted none.</p>`) : secGap("Could not read consent."));
+  const wait = (tasks || []).filter(t => t.status === "awaiting_approval"), done = (tasks || []).filter(t => t.status !== "awaiting_approval").slice(-8).reverse();
+  h += `<h3>Approvals</h3>` + (tasks ? (wait.length ? `<ul class="items">${wait.map(t => `<li><b>${esc(t.tool)}</b> <span class="chip">${esc(t.risk)}</span><div class="rec">${esc(trunc(t.reason || "", 200))}</div><div class="acts"><button class="primary" data-task="approve" data-id="${esc(t.id)}">approve and run</button><button class="danger" data-task="deny" data-id="${esc(t.id)}">deny</button></div></li>`).join("")}</ul>` : `<p class="rec">Nothing is waiting for you.</p>`) : secGap("Could not read the tasks."));
+  h += `<h3>Execution receipts</h3>` + (tasks ? (done.length ? `<ul class="items">${done.map(t => `<li><b>${esc(t.tool)}</b> <span class="chip">${esc(t.status)}</span><div class="rec">${esc(secWhen(t.finished_at || t.updated_at))}${t.duration_ms != null ? ` · ${Math.round(t.duration_ms)} ms` : ""}${t.reason ? ` · ${esc(trunc(t.reason, 160))}` : ""}</div></li>`).join("")}</ul>` : `<p class="rec">No task has run.</p>`) : "")
+    + (audit ? `<p class="rec">Audit chain: ${audit.chain_ok ? "verified intact" : `BROKEN at entry ${esc(audit.first_bad_seq)}`} · head <span class="sha">${esc(String(audit.head).slice(0, 16))}…</span> · the latest entries are below.</p>
+      <details><summary>latest audit entries</summary><ul class="items">${audit.entries.slice().reverse().map(e => `<li class="rec">#${esc(e.seq)} ${esc(e.event)} · ${esc(secWhen(e.ts))}</li>`).join("")}</ul></details>` : secGap("Could not read the audit chain."));
+  return h + secGap("No endpoint lists permissions per tool or a receipt per action as a document: the task list and the audit chain are what exist.");
+}
+
+// ---- CAPTURE: talk, speak a search, add a note; each says what leaves the machine
+async function secCapture() {
+  const [where, models] = STATIC ? ["", ""] : voicePrivacy();
+  return `<p class="rec">What you give MAYANK, and where it goes.</p>
+    <h3>Talk or speak</h3>
+    ${STATIC ? `<p class="rec">The recorded demonstration cannot listen. In your own workspace, the microphone controls are here.</p>` : `<div class="acts"><button id="cap-talk">Talk to MAYANK (K)</button><button id="cap-mic">Speak one search or question (V)</button></div>
+    <p class="rec"><b>Leaves this machine:</b> ${esc(where)}</p><p class="rec">${esc(models)}</p>`}
+    <h3>Add a note</h3>
+    ${STATIC ? `<p class="rec">A note cannot be added here: the recorded demonstration keeps nothing.</p>` : `<label class="rec" for="cap-note">A note to remember (kept as a record)</label><textarea id="cap-note" rows="3"></textarea>
+    <div class="acts"><button class="primary" id="cap-save">remember this note</button></div>
+    <p class="rec"><b>Leaves this machine:</b> saving a note stores it in your ALTER on this computer; it sends nothing to a model by itself. If you keep a hypothesis under watch, this page then checks a new note against it, which sends the note and the hypothesis to the AI model.</p>`}`;
+}
+
+// ---- wiring: the controls of the section that is showing
+function secWire(el, name) {
+  const again = async () => { await secRender(SEC.open); watchesChip(); };
+  const guard = async (b, fn, ok) => { b.disabled = true; try { await fn(); if (ok) toast(ok, 2600); await again(); } catch (err) { b.disabled = false; toast(err.message, 6000); } };
+  el.querySelectorAll("[data-fr]").forEach(b => b.onclick = async () => {
+    const text = $("#fr-in").value.trim();
+    if (!text) { toast("Write the hypothesis first.", 3000); $("#fr-in").focus(); return; }
+    if (b.dataset.fr === "test") { secClose(); testHypothesis(text); return; }
+    b.disabled = true; b.textContent = "reading your notes…";
+    try { const w = await secCall("/v1/mayank/watches", "POST", { hypothesis: text }); SEC.mind = w.id; secOpen("mind"); watchesChip(); }
+    catch (err) { b.disabled = false; toast(err.message, 6000); await again(); }
+  });
+  el.querySelectorAll("[data-open-rec]").forEach(b => b.onclick = async () => { SEC.mind = b.dataset.openRec; await secRender("mind"); const t = $("#rec-top"); if (t) t.focus(); });
+  el.querySelectorAll("[data-inspect]").forEach(b => b.onclick = () => { SEC.mind = b.dataset.inspect; SEC.focusObj = b.dataset.obj; secOpen("mind", { focus: false }); });
+  if (name === "mind" && SEC.focusObj) {
+    const t = document.getElementById("obj-" + SEC.focusObj); SEC.focusObj = null;
+    if (t) { t.scrollIntoView({ block: "center" }); const f = t.querySelector("summary, button"); if (f) f.focus({ preventScroll: true }); }
+  }
+  el.querySelectorAll("[data-decide-open]").forEach(b => b.onclick = () => {
+    const d = el.querySelector(`[data-decide-box="${CSS.escape(b.dataset.decideOpen)}"] details`);
+    if (d) { d.open = true; d.querySelector("textarea").focus(); }
+  });
+  el.querySelectorAll("button[data-decision]").forEach(b => b.onclick = () => {
+    const box = b.closest("details"), why = box.querySelector("[data-why]").value.trim(), to = box.querySelector("[data-to]").value.trim();
+    if (!why) { toast("Say why: the reasons are what the decision keeps.", 5000); box.querySelector("[data-why]").focus(); return; }
+    if (b.dataset.decision === "revise" && !to) { toast("Write the new wording to revise it.", 5000); box.querySelector("[data-to]").focus(); return; }
+    guard(b, () => secCall(`/v1/mayank/watches/${encodeURIComponent(b.dataset.w)}/alerts/${encodeURIComponent(b.dataset.o)}/decision`, "POST",
+      { decision: b.dataset.decision, why, ...(b.dataset.decision === "revise" ? { to } : {}) }), "Decision recorded");
+  });
+  el.querySelectorAll("button[data-assume]").forEach(b => b.onclick = () => {
+    const text = b.closest("li").querySelector("[data-atext]").value.trim();
+    if (b.dataset.assume === "correct" && !text) { toast("Write the corrected wording first.", 4000); return; }
+    guard(b, () => secCall(`/v1/mayank/watches/${encodeURIComponent(b.dataset.w)}/assumptions/${encodeURIComponent(b.dataset.a)}`, "POST",
+      { action: b.dataset.assume, ...(b.dataset.assume === "correct" ? { text } : {}) }), "Recorded: " + b.dataset.assume);
+  });
+  el.querySelectorAll("button[data-assume-add]").forEach(b => b.onclick = () => {
+    const text = $("#add-a").value.trim(); if (!text) { toast("Write the assumption first.", 3000); return; }
+    guard(b, () => secCall(`/v1/mayank/watches/${encodeURIComponent(b.dataset.assumeAdd)}/assumptions`, "POST", { text }), "Assumption added");
+  });
+  if (name === "mind" && $("#retract")) retractBlock();
+  const rt = $("#mind-retest");
+  if (rt) rt.onclick = () => { rt.textContent = "Testing: reading your notes…"; guard(rt, () => secCall(`/v1/mayank/watches/${encodeURIComponent(rt.dataset.w)}/retest`, "POST"), "Tested again"); };
+  el.querySelectorAll("button[data-stop-watch]").forEach(b => b.onclick = () => guard(b, () => secCall(`/v1/mayank/watches/${encodeURIComponent(b.dataset.stopWatch)}/stop`, "POST"), "Stopped watching: the record stays"));
+  el.querySelectorAll("button[data-task]").forEach(b => b.onclick = () => guard(b, () => secCall(`/v1/tasks/${encodeURIComponent(b.dataset.id)}/${b.dataset.task}`, "POST"), b.dataset.task === "approve" ? "Approved: ALTER ran it" : "Denied"));
+  el.querySelectorAll("button[data-aut]").forEach(b => b.onclick = () => {
+    if (b.dataset.aut === "halt" && !confirm("Stop-all: no tool runs until you lift it. Go on?")) return;
+    guard(b, () => secCall(`/v1/autonomy/${b.dataset.aut}`, "POST"), b.dataset.aut === "halt" ? "Stop-all is on" : "Stop-all lifted");
+  });
+  const did = $("#aut-did"); if (did) did.onclick = () => { secClose(); toggleKernel(); };
+  const due = $("#now-due"); if (due) due.onclick = () => { secClose(); $("#duebtn").click(); };
+  const tk = $("#cap-talk"); if (tk) tk.onclick = () => { secClose(); $("#talkbtn").click(); };
+  const mc = $("#cap-mic"); if (mc) mc.onclick = () => { secClose(); $("#mic").click(); };
+  const sv = $("#cap-save"); if (sv) sv.onclick = () => {
+    const content = $("#cap-note").value.trim(); if (!content) { toast("Write the note first.", 3000); return; }
+    sv.disabled = true;
+    secCall("/v1/memory", "POST", { content, kind: "fact" }).then(() => { toast("Remembered, on this computer", 3000); $("#cap-note").value = ""; sv.disabled = false; }).catch(err => { sv.disabled = false; toast(err.message, 6000); });
+  };
+}
+function sectionsInit() {
+  secBadge();
+  $("#sections").querySelectorAll("button[data-sec]").forEach(b => b.onclick = () => (SEC.open === b.dataset.sec ? secClose() : secOpen(b.dataset.sec)));
+  $("#sec-explore").onclick = secClose; $("#ws-close").onclick = secClose;
+  // keys inside the sections stay there (a letter is not a shortcut here); Escape goes back to Explore
+  for (const id of ["workspace", "sections", "disclosure"]) $("#" + id).addEventListener("keydown", e => {
+    if (["TEXTAREA", "INPUT", "SELECT"].includes(e.target.tagName) && e.key !== "Escape") return;
+    if (e.key === "Escape") { e.preventDefault(); if (id === "disclosure") closeDisclosure(); else secClose(); }
+    if (e.key.length === 1 || e.key === "Escape") e.stopPropagation();
+  });
+  $("#resultbtn").onclick = () => ($("#disclosure").classList.contains("show") ? closeDisclosure() : openDisclosure());
+  addEventListener("hashchange", () => { const h = location.hash.replace("#", ""); if (SECTION_IDS.includes(h)) secOpen(h); });
+}
+// after sign-in (start): a section named in the address opens, and NOW carries the number of objections read, not a guess
+function sectionsStart() {
+  const h = location.hash.replace("#", ""); if (SECTION_IDS.includes(h)) secOpen(h);
+  if (STATIC) return;
+  secRecords().then(() => {
+    const n = SEC.records.filter(r => !r.stopped).reduce((k, r) => k + (r.objections || []).filter(o => o.state === "open" || o.state === "reopened").length, 0);
+    const b = $("#secn-now"); b.hidden = !n; b.textContent = n; b.setAttribute("aria-label", `${n} need you`);
+  }).catch(() => {});
+}
+sectionsInit();
 requestAnimationFrame(frame);
 homeEarly();
 start();

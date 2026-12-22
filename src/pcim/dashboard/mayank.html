@@ -57,7 +57,7 @@ button[data-k]::after { content: attr(data-k); font: 500 var(--t-label) var(--mo
 .panel .x:hover { color: var(--ink); }
 .panel h2, .panel h3 { font-weight: 400; letter-spacing: -0.005em; color: var(--ink); }
 .panel .note { color: var(--ink3); font-size: var(--t-small); }
-body:has(#calib.show, #weeks.show, #help.show, #assess.show, #camconsent.show)::before { content: ""; position: fixed; inset: 0; background: rgba(5, 4, 3, 0.55); z-index: 3; pointer-events: none; }
+body:has(#calib.show, #weeks.show, #help.show, #assess.show, #camconsent.show, #disclosure.show)::before { content: ""; position: fixed; inset: 0; background: rgba(5, 4, 3, 0.55); z-index: 3; pointer-events: none; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 @keyframes pulse { 50% { opacity: .35; } }
 
@@ -68,7 +68,7 @@ body:has(#calib.show, #weeks.show, #help.show, #assess.show, #camconsent.show)::
 #status { position: fixed; left: var(--edge); top: 112px; display: grid; gap: 4px; pointer-events: none; }
 #status .live { display: flex; align-items: center; gap: 8px; color: var(--ink2); font: 500 var(--t-small)/1.4 var(--sans); }
 #status .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink3); }
-#status .dot.on { background: var(--copper); box-shadow: 0 0 10px rgba(214, 147, 95, .7); animation: pulse 2.4s infinite; }
+#status .dot.on { background: var(--copper); }   /* connected, nothing more: it does not pulse, since a pulse would suggest activity */
 #counts { color: var(--ink3); }
 /* a static build (scripts/mayank_static.py) adds a row of links under the wordmark: the guided demo, why, install, source */
 #brandlinks { display: none; }
@@ -392,9 +392,9 @@ body:not(.depth-architect) #perfline, body:not(.depth-architect) #inspector > .n
 #gate input:focus-visible { border-color: rgba(214, 147, 95, 0.7); }
 
 /* ---- dialogs: unassisted check, camera consent, calibration, help ---- */
-#assess, #camconsent, #help { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 32px)); padding: 26px 28px; display: none; z-index: 6; }
+#assess, #camconsent, #help, #disclosure { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 32px)); padding: 26px 28px; display: none; z-index: 6; }
 #assess { z-index: 5; }
-#assess.show, #camconsent.show, #help.show { display: block; animation: rise .4s var(--ease); }
+#assess.show, #camconsent.show, #help.show, #disclosure.show { display: block; animation: rise .4s var(--ease); }
 #assess h2 { margin: 6px 36px 4px 0; font-size: 18px; }
 #assess .rule { color: var(--ink3); font-size: var(--t-small); line-height: 1.5; }
 #assess .question { font-size: var(--t-title); line-height: 1.5; margin: 18px 0 12px; color: var(--ink); }
@@ -510,7 +510,7 @@ body.testing #labels .zone, body.testing #brand .sub, body.testing #perf { opaci
 #intent .think input { display: block; width: 100%; margin-top: 6px; padding: 6px 10px; font: inherit; color: var(--ink); background: rgba(255,255,255,.04); border: 1px solid var(--line, rgba(255,255,255,.18)); border-radius: 8px; }
 #intent .think input:focus { outline: 2px solid var(--copper); outline-offset: 1px; }
 #intent .think small { display: block; margin-top: 4px; color: var(--ink3); font-size: 11px; }
-#help { width: min(680px, calc(100vw - 32px)); max-height: 86vh; overflow: auto; background: rgba(15, 13, 12, 0.94); }
+#help, #disclosure { width: min(680px, calc(100vw - 32px)); max-height: 86vh; overflow: auto; background: rgba(15, 13, 12, 0.94); }
 #help h2 { margin: 4px 36px 16px 0; font-size: 18px; }
 #help .cols { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 32px; }
 #help h3 { margin: 18px 0 8px; font-size: var(--t-label); letter-spacing: .18em; text-transform: uppercase; color: var(--ink3); font-weight: 500; }
@@ -789,6 +789,39 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
   #story .ctl button { min-height: 44px; }
   #story .math { white-space: normal; }
 }
+
+/* ---- the five sections (Now, Mind, Intentions, Authority, Capture) over the field; Explore is the field itself ---- */
+#sections { position: fixed; top: 14px; right: var(--edge); z-index: 10; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: min(620px, calc(100vw - 420px)); }
+#sections button { background: var(--panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+#sections button[aria-current="page"] { color: #1a120c; background: var(--copper); border-color: var(--copper); }
+#sections button.explore[aria-pressed="false"] { color: var(--ink); border-color: var(--line2); }
+#sections .n { margin-left: 7px; font: 500 var(--t-label) var(--mono); color: var(--rose); } #sections button[aria-current="page"] .n { color: #1a120c; }
+#wsbadge { position: fixed; left: var(--edge); bottom: 64px; z-index: 10; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line2); background: var(--panel);
+  font: 500 var(--t-label) var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); pointer-events: none; }
+#resultbtn { position: fixed; left: calc(var(--edge) + 4px); bottom: 36px; z-index: 10; font-size: var(--t-small); padding: 2px 10px; background: var(--panel); }
+#disclosure { z-index: 11 !important; max-height: 86vh; overflow: auto; background: rgba(15, 13, 12, 0.96); }
+#disclosure h2 { margin: 4px 36px 12px 0; font-size: 18px; } #disclosure p { color: var(--ink2); margin: 8px 0; }
+@media (max-width: 1100px) { #resultbtn { left: 8px; bottom: 90px; } }
+#wsbadge.demo { color: var(--cyan); border-color: rgba(134, 201, 207, .5); } #wsbadge.workspace { color: var(--copper); border-color: rgba(214, 147, 95, .5); }
+#workspace { position: fixed; left: 16px; right: 16px; top: 60px; bottom: 16px; z-index: 9; overflow-y: auto; padding: 22px 28px 28px; background: rgba(15, 13, 12, .94); }
+#workspace[hidden] { display: none; }
+#workspace .wssec[hidden] { display: none; }
+#workspace .wsbody { max-width: 860px; }
+#workspace h2 { margin: 0 40px 4px 0; font-size: 20px; } #workspace h2:focus { outline: none; }
+#workspace h3 { margin: 22px 0 6px; font-size: var(--t-title); } #workspace h4 { margin: 0 0 4px; font-weight: 500; font-size: var(--t-body); }
+#workspace .rec, #workspace .gap { color: var(--ink3); font-size: var(--t-small); margin: 4px 0; } #workspace .gap { font-style: italic; }
+#workspace ul.items, #workspace ol.items { list-style: none; margin: 8px 0; padding: 0; }
+#workspace .items > li { border-top: 1px solid var(--line); padding: 10px 0; }
+#workspace blockquote { margin: 6px 0; padding: 2px 0 2px 12px; border-left: 2px solid var(--line2); color: var(--ink2); }
+#workspace .chip { display: inline-block; padding: 0 8px; border: 1px solid var(--line2); border-radius: 999px; font-size: var(--t-small); color: var(--ink2); margin-right: 6px; }
+#workspace .chip.strong, #workspace .chip.reopened { color: var(--rose); border-color: var(--rose); } #workspace .chip.moderate { color: var(--copper); }
+#workspace .acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; align-items: center; }
+#workspace textarea, #workspace input[type=text], #workspace input:not([type]) { width: 100%; max-width: 640px; font: inherit; color: var(--ink); background: rgba(239, 232, 219, .04); border: 1px solid var(--line2); border-radius: 10px; padding: 7px 10px; }
+#workspace .model { color: var(--rose); font-size: var(--t-small); }
+#workspace details > summary { cursor: pointer; color: var(--ink2); } #workspace .sha { font: var(--t-data) var(--mono); color: var(--ink3); word-break: break-all; }
+#workspace .guide { border: 1px solid var(--line2); border-radius: 12px; padding: 12px 16px; margin: 12px 0; } #workspace .guide ol { margin: 6px 0 6px 18px; padding: 0; }
+@media (max-width: 1100px) { #sections { max-width: calc(100vw - 16px); right: 8px; top: auto; bottom: 8px; left: 8px; justify-content: center; } #wsbadge { bottom: 56px; left: 8px; }
+  #workspace { top: 8px; left: 8px; right: 8px; bottom: 56px; padding: 16px 16px 20px; } }
 </style>
 </head>
 <body>
@@ -799,14 +832,14 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
 
 <div id="brand"><h1 id="homebtn" title="home: what's on your mind?" role="button" tabindex="0">MAYANK</h1><div class="sub">Every bright point is a record ALTER holds. The dim points around it are structure.</div><nav id="brandlinks" aria-label="About this demonstration"></nav></div>
 <div id="status">
-  <div class="live"><span class="dot" id="livedot"></span><span id="livetext">connecting</span></div>
+  <div class="live"><span class="dot" id="livedot"></span><span id="livetext">not connected yet</span></div>
   <div class="mono" id="counts"></div>
   <div class="acts">
     <button id="agentsbtn" title="what MAYANK did on a run, step by step (A)" aria-keyshortcuts="A">what it did</button>
     <button id="duebtn" hidden aria-label="Open the beliefs whose resolve-by date has come">0 due</button>
   </div>
 </div>
-<div id="ticker" role="log" aria-live="off" aria-label="Recent activity"></div>
+<div id="ticker" role="log" aria-live="off" aria-label="Events the audit chain has recorded"></div>
 
 <div id="livecol">
   <div class="panel" id="talkcap" aria-live="polite"></div>
@@ -963,6 +996,26 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
 <div class="panel" id="weeks" role="dialog" aria-label="Week by week: how your thinking moved"></div>
 <div class="panel" id="kernel" role="dialog" aria-label="MAYANK's twenty agents, from what they actually did"></div>
 <aside class="panel" id="autopilot" aria-live="polite"></aside>
+
+<nav id="sections" aria-label="MAYANK sections">
+  <button type="button" data-sec="now" id="secbtn-now" aria-controls="workspace" title="Now: what needs you">Now<span class="n" id="secn-now" hidden></span></button>
+  <button type="button" data-sec="mind" id="secbtn-mind" aria-controls="workspace" title="Mind: hypotheses, evidence and the reasoning history">Mind</button>
+  <button type="button" data-sec="intentions" id="secbtn-intentions" aria-controls="workspace" title="Intentions: objectives you confirmed">Intentions</button>
+  <button type="button" data-sec="authority" id="secbtn-authority" aria-controls="workspace" title="Authority: permissions, approvals and receipts">Authority</button>
+  <button type="button" data-sec="capture" id="secbtn-capture" aria-controls="workspace" title="Capture: what you give MAYANK, and what leaves this machine">Capture</button>
+  <button type="button" id="sec-explore" class="explore" aria-pressed="true" title="Explore: the field of records and its forms">Explore</button>
+</nav>
+<div id="wsbadge" role="status"></div>
+<button type="button" id="resultbtn" aria-haspopup="dialog" title="What was measured, and what it did not show">What was measured</button>
+<div class="panel" id="disclosure" role="dialog" aria-labelledby="disc-h"></div>
+<div class="panel" id="workspace" role="region" aria-label="MAYANK workspace" hidden>
+  <button class="x" id="ws-close" aria-label="Close the section and go back to Explore (Esc)">×</button>
+  <section id="sec-now" class="wssec" aria-labelledby="h-now" hidden><h2 id="h-now" tabindex="-1">Now</h2><div class="wsbody" id="body-now"></div></section>
+  <section id="sec-mind" class="wssec" aria-labelledby="h-mind" hidden><h2 id="h-mind" tabindex="-1">Mind</h2><div class="wsbody" id="body-mind"></div></section>
+  <section id="sec-intentions" class="wssec" aria-labelledby="h-intentions" hidden><h2 id="h-intentions" tabindex="-1">Intentions</h2><div class="wsbody" id="body-intentions"></div></section>
+  <section id="sec-authority" class="wssec" aria-labelledby="h-authority" hidden><h2 id="h-authority" tabindex="-1">Authority</h2><div class="wsbody" id="body-authority"></div></section>
+  <section id="sec-capture" class="wssec" aria-labelledby="h-capture" hidden><h2 id="h-capture" tabindex="-1">Capture</h2><div class="wsbody" id="body-capture"></div></section>
+</div>
 
 <div id="gate"><div class="card panel">
   <h1>MAYANK</h1>
