@@ -234,6 +234,45 @@ def _banned(constraints: list[str]) -> tuple[list[tuple[str, str]], list[tuple[s
     return list(dict.fromkeys(blanket)), targeted, list(dict.fromkeys(runs))
 
 
+def scope_of(rec: dict, step: str | None = None) -> dict | None:
+    """What a plan's IR allows, as a plain dict that each task its run proposes carries (immutable, sealed with the
+    task): the plan, its IR's seal (the revision), the step, the permissions, the hard constraints and the paths the
+    plan names. None for a legacy record with no IR (nothing to hold its actions to)."""
+    ir = rec.get("ir")
+    if not ir:
+        return None
+    files, dirs = named_paths(rec)
+    return {"plan": rec.get("id"), "ir_mac": rec.get("ir_mac"), "step": step,
+            "perms": {str(p.get("name")): p.get("granted") for p in ir.get("permissions") or [] if isinstance(p, dict)},
+            "constraints": [str(c.get("text") or "") for c in ir.get("constraints") or []
+                            if isinstance(c, dict) and c.get("hard", True)],
+            "files": sorted(files), "dirs": sorted(dirs)}
+
+
+def scope_refusal(scope: dict, tool: str, args: dict) -> list[str]:
+    """Why a plan's scope does not allow this action: empty when it does. Writes and test runs are judged; reads
+    are not. The rules are action_check's (below), applied to one action before it runs."""
+    perms = scope.get("perms") or {}
+    blanket, targeted, run_bans = _banned(scope.get("constraints") or [])
+    files, dirs = set(scope.get("files") or []), set(scope.get("dirs") or [])
+    why: list[str] = []
+    if tool == "write_file":
+        path = _norm((args or {}).get("path", ""))
+        if "write" not in perms or perms.get("write") is False:
+            why.append("the plan has no step that changes files, so no write permission")
+        why += [f"constraint: {c[:80]}" for c in blanket]
+        why += [f"constraint: {c[:80]}" for c, ps in targeted
+                if any(_same(path, x) or path.startswith(x.rstrip("/") + "/") for x in ps)]
+        if not why and (files or dirs) and not (any(_same(path, f) for f in files)
+                                                or any(path.startswith(d.rstrip("/") + "/") for d in dirs)):
+            why.append("the plan does not name this file")
+    elif tool == "run_tests":
+        if "run_tests" not in perms and "write" not in perms:
+            why.append("the plan has no step that runs code or changes files")
+        why += [f"constraint: {c[:80]}" for c in run_bans]
+    return list(dict.fromkeys(why))
+
+
 def action_check(rec: dict, tasks: list[dict]) -> list[str]:
     """The executed actions that fall outside what the IR allows: one sentence each, empty when every action is in
     scope. Judged: a file written or a test command run (a task that did not succeed changed nothing, so it is
@@ -244,35 +283,17 @@ def action_check(rec: dict, tasks: list[dict]) -> list[str]:
     change is verified by running them); (2) a constraint forbids it ("do not modify any file", "read only",
     "do not change <path>", "do not run tests"); or (3) a file is written that the plan's text never names
     while it does name files (a named folder covers what is inside it)."""
-    ir = rec.get("ir")
-    if not ir:
+    scope = scope_of(rec)
+    if scope is None:
         return []
-    perms = {p.get("name"): p.get("granted") for p in ir.get("permissions") or [] if isinstance(p, dict)}
-    cons = [str(c.get("text") or "") for c in ir.get("constraints") or [] if isinstance(c, dict) and c.get("hard", True)]
-    blanket, targeted, run_bans = _banned(cons)
-    files, dirs = named_paths(rec)
     out = []
-    for t in tasks:
+    for t in tasks:          # after the actions, for defense in depth: the governor refuses these before they run
         if t.get("status") != "succeeded":
             continue
         tool, args, tid = t.get("tool"), t.get("args") or {}, str(t.get("id") or "")[-8:]
-        if tool == "write_file":
-            path = _norm(args.get("path", ""))
-            why = []
-            if "write" not in perms or perms.get("write") is False:
-                why.append("the plan has no step that changes files, so no write permission")
-            why += [f"constraint: {c[:80]}" for c in blanket]
-            why += [f"constraint: {c[:80]}" for c, ps in targeted if any(_same(path, x) or path.startswith(x.rstrip("/") + "/") for x in ps)]
-            if not why and (files or dirs) and not (any(_same(path, f) for f in files)
-                                                    or any(path.startswith(d.rstrip("/") + "/") for d in dirs)):
-                why.append("the plan does not name this file")
-            if why:
-                out.append(f"wrote {path or '?'} (task {tid}): " + "; ".join(dict.fromkeys(why)))
-        elif tool == "run_tests":
-            why = []
-            if "run_tests" not in perms and "write" not in perms:
-                why.append("the plan has no step that runs code or changes files")
-            why += [f"constraint: {c[:80]}" for c in run_bans]
-            if why:
-                out.append(f"ran the tests (task {tid}): " + "; ".join(dict.fromkeys(why)))
+        why = scope_refusal(scope, tool, args)
+        if why and tool == "write_file":
+            out.append(f"wrote {_norm(args.get('path', '')) or '?'} (task {tid}): " + "; ".join(why))
+        elif why and tool == "run_tests":
+            out.append(f"ran the tests (task {tid}): " + "; ".join(why))
     return out

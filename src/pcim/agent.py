@@ -383,13 +383,18 @@ class Agent:
     # ------------------------------------------------------------------ the loop
     def send(self, user_id: str, project_id: str, text: str, provider: str = "mock", model: str | None = None,
              new_session: bool = False, directives: str | None = None, *,
-             session_id: str | None = None, isolated: bool = False, briefed: str | None = None) -> AgentTurn:
+             session_id: str | None = None, isolated: bool = False, briefed: str | None = None,
+             scope: dict | None = None) -> AgentTurn:
         """`directives` are appended to the system prompt of a session this call creates; an
         existing session keeps the instructions it began with.
 
         Every credential-shaped value in `text` reaches the model as a numbered placeholder (`_Withholder`).
         `briefed` is ALTER's brief, which `thirdeye` already redacted when it was built: it goes in the
-        request ahead of `text`, and is not scanned again."""
+        request ahead of `text`, and is not scanned again.
+
+        `scope` is an approved plan's (plan_exec): every action the model proposes in this session from now on is
+        proposed under it, the turns an approval resumes included. A send without one ends it for later proposals;
+        a task proposed under it keeps it."""
         if not text.strip():
             raise ValueError("empty message")
         vendor = self.ws.require_provider(user_id, project_id, provider)  # before anything is read or sent
@@ -415,6 +420,10 @@ class Agent:
             st = self._load(user_id, project_id, sid)
         with self._lock(sid):
             st = self._load(user_id, project_id, sid)  # again under the lock: a concurrent turn may have advanced it
+            if scope:
+                st["plan_scope"] = scope
+            else:
+                st.pop("plan_scope", None)
             st["turn_withheld"] = []
             w = _Withholder(st)
             self._complete_inflight(user_id, project_id, sid, st, w)
@@ -633,7 +642,7 @@ class Agent:
                                                       "credential outside the file it came from."})
                         continue
                 t = self.queue.propose(user_id, project_id, tu["name"], args, requested_by="model",
-                                       session_id=sid, tool_use_id=tu["id"])
+                                       session_id=sid, tool_use_id=tu["id"], scope=st.get("plan_scope"))
                 touched.append(t.id)
                 st["display"].append({"role": "tool", "task": t.id, "tool": t.tool, "at": utcnow().isoformat()})
                 if t.status == "awaiting_approval":

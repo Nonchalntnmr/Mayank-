@@ -492,7 +492,8 @@ def _execute(ci, uid, plan_id, project_id, vendors, *, provider, model, agent, d
         rec["steps_state"] = state
         ic._save(ci, uid, rec)
         try:
-            turn = agent.send(uid, project_id, _message(rec, step, n, len(order)), prov, mdl)
+            turn = agent.send(uid, project_id, _message(rec, step, n, len(order)), prov, mdl,
+                              scope=intent_trace.scope_of(rec, step=sid))
         except KeyboardInterrupt:
             _record_ctrl_c(ci, uid, rec, state, sid, carry, started)
             raise
@@ -643,7 +644,7 @@ def _execute_contract(ci, uid: str, rec: dict, project_id: str, vendors: set[str
             rec["status"] = "executing"
             ic._save(ci, uid, rec)
             try:
-                turn = agent.send(uid, project_id, _contract_message(rec), prov, mdl)
+                turn = agent.send(uid, project_id, _contract_message(rec), prov, mdl, scope=intent_trace.scope_of(rec))
             except KeyboardInterrupt:
                 _record_ctrl_c(ci, uid, rec, state, None, {}, started)
                 raise
