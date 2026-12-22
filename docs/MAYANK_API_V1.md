@@ -80,4 +80,6 @@ through the HTTP API. Its shape is fixed by these two files:
 | `note`, `text`, `source`, `file`, `sha256` | the note, the exact passage read, where it came from, and the sha256 of that passage |
 | `why`, `type`, `strength`, `target`, `assumption`, `assumption_status` | why it threatens the hypothesis; its kind; `slight`, `moderate` or `strong`; the assumption it attacks and your word on that assumption |
 | `decision`, `decisions` | the latest decision, and every decision `{decision, why, at, to?}` |
+| `material` | `false` for a slight or doubted threat: kept, not announced |
+| `reopened` | each reopening, oldest first: new evidence `{at, note, text, file, sha256, why, strength}`, or `{at, why, answered_by}` when the note that answered it is gone |
 | `feedback`, `addressed`, `doubted`, `edited`, `cleared_by_edit`, `reopened`, `at` | your rating; a note that addresses it but does not remove it; the reviewer's doubt; the section was edited; the edit cleared it; reopenings; when it was raised |

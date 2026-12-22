@@ -279,6 +279,9 @@
      },
      "at": {
       "type": "string"
+     },
+     "material": {
+      "type": "boolean"
      }
     }
    }

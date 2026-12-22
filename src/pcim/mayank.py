@@ -1460,10 +1460,8 @@ def _save_checked(ci, uid: str, w: dict) -> None:
                 if (a.get("note"), a.get("at")) in decided:
                     a["decision"] = decided[(a.get("note"), a.get("at"))]
                 was = states.get((a.get("note"), a.get("at")))
-                if was is not None:                    # its state and decisions as the person left them
-                    for k in ("state", "decisions", "reopened"):
-                        if k in was:
-                            a[k] = was[k]
+                if was is not None:                    # the person's decisions and the check's reopenings, both kept
+                    _merge_objection(a, was)
             have = {a.get("note") for a in w["alerts"]}    # a retest's objections added while the check ran
             w["alerts"] += [a for a in now.get("alerts") or [] if a.get("origin") == "test" and a.get("note") not in have]
             for k in ("assumptions", "assumption_log", "support", "test"):   # the person's (or a retest's) wins
@@ -1603,7 +1601,7 @@ def digest(ci, uid: str, ws=None, since: str | None = None, mark: bool = True) -
         raise ValueError("since is not a date or time (YYYY-MM-DD or ISO 8601)")
     after = (lambda t: True) if start is None else (lambda t: (_ts(t) or start) > start)
     texts = {i.id: i.content for i in ci.memory.current(uid, now)}
-    notes = papers = unrated = 0
+    notes = papers = unrated = minor = 0
     alerts, muted = [], []
     all_watches = list(_watches(ci, uid)["watches"].values())
     for w in all_watches:
@@ -1613,11 +1611,17 @@ def digest(ci, uid: str, ws=None, since: str | None = None, mark: bool = True) -
                 notes += e["checked"] - e.get("papers", 0)
         for a in w["alerts"]:
             unrated += not (a.get("feedback") or {}).get("verdict")
-            if after(a.get("at")):
-                alerts.append({"watch": w["id"], "hypothesis": w["hypothesis"], "note": a.get("note"),
-                               "type": a.get("type"), "strength": a.get("strength"), "text": a.get("text", "")[:400],
-                               "why": a.get("why", ""), "paper": bool(a.get("paper")), "url": a.get("url"),
-                               "addressed": a.get("addressed_text") or None, "at": a.get("at")})
+            back = [r for r in a.get("reopened") or [] if after(r.get("at"))]
+            if not (after(a.get("at")) or back):
+                continue
+            if a.get("strength") == "slight" and not back:   # kept on the record, not announced
+                minor += 1
+                continue
+            alerts.append({"watch": w["id"], "hypothesis": w["hypothesis"], "note": a.get("note"),
+                           "type": a.get("type"), "strength": a.get("strength"), "text": a.get("text", "")[:400],
+                           "why": a.get("why", ""), "paper": bool(a.get("paper")), "url": a.get("url"),
+                           "addressed": a.get("addressed_text") or None, "at": a.get("at"), "id": a.get("id"),
+                           "reopened": back[-1] if back else None})
         for a in w.get("answered") or []:
             if after(a.get("at")):
                 muted.append({"watch": w["id"], "hypothesis": w["hypothesis"], "text": a.get("text", "")[:240],
@@ -1644,7 +1648,7 @@ def digest(ci, uid: str, ws=None, since: str | None = None, mark: bool = True) -
            "watches": len([w for w in all_watches if not w.get("stopped")]), "checked_notes": notes,
            "checked_papers": papers, "alerts": alerts,
            "muted": {"count": len(muted), "examples": [m for m in muted if m["answer"]][:2] or muted[:2]},
-           "retractions": notices, "unrated": unrated, "headline": headline,
+           "retractions": notices, "unrated": unrated, "minor": minor, "headline": headline,
            "new": bool(alerts or notices)}
     if mark and not since:
         state["last"] = now.isoformat()
@@ -1715,6 +1719,7 @@ def _check_one(ci, uid, w, limit, ws, paper_get, out, W, utcnow) -> None:
     for n in notes:            # seen before hashes were kept: what it says now is the baseline for later edits
         if n.get("hash") and n["id"] in seen and n["id"] not in hashes:
             hashes[n["id"]] = n["hash"]
+    _answer_gone(ci, uid, w, out, utcnow)
     edited = [n for n in notes if n["id"] in seen and n.get("hash") and hashes.get(n["id"]) not in (None, n["hash"])]
     fresh = [n for n in notes if n["id"] not in seen]
     todo = (fresh + edited)[:limit]
@@ -1741,6 +1746,14 @@ def _check_one(ci, uid, w, limit, ws, paper_get, out, W, utcnow) -> None:
                 a = {**v, "text": n["text"], "source": n["source"], "at": utcnow().isoformat(), "origin": "watch",
                      "file": n.get("origin"), "sha256": _sha(n["text"]), "state": "open", "decisions": []}
                 a["id"] = _obj_id(wid, a)
+                back = None if again else _same_resolved(ci, w, a)
+                if back is not None:   # the reasons given before do not answer this: that objection is open again
+                    back["state"] = "reopened"
+                    back.setdefault("reopened", []).append({k: a.get(k) for k in ("at", "note", "text", "file", "sha256",
+                                                                                  "why", "strength")})
+                    if a.get("strength") != "slight":
+                        out["alerts"].append({**back, "watch": wid, "hypothesis": w["hypothesis"], "reopened_by": n["id"]})
+                    continue
                 if again:
                     a["edited"] = True
                     old = [x for x in w["alerts"] if x.get("note") == n["id"]]
@@ -1752,7 +1765,8 @@ def _check_one(ci, uid, w, limit, ws, paper_get, out, W, utcnow) -> None:
                         w["alerts"].append(a)
                 else:
                     w["alerts"].append(a)
-                out["alerts"].append({**a, "watch": wid, "hypothesis": w["hypothesis"]})
+                if a.get("strength") != "slight":     # material: announced; a slight one is kept on the record, quietly
+                    out["alerts"].append({**a, "watch": wid, "hypothesis": w["hypothesis"]})
             else:
                 if again:      # an alert on the old words that the new words no longer raise: kept, and marked
                     for x in w["alerts"]:
@@ -1930,6 +1944,73 @@ def _normal(w: dict) -> dict:
     return w
 
 
+def _same_resolved(ci, w: dict, a: dict) -> dict | None:
+    """A resolved objection on this watch that makes the same argument as a new one: their reasons close by the
+    store's embedder, past the test's SAME_ARGUMENT cut through the embedder's relevance band. No model call.
+    Reached only when the watch's answer step found nothing the person kept (their reasons included) that answers
+    the new note: so a resolved objection that comes back this way is open again, with the new evidence on it."""
+    import numpy as np
+    from .invalidate import SAME_ARGUMENT
+    _normal(w)
+    done = [x for x in w["alerts"] if x.get("state") == "resolved"]
+    if not done:
+        return None
+    lo, hi = tuple(getattr(ci.embedder, "relevance_band", (0.2, 0.8)))
+    cut = lo + SAME_ARGUMENT * (hi - lo)
+
+    def says(x: dict) -> str:      # the argument is in the reason; the passage is new evidence by definition
+        return str(x.get("why") or "").strip() or str(x.get("text") or "")[:400]
+    v = np.asarray(ci.embedder.embed([says(a)] + [says(x) for x in done]), dtype=np.float32)
+    v /= np.linalg.norm(v, axis=1, keepdims=True) + 1e-12
+    sims = v[1:] @ v[0]
+    k = int(np.argmax(sims))
+    return done[k] if float(sims[k]) >= cut else None
+
+
+def _answer_gone(ci, uid: str, w: dict, out: dict, utcnow) -> None:
+    """A threat muted because a note of the person's answered it comes back, reopened, when that note is gone from
+    their memory (deleted or expired). A note only withheld from this provider is not gone, and vault sections are
+    not memory notes: neither reopens anything."""
+    answered = w.get("answered") or []
+    ids = {x.get("answered_by") for x in answered if x.get("answered_by") and not str(x["answered_by"]).startswith("vault:")}
+    if not ids:
+        return
+    live = {i.id for i in ci.memory.current(uid, utcnow())}
+    gone = ids - live
+    if not gone:
+        return
+    _normal(w)
+    keep = []
+    for x in answered:
+        if x.get("answered_by") not in gone:
+            keep.append(x)
+            continue
+        a = {"origin": x.get("origin") or "watch", "note": x.get("note"), "text": x.get("text"), "why": x.get("why"),
+             "type": x.get("type"), "strength": x.get("strength"), "source": x.get("source"), "at": x.get("at"),
+             "state": "reopened", "decisions": [],
+             "reopened": [{"at": utcnow().isoformat(), "why": "the note that answered it is gone from your notes",
+                           "answered_by": x.get("answered_by")}]}
+        a["id"] = _obj_id(w["id"], a)
+        w["alerts"].append(a)
+        if a.get("strength") != "slight":
+            out["alerts"].append({**a, "watch": w["id"], "hypothesis": w["hypothesis"]})
+    w["answered"] = keep
+
+
+def _merge_objection(a: dict, was: dict) -> None:
+    """One objection as a check saw it (`a`) and as it is stored now (`was`): decisions are the person's (stored),
+    reopenings are the checks' (the longer list), and the state follows whichever came last."""
+    a["decisions"] = list(was.get("decisions") or a.get("decisions") or [])
+    ra, rw = a.get("reopened") or [], was.get("reopened") or []
+    a["reopened"] = ra if len(ra) >= len(rw) else rw
+    last_d = max((str(d.get("at") or "") for d in a["decisions"]), default="")
+    last_r = max((str(r.get("at") or "") for r in a["reopened"]), default="")
+    a["state"] = ("reopened" if last_r and last_r > last_d else "resolved" if a["decisions"]
+                  else was.get("state") or a.get("state") or "open")
+    if not a["reopened"]:
+        a.pop("reopened")
+
+
 def _hits(w: dict, ref: str) -> list[dict]:
     """The objections a reference names: an objection id, or the id of the note it was raised on."""
     _normal(w)
@@ -2048,6 +2129,7 @@ def watch_show(ci, uid: str, watch_id: str) -> dict:
     for a in sorted(w["alerts"], key=_order):
         o = {k: a.get(k) for k in keep}
         o["assumption_status"] = status.get(a.get("target")) if a.get("target") else None
+        o["material"] = a.get("strength") != "slight" and not a.get("doubted")
         objections.append(o)
     n = {s: sum(1 for a in w["alerts"] if a["state"] == s) for s in OBJ_STATES}
     return {"contract": CONTRACT, "id": w["id"], "created": w["created"], "hypothesis": w["hypothesis"],

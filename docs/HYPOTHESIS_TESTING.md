@@ -135,6 +135,22 @@ again.
 - A note that already has an objection keeps it, with its decisions.
 - An objection on an assumption you dropped stays open until you decide it, and says that its assumption was dropped.
 
+**When an objection comes back.** A note added later can make the same argument as an objection you resolved.
+
+1. The watch first asks whether anything you kept answers it. Your recorded reasons count, since they are kept as a
+   note.
+2. If something does, the note stays quiet. It is muted, and the objection stays resolved.
+3. If nothing answers it, and its reason is close to the resolved objection's, that objection is **reopened**. The
+   new passage, its file and sha256 are attached, and you decide again. Your earlier decisions stay on it.
+4. Closeness is measured by the store's embedder, at the same cut the test uses to group threats. No model is
+   called.
+
+A different argument becomes a new open objection. When a note that answered a threat is deleted, the threat comes
+back, reopened.
+
+**What raises an alert.** Only a moderate or strong threat does. A slight one is kept on the record, with `material`
+false, without interrupting you. The digest counts slight ones as minor and lists reopenings.
+
 Assumption changes are kept in the record's assumption log. The audit log records each action, never the words. The
 record's shape is contract `mayank/1` ([MAYANK_API_V1.md](MAYANK_API_V1.md)).
 
