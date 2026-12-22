@@ -1222,6 +1222,99 @@ def _unknown_lines(rep: dict) -> list[str]:
     return out
 
 
+def _research_start(ci, uid: str, rest: list[str], ws) -> int:
+    """From notes to a watched hypothesis in one command: add the notes, ask once before they may go to the model
+    (never assumed: `--yes` or a typed yes), test the hypothesis, keep watching it, and say what to do each day.
+    On a terminal it asks for what it is not told; elsewhere the paths and --hypothesis are needed."""
+    from . import mayank
+    rest, hypothesis, yes = list(rest), None, False
+    if "--yes" in rest:
+        rest.remove("--yes")
+        yes = True
+    if "--hypothesis" in rest:
+        i = rest.index("--hypothesis")
+        hypothesis = rest[i + 1] if i + 1 < len(rest) else None
+        del rest[i:i + 2]
+    paths, provider, model = _research_model(rest)
+    asks = sys.stdin.isatty()
+    if not paths and asks:
+        typed = input("Where are your notes? A folder (an Obsidian vault works) or files: ").strip()
+        paths = shlex.split(typed) if typed else []
+    if paths:
+        missing = [x for x in paths if not Path(x).expanduser().exists()]
+        if missing:
+            print("No such file or folder: " + ", ".join(missing), file=sys.stderr)
+            return 2
+        r = research_add(ci, uid, paths)
+        print(f"Added {r['files']} file(s) as {r['items']} note(s); {r['skipped']} already added. They stay on this "
+              "computer.")
+    if not _notes_may_go(ci, uid, provider):
+        print(f"To test a hypothesis, MAYANK sends the notes it reads to {provider} ({model}); nothing else of yours "
+              "leaves this computer, and `alter consent revoke` takes it back.")
+        ok = yes or (asks and input(f"Allow {provider} to read your added notes? [y/N] ").strip().lower() in ("y", "yes"))
+        if not ok:
+            print(f"Not allowed, so nothing was sent. Later: alter research allow {provider}", file=sys.stderr)
+            return 3
+        g = ci.consent(uid, "notes", "egress", provider=provider, max_sensitivity=Sensitivity.PERSONAL)
+        print(f"Allowed (consent {g.id}).")
+    if not hypothesis and asks:
+        hypothesis = input("Your hypothesis, in one sentence: ").strip()
+    if not hypothesis:
+        print('say what to test: alter research start PATH --hypothesis "your hypothesis"', file=sys.stderr)
+        return 2
+    print("Reading your notes for everything that could break it (about a minute)…", flush=True)
+    rep = mayank.invalidate(ci, uid, hypothesis, provider=provider, model=model, ws=ws)
+    code = _print_test(rep, provider)
+    if code:
+        return code
+    w = mayank.watch_start(ci, uid, hypothesis, provider=provider, model=model, ws=ws)
+    print(f"\nWatching it ({w['id']}): every note you add from now on is checked against it.")
+    print("Each day: alter research check (docs/HYPOTHESIS_TESTING.md shows how to have it run every morning).")
+    print(f"When it raises something: alter research rate {w['id']} ALERT useful|knew|noise, then record what you "
+          f"decide: alter research decide {w['id']} ALERT retain|revise \"why\"")
+    return 0
+
+
+def _print_test(rep: dict, provider: str, show_all: bool = False) -> int:
+    """A research test's report in the terminal; the exit code (3: nothing was read)."""
+    if not rep["considered"]:
+        if rep["withheld"]:
+            print(f"Nothing was read: {rep['withheld']} note(s) withheld, because no model may read them yet. "
+                  f"{_allow_hint(provider)}", file=sys.stderr)
+        else:
+            print("Nothing was read: there are no notes yet. Add some: alter research add ~/notes", file=sys.stderr)
+        return 3
+    live = [x for x in rep["items"] if x["live"] and x["strength"] != "slight"]
+    print(f"{rep['model']} read {rep['considered']} of {rep['notes']} notes in {rep['calls']} calls"
+          + (f" (${rep['cost_usd']:.3f})" if rep["cost_usd"] else "") + (f"; {rep['withheld']} withheld" if rep["withheld"] else "") + ".")
+    for line in _unknown_lines(rep):
+        print(terminal_safe(line))
+    if rep["assumptions"]:
+        print("It rests on:")
+        for a in rep["assumptions"]:
+            print(terminal_safe(f"  {a['id']}: {a['text']}"))
+    cov = rep.get("coverage") or []
+    un, part = [c for c in cov if c["checked"] is False], [c for c in cov if c.get("grade") == "partly"]
+    if un:
+        print(f"Nothing in your notes checks {len(un)} of them (no result would have come out differently were it false):")
+        for c in un:
+            print(terminal_safe(f"  {c['assumption']}: {c['text']}" + (f"\n        left unchecked: {c['gap']}" if c.get("gap") else "")))
+    if part:
+        print(f"Only partly checked: {', '.join(c['assumption'] for c in part)}.")
+    groups = rep.get("groups")
+    if groups and not show_all:
+        _print_groups(rep)
+    else:
+        print(f"{len(live)} thing(s) could break it:" if live else _all_clear(rep))
+        for it in live:
+            _print_threat(it)
+    weaker = [] if groups and not show_all else [x for x in rep["items"] if x["live"] and x["strength"] == "slight"]
+    answered = [x for x in rep["items"] if x["answered"]]
+    if weaker or answered:
+        print(f"Also: {len(weaker)} weaker, {len(answered)} your notes already answer (alter mayank shows them).")
+    return 0
+
+
 def _print_groups(rep: dict) -> None:
     """The default view of a test: every strong argument and the first few moderate ones, each once, with the notes
     and distinct files behind it; the rest counted (`--all` lists every threat)."""
@@ -1343,6 +1436,8 @@ def _research(argv: list[str]) -> int:
         print(f"Your added notes may now go to {rest[0]} for research tests and watches (consent {g.id}; "
               f"alter consent revoke takes it back).")
         return 0
+    if sub == "start":
+        return _research_start(ci, uid, rest, ws)
     if sub == "test" and rest:
         receipt_to, kept = None, []
         show_all = "--all" in rest
@@ -1365,42 +1460,7 @@ def _research(argv: list[str]) -> int:
         if receipt_to:
             from . import receipt as RC
             print(f"Receipt: {RC.write(RC.build(ci, uid, rep, started=started), receipt_to)}")
-        if not rep["considered"]:
-            if rep["withheld"]:
-                print(f"Nothing was read: {rep['withheld']} note(s) withheld, because no model may read them yet. "
-                      f"{_allow_hint(provider)}", file=sys.stderr)
-            else:
-                print("Nothing was read: there are no notes yet. Add some: alter research add ~/notes", file=sys.stderr)
-            return 3
-        live = [x for x in rep["items"] if x["live"] and x["strength"] != "slight"]
-        print(f"{rep['model']} read {rep['considered']} of {rep['notes']} notes in {rep['calls']} calls"
-              + (f" (${rep['cost_usd']:.3f})" if rep["cost_usd"] else "") + (f"; {rep['withheld']} withheld" if rep["withheld"] else "") + ".")
-        for line in _unknown_lines(rep):
-            print(terminal_safe(line))
-        if rep["assumptions"]:
-            print("It rests on:")
-            for a in rep["assumptions"]:
-                print(terminal_safe(f"  {a['id']}: {a['text']}"))
-        cov = rep.get("coverage") or []
-        un, part = [c for c in cov if c["checked"] is False], [c for c in cov if c.get("grade") == "partly"]
-        if un:
-            print(f"Nothing in your notes checks {len(un)} of them (no result would have come out differently were it false):")
-            for c in un:
-                print(terminal_safe(f"  {c['assumption']}: {c['text']}" + (f"\n        left unchecked: {c['gap']}" if c.get("gap") else "")))
-        if part:
-            print(f"Only partly checked: {', '.join(c['assumption'] for c in part)}.")
-        groups = rep.get("groups")
-        if groups and not show_all:
-            _print_groups(rep)
-        else:
-            print(f"{len(live)} thing(s) could break it:" if live else _all_clear(rep))
-            for it in live:
-                _print_threat(it)
-        weaker = [] if groups and not show_all else [x for x in rep["items"] if x["live"] and x["strength"] == "slight"]
-        answered = [x for x in rep["items"] if x["answered"]]
-        if weaker or answered:
-            print(f"Also: {len(weaker)} weaker, {len(answered)} your notes already answer (alter mayank shows them).")
-        return 0
+        return _print_test(rep, provider, show_all)
     if sub == "watch" and rest:
         words, provider, model = _research_model(rest)
         if not words:
@@ -1558,7 +1618,7 @@ def _research(argv: list[str]) -> int:
             state = "stopped" if w.get("stopped") else "watching"
             print(terminal_safe(f"{w['id']}  {state}  {len(w['alerts'])} alert(s)  {w['hypothesis'][:90]}"))
         return 0
-    print('usage: alter research add PATH… | allow PROVIDER | test "hypothesis" | watch "hypothesis" | check | watches'
+    print('usage: alter research start [PATH…] [--hypothesis "…"] [--yes] | add PATH… | allow PROVIDER | test "hypothesis" | watch "hypothesis" | check | watches'
           ' | papers WATCH on|off | rate WATCH ALERT useful|knew|noise'
           ' | decide WATCH ALERT retain|revise "why" [--to "new wording"] [--no-note] | history WATCH'
           ' | report [--json] | retractions [on|off|check]'
