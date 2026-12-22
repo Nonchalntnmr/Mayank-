@@ -5068,7 +5068,7 @@ async function testHypothesis(text, opts = {}) {
 // (pcim.watch on the server: the new record against the hypothesis, then, if it could break it, whether a record
 // already kept answers it). The page asks for a check when it opens and after records arrive; only new records cost a
 // call. Alerts stay until the person has read them here.
-const WATCH = { list: [], checking: false, last: 0 };
+const WATCH = { list: [], checking: false, last: 0, unknownSaid: false };
 async function watchesChip() {
   if (STATIC) return;
   try { WATCH.list = (await api("/v1/mayank/watches")).watches.filter(w => !w.stopped); } catch (_) { return; }
@@ -5085,6 +5085,10 @@ async function watchesCheck() {
     const rt = (r.retractions && r.retractions.alerts) || [];
     if (rt.length) toast(`A paper your notes cite has a new notice (${RETRACT_WORD[rt[0].status] || rt[0].status}): “${trunc(rt[0].title || rt[0].doi, 70)}”. Open “watching” to see which notes cite it.`, 12000);
     if (r.alerts.length) toast(`${r.alerts.length} new ${r.alerts.every(a => a.paper) ? "paper" : "record"}${r.alerts.length === 1 ? "" : "s"} could break a hypothesis you are watching: “${trunc(r.alerts[0].hypothesis, 60)}”. Open “watching” to read ${r.alerts.length === 1 ? "it" : "them"}.`, 9000);
+    // A reply that could not be read decides nothing: said once (not at every check), and those come back next time.
+    const unknown = (r.watches || []).reduce((s, w) => s + (w.unknown || 0), 0) + (r.unknown_papers || 0);
+    if (unknown && !WATCH.unknownSaid && !r.alerts.length) toast(`${unknown} new item${unknown === 1 ? "" : "s"} could not be checked: the model's reply could not be read. The next check tries again.`, 7000);
+    WATCH.unknownSaid = unknown > 0;
   } catch (_) { /* a watch that cannot run now runs at the next check */ }
   WATCH.checking = false; watchesChip();
 }
