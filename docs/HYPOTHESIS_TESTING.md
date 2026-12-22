@@ -106,6 +106,16 @@ store, dropped by the system if the process dies): a second check waits two seco
 says so (`busy` in the reply; "Already being checked elsewhere" in the terminal). A stop or a rating made while a
 check runs is kept.
 
+**What you decide.** An alert asks for a decision: keep the hypothesis as it is, or revise its wording, and why.
+`alter research decide WATCH ALERT retain "why"` or `alter research decide WATCH ALERT revise "why" --to "the new
+wording"` (or **record your decision** under the alert in **watching**; `POST /v1/mayank/watches/{id}/alerts/{note}/decision`)
+keeps it with the alert and in the watch's history, on this computer, with no model call. A revision changes what
+the watch checks from then on; it does not check your older notes against the new wording (`alter research test` does).
+Your reasons are also kept as a note of yours, known to the watch at once, so a later objection they respond to is
+shown with them (`--no-note` keeps them only with the alert). `alter research history WATCH` (`GET
+/v1/mayank/watches/{id}/history`) shows the first wording, each decision with its reasons, and the wording now;
+`alter research report` counts the decisions, and the audit log records each one, never its words.
+
 **A reply that cannot be read decides nothing.** If the model's verdict on a new record or paper is not readable (not
 JSON, or no clear yes or no on whether it threatens the hypothesis), the record is *unknown*: it is never taken as "no
 threat", it does not count as checked, and the next check tries it again. The terminal says "Not checked yet: N",

@@ -874,6 +874,20 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
             raise HTTPException(422, "verdict must be one of useful, knew, noise, clear")
         return guard(mayank.alert_feedback, ci, uid, wid, note, verdict)
 
+    @app.post("/v1/mayank/watches/{wid}/alerts/{note}/decision")
+    def mayank_alert_decision(wid: str, note: str, body: dict, uid: str = Depends(user)):
+        """Keep the hypothesis or revise its wording, after this alert, with the reasons. Stays on this computer."""
+        decision, why, to, keep = body.get("decision"), body.get("why"), body.get("to"), body.get("note", True)
+        if decision not in mayank.DECISIONS or not isinstance(why, str) or not isinstance(keep, bool) \
+                or (to is not None and not isinstance(to, str)):
+            raise HTTPException(422, "decision is retain or revise, why is text, to is text, note is true or false")
+        return guard(mayank.alert_decide, ci, uid, wid, note, decision, why, to=to, keep_note=keep)
+
+    @app.get("/v1/mayank/watches/{wid}/history")
+    def mayank_watch_history(wid: str, uid: str = Depends(user)):
+        """How the watched hypothesis changed: its first wording, every decision with its reasons, the wording now."""
+        return guard(mayank.watch_history, ci, uid, wid)
+
     @app.get("/v1/mayank/retractions")
     def mayank_retractions(uid: str = Depends(user)):
         """Cited papers with a retraction, expression of concern or correction, as last checked (no network call)."""

@@ -1443,6 +1443,8 @@ def _research(argv: list[str]) -> int:
             if a.get("url"):
                 print(terminal_safe(f"             {a['url']}"))
             print(terminal_safe(f"             rate it: alter research rate {a['watch']} {a['note']} useful|knew|noise"))
+            print(terminal_safe(f"             decide: alter research decide {a['watch']} {a['note']} retain|revise "
+                                "\"why\" [--to \"new wording\"]"))
         _print_retractions(r.get("retractions") or {})
         return 0
     if sub == "digest":
@@ -1504,6 +1506,38 @@ def _research(argv: list[str]) -> int:
         print(f"Noted. This watch: {r['useful']} useful, {r['knew']} already known, {r['noise']} noise, "
               f"{r['unrated']} not rated, of {r['alerts']} alert(s).")
         return 0
+    if sub == "decide" and len(rest) >= 3 and rest[2] in mayank.DECISIONS:
+        to, keep_note, why_words = None, True, []
+        it = iter(rest[3:])
+        for w in it:
+            if w == "--to":
+                to = next(it, None)
+            elif w == "--no-note":
+                keep_note = False
+            else:
+                why_words.append(w)
+        r = mayank.alert_decide(ci, uid, rest[0], rest[1], rest[2], " ".join(why_words), to=to, keep_note=keep_note)
+        if r["decision"] == "revise":
+            print(terminal_safe(f"Revised. The watch now checks: \u201c{r['hypothesis'][:200]}\u201d. To test the new "
+                                f"wording against everything you keep: alter research test \"{r['hypothesis'][:200]}\""))
+        else:
+            print("Kept as it is, with your reasons.")
+        if r["kept_note"]:
+            print("Your reasons are kept as a note of yours, so a later objection they respond to is shown with them "
+                  "(--no-note to keep them only with the alert).")
+        print(f"alter research history {r['watch']} shows every decision on this hypothesis.")
+        return 0
+    if sub == "history" and len(rest) == 1:
+        h = mayank.watch_history(ci, uid, rest[0])
+        print(terminal_safe(f"Watching since {h['created'][:10]}: \u201c{h['first']}\u201d"))
+        for e in h["history"]:
+            what = "kept it" if e["decision"] == "retain" else f"revised it to \u201c{e.get('to', '')[:160]}\u201d"
+            print(terminal_safe(f"  {e['at'][:10]}  {what}, after \u201c{e.get('alert_text', '')[:120]}\u201d"))
+            print(terminal_safe(f"              because {e['why'][:300]}"))
+        if not h["history"]:
+            print("  No decisions yet: alter research decide WATCH ALERT retain|revise \"why\" [--to \"new wording\"]")
+        print(terminal_safe(f"Now: \u201c{h['now']}\u201d" + (" (stopped)" if h["stopped"] else "")))
+        return 0
     if sub == "report" and rest in ([], ["--json"]):
         rep = mayank.watch_report(ci, uid)
         if rest:
@@ -1514,6 +1548,7 @@ def _research(argv: list[str]) -> int:
               f"{t['alerts']} alert(s), {t['answered']} raised but already answered by your notes.")
         print(f"Rated: {t['useful']} useful, {t['knew']} already known, {t['noise']} noise; {t['unrated']} not rated."
               + (f" Useful: {t['useful_share']:.0%} of those rated." if t["useful_share"] is not None else ""))
+        print(f"Decided: {t['retained']} kept the hypothesis, {t['revised']} revised it.")
         print("alter research report --json prints the same counts, with no hypothesis, note or paper text, to share.")
         return 0
     if sub == "watches" and not rest:
@@ -1524,7 +1559,9 @@ def _research(argv: list[str]) -> int:
             print(terminal_safe(f"{w['id']}  {state}  {len(w['alerts'])} alert(s)  {w['hypothesis'][:90]}"))
         return 0
     print('usage: alter research add PATH… | allow PROVIDER | test "hypothesis" | watch "hypothesis" | check | watches'
-          ' | papers WATCH on|off | rate WATCH ALERT useful|knew|noise | report [--json] | retractions [on|off|check]'
+          ' | papers WATCH on|off | rate WATCH ALERT useful|knew|noise'
+          ' | decide WATCH ALERT retain|revise "why" [--to "new wording"] [--no-note] | history WATCH'
+          ' | report [--json] | retractions [on|off|check]'
           ' | digest [--json] [--since DATE] | check [--quiet] [--json]',
           file=sys.stderr)
     return 2
