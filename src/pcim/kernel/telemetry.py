@@ -44,6 +44,30 @@ def forget(home: Path) -> None:
     _drop(str(home / "kernel" / "kernel.db"))
 
 
+def redact(home: Path, item_ids: set) -> dict:
+    """The kernel's saved turns whose answer rested on a deleted memory item (their `sent`) lose that answer, and
+    its answer cache is cleared: it does not record what an answer rested on. Only for the identity the kernel
+    belongs to (see `owner`): the caller checks."""
+    from cryptography.exceptions import InvalidTag
+    s = _store(home)
+    if s is None or not item_ids:
+        return {}
+    n = 0
+    with s.lock:
+        for i, sid, body in s.x("SELECT id, session, body FROM turns"):
+            try:
+                b = s.open(body, f"turn:{sid}:{i}")
+            except (InvalidTag, ValueError, TypeError):
+                continue
+            if isinstance(b, dict) and b.get("answer") and set(b.get("sent") or []) & item_ids:
+                b = {**b, "answer": "", "redacted": True}
+                s.db.execute("UPDATE turns SET body=? WHERE id=?", (s.seal(b, f"turn:{sid}:{i}"), i))
+                n += 1
+        cached = s.x("SELECT COUNT(*) FROM cache")[0][0]
+        s.db.execute("DELETE FROM cache")
+    return {"kernel_turns": n, "kernel_cache": cached}
+
+
 def owner(ci, home: Path | None) -> str | None:
     """The identity the kernel's runs belong to: the one `mayank` runs as, the home's token. None if there is none."""
     if home is None:
