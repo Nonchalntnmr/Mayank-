@@ -8,16 +8,16 @@ Last updated: 2026-12-23.
 
 ## State at main `be11f68` (2026-12-23): read this first
 
-**Update at main `0d8f6ef` (2026-12-23, later the same day).** The audit's fixes are merged:
+**Update at main `3bcbeab` (2026-12-23, later the same day).** The audit's fixes and the iOS update are merged:
 - #261 makes the safety checks fail closed (main `5723bf3`);
 - #262 makes the local page run no third-party code (main `84eded5`);
 - #263 is this ledger;
 - #264 gates code and docs drift (main `e96a1c4`);
-- #265 runs the identity check on approved plans (main `0d8f6ef`).
+- #265 runs the identity check on approved plans (main `0d8f6ef`);
+- #266 makes the iOS prototype read the whole record (main `3bcbeab`). It is tested on macOS only (section 8).
 
 Each was merged by `scripts/merge_pr.py`, after the four required checks passed on the exact merge commit. Items 2,
-3 and 8 below are closed and item 4 is narrower. #266 (the iOS prototype reads the whole record) is open and needs
-the owner's approval. The rest of this section describes `be11f68`.
+3 and 8 below are closed and item 4 is narrower. The rest of this section describes `be11f68`.
 
 Where this section and the older ones below disagree, this one is current. The older sections are as of 2026-12-09 to 2026-12-13 (#201), and are kept as history.
 
@@ -170,7 +170,7 @@ fix. In summary:
 
 - **No users.** The pilot needs five researchers, recruited by the owner.
 - **No iOS build.** Xcode is not installed.
-  - The Swift package builds and tests on macOS: 18 tests in #266.
+  - The Swift package builds and tests on macOS: 18 tests, since #266.
   - The SwiftUI sources type-check on macOS.
   - Nothing has run on a phone or a simulator.
 - **The public site release** waits for the owner's approval.
