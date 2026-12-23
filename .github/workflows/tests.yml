@@ -176,3 +176,42 @@ jobs:
           name: alt4-execution-report
           path: ${{ runner.temp }}/alt4/
           if-no-files-found: warn
+
+  # The iOS prototype (ios/), built and run with Xcode by ios/scripts/check-ios.sh: the project generated from
+  # project.yml, MayankKit's tests on an iPhone simulator, the app driven there by its UI tests, and a device build
+  # without signing. Synthetic sample data only; nothing is signed or uploaded anywhere but this run's artifacts.
+  # XcodeGen comes from its release zip, checked against the SHA-256 GitHub publishes for that asset.
+  # Not yet required: making it a required check is a branch-protection decision.
+  ios:
+    name: iOS app (simulator build, unit and UI tests; evidence, not yet required)
+    runs-on: macos-latest
+    timeout-minutes: 40
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install XcodeGen 2.46.0 (release zip, SHA-256 checked)
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/xcodegen.zip" \
+            https://github.com/yonaskolb/XcodeGen/releases/download/2.46.0/xcodegen.zip
+          echo "4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806  $RUNNER_TEMP/xcodegen.zip" \
+            | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+      - name: Record the runner
+        run: |
+          sw_vers
+          xcodebuild -version
+          xcrun simctl list runtimes
+      - name: Build and test (ios/scripts/check-ios.sh)
+        run: ios/scripts/check-ios.sh --results "$RUNNER_TEMP/ios"
+      - name: Keep the results (logs, and the UI tests' screenshots in the .xcresult bundles)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: ios-results
+          path: |
+            ${{ runner.temp }}/ios/*.log
+            ${{ runner.temp }}/ios/*.xcresult
+          if-no-files-found: warn

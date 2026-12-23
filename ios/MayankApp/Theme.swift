@@ -31,7 +31,10 @@ struct SourceBanner: View {
         }
         .foregroundStyle(Theme.ink)
         .padding(.horizontal, 12).padding(.vertical, 6)
-        .background(model.connection == .sampleData ? Theme.copper : Theme.cyan)
+        // The colour stays inside the banner. By default a background spreads into the safe area next to it, and
+        // on iOS that painted the navigation bar and status bar copper too: the title in ivory on copper is about
+        // 2.5:1, below the 3:1 even large text needs. Seen on the first simulator run.
+        .background(model.connection == .sampleData ? Theme.copper : Theme.cyan, ignoresSafeAreaEdges: [])
         .accessibilityElement(children: .combine)
     }
 }
@@ -51,6 +54,16 @@ extension View {
     func inlineTitle() -> some View {
         #if os(iOS)
         navigationBarTitleDisplayMode(.inline)
+        #else
+        self
+        #endif
+    }
+    /// A Done key above the keyboard, and a swipe down that closes it. A multi-line field's return key adds a line,
+    /// so without these the keyboard has no way out, and while it is open it covers the tab bar.
+    func keyboardDone(_ done: @escaping () -> Void) -> some View {
+        #if os(iOS)
+        scrollDismissesKeyboard(.interactively)
+            .toolbar { ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done", action: done) } }
         #else
         self
         #endif
