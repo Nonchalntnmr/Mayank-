@@ -1,30 +1,38 @@
-"""MAYANK keeps watching a hypothesis: each new note is checked, as it arrives, against what the hypothesis rests on.
+"""MAYANK keeps watching a hypothesis: each new note is checked against it, and alerted on only when nothing the
+person keeps already answers it.
 
 A chat answers when it is asked. A researcher's notes arrive for months, and the note that breaks a hypothesis rarely
-says so: it is a methods detail about an instrument, a sample from somewhere else, a replication that failed. So every
-new note is checked, as it arrives, in two steps:
+says so: it is a methods detail about an instrument, a sample from somewhere else, a replication that failed.
 
-1. **detect**: the new note against the hypothesis alone. On the development set this caught the most (82% of the
-   planted threats, every one that works through a hidden assumption) at the lowest cost; giving the model all the
-   notes at this step made it more conservative (71%), and so did a list of assumptions worked out first (78%);
-2. **remember**: only for a note flagged as a threat, MAYANK's memory of the notes already kept: does one of them
-   fully answer it? That is the one thing the note alone cannot know: checked against the hypothesis alone, 8 of 11
-   objections the notes already answered were raised as threats; with every note in view, 1. This step never
-   re-judges the threat, only whether it is answered. A note that responds without removing it (interpretive work)
-   marks the threat *addressed*: it is still raised, with the response beside it, never muted.
+How a new note is checked (`detect`, by the watch's `method`):
 
-When a hypothesis is put under watch, its assumptions are worked out once, from it and the notes already kept, to
-show the person what it rests on; detection does not use them.
+- **retrieval**, the default since 2026-12-23 (`check_retrieval`). One call holds the hypothesis, the RETRIEVAL_K kept
+  notes nearest the new note, the objections the person already decided (with their reasons, and what would change
+  their mind), and the note.
+  - On the pre-registered held-out scenarios it matched the two-step check at about a third of the cost
+    (experiments/watch/RESULTS.md, addendum).
+  - With the decisions shown, fewer restatements of a decided objection came back (experiments/reopen/RESULTS.md,
+    addendum 2; not significant).
+- **two-step** (`check`), the original design, kept as an option:
+  1. **detect:** the new note against the hypothesis alone. On the development set this caught the most (82% of the
+     planted threats, every one that works through a hidden assumption) at the lowest cost. Giving the model all the
+     notes at this step made it more conservative (71%), and so did a list of assumptions worked out first (78%).
+  2. **remember:** only for a note flagged as a threat, the notes already kept. Does one of them fully answer it?
+     This step never re-judges the threat, only whether it is answered. A note that responds without removing it
+     marks the threat *addressed*: it is still raised, with the response beside it, never muted.
 
-A reply that cannot be read (not JSON, not an object, or no clear yes or no in "threatens") is *unknown*: never taken
-as "no threat", not counted as checked and not yet known, so the caller checks the note again later. Assumptions that
-cannot be read are marked `assumptions_unknown`, never shown as a study that rests on nothing.
+When a hypothesis is put under watch, its assumptions are worked out once to show the person what it rests on.
+Detection does not use them.
 
-    state = start(hypothesis, notes, ask, embed)     # one model call: the study's assumptions
-    verdict = check(state, note, ask, embed)         # one model call per new note; the note joins what is known
+A reply that cannot be read (not JSON, not an object, or no clear yes or no in "threatens") is *unknown*. It is never
+taken as "no threat", is not counted as checked, and is not yet known, so the caller checks the note again later.
+Assumptions that cannot be read are marked `assumptions_unknown`, never shown as a study that rests on nothing.
 
-Every model call is through `ask(system, user) -> (text, cost_usd)`; notes are untrusted data, fenced. The state is a
-plain dict (JSON-safe), so ALTER can keep it between sessions.
+    state = start(hypothesis, notes, ask, embed)              # the study's assumptions (none if given)
+    verdict = detect(state, note, ask, embed, method)         # one call per new note (two-step: up to two)
+
+Every model call goes through `ask(system, user) -> (text, cost_usd)`. Notes are untrusted data, fenced. The state is
+a plain dict (JSON-safe), so ALTER can keep it between sessions.
 """
 from __future__ import annotations
 
