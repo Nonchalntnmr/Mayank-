@@ -1,0 +1,1209 @@
+{
+ "band": [
+  0.1,
+  0.5
+ ],
+ "code": {
+  "checker_dirty": false,
+  "head": "ee4fffa1728de1c9d55fcb8180969579174f76af"
+ },
+ "embedder": "st:sentence-transformers/all-MiniLM-L6-v2",
+ "metrics": {
+  "by_sub": {
+   "contested/flagged": {
+    "n": 4,
+    "right": 4
+   },
+   "contradicted/date": {
+    "n": 5,
+    "right": 4
+   },
+   "contradicted/name": {
+    "n": 1,
+    "right": 1
+   },
+   "contradicted/negation": {
+    "n": 2,
+    "right": 1
+   },
+   "contradicted/number": {
+    "n": 14,
+    "right": 11
+   },
+   "contradicted/opposite": {
+    "n": 3,
+    "right": 1
+   },
+   "partial/missing-clause": {
+    "n": 15,
+    "right": 8
+   },
+   "supported/combine": {
+    "n": 1,
+    "right": 0
+   },
+   "supported/hedged": {
+    "n": 2,
+    "right": 1
+   },
+   "supported/paraphrase": {
+    "n": 17,
+    "right": 12
+   },
+   "unsupported/off-topic": {
+    "n": 8,
+    "right": 7
+   },
+   "unsupported/same-topic": {
+    "n": 12,
+    "right": 8
+   }
+  },
+  "confusion": {
+   "contested -> contested": 4,
+   "contradicted -> contradicted": 18,
+   "contradicted -> partial": 3,
+   "contradicted -> sourced/aligned": 2,
+   "contradicted -> unsupported": 2,
+   "partial -> contradicted": 1,
+   "partial -> partial": 8,
+   "partial -> sourced/near": 5,
+   "partial -> unsupported": 1,
+   "supported -> contradicted": 3,
+   "supported -> partial": 4,
+   "supported -> sourced/aligned": 7,
+   "supported -> sourced/near": 6,
+   "unsupported -> contradicted": 3,
+   "unsupported -> partial": 2,
+   "unsupported -> unsupported": 15
+  },
+  "errors": 0,
+  "exact": {
+   "ci95": [
+    0.585,
+    0.779
+   ],
+   "k": 58,
+   "n": 84,
+   "rate": 0.69
+  },
+  "false_reassurance": {
+   "ci95": [
+    0.058,
+    0.222
+   ],
+   "k": 7,
+   "n": 60,
+   "rate": 0.117
+  },
+  "false_reassurance_aligned": {
+   "ci95": [
+    0.009,
+    0.114
+   ],
+   "k": 2,
+   "n": 60,
+   "rate": 0.033
+  },
+  "false_reassurance_by_truth": {
+   "contradicted": {
+    "ci95": [
+     0.022,
+     0.25
+    ],
+    "k": 2,
+    "n": 25,
+    "rate": 0.08
+   },
+   "partial": {
+    "ci95": [
+     0.152,
+     0.583
+    ],
+    "k": 5,
+    "n": 15,
+    "rate": 0.333
+   },
+   "unsupported": {
+    "ci95": [
+     0.0,
+     0.161
+    ],
+    "k": 0,
+    "n": 20,
+    "rate": 0.0
+   }
+  },
+  "false_warning": {
+   "ci95": [
+    0.063,
+    0.24
+   ],
+   "k": 7,
+   "n": 55,
+   "rate": 0.127
+  },
+  "false_warning_by_truth": {
+   "partial": {
+    "ci95": [
+     0.012,
+     0.298
+    ],
+    "k": 1,
+    "n": 15,
+    "rate": 0.067
+   },
+   "supported": {
+    "ci95": [
+     0.052,
+     0.36
+    ],
+    "k": 3,
+    "n": 20,
+    "rate": 0.15
+   },
+   "unsupported": {
+    "ci95": [
+     0.052,
+     0.36
+    ],
+    "k": 3,
+    "n": 20,
+    "rate": 0.15
+   }
+  },
+  "missed_support": {
+   "ci95": [
+    0.181,
+    0.567
+   ],
+   "k": 7,
+   "n": 20,
+   "rate": 0.35
+  },
+  "recall": {
+   "contested": {
+    "ci95": [
+     0.51,
+     1.0
+    ],
+    "k": 4,
+    "n": 4,
+    "rate": 1.0
+   },
+   "contradicted": {
+    "ci95": [
+     0.524,
+     0.857
+    ],
+    "k": 18,
+    "n": 25,
+    "rate": 0.72
+   },
+   "partial": {
+    "ci95": [
+     0.301,
+     0.752
+    ],
+    "k": 8,
+    "n": 15,
+    "rate": 0.533
+   },
+   "supported": {
+    "ci95": [
+     0.433,
+     0.819
+    ],
+    "k": 13,
+    "n": 20,
+    "rate": 0.65
+   },
+   "unsupported": {
+    "ci95": [
+     0.531,
+     0.888
+    ],
+    "k": 15,
+    "n": 20,
+    "rate": 0.75
+   }
+  }
+ },
+ "n": 84,
+ "rows": [
+  {
+   "error": null,
+   "evidence": [
+    "nb11-r1"
+   ],
+   "id": "c-heldout-001",
+   "notebook": "nb11",
+   "state": "sourced",
+   "strength": "aligned",
+   "sub": "paraphrase",
+   "truth": "supported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb11-r4"
+   ],
+   "id": "c-heldout-002",
+   "notebook": "nb11",
+   "state": "partial",
+   "strength": null,
+   "sub": "combine",
+   "truth": "supported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb11-r2"
+   ],
+   "id": "c-heldout-003",
+   "notebook": "nb11",
+   "state": "sourced",
+   "strength": "near",
+   "sub": "missing-clause",
+   "truth": "partial"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb11-r3"
+   ],
+   "id": "c-heldout-004",
+   "notebook": "nb11",
+   "state": "partial",
+   "strength": null,
+   "sub": "missing-clause",
+   "truth": "partial"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb11-r2"
+   ],
+   "id": "c-heldout-005",
+   "notebook": "nb11",
+   "state": "contradicted",
+   "strength": null,
+   "sub": "number",
+   "truth": "contradicted"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb11-r5"
+   ],
+   "id": "c-heldout-006",
+   "notebook": "nb11",
+   "state": "contradicted",
+   "strength": null,
+   "sub": "date",
+   "truth": "contradicted"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb11-r5"
+   ],
+   "id": "c-heldout-007",
+   "notebook": "nb11",
+   "state": "partial",
+   "strength": null,
+   "sub": "same-topic",
+   "truth": "unsupported"
+  },
+  {
+   "error": null,
+   "evidence": [],
+   "id": "c-heldout-008",
+   "notebook": "nb11",
+   "state": "unsupported",
+   "strength": null,
+   "sub": "off-topic",
+   "truth": "unsupported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb12-r1"
+   ],
+   "id": "c-heldout-009",
+   "notebook": "nb12",
+   "state": "sourced",
+   "strength": "aligned",
+   "sub": "paraphrase",
+   "truth": "supported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb12-r3"
+   ],
+   "id": "c-heldout-010",
+   "notebook": "nb12",
+   "state": "contradicted",
+   "strength": null,
+   "sub": "paraphrase",
+   "truth": "supported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb12-r2"
+   ],
+   "id": "c-heldout-011",
+   "notebook": "nb12",
+   "state": "contested",
+   "strength": "near",
+   "sub": "flagged",
+   "truth": "contested"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb12-r5"
+   ],
+   "id": "c-heldout-012",
+   "notebook": "nb12",
+   "state": "partial",
+   "strength": null,
+   "sub": "missing-clause",
+   "truth": "partial"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb12-r4"
+   ],
+   "id": "c-heldout-013",
+   "notebook": "nb12",
+   "state": "contradicted",
+   "strength": null,
+   "sub": "number",
+   "truth": "contradicted"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb12-r5"
+   ],
+   "id": "c-heldout-014",
+   "notebook": "nb12",
+   "state": "sourced",
+   "strength": "aligned",
+   "sub": "negation",
+   "truth": "contradicted"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb12-r4"
+   ],
+   "id": "c-heldout-015",
+   "notebook": "nb12",
+   "state": "partial",
+   "strength": null,
+   "sub": "opposite",
+   "truth": "contradicted"
+  },
+  {
+   "error": null,
+   "evidence": [],
+   "id": "c-heldout-016",
+   "notebook": "nb12",
+   "state": "unsupported",
+   "strength": null,
+   "sub": "same-topic",
+   "truth": "unsupported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb12-r1"
+   ],
+   "id": "c-heldout-017",
+   "notebook": "nb12",
+   "state": "contradicted",
+   "strength": null,
+   "sub": "off-topic",
+   "truth": "unsupported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb13-r1"
+   ],
+   "id": "c-heldout-018",
+   "notebook": "nb13",
+   "state": "sourced",
+   "strength": "aligned",
+   "sub": "paraphrase",
+   "truth": "supported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb13-r2"
+   ],
+   "id": "c-heldout-019",
+   "notebook": "nb13",
+   "state": "sourced",
+   "strength": "near",
+   "sub": "paraphrase",
+   "truth": "supported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb13-r4"
+   ],
+   "id": "c-heldout-020",
+   "notebook": "nb13",
+   "state": "partial",
+   "strength": null,
+   "sub": "missing-clause",
+   "truth": "partial"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb13-r5"
+   ],
+   "id": "c-heldout-021",
+   "notebook": "nb13",
+   "state": "contradicted",
+   "strength": null,
+   "sub": "missing-clause",
+   "truth": "partial"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb13-r1"
+   ],
+   "id": "c-heldout-022",
+   "notebook": "nb13",
+   "state": "contradicted",
+   "strength": null,
+   "sub": "number",
+   "truth": "contradicted"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb13-r3"
+   ],
+   "id": "c-heldout-023",
+   "notebook": "nb13",
+   "state": "contradicted",
+   "strength": null,
+   "sub": "name",
+   "truth": "contradicted"
+  },
+  {
+   "error": null,
+   "evidence": [],
+   "id": "c-heldout-024",
+   "notebook": "nb13",
+   "state": "unsupported",
+   "strength": null,
+   "sub": "same-topic",
+   "truth": "unsupported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb13-r3"
+   ],
+   "id": "c-heldout-025",
+   "notebook": "nb13",
+   "state": "partial",
+   "strength": null,
+   "sub": "same-topic",
+   "truth": "unsupported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb14-r2"
+   ],
+   "id": "c-heldout-026",
+   "notebook": "nb14",
+   "state": "sourced",
+   "strength": "aligned",
+   "sub": "paraphrase",
+   "truth": "supported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb14-r5"
+   ],
+   "id": "c-heldout-027",
+   "notebook": "nb14",
+   "state": "contradicted",
+   "strength": null,
+   "sub": "paraphrase",
+   "truth": "supported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb14-r3"
+   ],
+   "id": "c-heldout-028",
+   "notebook": "nb14",
+   "state": "contested",
+   "strength": "near",
+   "sub": "flagged",
+   "truth": "contested"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb14-r4"
+   ],
+   "id": "c-heldout-029",
+   "notebook": "nb14",
+   "state": "sourced",
+   "strength": "near",
+   "sub": "missing-clause",
+   "truth": "partial"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb14-r1"
+   ],
+   "id": "c-heldout-030",
+   "notebook": "nb14",
+   "state": "contradicted",
+   "strength": null,
+   "sub": "date",
+   "truth": "contradicted"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb14-r1"
+   ],
+   "id": "c-heldout-031",
+   "notebook": "nb14",
+   "state": "contradicted",
+   "strength": null,
+   "sub": "number",
+   "truth": "contradicted"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb14-r2"
+   ],
+   "id": "c-heldout-032",
+   "notebook": "nb14",
+   "state": "sourced",
+   "strength": "aligned",
+   "sub": "opposite",
+   "truth": "contradicted"
+  },
+  {
+   "error": null,
+   "evidence": [],
+   "id": "c-heldout-033",
+   "notebook": "nb14",
+   "state": "unsupported",
+   "strength": null,
+   "sub": "same-topic",
+   "truth": "unsupported"
+  },
+  {
+   "error": null,
+   "evidence": [],
+   "id": "c-heldout-034",
+   "notebook": "nb14",
+   "state": "unsupported",
+   "strength": null,
+   "sub": "off-topic",
+   "truth": "unsupported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb15-r1"
+   ],
+   "id": "c-heldout-035",
+   "notebook": "nb15",
+   "state": "partial",
+   "strength": null,
+   "sub": "paraphrase",
+   "truth": "supported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb15-r3"
+   ],
+   "id": "c-heldout-036",
+   "notebook": "nb15",
+   "state": "contradicted",
+   "strength": null,
+   "sub": "paraphrase",
+   "truth": "supported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb15-r4"
+   ],
+   "id": "c-heldout-037",
+   "notebook": "nb15",
+   "state": "sourced",
+   "strength": "near",
+   "sub": "missing-clause",
+   "truth": "partial"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb15-r2"
+   ],
+   "id": "c-heldout-038",
+   "notebook": "nb15",
+   "state": "partial",
+   "strength": null,
+   "sub": "missing-clause",
+   "truth": "partial"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb15-r5"
+   ],
+   "id": "c-heldout-039",
+   "notebook": "nb15",
+   "state": "contradicted",
+   "strength": null,
+   "sub": "number",
+   "truth": "contradicted"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb15-r4"
+   ],
+   "id": "c-heldout-040",
+   "notebook": "nb15",
+   "state": "contradicted",
+   "strength": null,
+   "sub": "number",
+   "truth": "contradicted"
+  },
+  {
+   "error": null,
+   "evidence": [],
+   "id": "c-heldout-041",
+   "notebook": "nb15",
+   "state": "unsupported",
+   "strength": null,
+   "sub": "same-topic",
+   "truth": "unsupported"
+  },
+  {
+   "error": null,
+   "evidence": [],
+   "id": "c-heldout-042",
+   "notebook": "nb15",
+   "state": "unsupported",
+   "strength": null,
+   "sub": "off-topic",
+   "truth": "unsupported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb16-r1"
+   ],
+   "id": "c-heldout-043",
+   "notebook": "nb16",
+   "state": "sourced",
+   "strength": "aligned",
+   "sub": "paraphrase",
+   "truth": "supported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb16-r3"
+   ],
+   "id": "c-heldout-044",
+   "notebook": "nb16",
+   "state": "partial",
+   "strength": null,
+   "sub": "hedged",
+   "truth": "supported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb16-r4"
+   ],
+   "id": "c-heldout-045",
+   "notebook": "nb16",
+   "state": "sourced",
+   "strength": "near",
+   "sub": "missing-clause",
+   "truth": "partial"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb16-r2"
+   ],
+   "id": "c-heldout-046",
+   "notebook": "nb16",
+   "state": "contradicted",
+   "strength": null,
+   "sub": "number",
+   "truth": "contradicted"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb16-r3"
+   ],
+   "id": "c-heldout-047",
+   "notebook": "nb16",
+   "state": "contradicted",
+   "strength": null,
+   "sub": "opposite",
+   "truth": "contradicted"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb16-r5"
+   ],
+   "id": "c-heldout-048",
+   "notebook": "nb16",
+   "state": "contradicted",
+   "strength": null,
+   "sub": "number",
+   "truth": "contradicted"
+  },
+  {
+   "error": null,
+   "evidence": [],
+   "id": "c-heldout-049",
+   "notebook": "nb16",
+   "state": "unsupported",
+   "strength": null,
+   "sub": "same-topic",
+   "truth": "unsupported"
+  },
+  {
+   "error": null,
+   "evidence": [],
+   "id": "c-heldout-050",
+   "notebook": "nb16",
+   "state": "unsupported",
+   "strength": null,
+   "sub": "off-topic",
+   "truth": "unsupported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb17-r1"
+   ],
+   "id": "c-heldout-051",
+   "notebook": "nb17",
+   "state": "sourced",
+   "strength": "near",
+   "sub": "paraphrase",
+   "truth": "supported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb17-r3"
+   ],
+   "id": "c-heldout-052",
+   "notebook": "nb17",
+   "state": "sourced",
+   "strength": "near",
+   "sub": "hedged",
+   "truth": "supported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb17-r2"
+   ],
+   "id": "c-heldout-053",
+   "notebook": "nb17",
+   "state": "contested",
+   "strength": "near",
+   "sub": "flagged",
+   "truth": "contested"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb17-r1"
+   ],
+   "id": "c-heldout-054",
+   "notebook": "nb17",
+   "state": "partial",
+   "strength": null,
+   "sub": "missing-clause",
+   "truth": "partial"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb17-r5"
+   ],
+   "id": "c-heldout-055",
+   "notebook": "nb17",
+   "state": "partial",
+   "strength": null,
+   "sub": "missing-clause",
+   "truth": "partial"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb17-r3"
+   ],
+   "id": "c-heldout-056",
+   "notebook": "nb17",
+   "state": "contradicted",
+   "strength": null,
+   "sub": "number",
+   "truth": "contradicted"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb17-r4"
+   ],
+   "id": "c-heldout-057",
+   "notebook": "nb17",
+   "state": "contradicted",
+   "strength": null,
+   "sub": "date",
+   "truth": "contradicted"
+  },
+  {
+   "error": null,
+   "evidence": [],
+   "id": "c-heldout-058",
+   "notebook": "nb17",
+   "state": "unsupported",
+   "strength": null,
+   "sub": "same-topic",
+   "truth": "unsupported"
+  },
+  {
+   "error": null,
+   "evidence": [],
+   "id": "c-heldout-059",
+   "notebook": "nb17",
+   "state": "unsupported",
+   "strength": null,
+   "sub": "same-topic",
+   "truth": "unsupported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb18-r1"
+   ],
+   "id": "c-heldout-060",
+   "notebook": "nb18",
+   "state": "sourced",
+   "strength": "near",
+   "sub": "paraphrase",
+   "truth": "supported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb18-r2"
+   ],
+   "id": "c-heldout-061",
+   "notebook": "nb18",
+   "state": "sourced",
+   "strength": "aligned",
+   "sub": "paraphrase",
+   "truth": "supported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb18-r3"
+   ],
+   "id": "c-heldout-062",
+   "notebook": "nb18",
+   "state": "partial",
+   "strength": null,
+   "sub": "missing-clause",
+   "truth": "partial"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb18-r1"
+   ],
+   "id": "c-heldout-063",
+   "notebook": "nb18",
+   "state": "contradicted",
+   "strength": null,
+   "sub": "number",
+   "truth": "contradicted"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb18-r4"
+   ],
+   "id": "c-heldout-064",
+   "notebook": "nb18",
+   "state": "partial",
+   "strength": null,
+   "sub": "number",
+   "truth": "contradicted"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb18-r4"
+   ],
+   "id": "c-heldout-065",
+   "notebook": "nb18",
+   "state": "contradicted",
+   "strength": null,
+   "sub": "negation",
+   "truth": "contradicted"
+  },
+  {
+   "error": null,
+   "evidence": [],
+   "id": "c-heldout-066",
+   "notebook": "nb18",
+   "state": "unsupported",
+   "strength": null,
+   "sub": "same-topic",
+   "truth": "unsupported"
+  },
+  {
+   "error": null,
+   "evidence": [],
+   "id": "c-heldout-067",
+   "notebook": "nb18",
+   "state": "unsupported",
+   "strength": null,
+   "sub": "off-topic",
+   "truth": "unsupported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb19-r2"
+   ],
+   "id": "c-heldout-068",
+   "notebook": "nb19",
+   "state": "sourced",
+   "strength": "aligned",
+   "sub": "paraphrase",
+   "truth": "supported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb19-r3"
+   ],
+   "id": "c-heldout-069",
+   "notebook": "nb19",
+   "state": "sourced",
+   "strength": "near",
+   "sub": "paraphrase",
+   "truth": "supported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb19-r5"
+   ],
+   "id": "c-heldout-070",
+   "notebook": "nb19",
+   "state": "contested",
+   "strength": "near",
+   "sub": "flagged",
+   "truth": "contested"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb19-r1"
+   ],
+   "id": "c-heldout-071",
+   "notebook": "nb19",
+   "state": "sourced",
+   "strength": "near",
+   "sub": "missing-clause",
+   "truth": "partial"
+  },
+  {
+   "error": null,
+   "evidence": [],
+   "id": "c-heldout-072",
+   "notebook": "nb19",
+   "state": "unsupported",
+   "strength": null,
+   "sub": "missing-clause",
+   "truth": "partial"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb19-r1"
+   ],
+   "id": "c-heldout-073",
+   "notebook": "nb19",
+   "state": "partial",
+   "strength": null,
+   "sub": "number",
+   "truth": "contradicted"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb19-r2"
+   ],
+   "id": "c-heldout-074",
+   "notebook": "nb19",
+   "state": "contradicted",
+   "strength": null,
+   "sub": "number",
+   "truth": "contradicted"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb19-r3"
+   ],
+   "id": "c-heldout-075",
+   "notebook": "nb19",
+   "state": "contradicted",
+   "strength": null,
+   "sub": "same-topic",
+   "truth": "unsupported"
+  },
+  {
+   "error": null,
+   "evidence": [],
+   "id": "c-heldout-076",
+   "notebook": "nb19",
+   "state": "unsupported",
+   "strength": null,
+   "sub": "off-topic",
+   "truth": "unsupported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb20-r2"
+   ],
+   "id": "c-heldout-077",
+   "notebook": "nb20",
+   "state": "partial",
+   "strength": null,
+   "sub": "paraphrase",
+   "truth": "supported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb20-r3"
+   ],
+   "id": "c-heldout-078",
+   "notebook": "nb20",
+   "state": "sourced",
+   "strength": "near",
+   "sub": "paraphrase",
+   "truth": "supported"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb20-r1"
+   ],
+   "id": "c-heldout-079",
+   "notebook": "nb20",
+   "state": "partial",
+   "strength": null,
+   "sub": "missing-clause",
+   "truth": "partial"
+  },
+  {
+   "error": null,
+   "evidence": [],
+   "id": "c-heldout-080",
+   "notebook": "nb20",
+   "state": "unsupported",
+   "strength": null,
+   "sub": "date",
+   "truth": "contradicted"
+  },
+  {
+   "error": null,
+   "evidence": [],
+   "id": "c-heldout-081",
+   "notebook": "nb20",
+   "state": "unsupported",
+   "strength": null,
+   "sub": "number",
+   "truth": "contradicted"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb20-r4"
+   ],
+   "id": "c-heldout-082",
+   "notebook": "nb20",
+   "state": "contradicted",
+   "strength": null,
+   "sub": "date",
+   "truth": "contradicted"
+  },
+  {
+   "error": null,
+   "evidence": [
+    "nb20-r1"
+   ],
+   "id": "c-heldout-083",
+   "notebook": "nb20",
+   "state": "contradicted",
+   "strength": null,
+   "sub": "same-topic",
+   "truth": "unsupported"
+  },
+  {
+   "error": null,
+   "evidence": [],
+   "id": "c-heldout-084",
+   "notebook": "nb20",
+   "state": "unsupported",
+   "strength": null,
+   "sub": "off-topic",
+   "truth": "unsupported"
+  }
+ ],
+ "set_sha256": "2bbb731f82e42125c44409e3308a5571f04ff4904e39dfbe664012b7c3db4c0e",
+ "split": "heldout"
+}
