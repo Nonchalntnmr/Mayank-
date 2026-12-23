@@ -8,7 +8,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ### Added
 
-- The page keeps up with the terminal: Mind shows what you expected (how sure, the threat you expected and whether MAYANK found it, given before or after results) and how it went, takes a late prediction marked as after results, and stops a watch with "it held" or "it failed"; the decision form asks what would change your mind; the record says how new notes are checked. Driven in headless Chromium against a throwaway server: no console errors, and each action reached the API.
+- The page keeps up with the terminal: Mind shows what you expected (how sure, the threat you expected and whether MAYANK found it, given before or after results) and how it went, takes a late prediction marked as after results, and stops a watch with "it held" or "it failed"; the decision form asks what would change your mind; the record says how new notes are checked. Driven in headless Chromium against a throwaway server: no console errors, and each action reached the API ([#260](https://github.com/Nonchalntnmr/Mayank-/pull/260)).
 
 - You, measured alone: before `alter research start` reads your notes it asks how sure you are the hypothesis holds and the threat you expect most (or `--predict N --expect "…"`); afterwards it says whether MAYANK found the threat you expected (by closeness in meaning, no model call). `alter research stop WATCH --held|--failed` records how it went; the report gives your calibration (Brier score) and how often you saw the main threat coming, never the words. A prediction given later is marked as after results (`alter research predict`, `POST /v1/mayank/watches/{id}/prediction`) ([#259](https://github.com/Nonchalntnmr/Mayank-/pull/259)).
 
