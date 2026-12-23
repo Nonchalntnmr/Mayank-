@@ -13,6 +13,8 @@
 //   nothing recorded matches opens the closest recorded test under a banner that says so;
 // - the demo closes the home card, reveals the evidence weight and a recorded event, and offers a what-if;
 // - on a phone, the page reaches ready, Run is a 44 px target, and a thought gathers;
+// - at seven sizes, from a phone to a wide desktop, no two pinned pieces (the welcome card, the wordmark and its
+//   links, the badges, the sections) overlap;
 // - every page is sent with the security headers (CSP with frame-ancestors, nosniff, referrer and permissions
 //   policies) and none of them trips the CSP, the why, evidence and check pages included;
 // - check.html finds the DOIs in a pasted reference list (in the browser; the smoke test sends nothing to Crossref).
@@ -33,6 +35,28 @@ async function open(browser, viewport) {
   const res = await page.goto(url, { waitUntil: "load", timeout: 60000 });
   await page.waitForFunction(() => window.__mayank && window.__mayank.ready, null, { timeout: 60000 });
   return { page, errors, offsite, headers: res ? res.headers() : {}, readyMs: Date.now() - t0 };
+}
+
+// Pairs of visible, pinned (position: fixed) elements whose boxes overlap by more than a sliver, named by id or class.
+// Layers that cover the whole window (the field and its labels) are the background, not pieces laid over it.
+function overlaps() {
+  const W = innerWidth, H = innerHeight;
+  const els = [...document.querySelectorAll("body *")].filter(e => {
+    const s = getComputedStyle(e);
+    if (s.position !== "fixed" || s.display === "none" || s.visibility === "hidden" || +s.opacity < 0.05) return false;
+    const r = e.getBoundingClientRect();
+    return r.width > 2 && r.height > 2 && !(r.width >= W * 0.9 && r.height >= H * 0.9);
+  });
+  const name = e => e.id ? "#" + e.id : e.tagName.toLowerCase() + (e.classList.length ? "." + [...e.classList].join(".") : "");
+  const out = [];
+  for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
+    const a = els[i], b = els[j];
+    if (a.contains(b) || b.contains(a)) continue;
+    const r = a.getBoundingClientRect(), q = b.getBoundingClientRect();
+    const w = Math.min(r.right, q.right) - Math.max(r.left, q.left), h = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top);
+    if (w > 4 && h > 4) out.push(`${name(a)} over ${name(b)} (${Math.round(w)}x${Math.round(h)} px)`);
+  }
+  return out;
 }
 
 function headersOk(h) {
@@ -134,6 +158,15 @@ async function explore(page, text) {
     const vm = await m.page.evaluate(() => window.__csp);
     ok("the CSP blocks nothing the page uses (phone)", vm.length === 0, vm.slice(0, 3));
     await m.page.close();
+    // ---- layout: the journeys above prove the page works; this proves a person can see it. At a phone's, a tablet's
+    //      and desktops' sizes, nothing pinned over the field overlaps anything else pinned.
+    for (const [w, h] of [[390, 844], [430, 932], [768, 1024], [1024, 768], [1280, 800], [1440, 900], [1920, 1080]]) {
+      const v = await open(browser, { width: w, height: h });
+      await v.page.waitForTimeout(1500);   // the welcome card rises in
+      const hits = await v.page.evaluate(overlaps);
+      ok(`nothing pinned overlaps at ${w}x${h}`, hits.length === 0, hits.slice(0, 4));
+      await v.page.close();
+    }
   } catch (e) {
     ok("journeys ran to the end", false, String(e.message || e).slice(0, 300));
   } finally {

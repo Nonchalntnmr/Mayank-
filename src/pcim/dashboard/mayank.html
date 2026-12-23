@@ -803,6 +803,34 @@ table.dt th { color: var(--ink3); font-weight: 500; } table.dt td.n { font-famil
 #disclosure h2 { margin: 4px 36px 12px 0; font-size: 18px; } #disclosure p { color: var(--ink2); margin: 8px 0; }
 @media (max-width: 1100px) { #resultbtn { left: 8px; bottom: 90px; } }
 #wsbadge.demo { color: var(--cyan); border-color: rgba(134, 201, 207, .5); } #wsbadge.workspace { color: var(--copper); border-color: rgba(214, 147, 95, .5); }
+/* ---- the public demonstration's pinned pieces never land on one another (smoke.cjs checks it at phone, tablet and
+   desktop sizes; a phone showed four layers stacked over the welcome card) ---- */
+/* It says "made-up data" at the top and links "what was measured" beside the wordmark: the corner badge and button
+   would say both again. */
+body.static #wsbadge, body.static #resultbtn { display: none; }
+/* While the welcome card is up, the field's caption and the card's own wordmark wait: the wordmark is already top left. */
+body.static.home #brand .sub, body.static #home .mark { display: none; }
+/* Each link stays on one line; the row wraps between links, never inside one ("retraction / check"). */
+body.static #brandlinks { flex-wrap: wrap; row-gap: 4px; }
+body.static #brandlinks a, body.static #brandlinks button { white-space: nowrap; }
+@media (min-width: 1101px) {
+  /* The wordmark's links wrap in their own column, left of the welcome card, instead of running under it; beside the
+     centred top badge, the sections wrap rather than reach under it. */
+  body.static #brandlinks { flex-wrap: wrap; row-gap: 6px; max-width: calc(50vw - 320px); }
+  body.static #sections { max-width: calc(50vw - 285px); }
+  /* The card stays centred, below the top row however short the window: it is never taller than the space left. */
+  #home { top: 50%; max-height: calc(100dvh - 184px); overflow-y: auto; }
+}
+@media (min-width: 801px) and (max-width: 1100px) {
+  /* A tablet: the card centred would sit on the wordmark and the notice. Laid out like a phone instead: the notice
+     under the wordmark, the card under the notice. */
+  #demo { top: 116px; left: var(--edge); transform: none; }
+  #home { top: 176px; transform: translateX(-50%); max-height: calc(100dvh - 176px - 16px); overflow-y: auto; }
+}
+@media (max-width: 1100px) {
+  /* On a phone or a tablet the welcome card is the screen; the sections come back once it closes (tap the field). */
+  body.home #sections { display: none; }
+}
 #workspace { position: fixed; left: 16px; right: 16px; top: 60px; bottom: 16px; z-index: 9; overflow-y: auto; padding: 22px 28px 28px; background: rgba(15, 13, 12, .94); }
 #workspace[hidden] { display: none; }
 /* a section open: the badge and the disclosure move up beside the wordmark, never over the panel's text; the field's
