@@ -26,4 +26,10 @@ let package = Package(name: "AppCheck", platforms: [.macOS(.v14)],
     dependencies: [.package(path: "$HERE/MayankKit")],
     targets: [.executableTarget(name: "MayankApp", dependencies: [.product(name: "MayankKit", package: "MayankKit")])])
 SWIFT
-cd "$T" && swift build 2>&1 | tail -5
+cd "$T"
+# The build's own exit code is the script's: a pipe into tail would report success for a build that failed.
+rc=0
+swift build > "$T/build.log" 2>&1 || rc=$?
+tail -5 "$T/build.log"
+[ "$rc" -eq 0 ] || echo "typecheck-app: the app sources did not compile (swift build exit $rc)" >&2
+exit "$rc"
