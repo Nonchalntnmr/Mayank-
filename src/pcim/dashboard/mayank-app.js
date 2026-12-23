@@ -5517,11 +5517,22 @@ async function secNow() {
   return h;
 }
 function secDecideForm(wid, o) {
-  if (o.decision && o.decision.decision) return `<div class="rec">Decided: ${o.decision.decision === "revise" ? `revised to “${esc(trunc(o.decision.to || "", 160))}”` : "kept it"}, because ${esc(trunc(o.decision.why || "", 240))}</div>`;
+  if (o.decision && o.decision.decision) return `<div class="rec">Decided: ${o.decision.decision === "revise" ? `revised to “${esc(trunc(o.decision.to || "", 160))}”` : "kept it"}, because ${esc(trunc(o.decision.why || "", 240))}${o.decision.unless ? ` · would change your mind: ${esc(trunc(o.decision.unless, 200))}` : ""}</div>`;
   return `<details class="decide"><summary>record your decision</summary>
     <label class="rec" for="why-${esc(o.id)}">Why (required): what you concluded, on what grounds</label><textarea id="why-${esc(o.id)}" data-why rows="2"></textarea>
     <label class="rec" for="to-${esc(o.id)}">New wording (only to revise it)</label><input id="to-${esc(o.id)}" data-to>
+    <label class="rec" for="unless-${esc(o.id)}">What would change your mind (optional: later notes are checked against it)</label><input id="unless-${esc(o.id)}" data-unless>
     <div class="acts"><button data-decision="retain" data-w="${esc(wid)}" data-o="${esc(o.id)}">keep the hypothesis (retain)</button><button data-decision="revise" data-w="${esc(wid)}" data-o="${esc(o.id)}">revise it</button></div></details>`;
+}
+
+function secPrediction(r) {     // the person measured alone: what they expected, and how it went
+  const p = r.prediction, o = r.outcome;
+  let h = `<h4>What you expected</h4>`;
+  if (p) h += `<p class="rec">${p.confidence != null ? `${esc(p.confidence)}% sure it holds` : "no confidence given"}${p.expected ? ` · the threat you expected: “${esc(trunc(p.expected, 200))}” — ${p.matched ? `MAYANK found it too (${esc(p.matched)})` : "not among what MAYANK found"}` : ""} · ${p.before_results ? "given before any result" : "given after results"}</p>`;
+  else if (!r.stopped) h += `<div class="acts"><input data-psure placeholder="how sure it holds, 0-100" aria-label="How sure you are it holds, 0 to 100" style="max-width:190px"><input data-pexp placeholder="the threat you expect most" aria-label="The threat you expect most" style="max-width:300px"><button data-predict="${esc(r.id)}">keep (marked after results)</button></div>`;
+  else h += `<p class="rec">No prediction was recorded.</p>`;
+  if (o) h += `<p class="rec">How it went: it ${esc(o.value)} (${esc(secWhen(o.at))}).</p>`;
+  return h;
 }
 
 // ---- MIND: the hypotheses, then one record (contract mayank/1)
@@ -5541,7 +5552,7 @@ const secWhen = t => (STATIC ? "a made-up date" : when(t));
 function secRecord(r) {
   const a = r.assumptions || [], t = r.test;
   let h = `<h3 id="rec-top" tabindex="-1">The record</h3>${r.contract && r.contract !== "mayank/1" ? `<p class="rec" role="alert">This record is contract ${esc(r.contract)}; this page reads mayank/1, so some fields may be missing.</p>` : ""}
-    <h4>Wording</h4><p>${esc(r.hypothesis)}</p><p class="rec">watching since ${esc(secWhen(r.created))}${r.stopped ? " · stopped (the record stays)" : ""} · ${r.checked || 0} notes checked · ${r.calls || 0} model calls${r.cost_usd != null ? ` · $${(+r.cost_usd).toFixed(4)}` : ""}</p>`;
+    <h4>Wording</h4><p>${esc(r.hypothesis)}</p><p class="rec">watching since ${esc(secWhen(r.created))}${r.stopped ? " · stopped (the record stays)" : ""} · ${r.checked || 0} notes checked · ${r.calls || 0} model calls${r.cost_usd != null ? ` · $${(+r.cost_usd).toFixed(4)}` : ""}${r.method ? ` · new notes checked ${r.method === "two-step" ? "in two steps" : "in one call with your nearest notes"}` : ""}</p>` + secPrediction(r);
   if ((r.versions || []).length > 1) h += `<details><summary>${r.versions.length} versions of the wording</summary><ol class="items">${r.versions.map(v => `<li>${esc(v.wording)}<div class="rec">${esc(secWhen(v.at))}${v.why ? ` · because ${esc(trunc(v.why, 200))}` : ""}</div></li>`).join("")}</ol></details>`;
   h += `<h4>Assumptions</h4>` + (r.assumptions_unknown ? `<p class="rec">The model's reply could not be read, so this list is not "none".</p>` : "")
     + (a.length ? `<ul class="items">${a.map(x => `<li><span class="chip">${esc(x.status)}</span>${esc(x.text)}${x.was ? `<div class="rec">first worded: ${esc(trunc(x.was, 200))}</div>` : ""}
@@ -5565,7 +5576,7 @@ function secRecord(r) {
   const cnt = v => Array.isArray(v) ? v.length : (v || 0);
   h += `<h4>What the last test could not decide</h4>` + (t ? `<p class="rec">Tested ${esc(secWhen(t.at))} · considered ${cnt(t.considered)}, read ${cnt(t.notes)} notes · ${t.calls || 0} model calls${t.cost_usd != null ? ` · $${(+t.cost_usd).toFixed(4)}` : ""}</p>
       <ul class="items"><li>${cnt(t.unread)} could not be read</li><li>${cnt(t.unjudged)} were not judged</li><li>${cnt(t.unverified)} objections could not be verified against their source</li><li>${cnt(t.uncovered)} not covered</li></ul>` : `<p class="rec">No test has been recorded for this hypothesis.</p>`);
-  h += `<div class="acts"><button class="primary" id="mind-retest" data-w="${esc(r.id)}">Test again ${secMC()}</button>${r.stopped ? "" : `<button data-stop-watch="${esc(r.id)}">stop watching</button>`}</div>
+  h += `<div class="acts"><button class="primary" id="mind-retest" data-w="${esc(r.id)}">Test again ${secMC()}</button>${r.stopped ? "" : `<button data-stop-watch="${esc(r.id)}" data-outcome="held">stop: it held</button><button data-stop-watch="${esc(r.id)}" data-outcome="failed">stop: it failed</button><button data-stop-watch="${esc(r.id)}">stop watching</button>`}</div>
     <p class="rec">Test again re-reads your notes with the assumptions as you left them. It sends passages of your notes and the hypothesis to the AI model. Contract ${esc(r.contract || "mayank/1")}.</p>`;
   return h;
 }
@@ -5638,10 +5649,11 @@ function secWire(el, name) {
   });
   el.querySelectorAll("button[data-decision]").forEach(b => b.onclick = () => {
     const box = b.closest("details"), why = box.querySelector("[data-why]").value.trim(), to = box.querySelector("[data-to]").value.trim();
+    const unless = box.querySelector("[data-unless]") ? box.querySelector("[data-unless]").value.trim() : "";
     if (!why) { toast("Say why: the reasons are what the decision keeps.", 5000); box.querySelector("[data-why]").focus(); return; }
     if (b.dataset.decision === "revise" && !to) { toast("Write the new wording to revise it.", 5000); box.querySelector("[data-to]").focus(); return; }
     guard(b, () => secCall(`/v1/mayank/watches/${encodeURIComponent(b.dataset.w)}/alerts/${encodeURIComponent(b.dataset.o)}/decision`, "POST",
-      { decision: b.dataset.decision, why, ...(b.dataset.decision === "revise" ? { to } : {}) }), "Decision recorded");
+      { decision: b.dataset.decision, why, ...(b.dataset.decision === "revise" ? { to } : {}), ...(unless ? { unless } : {}) }), "Decision recorded");
   });
   el.querySelectorAll("button[data-assume]").forEach(b => b.onclick = () => {
     const text = b.closest("li").querySelector("[data-atext]").value.trim();
@@ -5662,7 +5674,14 @@ function secWire(el, name) {
   if (name === "mind" && $("#retract")) retractBlock();
   const rt = $("#mind-retest");
   if (rt) rt.onclick = () => { rt.textContent = "Testing: reading your notes…"; guard(rt, () => secCall(`/v1/mayank/watches/${encodeURIComponent(rt.dataset.w)}/retest`, "POST"), "Tested again"); };
-  el.querySelectorAll("button[data-stop-watch]").forEach(b => b.onclick = () => guard(b, () => secCall(`/v1/mayank/watches/${encodeURIComponent(b.dataset.stopWatch)}/stop`, "POST"), "Stopped watching: the record stays"));
+  el.querySelectorAll("button[data-stop-watch]").forEach(b => b.onclick = () => guard(b, () => secCall(`/v1/mayank/watches/${encodeURIComponent(b.dataset.stopWatch)}/stop`, "POST", b.dataset.outcome ? { outcome: b.dataset.outcome } : {}), b.dataset.outcome ? `Stopped: you said it ${b.dataset.outcome}` : "Stopped watching: the record stays"));
+  el.querySelectorAll("button[data-predict]").forEach(b => b.onclick = () => {
+    const box = b.closest("div"), sure = box.querySelector("[data-psure]").value.trim(), exp = box.querySelector("[data-pexp]").value.trim();
+    const n = sure === "" ? null : Number(sure);
+    if (n !== null && !(Number.isInteger(n) && n >= 0 && n <= 100)) { toast("How sure is a whole number from 0 to 100.", 4000); return; }
+    if (n === null && !exp) { toast("Give how sure you are, the threat you expect, or both.", 4000); return; }
+    guard(b, () => secCall(`/v1/mayank/watches/${encodeURIComponent(b.dataset.predict)}/prediction`, "POST", { ...(n !== null ? { confidence: n } : {}), ...(exp ? { expected: exp } : {}) }), "Kept, marked as after results");
+  });
   el.querySelectorAll("button[data-task]").forEach(b => b.onclick = () => guard(b, () => secCall(`/v1/tasks/${encodeURIComponent(b.dataset.id)}/${b.dataset.task}`, "POST"), b.dataset.task === "approve" ? "Approved: ALTER ran it" : "Denied"));
   el.querySelectorAll("button[data-aut]").forEach(b => b.onclick = () => {
     if (b.dataset.aut === "halt" && !confirm("Stop-all: no tool runs until you lift it. Go on?")) return;
