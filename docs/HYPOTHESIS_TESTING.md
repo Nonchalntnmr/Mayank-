@@ -164,6 +164,21 @@ false, without interrupting you. The digest counts slight ones as minor and list
 Assumption changes are kept in the record's assumption log. The audit log records each action, never the words. The
 record's shape is contract `mayank/1` ([MAYANK_API_V1.md](MAYANK_API_V1.md)).
 
+## You, measured alone
+
+Before `alter research start` reads your notes, it asks two things on a terminal: how sure you are that the
+hypothesis holds (0 to 100), and the threat you expect most. Either can be skipped, or given as `--predict 70` and
+`--expect "…"`.
+
+- **After the test,** it says whether MAYANK found the threat you expected. The match is by closeness in meaning,
+  with no model call. A miss means one of you missed something.
+- **When you stop watching,** `alter research stop WATCH --held|--failed` records how it went, and your prediction
+  is scored against that.
+- **In the report,** `alter research report` gives your calibration over your watches as a Brier score (0 is perfect;
+  always guessing 50 gives 0.25), and how often you saw the main threat coming.
+- **What it measures** is you, not MAYANK. A prediction given later (`alter research predict WATCH 40 "…"`) is marked
+  as given after results.
+
 ## Keep watching
 
 **How each new note is checked.** Since 2026-12-23 the default is one call. It holds the hypothesis, the 8 kept notes
