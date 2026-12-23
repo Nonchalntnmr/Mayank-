@@ -4,7 +4,148 @@ The running record of what MAYANK/ALTER demonstrably does, what changed and by h
 what comes next. Updated with the pull requests that change it. Numbers come from results files in `experiments/`;
 "live" means real models, "fixture" synthetic and offline.
 
-Last updated: 2026-12-09.
+Last updated: 2026-12-23.
+
+## State at main `be11f68` (2026-12-23): read this first
+
+Where this section and the older ones below disagree, this one is current. The older sections are as of 2026-12-09 to 2026-12-13 (#201), and are kept as history.
+
+### 1. Current state (main `be11f68`, 2026-12-23)
+
+- **Product.** MAYANK/ALTER is a local-first research assistant. It tests a researcher's hypothesis against their own
+  notes, keeps watching it as notes arrive, and keeps one record per hypothesis (contract `mayank/1`,
+  `docs/MAYANK_API_V1.md`). The record holds the wordings, the assumptions the person confirms or corrects, the
+  objections with passage-level provenance, the decisions with reasons (reopenable), the supporting notes, and what
+  the person expected before results.
+- **Surfaces.** The CLI (`alter research …`), the local HTTP API (127.0.0.1, bearer token), and the web page (Now,
+  Mind, Intentions, Authority, Capture). There is also an iOS prototype (`ios/`), never built for iOS.
+- **Users.** None yet. The researcher pilot is designed with a stop rule fixed before anyone starts
+  (`docs/release/RESEARCH_PILOT_PROTOCOL.md`), and has not run.
+- **Baseline tests.** The full suite at `be11f68` gave 2784 passed, 17 skipped and 1 expected failure, in 9 min 58 s. The
+  expected failure is the documented audit-checkpoint boundary.
+
+### 2. What the evidence says (pre-registered unless marked)
+
+| question | result | where |
+|---|---|---|
+| Does the watch catch threats better than checking each note alone? | Yes: 27% vs 67% already-answered objections raised, 89% vs 93% caught | experiments/watch/RESULTS.md |
+| …better than ordinary retrieval (8 nearest notes, one call)? | **No.** 91% vs 88% caught, 21% vs 18% repeats raised, at about 3 times the cost; not significant | experiments/watch/RESULTS.md, addendum |
+| Does a one-shot hypothesis test beat one well-prompted model call? | **No**, at equal list length | experiments/invalidate/RESULTS.md |
+| After an objection is resolved, does either design keep restatements quiet? | **No.** About 2/3 came back in both (preliminary) | experiments/reopen/RESULTS.md |
+| …when the check reads the researcher's decisions? | 3/31 restatements vs 9/31 without, defeaters 32/32 vs 30/32; not significant (p = 0.07) | experiments/reopen/RESULTS.md, addendum 2 |
+| Is the claim check's "near your records" trustworthy? | Wrong for 12% of claims the notes do not back (was 25%), default embedder only | experiments/claims/RESULTS.md |
+| Does MAYANK's own pipeline accept MAYANK's claims? | No: its strongest objections are the results above (not pre-registered) | experiments/dogfood/README.md |
+
+### 3. Architectural decisions
+
+| decision | why | where |
+|---|---|---|
+| One record per hypothesis on the watch, not the separate challenge/beliefs store | The watch already had stable ids, revision history, consent-aware retrieval and all three surfaces | #250 |
+| One-call retrieval is the watch's default detector; two-step is kept as an option | It matched the two-step check at about a third of the cost | #256 |
+| The default check reads the researcher's decisions | It targets the measured weakness: restatements of resolved objections | #258 |
+| Assumptions stay out of detection | Measured: showing them lowered recall (`watch.py` docstring) | watch.py |
+| The phone has no live connection | The server listens on 127.0.0.1 only; no pairing with per-device tokens over TLS exists | ios/README.md |
+| Merges go only through `scripts/merge_pr.py` (noreply identity, CI on the merge commit) | Branch protection, required checks, no personal address in history | docs/release/MERGING.md |
+
+### 4. Critical weaknesses and backlog
+
+Ranked. Each item has a root cause, an acceptance criterion and its status.
+
+1. **No differentiated value is proven yet.**
+   - Root cause: the pipeline was built before value was shown.
+   - Accept when: the pilot meets its continue thresholds (`docs/release/RESEARCH_PILOT_PROTOCOL.md`), or a held-out
+     run shows a significant advantage over retrieval. #258 points that way (3/31 vs 9/31, p = 0.07).
+   - Status: **open**. Needs users.
+2. **Third-party code ran in the origin that holds the token** (camera hands from a CDN, no CSP).
+   - Accept when: the files are local and SHA-256 pinned, `script-src 'self'`, and a test fails on an external
+     script origin.
+   - Status: **fixed in #262** (headless Chromium: the hand tracker loads under the policy, a CDN import is refused).
+3. **Security checks failed open, and audit gaps were silent** (`kernel/agents._scan`, the `kernel.run` audit
+   write, the queue worker, the history write, the Ctrl-C reconcile).
+   - Accept when: fault-injection tests show caution goes up and gaps are reported.
+   - Status: **fixed in #261** (3 of 5 new tests fail on main).
+4. **Execution and egress are split across paths.** There are four executors (kernel, goals, plan_exec, plain ask).
+   The egress guard covers memory items only (`sovereignty/egress.py:3`). The identity guard runs in goals only
+   (`goals.py:836`).
+   - Accept when: a test lists every path that calls a model or writes a file and shows each one goes through the
+     egress and identity checks.
+   - Status: **open**.
+5. **Model-written test code runs on the host by default, unconfined** (`sandbox.py`).
+   - Accept when: runs are confined by default where Seatbelt or bubblewrap exists, receipts say "confined", and a
+     test covers it.
+   - Status: **open**.
+6. **Heuristic scores read as probabilities.** The keyword softmax (`kernel/intent.py:43`) and the model's own stated
+   p (`intent_compiler.py:620`) are uncalibrated.
+   - Accept when: ECE is at most 0.05 on labelled held-out data, or the scores are renamed so they no longer read as
+     probabilities.
+   - Status: **open**.
+7. **Compute access is advice only.** `mesh.place` is not wired to routing (`mesh.py:286`).
+   - Accept when: routing uses placement for sensitive work, and a test proves that work never leaves trusted hosts.
+   - Status: **open**. The mission's "distributed compute" is aspirational today.
+8. **Code and docs have drifted:**
+   - orphan modules (`ask_rule.py`, `answer_receipt.py`, `intent_monitor.py`);
+   - a `neural` extra pointing at a missing `policy/neural.py`;
+   - README test counts (115, against 2784 run);
+   - "keeps watching" with no built-in scheduler;
+   - the module docstring of `watch.py` still describes the two-step check.
+
+   Accept when: CI fails on a new orphan module or on a missing file named in pyproject. Status: **open**.
+
+### 5. Failed approaches and lessons
+
+- **The watch's two-step design.** It was built as the differentiator and did not beat ordinary retrieval. Lesson:
+  compare against the simplest strong baseline before building on a design.
+- **The first claim-check set.** It was written by someone who had read the checker, so it overstated accuracy.
+  Lesson: an independent author writes the test sets, from definitions only.
+- **Dev gains in the claim check.** False warnings fell from 4 to 1 on dev, and the gain did not carry over to
+  held-out. Lesson: only held-out counts.
+- **A throwaway install** repointed the developer's real `~/.local/bin` links. Lesson: set `ALTER_BIN` as well as
+  `ALTER_HOME`.
+
+### 6. Verified improvements (most recent first)
+
+| change | measured | PR |
+|---|---|---|
+| The local page runs no third-party code (hands local, strict CSP) | Chromium: tracker loads under the policy, CDN refused | #262 |
+| Safety checks fail closed; audit gaps are said | fault-injection tests (3 of 5 fail on main) | #261 |
+| The page matches the terminal for predictions, outcomes and "what would change your mind" | headless Chromium: no errors, every action reached the API | #260 |
+| Predict before results; calibration (Brier) | tests; not yet measured on people | #259 |
+| The check reads decisions | 3/31 vs 9/31 restatements (p = 0.07) | #258 |
+| The pilot's stop rule and counts | tests | #257 |
+| Retrieval is the default | the experiments behind #256 | #256 |
+| Claim check: missing clause | false reassurance 25% → 12% held-out (p = 0.02) | #249 |
+
+### 7. Audit, 2026-12-23
+
+**Method.** An independent read-only agent read all 89 modules; the high findings were then reproduced before any
+fix. In summary:
+
+- **Implemented:** answering and routing, memory (bitemporal, deletion destroys keys), orchestration (governor on
+  every tool call), the hypothesis workflow, latency work (warm processes, caches), voice, camera hands (real
+  MediaPipe).
+- **Partial:**
+  - intent: the gate trusts the model's p, and "evolution" means only re-compiling;
+  - user modelling: nothing is inferred passively;
+  - the kernel: regex solvers, 13 of 88 held-out phrasings parsed, and the "twenty agents" mostly deterministic
+    functions;
+  - security: the chain is tamper-evident, not tamper-proof, and `master.key` sits beside the database;
+  - the web page: no automated accessibility test.
+- **Simulated, and labelled so:** XR, and the phone line (not run against the live service).
+- **Aspirational:** resource and compute discovery beyond suggesting unused features.
+- **Hard-coded output:** none found presented as intelligence. One case of framing: the page's starter questions call
+  template answers "intent".
+
+### 8. Blockers
+
+- **No users.** The pilot needs five researchers, recruited by the owner.
+- **No iOS build.** Xcode is not installed.
+- **The public site release** waits for the owner's approval.
+
+### 9. Next highest-impact action
+
+1. **Recruit the pilot (owner).** It is the only path to item 1.
+2. **Engineering:** item 4, one gate for every path that calls a model or writes a file. Then item 5, confinement by
+   default.
 
 ## Production
 
