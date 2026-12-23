@@ -22,6 +22,10 @@ from ..recall import recall
 from . import coding, decide, grounding, solvers, writing
 from .core import Agent, Budget, Result, Spec, current_attempt, in_attempt, key_of
 
+import logging
+
+log = logging.getLogger(__name__)
+
 FAST = Budget(seconds=10.0)
 MODEL = Budget(seconds=180.0, model_calls=1, usd=1.0, retries=1)
 READER = Budget(seconds=120.0, model_calls=1, usd=0.5, retries=1)
@@ -634,11 +638,14 @@ def _acts_on_world(t: str, verb: str) -> bool:
 
 
 def _scan(text: str) -> bool:
+    """Does the text try to steer the reader? A scanner that cannot run fails closed: the text is treated as possibly
+    holding instructions (more caution, never less), and the failure is logged."""
     try:
         from ..sovereignty.injection import scan
         return bool(scan(text))
-    except Exception:
-        return False
+    except Exception as e:   # an unreadable answer is never "clean"
+        log.warning("injection scan failed (%s): treating the text as possibly holding instructions", type(e).__name__)
+        return True
 
 
 # ================================================================== Execution

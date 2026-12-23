@@ -29,6 +29,10 @@ from . import coding, confine, core, decide
 from .agents import all_agents, content_words
 from .core import Bus, Node, Store, key_of, open_store, run_graph
 
+import logging
+
+log = logging.getLogger(__name__)
+
 DEFAULT_POLICY = {"weights": {}, "half_life_days": 30, "simulations": 800, "min_p": 0.2, "max_recoveries": 2,
                   "cache_days": 7, "optimize_every": 25, "workers": 8, "model_concurrency": 3,
                   "run_code": True, "tests": 8, "max_repairs": 2, "case_seconds": 2.0, "code_memory_mb": 512, "rewrite_versions": 3,
@@ -548,12 +552,16 @@ class Kernel:
         self.store.finish_run(ctx.run_id, status=status, ok=None if mode == "think" else verified, cls=ctx.cls, ms=round(ms, 2),
                               cost=cost, agents=len(ran), body=body)
         ctx.emit("run.done", None, status=status, verified=verified, ms=round(ms, 1), cost=cost, plan=route.get("plan"))
+        audited = None                       # None: this kernel keeps no audit chain; False: the write failed
         if self.audit:
             try:
                 self.ci.audit.append(self.uid, "kernel.run", run=ctx.run_id, cls=ctx.cls, status=status, agents=len(ran))
-            except Exception:
-                pass
-        return {"run": ctx.run_id, "mode": mode, "status": status, "cls": ctx.cls, "plan": route.get("plan"), "arm": route.get("arm"),
+                audited = True
+            except Exception as e:   # a gap in the chain is said, never silent
+                audited = False
+                log.warning("kernel.run %s was not written to the audit chain: %s", ctx.run_id, type(e).__name__)
+                ctx.emit("run.unaudited", None, reason=type(e).__name__)
+        return {"run": ctx.run_id, "mode": mode, "status": status, "audited": audited, "cls": ctx.cls, "plan": route.get("plan"), "arm": route.get("arm"),
                 "answer": (ans or {}).get("text"), "source": (ans or {}).get("source"), "verified": verified, "answers": answers,
                 "checks": (ver or {}).get("checks", []), "code": code, "coalition": choice.selected, "trace": choice.trace, "ran": ran,
                 "failed": failed, "skipped": skipped, "ms": round(ms, 1), "cost": cost, "state": s}

@@ -512,8 +512,9 @@ def main(argv=None) -> int:
         try:
             from . import queue
             queue.ensure_worker(home())
-        except Exception:   # never in the way of the command itself
-            pass
+        except Exception as e:   # never in the way of the command itself, but never silent either
+            print(f"mayank: the queue worker could not start ({type(e).__name__}); queued jobs wait until `mayank queue` "
+                  "runs them.", file=sys.stderr)
     if not a.cmd:
         print(f"MAYANK · created by {credit()}\n")
         print(__doc__.split("\n\n", 1)[1])

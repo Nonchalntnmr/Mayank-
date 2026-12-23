@@ -346,8 +346,8 @@ class Runtime:
                 try:
                     from ..front import add_turn
                     add_turn(kernel.store, sid, "kernel", x["run"], x.get("status"), t.question, text, {"sent": []})
-                except Exception:
-                    pass
+                except Exception as e:   # the answer stands; the person is told it is not in their history
+                    self.bus.emit("error", text=f"The answer is shown, but it was not saved to your history ({type(e).__name__}).")
         except Exception as e:
             t.error = f"{type(e).__name__}: {e}"[:300]
             self.bus.emit("error", text=t.error)
