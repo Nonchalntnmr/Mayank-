@@ -42,6 +42,7 @@
                                            sha256, decisions) and supporting notes; the record the page and API show
     alter research assume WATCH confirm|correct|drop|restore N|all ["words"] · add "words"
                                            your word on each assumption; retest WATCH tests again with them as left
+    alter hands [status | install]         camera hands' files, pinned and SHA-256 checked, served from this computer
     alter config [list | get KEY | set KEY VALUE]
                                            your settings: vault, vault.path, vault.exclude, vault.providers,
                                            github, memory, autonomy.mode, predictions (on|off: the question
@@ -2088,6 +2089,31 @@ def cmd_mayank(argv: list[str]) -> int:
 VOICE_PACKAGE = "kokoro-onnx==0.4.7"  # the [voice] extra in pyproject.toml
 
 
+def cmd_hands(argv: list[str]) -> int:
+    """Camera hands' files (hands.py): downloaded once, pinned and checked by SHA-256, then served by this computer."""
+    from . import hands
+    sub = argv[0] if argv else "status"
+    if sub == "status" and len(argv) <= 1:
+        st = hands.status()
+        print(f"camera hands' files: {'installed' if st['installed'] else 'not installed'} · MediaPipe {st['version']} · "
+              f"folder {st['dir']}")
+        if st["why"]:
+            print(f"  {st['why']}")
+        return 0 if st["installed"] else 1
+    if sub == "install" and len(argv) == 1:
+        print(f"Downloading camera hands' files (MediaPipe {hands.VERSION}, about 27 MB), each checked against its "
+              "pinned SHA-256:")
+        try:
+            d = hands.install()
+        except (hands.HandsUnavailable, OSError) as e:
+            print(f"alter hands: {e}", file=sys.stderr)
+            return 1
+        print(f"Done: {d}. The page now loads camera hands from this computer only.")
+        return 0
+    print("usage: alter hands [status | install]", file=sys.stderr)
+    return 2
+
+
 def cmd_voice(argv: list[str]) -> int:
     """MAYANK's natural voice (voice.py). No model call; nothing leaves this computer once installed."""
     import os
@@ -2947,7 +2973,7 @@ def main(argv: list[str] | None = None) -> int:
              "backup": cmd_backup, "restore": cmd_restore, "runs": cmd_runs,
              "approve": lambda a: cmd_resolve(a, True), "deny": lambda a: cmd_resolve(a, False), "pilot": cmd_pilot,
              "say": lambda a: cmd_event("steer", a), "pause": lambda a: cmd_event("pause", a),
-             "cancel": lambda a: cmd_event("cancel", a), "voice": cmd_voice, "mayank": cmd_mayank, "ci": T.main}
+             "cancel": lambda a: cmd_event("cancel", a), "voice": cmd_voice, "hands": cmd_hands, "mayank": cmd_mayank, "ci": T.main}
     try:
         if cmd in table:
             return table[cmd](rest)
