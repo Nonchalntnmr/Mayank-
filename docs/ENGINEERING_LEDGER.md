@@ -104,11 +104,19 @@ Ranked. Each item has a root cause, an acceptance criterion and its status.
    - Accept when: runs are confined by default where Seatbelt or bubblewrap exists, receipts say "confined", and a
      test covers it.
    - Status: **open**.
-6. **Heuristic scores read as probabilities.** The keyword softmax (`kernel/intent.py:43`) and the model's own stated
-   p (`intent_compiler.py:620`) are uncalibrated.
+6. **Heuristic scores read as probabilities.** The keyword softmax (`intent.py:43`; this entry used to say
+   `kernel/intent.py`, which does not exist) and the model's own stated p (`intent_compiler.py:620`) are uncalibrated.
    - Accept when: ECE is at most 0.05 on labelled held-out data, or the scores are renamed so they no longer read as
      probabilities.
-   - Status: **open**.
+   - Status: **fixed** by renaming (#271).
+     - Calibration could not be measured: the held-out intent sets record whether a plan should be ready or ask, not
+       which reading the person meant, so nothing scores the model's p. Labels would have to come from real use.
+     - What a person reads now names each score: the route's "keyword score" instead of `p=`; the gate's "the model
+       rates the most likely reading 0.45, under 0.6 (its own rating, not a measured probability)"; the plan view's
+       "Readings, as the model rates them". The keys, the thresholds and every decision are unchanged.
+     - Not in this item: the learned router's p (`routing_learned.py`) is a probability, temperature-calibrated on
+       out-of-fold logits. Its recorded ECE is 0.024 pooled; the mean over folds is 0.041 with the semantic embedder
+       and 0.063 with the hashing fallback, which is above 0.05. It is out-of-fold, not held-out.
 7. **Compute access is advice only.** `mesh.place` is not wired to routing (`mesh.py:286`).
    - Accept when: routing uses placement for sensitive work, and a test proves that work never leaves trusted hosts.
    - Status: **open**. The mission's "distributed compute" is aspirational today.
@@ -147,6 +155,7 @@ Ranked. Each item has a root cause, an acceptance criterion and its status.
 
 | change | measured | PR |
 |---|---|---|
+| Heuristic scores no longer read as probabilities (item 6) | 7 tests; with the old wording put back, 3 fail | #271 |
 | Every write gets the identity check; every model call and the write path are listed with their checks | 29 tests; with the queue's check taken out, 5 of them fail | #268 |
 | The iOS prototype reads the whole record | 18 Swift tests on macOS; not built for iOS (no Xcode) | #266 |
 | Approved plans get the identity check goals had | 5 tests: an identifier in a written file is reported by label, never by value; a clean file gives no warning; a failed check is said | #265 |
