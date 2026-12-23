@@ -69,6 +69,13 @@ One run each, used only to check the harness:
 - Each scenario has one objection and five arriving notes. Long histories, many decisions and context beyond a
   model's budget were not tested.
 - Only Haiku was used.
+- **The 24 pairs are not independent.** They come from 12 scenarios × 2 runs, and the sign test treats them as if
+  they were independent, so its p-values are, if anything, too small. Twelve scenarios cannot show a difference of
+  two alerts either way.
+- **What the counts measure.** Whether a note is announced comes from the watch's detect and answer steps
+  (`pcim.watch.check`), which this harness runs as the product does. Reopening (#251) decides only how an announced
+  objection is filed, on the resolved one or as a new one. It does not change these counts.
+- **Defeaters sit at the ceiling.** Both arms caught every one (24/24), so that measure cannot tell the arms apart.
 
 ## Files
 

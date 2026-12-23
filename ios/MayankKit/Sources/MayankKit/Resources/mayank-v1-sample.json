@@ -1,0 +1,159 @@
+{
+ "answered": [],
+ "assumption_log": [
+  {
+   "action": "correct",
+   "assumption": "a1",
+   "at": "2026-12-22T22:19:31.620790+00:00",
+   "text": "the loggers read within 0.2 C"
+  },
+  {
+   "action": "confirm",
+   "assumption": "a2",
+   "at": "2026-12-22T22:19:31.621108+00:00"
+  }
+ ],
+ "assumptions": [
+  {
+   "id": "a1",
+   "status": "corrected",
+   "text": "the loggers read within 0.2 C",
+   "was": "the loggers read true"
+  },
+  {
+   "id": "a2",
+   "status": "confirmed",
+   "text": "the blocks were measured at the same hour",
+   "was": null
+  }
+ ],
+ "assumptions_unknown": false,
+ "calls": 4,
+ "checked": 0,
+ "contract": "mayank/1",
+ "cost_usd": 0.004,
+ "counts": {
+  "answered": 0,
+  "assumptions": {
+   "added": 0,
+   "confirmed": 1,
+   "corrected": 1,
+   "dropped": 0,
+   "proposed": 0
+  },
+  "open": 1,
+  "reopened": 0,
+  "resolved": 1,
+  "support": 1
+ },
+ "created": "2026-12-22T22:19:31.620266+00:00",
+ "history": [
+  {
+   "alert": "mem_30ffd14d4abc4878bf7d",
+   "alert_text": "Humidity sensors failed on the hottest days",
+   "at": "2026-12-22T22:19:31.623922+00:00",
+   "decision": "retain",
+   "hypothesis": "Street trees cool city blocks",
+   "objection": "obj_6cbd4b439662",
+   "why": "the humid days were excluded before the analysis"
+  }
+ ],
+ "hypothesis": "Street trees cool city blocks",
+ "id": "wat_e4832eefdff84834b5d7",
+ "model": "m-1",
+ "objections": [
+  {
+   "addressed": null,
+   "assumption": "the loggers read true",
+   "assumption_status": "corrected",
+   "at": "2026-12-22T22:19:31.620269+00:00",
+   "cleared_by_edit": null,
+   "decision": null,
+   "decisions": [],
+   "doubted": null,
+   "edited": null,
+   "feedback": null,
+   "file": "methods.md",
+   "id": "obj_58b1ef453347",
+   "note": "mem_5f98edcc73fd49629a5e",
+   "origin": "test",
+   "reopened": null,
+   "sha256": "0d2ca07625fc7c46cd11ec002567cab29603e5d24becb1bc95f52ee9a87fc55e",
+   "source": "notes",
+   "state": "open",
+   "strength": "strong",
+   "target": "a1",
+   "text": "The new thermistors drift 2 C in humid air.",
+   "type": "confound",
+   "why": "drift"
+  },
+  {
+   "addressed": null,
+   "assumption": "the loggers read within 0.2 C",
+   "assumption_status": "corrected",
+   "at": "2026-12-22T22:19:31.623554+00:00",
+   "cleared_by_edit": null,
+   "decision": {
+    "at": "2026-12-22T22:19:31.623922+00:00",
+    "decision": "retain",
+    "why": "the humid days were excluded before the analysis"
+   },
+   "decisions": [
+    {
+     "at": "2026-12-22T22:19:31.623922+00:00",
+     "decision": "retain",
+     "why": "the humid days were excluded before the analysis"
+    }
+   ],
+   "doubted": null,
+   "edited": null,
+   "feedback": null,
+   "file": null,
+   "id": "obj_6cbd4b439662",
+   "note": "mem_30ffd14d4abc4878bf7d",
+   "origin": "test",
+   "reopened": null,
+   "sha256": "95449a8770d4b9629a1165fcfa3bec625226dc67cf19cd40b104631a65e47c3d",
+   "source": "user",
+   "state": "resolved",
+   "strength": "strong",
+   "target": "a1",
+   "text": "Humidity sensors failed on the hottest days",
+   "type": "confound",
+   "why": "drift"
+  }
+ ],
+ "provider": "anthropic",
+ "stopped": false,
+ "support": [
+  {
+   "assumption": "the loggers read within 0.2 C",
+   "note": "mem_f49b4a37c9bd40ce95fe",
+   "origin": "methods.md",
+   "sha256": "af598aca7458fd35a439035ba5e4bbd3e1fab4246f700c5b8f4142cb248fdd4b",
+   "source": "notes",
+   "target": "a1",
+   "text": "Loggers were calibrated in June against a reference thermometer.",
+   "why": "drift"
+  }
+ ],
+ "test": {
+  "at": "2026-12-22T22:19:31.623554+00:00",
+  "calls": 4,
+  "considered": 4,
+  "cost_usd": 0.004,
+  "id": "inv_5b3d105f35dc4a33b0a2",
+  "notes": 4,
+  "uncovered": [],
+  "unjudged": 0,
+  "unread": [],
+  "unverified": 0
+ },
+ "versions": [
+  {
+   "at": "2026-12-22T22:19:31.620266+00:00",
+   "why": null,
+   "wording": "Street trees cool city blocks"
+  }
+ ]
+}
