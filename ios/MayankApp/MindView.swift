@@ -4,7 +4,16 @@ import MayankKit
 struct MindView: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
-        List(model.records) { r in
+        List {
+            Section("You, measured") { CalibrationView(calibration: Calibration(model.records)) }
+                .listRowBackground(Theme.panel)
+            Section("Hypotheses") { ForEach(model.records) { r in row(r) } }
+        }
+        .navigationTitle("Mind").inlineTitle()
+        .chrome()
+    }
+
+    func row(_ r: WatchRecord) -> some View {
             NavigationLink {
                 RecordView(watchID: r.id)
             } label: {
@@ -19,9 +28,32 @@ struct MindView: View {
                 }
             }
             .listRowBackground(Theme.panel)
+    }
+}
+
+/// The person measured alone, across the loaded records: the same totals the server's watch report gives.
+struct CalibrationView: View {
+    let calibration: Calibration
+    var body: some View {
+        let c = calibration
+        VStack(alignment: .leading, spacing: 4) {
+            Text("\(c.predictions) prediction\(c.predictions == 1 ? "" : "s"), \(c.outcomes) verdict\(c.outcomes == 1 ? "" : "s")")
+            if c.expectedThreatGiven > 0 {
+                Text("You named the threat you expected \(c.expectedThreatGiven) time\(c.expectedThreatGiven == 1 ? "" : "s"); MAYANK found it too \(c.expectedThreatFound) time\(c.expectedThreatFound == 1 ? "" : "s").")
+                    .font(.footnote)
+            }
+            if let b = c.brier {
+                Text("Brier \(b, specifier: "%.3f") over \(c.scored) scored (0 is perfect; always saying 50 scores 0.25)")
+                    .font(.footnote)
+            } else {
+                Text("Not scored yet: a score needs how sure you were and your verdict on the same hypothesis.")
+                    .font(.footnote).foregroundStyle(Theme.dim)
+            }
+            if c.predictions > c.beforeResults {
+                Text("\(c.predictions - c.beforeResults) given after results were shown, so they say less.")
+                    .font(.footnote).foregroundStyle(Theme.dim)
+            }
         }
-        .navigationTitle("Mind").inlineTitle()
-        .chrome()
     }
 }
 
@@ -32,10 +64,18 @@ struct RecordView: View {
     @State private var correctionText = ""
     @State private var adding = false
     @State private var newText = ""
+    @State private var predicting = false
+    @State private var sure = ""
+    @State private var expected = ""
+    @State private var reopenRef: String?
+    @State private var reopenWhy = ""
 
     var body: some View {
         if let r = model.record(id: watchID) {
             List {
+                if let e = model.lastError {      // a draft the phone refused says why, here, not nowhere
+                    Section { Text(e).foregroundStyle(Theme.copper) }.listRowBackground(Theme.panel)
+                }
                 Section("Wording") {
                     Text(r.hypothesis).font(.title3)
                     ForEach(Array(r.versions.enumerated().reversed()), id: \.offset) { i, v in
@@ -45,6 +85,44 @@ struct RecordView: View {
                             if let why = v.why { Text("why: \(why)").font(.footnote).foregroundStyle(Theme.dim) }
                             if let at = v.at { Mono(at) }
                         }
+                    }
+                    if let m = r.method { Text("Checks each new note with \(m.plain).").font(.footnote).foregroundStyle(Theme.dim) }
+                }.listRowBackground(Theme.panel)
+
+                Section("What you expected") {
+                    if let p = r.prediction {
+                        Text(p.confidence.map { "\($0)% sure it holds" } ?? "no confidence given")
+                        if let e = p.expected {
+                            Text("the threat you expected: \(e)")
+                            Text(p.matched.map { "MAYANK found it too (\($0))" } ?? "not among what MAYANK found")
+                                .font(.footnote).foregroundStyle(p.matched == nil ? Theme.dim : Theme.cyan)
+                        }
+                        Text(p.beforeResults ? "given before any result" : "given after results")
+                            .font(.footnote).foregroundStyle(Theme.dim)
+                    } else if !r.stopped {
+                        Button("Say how sure you are") { sure = ""; expected = ""; predicting = true }
+                    } else {
+                        Text("No prediction was recorded.").foregroundStyle(Theme.dim)
+                    }
+                    if let o = r.outcome {
+                        Text("How it went: it \(o.value.raw)")
+                        if let at = o.at { Mono(at) }
+                    }
+                    if let b = r.brier {
+                        Text("Brier \(b, specifier: "%.3f") for this hypothesis (0 is perfect; always 50 scores 0.25)")
+                            .font(.footnote)
+                    }
+                    ForEach(model.pending.filter { p in
+                        guard p.watchID == r.id else { return false }
+                        switch p.kind { case .predict, .stop, .method: return true; default: return false }
+                    }) { d in
+                        VStack(alignment: .leading) { Text("draft: \(d.kind.summary)").font(.caption); DraftNote() }
+                    }
+                    if !r.stopped {
+                        HStack {
+                            Button("Stop: it held") { model.draft(.stop(outcome: .held), watchID: r.id) }
+                            Button("Stop: it failed") { model.draft(.stop(outcome: .failed), watchID: r.id) }
+                        }.buttonStyle(.bordered).font(.footnote)
                     }
                 }.listRowBackground(Theme.panel)
 
@@ -87,6 +165,28 @@ struct RecordView: View {
                         }
                     }
                 }.listRowBackground(Theme.panel)
+
+                if !r.quietByYourReasons.isEmpty {
+                    Section("Kept quiet only by your own earlier reasons") {
+                        Text("A reason is not evidence. If one of these should stand, open it again, saying why; nothing is deleted.")
+                            .font(.footnote).foregroundStyle(Theme.dim)
+                        ForEach(Array(r.quietByYourReasons.enumerated()), id: \.offset) { _, x in
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(x.text ?? "")
+                                if let n = x.note {
+                                    ForEach(model.pending.filter { p in
+                                        if p.watchID == r.id, case .reopen(let ref, _) = p.kind { return ref == n }
+                                        return false
+                                    }) { d in
+                                        VStack(alignment: .leading) { Text("draft: \(d.kind.summary)").font(.caption); DraftNote() }
+                                    }
+                                    Button("Open it again") { reopenWhy = ""; reopenRef = n }
+                                        .buttonStyle(.bordered).font(.footnote)
+                                }
+                            }
+                        }
+                    }.listRowBackground(Theme.panel)
+                }
 
                 Section("Decision history") {
                     if r.history.isEmpty { Text("No decisions yet.").foregroundStyle(Theme.dim) }
@@ -134,6 +234,28 @@ struct RecordView: View {
                     correcting = nil
                 }
                 Button("Cancel", role: .cancel) { correcting = nil }
+            } message: { Text("Saved as a draft on this phone only.") }
+            .alert("How sure are you it holds?", isPresented: $predicting) {
+                TextField("0 to 100", text: $sure)
+                TextField("The threat you expect most", text: $expected)
+                Button("Keep draft") {
+                    let n = sure.trimmingCharacters(in: .whitespaces)
+                    let e = expected.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !n.isEmpty && Int(n) == nil {
+                        model.lastError = PendingError.confidenceRange.localizedDescription
+                    } else {
+                        model.draft(.predict(confidence: Int(n), expected: e.isEmpty ? nil : e), watchID: r.id)
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: { Text("Kept on this phone as a draft, marked as after results.") }
+            .alert("Open it again", isPresented: Binding(get: { reopenRef != nil }, set: { if !$0 { reopenRef = nil } })) {
+                TextField("Why it should stand", text: $reopenWhy)
+                Button("Keep draft") {
+                    if let ref = reopenRef { model.draft(.reopen(ref: ref, why: reopenWhy), watchID: r.id) }
+                    reopenRef = nil
+                }
+                Button("Cancel", role: .cancel) { reopenRef = nil }
             } message: { Text("Saved as a draft on this phone only.") }
             .alert("Add an assumption", isPresented: $adding) {
                 TextField("Assumption", text: $newText)

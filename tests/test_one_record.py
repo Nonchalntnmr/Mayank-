@@ -210,6 +210,8 @@ def test_a_retest_during_a_check_keeps_its_objections(started):
 ROOT = __import__("pathlib").Path(__file__).resolve().parents[1]
 SCHEMA = ROOT / "docs" / "api" / "mayank-v1.schema.json"
 SAMPLE = ROOT / "docs" / "api" / "mayank-v1-sample.json"
+IOS_SAMPLES = (ROOT / "ios" / "MayankKit" / "Sources" / "MayankKit" / "Resources" / "mayank-v1-sample.json",
+               ROOT / "ios" / "MayankKit" / "Tests" / "MayankKitTests" / "Resources" / "mayank-v1-sample.json")
 
 
 def _valid(x, s, path="$"):
@@ -251,7 +253,16 @@ def test_the_record_and_its_sample_keep_to_contract_mayank_1(started):
     schema = json.loads(SCHEMA.read_text())
     _valid(rec, schema)
     if os.environ.get("PCIM_WRITE_SAMPLE"):
-        SAMPLE.write_text(json.dumps(rec, indent=1, sort_keys=True) + "\n")
+        for p in (SAMPLE, *IOS_SAMPLES):
+            p.write_text(json.dumps(rec, indent=1, sort_keys=True) + "\n")
     sample = json.loads(SAMPLE.read_text())
     _valid(sample, schema)
     assert {o["state"] for o in sample["objections"]} == {"open", "resolved"} and sample["support"]
+
+
+def test_the_ios_app_reads_the_same_sample():
+    """The iOS package bundles the contract's sample twice (for the app and for its tests). A copy that drifts from
+    docs/api/mayank-v1-sample.json tests the Swift models against a record the server no longer writes."""
+    for p in IOS_SAMPLES:
+        assert p.read_bytes() == SAMPLE.read_bytes(), \
+            f"{p.relative_to(ROOT)} differs from the contract's sample: PCIM_WRITE_SAMPLE=1 writes all three"

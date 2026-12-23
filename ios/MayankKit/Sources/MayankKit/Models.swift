@@ -113,6 +113,52 @@ public enum DecisionKind: LenientEnum {
     }
 }
 
+/// How a watch checks each new note: `retrieval` (the default since #256: one call with the kept notes nearest it)
+/// or `two-step` (detect a threat, then look for an answer among the kept notes).
+public enum WatchMethod: LenientEnum {
+    case retrieval, twoStep, unknown(String)
+    public init(raw: String) {
+        switch raw {
+        case "retrieval": self = .retrieval
+        case "two-step": self = .twoStep
+        default: self = .unknown(raw)
+        }
+    }
+    public var raw: String {
+        switch self {
+        case .retrieval: "retrieval"
+        case .twoStep: "two-step"
+        case .unknown(let s): s
+        }
+    }
+    public var plain: String {
+        switch self {
+        case .retrieval: "one call with the kept notes nearest each new note"
+        case .twoStep: "two steps: find a threat, then look for an answer among the kept notes"
+        case .unknown(let s): s
+        }
+    }
+}
+
+/// The person's own verdict when they stopped watching: what their earlier prediction is scored against.
+public enum OutcomeValue: LenientEnum {
+    case held, failed, unknown(String)
+    public init(raw: String) {
+        switch raw {
+        case "held": self = .held
+        case "failed": self = .failed
+        default: self = .unknown(raw)
+        }
+    }
+    public var raw: String {
+        switch self {
+        case .held: "held"
+        case .failed: "failed"
+        case .unknown(let s): s
+        }
+    }
+}
+
 // MARK: - Loose JSON for fields whose shape the contract leaves open
 
 public enum JSONValue: Codable, Hashable, Sendable {
@@ -137,6 +183,17 @@ public enum JSONValue: Codable, Hashable, Sendable {
         case .object(let v): try c.encode(v)
         }
     }
+    /// Python's truth test, which is how the server reads these fields: null, false, 0, "", [] and {} are false.
+    public var truthy: Bool {
+        switch self {
+        case .null: false
+        case .bool(let v): v
+        case .number(let v): v != 0
+        case .string(let v): !v.isEmpty
+        case .array(let v): !v.isEmpty
+        case .object(let v): !v.isEmpty
+        }
+    }
 }
 
 // MARK: - Records
@@ -159,6 +216,8 @@ public struct Decision: Codable, Hashable, Sendable {
     public var why: String?
     public var at: String?
     public var to: String?
+    /// What would change the person's mind, in their words. Later notes are checked against it.
+    public var unless: String?
 }
 
 public struct Objection: Codable, Hashable, Sendable, Identifiable {
@@ -185,14 +244,22 @@ public struct Objection: Codable, Hashable, Sendable, Identifiable {
     public var clearedByEdit: JSONValue?
     public var reopened: JSONValue?
     public var at: String?
+    /// Which argument of the last test this objection belongs to (threats that make the same argument share one).
+    public var argument: String?
+    /// As the server sent it; read `isMaterial`, which also covers a record from before the field existed.
+    public var material: Bool?
 
     enum CodingKeys: String, CodingKey {
         case id, origin, state, note, text, source, file, sha256, why, type, strength, target, assumption
         case assumptionStatus = "assumption_status"
         case decision, decisions, feedback, addressed, doubted, edited
         case clearedByEdit = "cleared_by_edit"
-        case reopened, at
+        case reopened, at, argument, material
     }
+
+    /// Whether it could change the conclusion: not slight, and not doubted by the person. The server's rule, applied
+    /// here when an older record has no `material` field.
+    public var isMaterial: Bool { material ?? (strength != .slight && !(doubted?.truthy ?? false)) }
 
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -219,6 +286,8 @@ public struct Objection: Codable, Hashable, Sendable, Identifiable {
         clearedByEdit = try c.decodeIfPresent(JSONValue.self, forKey: .clearedByEdit)
         reopened = try c.decodeIfPresent(JSONValue.self, forKey: .reopened)
         at = try c.decodeIfPresent(String.self, forKey: .at)
+        argument = try c.decodeIfPresent(String.self, forKey: .argument)
+        material = try c.decodeIfPresent(Bool.self, forKey: .material)
     }
 }
 
@@ -229,9 +298,23 @@ public struct Answered: Codable, Hashable, Sendable {
     public var answeredBy: String?
     public var origin: String?
     public var at: String?
+    /// The threat was kept quiet only by the person's own earlier reasons. A reason is not evidence, so every
+    /// interface shows these instead of hiding them, and the person can open one again.
+    public var byYourReasons: Bool
     enum CodingKeys: String, CodingKey {
         case note, text, why, origin, at
         case answeredBy = "answered_by"
+        case byYourReasons = "by_your_reasons"
+    }
+    public init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        note = try c.decodeIfPresent(String.self, forKey: .note)
+        text = try c.decodeIfPresent(String.self, forKey: .text)
+        why = try c.decodeIfPresent(String.self, forKey: .why)
+        answeredBy = try c.decodeIfPresent(String.self, forKey: .answeredBy)
+        origin = try c.decodeIfPresent(String.self, forKey: .origin)
+        at = try c.decodeIfPresent(String.self, forKey: .at)
+        byYourReasons = try c.decodeIfPresent(Bool.self, forKey: .byYourReasons) ?? false
     }
 }
 
@@ -244,6 +327,45 @@ public struct Support: Codable, Hashable, Sendable {
     public var why: String?
     public var target: String?
     public var assumption: String?
+    /// A second read confirmed the support; absent in records from before the field existed.
+    public var verified: Bool?
+}
+
+/// What the person expected: how sure they were that the hypothesis holds (0 to 100) and the threat they expected
+/// most, matched against the objections found. MAYANK measuring the person, not itself.
+public struct Prediction: Codable, Hashable, Sendable {
+    public var at: String?
+    public var confidence: Int?
+    public var expected: String?
+    /// The objection the expected threat matched, if any: the person saw the main threat coming.
+    public var matched: String?
+    public var similarity: Double?
+    /// Given before any result was shown. Phone and web both record theirs as after results.
+    public var beforeResults: Bool
+    enum CodingKeys: String, CodingKey {
+        case at, confidence, expected, matched, similarity
+        case beforeResults = "before_results"
+    }
+    public init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        at = try c.decodeIfPresent(String.self, forKey: .at)
+        if let n = try? c.decodeIfPresent(Int.self, forKey: .confidence) {
+            confidence = n
+        } else if let x = try? c.decodeIfPresent(Double.self, forKey: .confidence), x.isFinite {
+            confidence = Int(x.rounded())    // 70.0 is still 70: a number written as a float never breaks a record
+        } else {
+            confidence = nil
+        }
+        expected = try c.decodeIfPresent(String.self, forKey: .expected)
+        matched = try c.decodeIfPresent(String.self, forKey: .matched)
+        similarity = try? c.decodeIfPresent(Double.self, forKey: .similarity)
+        beforeResults = (try? c.decodeIfPresent(Bool.self, forKey: .beforeResults)) ?? false
+    }
+}
+
+public struct Outcome: Codable, Hashable, Sendable {
+    public var value: OutcomeValue
+    public var at: String?
 }
 
 public struct TestSummary: Codable, Hashable, Sendable {
@@ -337,6 +459,10 @@ public struct WatchRecord: Codable, Hashable, Sendable, Identifiable {
     public var checked: Int?
     public var calls: Int?
     public var costUSD: Double?
+    /// Absent in records from before the field existed; the server read those as `two-step`.
+    public var method: WatchMethod?
+    public var prediction: Prediction?
+    public var outcome: Outcome?
 
     enum CodingKeys: String, CodingKey {
         case contract, id, created, hypothesis, versions, stopped, provider, model, assumptions
@@ -345,7 +471,25 @@ public struct WatchRecord: Codable, Hashable, Sendable, Identifiable {
         case assumptionLog = "assumption_log"
         case counts, checked, calls
         case costUSD = "cost_usd"
+        case method, prediction, outcome
     }
+
+    /// The squared error of the person's stated confidence against their own verdict (a Brier score for one
+    /// hypothesis), as the server scores it. Nil until both exist. 0 is perfect; always saying 50 scores 0.25.
+    public var brier: Double? {
+        guard let c = prediction?.confidence, let o = outcome?.value else { return nil }
+        let hit: Double
+        switch o {
+        case .held: hit = 1
+        case .failed: hit = 0
+        case .unknown: return nil
+        }
+        let d = Double(c) / 100 - hit
+        return d * d
+    }
+
+    /// Threats kept quiet only by the person's own earlier reasons, never hidden (see `Answered.byYourReasons`).
+    public var quietByYourReasons: [Answered] { answered.filter(\.byYourReasons) }
 
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -369,5 +513,32 @@ public struct WatchRecord: Codable, Hashable, Sendable, Identifiable {
         checked = try c.decodeIfPresent(Int.self, forKey: .checked)
         calls = try c.decodeIfPresent(Int.self, forKey: .calls)
         costUSD = try c.decodeIfPresent(Double.self, forKey: .costUSD)
+        method = try c.decodeIfPresent(WatchMethod.self, forKey: .method)
+        prediction = try c.decodeIfPresent(Prediction.self, forKey: .prediction)
+        outcome = try c.decodeIfPresent(Outcome.self, forKey: .outcome)
+    }
+}
+
+/// The person measured alone, across records: what the server's watch report totals, from the same fields.
+public struct Calibration: Hashable, Sendable {
+    public var predictions: Int
+    public var beforeResults: Int
+    public var expectedThreatGiven: Int
+    public var expectedThreatFound: Int
+    public var outcomes: Int
+    public var scored: Int
+    /// Mean Brier score over the records with both a confidence and a verdict; nil when there are none.
+    public var brier: Double?
+
+    public init(_ records: [WatchRecord]) {
+        let preds = records.compactMap(\.prediction)
+        predictions = preds.count
+        beforeResults = preds.filter(\.beforeResults).count
+        expectedThreatGiven = preds.filter { ($0.expected ?? "").isEmpty == false }.count
+        expectedThreatFound = preds.filter { $0.matched != nil }.count
+        outcomes = records.filter { $0.outcome != nil }.count
+        let scores = records.compactMap(\.brier)
+        scored = scores.count
+        brier = scores.isEmpty ? nil : scores.reduce(0, +) / Double(scores.count)
     }
 }
