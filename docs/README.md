@@ -15,6 +15,7 @@ superseded them. Dates are the last commit date.
 - `docs/MAYANK_PHONE.md`: MAYANK by phone: a Twilio number, the PIN before any model, OpenAI's Realtime SIP connector, the tools a call may use and what it can never do; built and tested with stand-ins, not yet run with a real call, and the steps that are the owner's (2026-12-15).
 - `docs/MAYANK_CLI.md`: `mayank` from any terminal: the front door over the kernel, ALTER's goals and questions; routing with no model, the JSON schema and exit codes for scripts, the session, the installer, what was measured, and the decisions behind it (2026-12-15).
 - `docs/MAYANK_KERNEL.md`: MAYANK's kernel and the `mayank` command: twenty agents, one store, one scheduler; how a run goes, the mathematics it uses, what is done and its limits (2026-12-06).
+- `docs/MAYANK_PAGE.md`: the MAYANK page's five sections (Now, Mind, Intentions, Authority, Capture), the endpoint each reads, the demonstration badge and the gaps (2026-12-22).
 - `docs/MAYANK_TERMINAL.md`: `mayank` in the terminal and `mayank cockpit`: one runtime, two windows, the shared session log and its events, what every visual means, what was measured and what is not done (2026-12-17).
 - `docs/BELIEFS.md`: how beliefs and their calibration work (2026-11-28).
 - `docs/HYPOTHESIS_TESTING.md`: test a hypothesis against your notes, then keep watching it; what leaves your computer, and what was measured (2026-12-13).
