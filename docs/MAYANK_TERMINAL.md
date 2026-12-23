@@ -217,8 +217,9 @@ How often the states are wrong was measured on a fresh set that an independent a
 from 20 fields; the [results](../experiments/claims/RESULTS.md) give every figure. The held-out half was never used
 to build the check, and the figures below use the default embedder.
 
-- **"near your records":** wrong for 7 of 60 claims the notes do not back (12%; it was 25% before the
-  missing-clause rule).
+- **"near your records":** wrong for 7 of 60 claims the notes do not back (12%, 95% interval 6% to 22%; it was 25%
+  before the missing-clause rule). With the lexical embedder (hashing-512, used when the semantic extra is not
+  installed) it went from 7 to 6, not a significant change.
 - **"a record may say otherwise":** fires on 7 of 55 claims that nothing contradicts (13%).
 - **Missed support:** 7 of 20 claims the notes do back are not shown as near.
 

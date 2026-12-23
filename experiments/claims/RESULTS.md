@@ -68,7 +68,8 @@ false reassurance did carry over.
 
 - Two-word runs cannot be told from paraphrase by length ("effect size" for "d").
 - The comparison case was partial on main only by accident: a function word ("than" for "and") was read as a
-  changed word. That rule is now fixed, so the case reads as aligned.
+  changed word. That rule was fixed in the change itself (`ee4fffa`, committed before the held-out run), so the case
+  reads as aligned.
 
 **False warnings (7):**
 
@@ -91,6 +92,18 @@ time.
   at, not a verdict.
 - These figures come from constructed English research notes by one author, one claim at a time. Real notes and
   real answers will differ.
+
+## Limits of this test
+
+- **Independence.** Cases cluster in 10 notebooks, so they are not independent. McNemar treats them as if they
+  were, which makes its p-values, if anything, too small.
+- **Who read what.** The same agent built the change and ran the held-out comparison. That no held-out case was read
+  before the final run rests on its own report. The git order is checkable: protocol `2299e78`, change `ee4fffa`,
+  results `7738756`.
+- **The threshold.** The three-word threshold was set on dev. Five of the seven remaining false reassurances on
+  held-out are two-word clauses, just below it.
+- **The CI embedder.** With hashing-512, the embedder CI and `--no-semantic` installs use, the change moved false
+  reassurance from 7 to 6 of 60, not significantly. The 12% headline is the default embedder's figure.
 
 ## Files
 
