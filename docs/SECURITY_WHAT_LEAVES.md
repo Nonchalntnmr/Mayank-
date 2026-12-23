@@ -181,6 +181,20 @@ the rest of it and never sent.
 - **Audit.** `session.credential_withheld` (source, count, kinds) and
   `session.credential_write_refused`. Never a value.
 
+**Your identifiers in what a model writes.** A model sees your context, so it can copy an identifier
+from it into a file; it once wrote the owner's name into a test. Every write is checked as it is
+carried out, whichever path proposed it (`ci do`, the page, the API, a goal, a plan):
+`TaskQueue._identity_check` looks in the written file for this machine's account email, names,
+`$USER`, home path, hostname and git identity (`identity_guard`).
+- **What happens.** The write stands. Hits are reported by label, never by value.
+- **What the person sees.** A line in the session's transcript and a notice for the turn: "WARNING:
+  <file> now holds your personal identifiers (<labels>): review it before you commit or push."
+  Goals and plans also list, when they finish, every file they wrote that holds one.
+- **What the model is told.** The labels, so that it can take them out.
+- **A check that cannot run** says so (`identifiers_unchecked` on the task), and is never passed off
+  as clean.
+- **Audit.** `task.identifiers` (task, labels) and `task.identity_unchecked` (task, the error's type).
+
 ## 7. What stays on the machine
 
 - The store (`pcim.db`), its key (`master.key`) and `token` are in `$PCIM_HOME`.

@@ -1,9 +1,11 @@
-"""Personal identifiers in the files a goal wrote.
+"""Personal identifiers in the files a model wrote.
 
 ALTER sees the person's context: their vault, their git history, their account. A model can copy
 an identifier from that context into code. It did so once in a live run, writing the owner's name
-into a test as the test user. This check runs when a goal finishes. It looks for this machine's
-identifiers in every file the goal wrote, and reports each hit by label and file, never by value.
+into a test as the test user. The queue runs this check on every write as it is carried out
+(TaskQueue._identity_check), whichever path proposed it; goals and plans run it again over every
+file they wrote when they finish. It looks for this machine's identifiers and reports each hit by
+label and file, never by value.
 
 The identifiers are read at run time, the same set the CLI identity probe and
 scripts/scan_identity.py use:
