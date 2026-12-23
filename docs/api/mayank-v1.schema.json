@@ -504,6 +504,18 @@
     "retrieval",
     "two-step"
    ]
+  },
+  "prediction": {
+   "type": [
+    "object",
+    "null"
+   ]
+  },
+  "outcome": {
+   "type": [
+    "object",
+    "null"
+   ]
   }
  }
 }

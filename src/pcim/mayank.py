@@ -1813,10 +1813,60 @@ def watches(ci, uid: str) -> dict:
                         for w in ws_]}
 
 
-def watch_stop(ci, uid: str, watch_id: str) -> dict:
-    _update_watch(ci, uid, watch_id, lambda w: w.__setitem__("stopped", True))
-    ci.audit.append(uid, "mayank.watch.stop", watch=watch_id)
-    return {"id": watch_id, "stopped": True}
+OUTCOMES = ("held", "failed")
+
+
+def watch_stop(ci, uid: str, watch_id: str, outcome: str | None = None) -> dict:
+    """Stop watching; with `outcome`, the person's own verdict on the hypothesis (held or failed), which is what their
+    earlier prediction is scored against. The record stays."""
+    from .types import utcnow
+    if outcome is not None and outcome not in OUTCOMES:
+        raise ValueError("the outcome is held or failed")
+
+    def apply(w):
+        w["stopped"] = True
+        if outcome:
+            w["outcome"] = {"value": outcome, "at": utcnow().isoformat()}
+    _update_watch(ci, uid, watch_id, apply)
+    ci.audit.append(uid, "mayank.watch.stop", watch=watch_id, outcome=outcome)
+    return {"id": watch_id, "stopped": True, "outcome": outcome}
+
+
+def prediction_set(ci, uid: str, watch_id: str, confidence: int | None, expected: str | None,
+                   before_results: bool = False) -> dict:
+    """What the person expected, in their own words: how sure they are the hypothesis holds (0 to 100) and the threat
+    they expect most. The expected threat is matched against the objections found, by the store's embedder (close in
+    meaning, no model call), so the record says whether they saw the main threat coming. `before_results` only when
+    it was given before any result was shown. Measuring the person, not MAYANK."""
+    import numpy as np
+    from .types import utcnow
+    if confidence is not None and not (isinstance(confidence, int) and 0 <= confidence <= 100):
+        raise ValueError("how sure is a whole number from 0 to 100")
+    expected = " ".join(str(expected or "").split())[:400] or None
+    if confidence is None and expected is None:
+        raise ValueError("give how sure you are, the threat you expect, or both")
+    box = {}
+
+    def apply(w):
+        _normal(w)
+        matched, sim = None, None
+        objs = [a for a in w["alerts"] if a.get("text") or a.get("why")]
+        if expected and objs:
+            lo, hi = tuple(getattr(ci.embedder, "relevance_band", (0.2, 0.8)))
+            v = np.asarray(ci.embedder.embed([expected] + [f"{a.get('why') or ''}. {str(a.get('text') or '')[:300]}"
+                                                           for a in objs]), dtype=np.float32)
+            v /= np.linalg.norm(v, axis=1, keepdims=True) + 1e-12
+            sims = v[1:] @ v[0]
+            k = int(np.argmax(sims))
+            sim = round(float(sims[k]), 3)
+            if sim >= lo + 0.5 * (hi - lo):     # halfway up the embedder's relevance band: "about" the same threat
+                matched = objs[k]["id"]
+        w["prediction"] = {"at": utcnow().isoformat(), "confidence": confidence, "expected": expected,
+                           "matched": matched, "similarity": sim, "before_results": bool(before_results)}
+        box.update(w["prediction"])
+    _update_watch(ci, uid, watch_id, apply)
+    ci.audit.append(uid, "mayank.watch.prediction", watch=watch_id, before_results=bool(before_results))
+    return {"watch": watch_id, **box}
 
 
 FEEDBACK = ("useful", "knew", "noise")      # changed what I did or think / I already knew it / not a real threat
@@ -2150,6 +2200,7 @@ def watch_show(ci, uid: str, watch_id: str) -> dict:
             "versions": versions, "stopped": bool(w.get("stopped")), "provider": w.get("provider"), "model": w.get("model"),
             "assumptions": [{k: x.get(k) for k in ("id", "text", "status", "was")} for x in w.get("assumptions") or []],
             "assumptions_unknown": bool(w.get("assumptions_unknown")),
+            "prediction": w.get("prediction"), "outcome": w.get("outcome"),
             "objections": objections,
             "answered": [{**{k: x.get(k) for k in ("note", "text", "why", "answered_by", "origin", "at")},
                           "by_your_reasons": x.get("answered_by") in mine}
@@ -2317,6 +2368,16 @@ def watch_report(ci, uid: str) -> dict:
     tot["active_days"] = len(offsets)
     tot["active_day_offsets"] = offsets                     # day 0 is the first watch's day
     tot["weeks_active"] = sorted({o // 7 + 1 for o in offsets})   # week 1 is days 0-6
+    ws_ = list(_watches(ci, uid)["watches"].values())        # the person measured alone: what they expected
+    pred = [w["prediction"] for w in ws_ if w.get("prediction")]
+    tot["predictions"] = len(pred)
+    tot["predictions_before_results"] = sum(1 for p in pred if p.get("before_results"))
+    tot["expected_threat_given"] = sum(1 for p in pred if p.get("expected"))
+    tot["expected_threat_found"] = sum(1 for p in pred if p.get("matched"))
+    scored = [((w["prediction"]["confidence"] / 100) - (w["outcome"]["value"] == "held")) ** 2 for w in ws_
+              if (w.get("prediction") or {}).get("confidence") is not None and w.get("outcome")]
+    tot["outcomes"] = sum(1 for w in ws_ if w.get("outcome"))
+    tot["brier"] = round(sum(scored) / len(scored), 3) if scored else None   # 0 is perfect; always 50 gives 0.25
     return {"format": "watch-report/1", "watches": out, "total": tot}
 
 

@@ -1262,6 +1262,19 @@ def _research_start(ci, uid: str, rest: list[str], ws) -> int:
         i = rest.index("--hypothesis")
         hypothesis = rest[i + 1] if i + 1 < len(rest) else None
         del rest[i:i + 2]
+    predict = expect = None
+    for flag in ("--predict", "--expect"):
+        if flag in rest:
+            i = rest.index(flag)
+            val = rest[i + 1] if i + 1 < len(rest) else None
+            del rest[i:i + 2]
+            if flag == "--predict":
+                if not (val or "").isdigit() or int(val) > 100:
+                    print("--predict is how sure you are it holds, 0 to 100", file=sys.stderr)
+                    return 2
+                predict = int(val)
+            else:
+                expect = val
     paths, provider, model = _research_model(rest)
     asks = sys.stdin.isatty()
     if not paths and asks:
@@ -1290,12 +1303,25 @@ def _research_start(ci, uid: str, rest: list[str], ws) -> int:
     if not hypothesis:
         print('say what to test: alter research start PATH --hypothesis "your hypothesis"', file=sys.stderr)
         return 2
+    if asks and not yes and predict is None and expect is None:   # what you expect, before anything is read
+        print("Before it reads your notes (Enter skips either; this is about you, not MAYANK):")
+        sure = input("  How sure are you it holds, 0 to 100? ").strip()
+        predict = int(sure) if sure.isdigit() and int(sure) <= 100 else None
+        expect = input("  The threat you expect most, in a few words: ").strip() or None
     print("Reading your notes for everything that could break it (about a minute)…", flush=True)
     rep = mayank.invalidate(ci, uid, hypothesis, provider=provider, model=model, ws=ws)
     code = _print_test(rep, provider)
     if code:
         return code
     w = mayank.watch_start(ci, uid, hypothesis, provider=provider, model=model, ws=ws, report=rep)
+    if predict is not None or expect:
+        pr = mayank.prediction_set(ci, uid, w["id"], predict, expect, before_results=True)
+        if expect:
+            print(terminal_safe(f"\nYou expected: \u201c{expect}\u201d. " + (f"MAYANK found it too ({pr['matched']})."
+                  if pr["matched"] else "That is not among what MAYANK found: one of you missed something.")))
+        if predict is not None:
+            print(f"You said {predict}% sure it holds. When you stop watching, say how it went "
+                  f"(alter research stop {w['id']} --held|--failed): your calibration builds from that.")
     print(f"\nWatching it ({w['id']}): every note you add from now on is checked against it, and this test's "
           f"threats are kept on it to decide.")
     _confirm_assumptions(ci, uid, w["id"], asks and not yes)
@@ -1586,8 +1612,10 @@ def _research(argv: list[str]) -> int:
               + (f", {every} of them for every provider" if every else "")
               + ". Tests and watches with it read nothing until you allow it again.")
         return 0
-    if sub == "stop" and len(rest) == 1:
-        mayank.watch_stop(ci, uid, rest[0])
+    if sub == "stop":
+        rest, _, _ = _research_model(rest)     # a watch keeps its own provider: the flags are not needed
+    if sub == "stop" and len(rest) in (1, 2) and rest[1:] in ([], ["--held"], ["--failed"]):
+        mayank.watch_stop(ci, uid, rest[0], outcome=rest[1][2:] if rest[1:] else None)
         print(f"Stopped watching ({rest[0]}). Its alerts, ratings and decisions are kept: alter research history {rest[0]}")
         return 0
     if sub == "test" and rest:
@@ -1753,7 +1781,7 @@ def _research(argv: list[str]) -> int:
             print("  No decisions yet: alter research decide WATCH ALERT retain|revise \"why\" [--to \"new wording\"]")
         print(terminal_safe(f"Now: \u201c{h['now']}\u201d" + (" (stopped)" if h["stopped"] else "")))
         return 0
-    if sub in ("show", "assume", "retest", "reopen", "method"):   # a watch keeps its provider and model: no flags
+    if sub in ("show", "assume", "retest", "reopen", "method", "predict"):   # a watch keeps its provider and model: no flags
         rest, _, _ = _research_model(rest)
     if sub == "show" and len(rest) in (1, 2) and rest[1:] in ([], ["--json"], ["--all"]):
         rec = mayank.watch_show(ci, uid, rest[0])
@@ -1773,6 +1801,12 @@ def _research(argv: list[str]) -> int:
         done = {"confirm": "Confirmed", "correct": "Corrected", "drop": "Dropped", "restore": "Restored", "add": "Added"}[action]
         print(f"{done}: {', '.join(r['changed']) or 'nothing (none was still proposed)'}. "
               f"The next test reads the list as you left it: alter research retest {wid}")
+        return 0
+    if sub == "predict" and len(rest) >= 2:
+        sure = rest[1] if rest[1].isdigit() else None
+        words = " ".join(rest[2:] if sure is not None else rest[1:]) or None
+        r = mayank.prediction_set(ci, uid, rest[0], int(sure) if sure is not None else None, words)
+        print("Kept (after results were shown, and marked so)." + (f" Matched {r['matched']}." if r.get("matched") else ""))
         return 0
     if sub == "method" and len(rest) == 2:
         r = mayank.watch_method(ci, uid, rest[0], rest[1])
@@ -1816,7 +1850,7 @@ def _research(argv: list[str]) -> int:
         return 0
     print('usage: alter research start [PATH…] [--hypothesis "…"] [--yes] | add PATH… | allow PROVIDER | test "hypothesis" | watch "hypothesis" | check | watches'
           ' | papers WATCH on|off | rate WATCH ALERT useful|knew|noise'
-          ' | decide WATCH OBJECTION retain|revise "why" [--to "new wording"] [--unless "what would change your mind"] [--no-note] | history WATCH | stop WATCH'
+          ' | decide WATCH OBJECTION retain|revise "why" [--to "new wording"] [--unless "what would change your mind"] [--no-note] | history WATCH | stop WATCH [--held|--failed] | predict WATCH [0-100] ["expected threat"]'
           ' | show WATCH [--json|--all] | assume WATCH confirm|correct|drop|restore N|all ["words"] | assume WATCH add "words"'
           ' | retest WATCH | reopen WATCH OBJECTION|NOTE "why" | method WATCH retrieval|two-step'
           ' | disallow PROVIDER'

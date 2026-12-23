@@ -42,7 +42,8 @@ through the HTTP API. Its shape is fixed by these two files:
 | `POST /v1/mayank/watches/{id}/method` `{"method": "retrieval"\|"two-step"}` | how the watch checks each new note | no |
 | `POST /v1/mayank/watches/{id}/retest` | test again with the assumptions as left | yes |
 | `GET /v1/mayank/watches/{id}/history` | wordings and decisions | no |
-| `POST /v1/mayank/watches/{id}/stop` | stop watching (the record stays) | no |
+| `POST /v1/mayank/watches/{id}/stop` `{"outcome"?: "held"\|"failed"}` | stop watching (the record stays); the outcome scores your prediction | no |
+| `POST /v1/mayank/watches/{id}/prediction` `{"confidence"?: 0-100, "expected"?}` | what you expect, marked as after results | no |
 | `POST /v1/mayank/invalidate` `{"hypothesis"}` | a test on its own (not kept) | yes |
 
 **Errors:**
@@ -61,6 +62,7 @@ through the HTTP API. Its shape is fixed by these two files:
 | `id`, `created`, `hypothesis` | string | the watch's id, when it started, the wording now |
 | `versions` | [{`wording`, `at`, `why`}] | the first wording, then each revision with its reasons |
 | `stopped` | bool | |
+| `prediction`, `outcome` | object or null | what you expected (`confidence`, `expected`, `matched` objection, `before_results`) and how it went (`value`: held or failed) |
 | `method` | `"retrieval"` or `"two-step"` | how each new note is checked. `retrieval`, the default, is one call with the 8 nearest kept notes |
 | `assumptions` | [{`id`, `text`, `status`, `was`}] | `status`: `proposed`, `confirmed`, `corrected` (`was` is the first wording), `dropped` or `added` |
 | `assumptions_unknown` | bool | the model's reply could not be read, so the list is not "none" |

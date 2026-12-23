@@ -917,8 +917,19 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
         return mayank.watch_report(ci, uid)
 
     @app.post("/v1/mayank/watches/{wid}/stop")
-    def mayank_watch_stop(wid: str, uid: str = Depends(user)):
-        return guard(mayank.watch_stop, ci, uid, wid)
+    def mayank_watch_stop(wid: str, body: dict | None = None, uid: str = Depends(user)):
+        outcome = (body or {}).get("outcome")
+        if outcome is not None and outcome not in ("held", "failed"):
+            raise HTTPException(422, "outcome is held or failed")
+        return guard(mayank.watch_stop, ci, uid, wid, outcome)
+
+    @app.post("/v1/mayank/watches/{wid}/prediction")
+    def mayank_watch_prediction(wid: str, body: dict, uid: str = Depends(user)):
+        """What the person expects: how sure (0-100) and the threat they expect most. Marked as after results."""
+        conf, exp = body.get("confidence"), body.get("expected")
+        if (conf is not None and (not isinstance(conf, int) or isinstance(conf, bool))) or (exp is not None and not isinstance(exp, str)):
+            raise HTTPException(422, "confidence is a whole number 0-100, expected is text")
+        return guard(mayank.prediction_set, ci, uid, wid, conf, exp)
 
     @app.get("/v1/mayank/watches/{wid}")
     def mayank_watch_show(wid: str, uid: str = Depends(user)):

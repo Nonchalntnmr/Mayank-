@@ -68,7 +68,8 @@ def test_consent_is_never_assumed(home, capsys):
 
 def test_on_a_terminal_it_asks(home, monkeypatch, capsys):
     monkeypatch.setattr("sys.stdin.isatty", lambda: True)
-    answers = iter([str(home["notes"]), "y", "Street trees cool blocks", ""])   # Enter: the assumptions hold
+    answers = iter([str(home["notes"]), "y", "Street trees cool blocks", "", "",   # how sure, the threat: skipped
+                    ""])   # Enter: the assumptions hold
     monkeypatch.setattr("builtins.input", lambda prompt="": next(answers))
     assert alter.cmd_research(["start", *FLAGS]) == 0
     assert mayank.watches(home["ci"], "ana")["watches"][0]["hypothesis"] == "Street trees cool blocks"

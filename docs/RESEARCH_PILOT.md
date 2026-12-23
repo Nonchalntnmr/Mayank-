@@ -55,6 +55,8 @@ yes), lists what could break the hypothesis, and starts watching it.
    - add `--unless "what would change your mind"`, and later notes are checked against it;
    - or `alter research decide WATCH OBJECTION revise "why" --to "the new wording"` changes the hypothesis.
 6. If something should not have been closed, run `alter research reopen WATCH OBJECTION "why"`.
+7. When you stop, say how it went: `alter research stop WATCH --held` or `--failed`. Your prediction from the start
+   is scored against it.
 
 `alter research history WATCH` shows how your hypothesis and your reasons changed. The browser view
 (`mayank cockpit`) shows the same record under **Mind**, and what needs you under **Now**.

@@ -66,6 +66,8 @@ inconclusive result counts as a stop.
 - Objections reopened by the person, against those reopened by evidence.
 - Cost per person over the 14 days.
 - The exit answers, verbatim and anonymised.
+- What each person expected before results: how often the expected threat was found, and their calibration (Brier
+  score) where they recorded an outcome.
 
 ## What this pilot does not decide
 
