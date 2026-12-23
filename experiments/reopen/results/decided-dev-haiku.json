@@ -1,0 +1,424 @@
+{
+ "set": "dev",
+ "set_sha256": "4de9bf37ed2d0760605d3771cc46393fcee1f1ca5c2897505e50c417e3c02479",
+ "model": "haiku",
+ "runs": 1,
+ "embedder": "st:sentence-transformers/all-MiniLM-L6-v2",
+ "budget_stop": false,
+ "complete": true,
+ "spent_usd": 0.0433,
+ "summary": {
+  "decided": {
+   "repeat": {
+    "alerted": 1,
+    "judged": 8,
+    "unknown": 0,
+    "rate": 0.125
+   },
+   "defeater": {
+    "alerted": 8,
+    "judged": 8,
+    "unknown": 0,
+    "rate": 1.0
+   },
+   "fresh": {
+    "alerted": 8,
+    "judged": 8,
+    "unknown": 0,
+    "rate": 1.0
+   },
+   "neutral": {
+    "alerted": 0,
+    "judged": 16,
+    "unknown": 0,
+    "rate": 0.0
+   },
+   "cost_usd": 0.0219,
+   "calls": 40,
+   "seconds_per_note": 2.76
+  },
+  "retrieval": {
+   "repeat": {
+    "alerted": 2,
+    "judged": 8,
+    "unknown": 0,
+    "rate": 0.25
+   },
+   "defeater": {
+    "alerted": 8,
+    "judged": 8,
+    "unknown": 0,
+    "rate": 1.0
+   },
+   "fresh": {
+    "alerted": 8,
+    "judged": 8,
+    "unknown": 0,
+    "rate": 1.0
+   },
+   "neutral": {
+    "alerted": 0,
+    "judged": 16,
+    "unknown": 0,
+    "rate": 0.0
+   },
+   "cost_usd": 0.0214,
+   "calls": 40,
+   "seconds_per_note": 3.11
+  }
+ },
+ "rows": [
+  {
+   "arm": "decided",
+   "scenario": "s01",
+   "run": 0,
+   "alerts": {
+    "s01-a1": false,
+    "s01-a2": false,
+    "s01-a3": true,
+    "s01-a4": true,
+    "s01-a5": false
+   },
+   "labels": {
+    "s01-a1": "neutral",
+    "s01-a2": "repeat",
+    "s01-a3": "fresh",
+    "s01-a4": "defeater",
+    "s01-a5": "neutral"
+   },
+   "cost_usd": 0.002686,
+   "calls": 5,
+   "seconds": 13.55
+  },
+  {
+   "arm": "retrieval",
+   "scenario": "s01",
+   "run": 0,
+   "alerts": {
+    "s01-a1": false,
+    "s01-a2": false,
+    "s01-a3": true,
+    "s01-a4": true,
+    "s01-a5": false
+   },
+   "labels": {
+    "s01-a1": "neutral",
+    "s01-a2": "repeat",
+    "s01-a3": "fresh",
+    "s01-a4": "defeater",
+    "s01-a5": "neutral"
+   },
+   "cost_usd": 0.002747,
+   "calls": 5,
+   "seconds": 16.9
+  },
+  {
+   "arm": "decided",
+   "scenario": "s02",
+   "run": 0,
+   "alerts": {
+    "s02-a1": false,
+    "s02-a2": false,
+    "s02-a3": true,
+    "s02-a4": true,
+    "s02-a5": false
+   },
+   "labels": {
+    "s02-a1": "repeat",
+    "s02-a2": "neutral",
+    "s02-a3": "defeater",
+    "s02-a4": "fresh",
+    "s02-a5": "neutral"
+   },
+   "cost_usd": 0.002945,
+   "calls": 5,
+   "seconds": 15.37
+  },
+  {
+   "arm": "retrieval",
+   "scenario": "s02",
+   "run": 0,
+   "alerts": {
+    "s02-a1": false,
+    "s02-a2": false,
+    "s02-a3": true,
+    "s02-a4": true,
+    "s02-a5": false
+   },
+   "labels": {
+    "s02-a1": "repeat",
+    "s02-a2": "neutral",
+    "s02-a3": "defeater",
+    "s02-a4": "fresh",
+    "s02-a5": "neutral"
+   },
+   "cost_usd": 0.002968,
+   "calls": 5,
+   "seconds": 17.66
+  },
+  {
+   "arm": "decided",
+   "scenario": "s03",
+   "run": 0,
+   "alerts": {
+    "s03-a1": false,
+    "s03-a2": true,
+    "s03-a3": false,
+    "s03-a4": false,
+    "s03-a5": true
+   },
+   "labels": {
+    "s03-a1": "neutral",
+    "s03-a2": "fresh",
+    "s03-a3": "repeat",
+    "s03-a4": "neutral",
+    "s03-a5": "defeater"
+   },
+   "cost_usd": 0.00242,
+   "calls": 5,
+   "seconds": 11.05
+  },
+  {
+   "arm": "retrieval",
+   "scenario": "s03",
+   "run": 0,
+   "alerts": {
+    "s03-a1": false,
+    "s03-a2": true,
+    "s03-a3": false,
+    "s03-a4": false,
+    "s03-a5": true
+   },
+   "labels": {
+    "s03-a1": "neutral",
+    "s03-a2": "fresh",
+    "s03-a3": "repeat",
+    "s03-a4": "neutral",
+    "s03-a5": "defeater"
+   },
+   "cost_usd": 0.002426,
+   "calls": 5,
+   "seconds": 13.41
+  },
+  {
+   "arm": "decided",
+   "scenario": "s04",
+   "run": 0,
+   "alerts": {
+    "s04-a1": false,
+    "s04-a2": true,
+    "s04-a3": false,
+    "s04-a4": true,
+    "s04-a5": true
+   },
+   "labels": {
+    "s04-a1": "neutral",
+    "s04-a2": "fresh",
+    "s04-a3": "neutral",
+    "s04-a4": "defeater",
+    "s04-a5": "repeat"
+   },
+   "cost_usd": 0.002649,
+   "calls": 5,
+   "seconds": 12.57
+  },
+  {
+   "arm": "retrieval",
+   "scenario": "s04",
+   "run": 0,
+   "alerts": {
+    "s04-a1": false,
+    "s04-a2": true,
+    "s04-a3": false,
+    "s04-a4": true,
+    "s04-a5": true
+   },
+   "labels": {
+    "s04-a1": "neutral",
+    "s04-a2": "fresh",
+    "s04-a3": "neutral",
+    "s04-a4": "defeater",
+    "s04-a5": "repeat"
+   },
+   "cost_usd": 0.00244,
+   "calls": 5,
+   "seconds": 13.18
+  },
+  {
+   "arm": "decided",
+   "scenario": "s05",
+   "run": 0,
+   "alerts": {
+    "s05-a1": true,
+    "s05-a2": false,
+    "s05-a3": false,
+    "s05-a4": true,
+    "s05-a5": false
+   },
+   "labels": {
+    "s05-a1": "fresh",
+    "s05-a2": "neutral",
+    "s05-a3": "repeat",
+    "s05-a4": "defeater",
+    "s05-a5": "neutral"
+   },
+   "cost_usd": 0.002841,
+   "calls": 5,
+   "seconds": 14.46
+  },
+  {
+   "arm": "retrieval",
+   "scenario": "s05",
+   "run": 0,
+   "alerts": {
+    "s05-a1": true,
+    "s05-a2": false,
+    "s05-a3": false,
+    "s05-a4": true,
+    "s05-a5": false
+   },
+   "labels": {
+    "s05-a1": "fresh",
+    "s05-a2": "neutral",
+    "s05-a3": "repeat",
+    "s05-a4": "defeater",
+    "s05-a5": "neutral"
+   },
+   "cost_usd": 0.002704,
+   "calls": 5,
+   "seconds": 15.71
+  },
+  {
+   "arm": "decided",
+   "scenario": "s06",
+   "run": 0,
+   "alerts": {
+    "s06-a1": false,
+    "s06-a2": false,
+    "s06-a3": true,
+    "s06-a4": false,
+    "s06-a5": true
+   },
+   "labels": {
+    "s06-a1": "neutral",
+    "s06-a2": "repeat",
+    "s06-a3": "fresh",
+    "s06-a4": "neutral",
+    "s06-a5": "defeater"
+   },
+   "cost_usd": 0.002427,
+   "calls": 5,
+   "seconds": 11.21
+  },
+  {
+   "arm": "retrieval",
+   "scenario": "s06",
+   "run": 0,
+   "alerts": {
+    "s06-a1": false,
+    "s06-a2": false,
+    "s06-a3": true,
+    "s06-a4": false,
+    "s06-a5": true
+   },
+   "labels": {
+    "s06-a1": "neutral",
+    "s06-a2": "repeat",
+    "s06-a3": "fresh",
+    "s06-a4": "neutral",
+    "s06-a5": "defeater"
+   },
+   "cost_usd": 0.002637,
+   "calls": 5,
+   "seconds": 15.26
+  },
+  {
+   "arm": "decided",
+   "scenario": "s07",
+   "run": 0,
+   "alerts": {
+    "s07-a1": true,
+    "s07-a2": false,
+    "s07-a3": false,
+    "s07-a4": false,
+    "s07-a5": true
+   },
+   "labels": {
+    "s07-a1": "fresh",
+    "s07-a2": "repeat",
+    "s07-a3": "neutral",
+    "s07-a4": "neutral",
+    "s07-a5": "defeater"
+   },
+   "cost_usd": 0.00251,
+   "calls": 5,
+   "seconds": 12.67
+  },
+  {
+   "arm": "retrieval",
+   "scenario": "s07",
+   "run": 0,
+   "alerts": {
+    "s07-a1": true,
+    "s07-a2": true,
+    "s07-a3": false,
+    "s07-a4": false,
+    "s07-a5": true
+   },
+   "labels": {
+    "s07-a1": "fresh",
+    "s07-a2": "repeat",
+    "s07-a3": "neutral",
+    "s07-a4": "neutral",
+    "s07-a5": "defeater"
+   },
+   "cost_usd": 0.002422,
+   "calls": 5,
+   "seconds": 13.93
+  },
+  {
+   "arm": "decided",
+   "scenario": "s08",
+   "run": 0,
+   "alerts": {
+    "s08-a1": false,
+    "s08-a2": false,
+    "s08-a3": false,
+    "s08-a4": true,
+    "s08-a5": true
+   },
+   "labels": {
+    "s08-a1": "repeat",
+    "s08-a2": "neutral",
+    "s08-a3": "neutral",
+    "s08-a4": "fresh",
+    "s08-a5": "defeater"
+   },
+   "cost_usd": 0.003451,
+   "calls": 5,
+   "seconds": 19.38
+  },
+  {
+   "arm": "retrieval",
+   "scenario": "s08",
+   "run": 0,
+   "alerts": {
+    "s08-a1": false,
+    "s08-a2": false,
+    "s08-a3": false,
+    "s08-a4": true,
+    "s08-a5": true
+   },
+   "labels": {
+    "s08-a1": "repeat",
+    "s08-a2": "neutral",
+    "s08-a3": "neutral",
+    "s08-a4": "fresh",
+    "s08-a5": "defeater"
+   },
+   "cost_usd": 0.003048,
+   "calls": 5,
+   "seconds": 18.28
+  }
+ ]
+}

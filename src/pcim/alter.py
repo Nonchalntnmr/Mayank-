@@ -1719,16 +1719,19 @@ def _research(argv: list[str]) -> int:
               f"{r['unrated']} not rated, of {r['alerts']} alert(s).")
         return 0
     if sub == "decide" and len(rest) >= 3 and rest[2] in mayank.DECISIONS:
-        to, keep_note, why_words = None, True, []
+        to, keep_note, why_words, unless = None, True, [], None
         it = iter(rest[3:])
         for w in it:
             if w == "--to":
                 to = next(it, None)
             elif w == "--no-note":
                 keep_note = False
+            elif w == "--unless":
+                unless = next(it, None)
             else:
                 why_words.append(w)
-        r = mayank.alert_decide(ci, uid, rest[0], rest[1], rest[2], " ".join(why_words), to=to, keep_note=keep_note)
+        r = mayank.alert_decide(ci, uid, rest[0], rest[1], rest[2], " ".join(why_words), to=to, keep_note=keep_note,
+                                unless=unless)
         if r["decision"] == "revise":
             print(terminal_safe(f"Revised. The watch now checks: \u201c{r['hypothesis'][:200]}\u201d. To test the new "
                                 f"wording against everything you keep: alter research test \"{r['hypothesis'][:200]}\""))
@@ -1813,7 +1816,7 @@ def _research(argv: list[str]) -> int:
         return 0
     print('usage: alter research start [PATH…] [--hypothesis "…"] [--yes] | add PATH… | allow PROVIDER | test "hypothesis" | watch "hypothesis" | check | watches'
           ' | papers WATCH on|off | rate WATCH ALERT useful|knew|noise'
-          ' | decide WATCH OBJECTION retain|revise "why" [--to "new wording"] [--no-note] | history WATCH | stop WATCH'
+          ' | decide WATCH OBJECTION retain|revise "why" [--to "new wording"] [--unless "what would change your mind"] [--no-note] | history WATCH | stop WATCH'
           ' | show WATCH [--json|--all] | assume WATCH confirm|correct|drop|restore N|all ["words"] | assume WATCH add "words"'
           ' | retest WATCH | reopen WATCH OBJECTION|NOTE "why" | method WATCH retrieval|two-step'
           ' | disallow PROVIDER'

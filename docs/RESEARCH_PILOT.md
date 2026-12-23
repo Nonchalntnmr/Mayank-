@@ -42,13 +42,22 @@ yes), lists what could break the hypothesis, and starts watching it.
 
 ## Each day (a few minutes)
 
-1. `alter research check` after you add notes (or have it run every morning: `docs/HYPOTHESIS_TESTING.md`).
-2. When it raises something, read it and rate it: `alter research rate WATCH ALERT useful|knew|noise`.
-3. Record what you decided: `alter research decide WATCH ALERT retain "why"` to keep the hypothesis, or
-   `alter research decide WATCH ALERT revise "why" --to "the new wording"` to change it.
+1. Run `alter research check` after you add notes. It can also run every morning (`docs/HYPOTHESIS_TESTING.md`).
+2. `alter research show WATCH` lists everything on your hypothesis:
+   - its assumptions;
+   - each objection, with its id (`obj_…`), the exact passage, the file it came from, and the passage's sha256;
+   - the notes that support it.
+3. Correct the assumptions if they are wrong: `alter research assume WATCH correct N "words"`, `drop N`, or
+   `confirm all`.
+4. Rate what it raises: `alter research rate WATCH OBJECTION useful|knew|noise`.
+5. Record what you decided:
+   - `alter research decide WATCH OBJECTION retain "why"` keeps the hypothesis;
+   - add `--unless "what would change your mind"`, and later notes are checked against it;
+   - or `alter research decide WATCH OBJECTION revise "why" --to "the new wording"` changes the hypothesis.
+6. If something should not have been closed, run `alter research reopen WATCH OBJECTION "why"`.
 
-`alter research history WATCH` shows how your hypothesis and your reasons changed. The browser view (`mayank
-cockpit`, then **watching**) does the same with buttons.
+`alter research history WATCH` shows how your hypothesis and your reasons changed. The browser view
+(`mayank cockpit`) shows the same record under **Mind**, and what needs you under **Now**.
 
 ## What leaves your computer
 

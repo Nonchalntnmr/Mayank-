@@ -36,7 +36,7 @@ through the HTTP API. Its shape is fixed by these two files:
 | `GET /v1/mayank/watches/{id}` | **the record** (contract mayank/1) | no |
 | `POST /v1/mayank/watches/{id}/assumptions/{aid}` `{"action": "confirm"\|"correct"\|"drop"\|"restore", "text"?}` | your word on one assumption; `aid` may be `all` (confirm) | no |
 | `POST /v1/mayank/watches/{id}/assumptions` `{"text"}` | add an assumption | no |
-| `POST /v1/mayank/watches/{id}/alerts/{ref}/decision` `{"decision": "retain"\|"revise", "why", "to"?, "note"?}` | decide an objection; `ref` is its `obj_…` id or its note id | no |
+| `POST /v1/mayank/watches/{id}/alerts/{ref}/decision` `{"decision": "retain"\|"revise", "why", "to"?, "note"?, "unless"?}` | decide an objection; `ref` is its `obj_…` id or its note id | no |
 | `POST /v1/mayank/watches/{id}/alerts/{ref}/feedback` `{"verdict": "useful"\|"knew"\|"noise"\|"clear"}` | rate an objection | no |
 | `POST /v1/mayank/watches/{id}/alerts/{ref}/reopen` `{"why"}` | open an objection again (one you resolved, or a threat a note of yours answered), with your reason | no |
 | `POST /v1/mayank/watches/{id}/method` `{"method": "retrieval"\|"two-step"}` | how the watch checks each new note | no |
@@ -82,7 +82,7 @@ through the HTTP API. Its shape is fixed by these two files:
 | `state` | `open`, `resolved` or `reopened` |
 | `note`, `text`, `source`, `file`, `sha256` | the note, the exact passage read, where it came from, and the sha256 of that passage |
 | `why`, `type`, `strength`, `target`, `assumption`, `assumption_status` | why it threatens the hypothesis; its kind; `slight`, `moderate` or `strong`; the assumption it attacks and your word on that assumption |
-| `decision`, `decisions` | the latest decision, and every decision `{decision, why, at, to?}` |
+| `decision`, `decisions` | the latest decision, and every decision `{decision, why, at, to?, unless?}`; `unless` is what would change your mind, read by the check |
 | `material` | `false` for a slight or doubted threat: kept, not announced |
 | `argument` | the test's group: objections making the same argument share it (`null` for one the watch raised) |
 | `reopened` | each reopening, oldest first: new evidence `{at, note, text, file, sha256, why, strength}`, or `{at, why, answered_by}` when the note that answered it is gone |

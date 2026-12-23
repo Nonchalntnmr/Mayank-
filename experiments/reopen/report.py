@@ -14,16 +14,17 @@ def sign_p(b: int, c: int) -> float:
 
 def main() -> int:
     d = json.load(open(sys.argv[1]))
+    A, B = (sys.argv[2], sys.argv[3]) if len(sys.argv) > 3 else ("watch", "rag")
     by = {(r["arm"], r["scenario"], r["run"]): r for r in d["rows"]}
     keys = sorted({(s, r) for _, s, r in by})
     print(f"{d['set']} · {d['model']} · {d['runs']} run(s) · spent ${d['spent_usd']:.4f}"
           + ("" if d.get("complete", True) else " · INCOMPLETE (budget stop)") + "\n")
-    print("| label | watch alerted | rag alerted | watch-only | rag-only | sign p |")
+    print(f"| label | {A} alerted | {B} alerted | {A}-only | {B}-only | sign p |")
     print("|---|---|---|---|---|---|")
     for lab in ("repeat", "defeater", "fresh", "neutral"):
         w = r = wo = ro = n = 0
         for s, run in keys:
-            a, b = by.get(("watch", s, run)), by.get(("rag", s, run))
+            a, b = by.get((A, s, run)), by.get((B, s, run))
             if not a or not b:
                 continue
             for i, l in a["labels"].items():
