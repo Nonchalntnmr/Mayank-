@@ -130,6 +130,8 @@ class MemoryItem:
 @dataclasses.dataclass
 class Task:
     text: str
+    # intent.classify_task's weights over task types: a softmax of keyword counts, so they sum to 1, but they are
+    # not probabilities and were never calibrated (ledger item 6). The name stays: it is a stored field.
     task_type_probs: dict[str, float]
     embedding: Any = None  # np.ndarray, kept untyped to keep this module numpy-free
 

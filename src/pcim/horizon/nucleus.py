@@ -491,7 +491,7 @@ class Nucleus:
             ring_pts = np.linspace(0, 2 * math.pi, 18)
             cv.points(px + np.cos(ring_pts) * 2.2, py + np.sin(ring_pts) * 2.0, P.ink if not yours else P.copper, 0.9 * g)
         rd = [r for r in o.get("readings") or [] if isinstance(r.get("p"), (int, float))]
-        if len(rd) > 1:   # intent divergence: one branch per reading, as long as its probability
+        if len(rd) > 1:   # intent divergence: one branch per reading, as long as the model rates it
             asks = o.get("status") == "needs_answers"
             for i, r in enumerate(rd):
                 ang = -math.pi / 2 + (i - (len(rd) - 1) / 2) * 0.5

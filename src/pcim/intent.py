@@ -5,7 +5,9 @@ Two separable pieces:
 1. `classify_task` — a distribution over task types from a lexical scorer. Crude by
    design: the context policy only needs p(type) to weight its type-specific values, and
    a soft distribution degrades gracefully where a wrong hard label would not. Swapping
-   in an LLM or embedding classifier changes nothing downstream. Status: heuristic.
+   in an LLM or embedding classifier changes nothing downstream. Status: heuristic. The
+   weights sum to 1 but are not probabilities: nothing has calibrated them (ledger item 6),
+   so a person sees the top one as a "keyword score" (routing's explanation), never as p.
 
 2. `should_clarify` — the decision rule for asking a question before acting. Ask iff the
    expected value of information exceeds the cost of interrupting:
