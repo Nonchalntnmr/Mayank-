@@ -973,7 +973,7 @@ body:has(#workspace:not([hidden])) #legendwrap { visibility: hidden; }
   <span class="caps">camera hands</span><h3>Use your hands</h3>
   <p>MAYANK will use this computer's camera to track your hands. The video is processed in this browser and
   never leaves this machine: nothing is uploaded or recorded. The first time, the hand tracker (about 17 MB,
-  Google's MediaPipe) is downloaded from jsdelivr and Google. With head view on, the same camera also finds where your
+  Google's MediaPipe) is downloaded once, by <code>alter hands install</code>, checked against pinned SHA-256 hashes, and then loaded from this computer (the public demonstration loads it from jsdelivr and Google). With head view on, the same camera also finds where your
   eyes are, to move the view as you move your head; that too stays in this browser.</p>
   <p class="note">Point at a record and pinch to take it out · open to leave it · close your hand and move to turn the field
   (or, in a diagram, to move it like a map), push or pull to zoom, open it to let go · pinching empty space holds the field
