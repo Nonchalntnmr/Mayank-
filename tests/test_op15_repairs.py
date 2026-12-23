@@ -95,3 +95,37 @@ def test_the_api_reopens(started):
     r = c.post(f"/v1/mayank/watches/{wid}/alerts/{oid}/reopen", headers=h, json={"why": "it should stand"})
     assert r.status_code == 200 and r.json()["state"] == "reopened"
     assert c.post(f"/v1/mayank/watches/{wid}/alerts/{oid}/reopen", json={"why": "x"}).status_code == 401
+
+
+def test_show_prints_an_argument_once_and_all_with_all(started, capsys, monkeypatch):
+    ci, wid = started["ci"], started["wid"]
+
+    def twin(w):    # a second objection making the first one's argument
+        a = dict(w["alerts"][0])
+        a.update(note="other", at="2026-12-23T00:00:00+00:00", id="obj_twin")
+        w["alerts"].append(a)
+    mayank._update_watch(ci, "ana", wid, twin)
+    monkeypatch.setattr(alter.T, "_open", lambda: (ci, "ana"))
+    assert alter.cmd_research(["show", wid]) == 0
+    out = capsys.readouterr().out
+    ids = [o["id"] for o in mayank.watch_show(ci, "ana", wid)["objections"]]
+    assert f"  {ids[0]}  open" in out and f"+ 1 more objection(s) making an argument shown above: {ids[1]}" in out
+    assert f"  {ids[1]}  open" not in out
+    assert alter.cmd_research(["show", wid, "--all"]) == 0
+    out = capsys.readouterr().out
+    assert f"  {ids[1]}  open" in out and "more objection(s)" not in out
+
+
+def test_the_report_counts_what_was_done_with_the_record_never_its_words(started):
+    ci, wid = started["ci"], started["wid"]
+    mayank.assumption_set(ci, "ana", wid, "1", "correct", "the loggers read within 0.2 C")
+    mayank.assumption_set(ci, "ana", wid, "all", "confirm")
+    oid = mayank.watch_show(ci, "ana", wid)["objections"][0]["id"]
+    mayank.alert_decide(ci, "ana", wid, oid, "retain", "excluded", keep_note=False)
+    mayank.objection_reopen(ci, "ana", wid, oid, "on second thought")
+    rep = mayank.watch_report(ci, "ana")
+    t = rep["total"]
+    assert (t["assumptions_corrected"], t["assumptions_confirmed"], t["assumptions_confirmed_in_bulk"]) == (1, 1, 1)
+    assert (t["objections_reopened"], t["reopened_by_you"], t["reopened_by_evidence"]) == (1, 1, 0)
+    text = json.dumps(rep)
+    assert "within 0.2 C" not in text and "second thought" not in text and HYP not in text

@@ -2259,6 +2259,29 @@ def _active_days(w: dict) -> set[str]:
     return {d for d in days if len(d) == 10}
 
 
+RECORD_COUNTS = ("objections_open", "objections_reopened", "objections_resolved", "reopened_by_you",
+                 "reopened_by_evidence", "assumptions_confirmed", "assumptions_confirmed_in_bulk",
+                 "assumptions_corrected", "assumptions_dropped", "assumptions_added")
+
+
+def _record_counts(w: dict) -> dict:
+    """What the person did with the record, counted (never its words): the objections' states, who reopened them,
+    and the assumptions' statuses, with how many were confirmed all at once (a pilot reads rubber-stamping here)."""
+    _normal(w)
+    alerts, log = w.get("alerts") or [], w.get("assumption_log") or []
+    reopenings = [r for a in alerts for r in a.get("reopened") or []]
+    st = [x.get("status") for x in w.get("assumptions") or []]
+    return {"objections_open": sum(a["state"] == "open" for a in alerts),
+            "objections_reopened": sum(a["state"] == "reopened" for a in alerts),
+            "objections_resolved": sum(a["state"] == "resolved" for a in alerts),
+            "reopened_by_you": sum(r.get("by") == "you" for r in reopenings),
+            "reopened_by_evidence": sum(r.get("by") != "you" for r in reopenings),
+            "assumptions_confirmed": st.count("confirmed"),
+            "assumptions_confirmed_in_bulk": sum(1 for e in log if e.get("action") == "confirm" and e.get("bulk")),
+            "assumptions_corrected": st.count("corrected"), "assumptions_dropped": st.count("dropped"),
+            "assumptions_added": st.count("added")}
+
+
 def watch_report(ci, uid: str) -> dict:
     """Per watch, counts only (no hypothesis, note or paper text, so it can be shared as it is): how long it has run,
     what it checked, what it raised, how the person rated it and decided, what it cost, and on how many days the
@@ -2277,9 +2300,9 @@ def watch_report(ci, uid: str) -> dict:
         out.append({"watch": w["id"], "days": days, "stopped": bool(w.get("stopped")), "checked": w["checked"],
                     "papers_checked": (w.get("papers") or {}).get("checked", 0), **_rated(w), **_decided(w),
                     "answered": len(w.get("answered") or []), "cost_usd": round(w.get("cost_usd") or 0.0, 4),
-                    "active_days": len(active)})
+                    "active_days": len(active), "method": w.get("method") or "two-step", **_record_counts(w)})
     tot = {k: sum(r[k] for r in out) for k in (*FEEDBACK, "alerts", "unrated", "checked", "papers_checked", "answered",
-                                               "retained", "revised")}
+                                               "retained", "revised", *RECORD_COUNTS)}
     rated = tot["alerts"] - tot["unrated"]
     tot["useful_share"] = round(tot["useful"] / rated, 3) if rated else None
     dates = sorted(_dt.date.fromisoformat(d) for d in every_day if _valid_date(d))

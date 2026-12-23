@@ -19,6 +19,8 @@ earlier notes already answer it. You decide what to do about it; MAYANK never de
 It has not been measured with real researchers on real notes. That is what this
 pilot is for, so your honest ratings, including "noise", are the most useful thing you can give.
 
+How the results are read was fixed before anyone started (`docs/release/RESEARCH_PILOT_PROTOCOL.md`).
+
 ## What you need
 
 - A Mac or Linux computer, Python 3.12 or newer, and `git`.

@@ -1346,7 +1346,7 @@ def _confirm_assumptions(ci, uid: str, wid: str, asks: bool) -> None:
         print("Enter, a number, or d and a number.")
 
 
-def _print_record(rec: dict) -> None:
+def _print_record(rec: dict, show_all: bool = False) -> None:
     """One hypothesis in the terminal: the same record the page and the API show (contract mayank/1)."""
     print(terminal_safe(f"{rec['id']}  {'stopped' if rec['stopped'] else 'watching'}  since {rec['created'][:10]}"))
     print(terminal_safe(f"Hypothesis now: \u201c{rec['hypothesis']}\u201d"))
@@ -1362,7 +1362,14 @@ def _print_record(rec: dict) -> None:
     c = rec["counts"]
     print(f"Objections: {c['open']} open, {c['reopened']} reopened, {c['resolved']} resolved"
           f"; {c['answered']} answered by a note of yours; {c['support']} supporting note(s).")
+    shown_args: dict[str, list[str]] = {}
     for o in rec["objections"]:
+        arg = o.get("argument")
+        if arg and not show_all and arg in shown_args:     # the same argument: once, with the others named after it
+            shown_args[arg].append(o["id"])
+            continue
+        if arg:
+            shown_args[arg] = []
         where = ", ".join(x for x in (o.get("file"), f"sha256 {o['sha256'][:12]}" if o.get("sha256") else None) if x)
         print(terminal_safe(f"  {o['id']}  {o['state']:8} {o.get('strength') or '':8} [{o['origin']}] note {o['note']}"
                             + (f" ({where})" if where else "")))
@@ -1373,6 +1380,11 @@ def _print_record(rec: dict) -> None:
             print(terminal_safe(f"      attacks {o['target']} ({o.get('assumption_status') or 'unknown'}): {_quote(o.get('assumption') or '', 120)}"))
         for d in o.get("decisions") or []:
             print(terminal_safe(f"      {d['at'][:10]} {'kept it' if d['decision'] == 'retain' else 'revised it'}, because {d['why'][:200]}"))
+    more = {a: ids for a, ids in shown_args.items() if ids}
+    if more:
+        n = sum(len(v) for v in more.values())
+        print(f"  + {n} more objection(s) making an argument shown above: "
+              + "; ".join(", ".join(v) for v in more.values()) + f" (alter research show {rec['id']} --all lists each)")
     for x in rec["answered"]:
         if x.get("by_your_reasons"):
             print(terminal_safe(f"  answered only by your own earlier reasons (a reason, not evidence): note {x['note']} "
@@ -1740,12 +1752,12 @@ def _research(argv: list[str]) -> int:
         return 0
     if sub in ("show", "assume", "retest", "reopen", "method"):   # a watch keeps its provider and model: no flags
         rest, _, _ = _research_model(rest)
-    if sub == "show" and len(rest) in (1, 2) and rest[1:] in ([], ["--json"]):
+    if sub == "show" and len(rest) in (1, 2) and rest[1:] in ([], ["--json"], ["--all"]):
         rec = mayank.watch_show(ci, uid, rest[0])
-        if rest[1:]:
+        if rest[1:] == ["--json"]:
             print(json.dumps(rec, indent=1))
             return 0
-        _print_record(rec)
+        _print_record(rec, show_all=rest[1:] == ["--all"])
         return 0
     if sub == "assume" and len(rest) >= 2 and rest[1] in mayank.ASSUME_ACTIONS:
         wid, action = rest[0], rest[1]
@@ -1802,7 +1814,7 @@ def _research(argv: list[str]) -> int:
     print('usage: alter research start [PATH…] [--hypothesis "…"] [--yes] | add PATH… | allow PROVIDER | test "hypothesis" | watch "hypothesis" | check | watches'
           ' | papers WATCH on|off | rate WATCH ALERT useful|knew|noise'
           ' | decide WATCH OBJECTION retain|revise "why" [--to "new wording"] [--no-note] | history WATCH | stop WATCH'
-          ' | show WATCH [--json] | assume WATCH confirm|correct|drop|restore N|all ["words"] | assume WATCH add "words"'
+          ' | show WATCH [--json|--all] | assume WATCH confirm|correct|drop|restore N|all ["words"] | assume WATCH add "words"'
           ' | retest WATCH | reopen WATCH OBJECTION|NOTE "why" | method WATCH retrieval|two-step'
           ' | disallow PROVIDER'
           ' | report [--json] | retractions [on|off|check]'
