@@ -942,6 +942,22 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
             raise HTTPException(422, "text is the assumption's words")
         return guard(mayank.assumption_set, ci, uid, wid, "-", "add", text)
 
+    @app.post("/v1/mayank/watches/{wid}/alerts/{ref}/reopen")
+    def mayank_objection_reopen(wid: str, ref: str, body: dict, uid: str = Depends(user)):
+        """Reopen an objection the person resolved, or a threat a note of theirs answered, with their reason."""
+        why = body.get("why")
+        if not isinstance(why, str):
+            raise HTTPException(422, "why is text: what makes it open again")
+        return guard(mayank.objection_reopen, ci, uid, wid, ref, why)
+
+    @app.post("/v1/mayank/watches/{wid}/method")
+    def mayank_watch_method(wid: str, body: dict, uid: str = Depends(user)):
+        """How the watch checks each new note: retrieval (the default) or two-step."""
+        method = body.get("method")
+        if method not in ("retrieval", "two-step"):
+            raise HTTPException(422, "method is retrieval or two-step")
+        return guard(mayank.watch_method, ci, uid, wid, method)
+
     @app.post("/v1/mayank/watches/{wid}/retest")
     def mayank_watch_retest(wid: str, uid: str = Depends(user)):
         """Test the hypothesis again, as worded now, with the assumptions as the person left them (routed model calls)."""

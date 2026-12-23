@@ -1,0 +1,54 @@
+Added 0 file(s) as 0 note(s); 4 already added. They stay on this computer.
+Reading your notes for everything that could break it (about a minute)…
+haiku read 51 of 51 notes in 9 calls ($0.029).
+8 argument(s) could break it, strongest first:
+  - strong   contradicts it: The criterion: against rag, at least 10 points fewer already-answered objections alerted, with recall no more than 5 points lower. Measured: MAYANK raised -3 points fewer already-answered alerts (negative: more), with r…
+             why: The pre-stated criterion (at least 10 points fewer already-answered alerts than RAG, with recall within 5 points) was not met; MAYANK raised more such alerts and had lower recall.
+             also in 3 other note(s); 1 distinct source(s): RESULTS.md
+  - strong   another reading fits [a7]: **Read after the data (not pre-registered).** Against ordinary retrieval the watch shows no advantage: the two arms are within a few points of each other on every measure, in both directions, and neither difference is n…
+             why: Against ordinary retrieval the two arms are within a few points in both directions, and the original gain is better explained by having related notes in view than by the two-step design.
+  - strong   another reading fits [a7]: **The finding that decided it.** Pipeline v3's higher recall comes from a longer list. Cut to as many flags as each baseline named on the same scenario, it found 34/45 against the checklist's 37/45 on the native piles, …
+             why: At equal flag count the pipeline is no better than a single well-prompted call, so its recall advantage is explained by list length.
+  - strong   contradicts it: **Status: development set only. The held-out run was not made**, because the development set already showed that the pipeline does not meet the claim the protocol tests (below). The held-out scenarios were then used, se…
+             why: The development set showed the pipeline does not meet the protocol's claim, so the held-out run was never made.
+  - moderate a counterexample: As pre-registered, MAYANK was compared with plain only. Against context (every note re-read), it raises 27% (18/66) of already-answered objections against 14% (9/66), and 19% (51/267) of decoys against 9% (23/267), with…
+             why: Against a chatbot that re-reads every note (context), MAYANK raises nearly twice as many already-answered objections (27% vs 14%) and twice as many decoys (19% vs 9%), so a general-purpose chatbot is more precise.
+             also in 1 other note(s); 1 distinct source(s): RESULTS.md
+  - moderate measures something else: Two things the development runs did show: the plain model is strong at this task (80 to 90% of planted threats, including most that work through a hidden assumption), and single runs vary by several points, so any compa…
+             why: The plain model is strong, runs vary by several points, and the labels are not exhaustive, so the recall measurements are unreliable for detecting a gap.
+  - moderate contradicts it: | arm | recall, native pile | recall, 400 notes | decoys flagged (native / 400) | |---|---|---|---| | plain | 82% | 78% | 46% / 41% | | checklist | 82% | 91% | 28% / 41% | | pipeline v1 | 91% | 73% | 33% / 33% | | pipel…
+             why: Pipeline v3 flags far more decoys (56%) than the checklist (28%), which contradicts the claim of more recall without more false alarms.
+  - moderate a counterexample: | scenario | caught: rag / mayank | already-answered alerted: rag / mayank | |---|---|---| | h01 | 20/21 / 20/21 | 0/3 / 0/3 | | h02 | 18/21 / 18/21 | 0/3 / 0/3 | | h03 | 18/24 / 18/24 | 0/3 / 0/3 | | h04 | 20/24 / 23/2…
+             why: Per scenario the gains and losses roughly cancel: MAYANK catches fewer threats in h05 and h11, and raises far fewer already-answered alerts than RAG in h08.
+8 more argument(s) from 8 note(s), weaker or less backed: alter research test … --all lists every one.
+
+It rests on 9 assumption(s):
+  a1: The causal direction holds: MAYANK's hypothesis test produces the extra value. The alternative is that researchers who already get more from critique are the ones who pick up the tool, so the gain reflects who uses it rather than what it does.
+  a2: The outcome used to define 'more' tracks critique quality, such as real flaws found or errors caught, and not fluency, length, structure, or how thorough the output looks. A polished, organized report can feel more useful even when it finds fewer real problems.
+  a3: The researcher's own judgment of which output helped more is a valid measure. Self-reports are shaped by the tool they chose, novelty, and how much effort each session took, so they may not match independent ratings of the critiques.
+  a4: The comparison is fair: both conditions get the same notes, comparable prompts and time, the same model version and settings, and no prior conversation context that could steer the chatbot. Ordering effects, such as the second critique benefiting from the first, are controlled.
+  a5: The population covered is representative enough. The advantage holds across researchers of different experience levels and fields, and across note types (early brainstorms versus near-final drafts), not just the people or notes in the original trial.
+  a6: The people or notes that entered the comparison were not selected in a way that favors MAYANK's test. Researchers who dropped out, notes that were excluded, or sessions that failed to run may have differed systematically from those kept, and that difference could create the apparent gap.
+  a7: No rival explanation accounts for the difference. The gap is not simply that MAYANK's test imposes a structured checklist that forces attention to particular issues, which a well-prompted general chatbot could match if asked the same questions. Nor is it novelty, or the test's narrower scope, which 
+  a8: The advantage replicates beyond the original sessions and evaluators. More than one study or group of researchers has shown it, and it does not depend on a few memorable cases or on a single evaluator's standards.
+  a9: The domain mechanisms the test relies on are real and detectable here. The errors it targets, such as confounding, weak power, or unsupported causal claims in the notes, are ones a researcher can actually verify, and the test's checks reliably catch them rather than producing false positives that th
+Nothing in your notes checks 1 of them (no result would have come out differently were it false):
+  a3: The researcher's own judgment of which output helped more is a valid measure. Self-reports are shaped by the tool they chose, novelty, and how much effort each…
+        left unchecked: no researcher self-reports or ratings are compared with independent critique ratings
+Only partly checked: a1, a2, a4, a5, a6, a7, a8, a9.
+
+Watching it (wat_4bd816a1fa344ce6970c): every note you add from now on is checked against it, and this test's threats are kept on it to decide.
+
+It rests on these assumptions. Do they hold?
+   1. The causal direction holds: MAYANK's hypothesis test produces the extra value. The alternative is that researchers who already get more from critique are the ones who pick up the tool, so the gain reflects who uses it rather than what it does.
+   2. The outcome used to define 'more' tracks critique quality, such as real flaws found or errors caught, and not fluency, length, structure, or how thorough the output looks. A polished, organized report can feel more useful even when it finds fewer real problems.
+   3. The researcher's own judgment of which output helped more is a valid measure. Self-reports are shaped by the tool they chose, novelty, and how much effort each session took, so they may not match independent ratings of the critiques.
+   4. The comparison is fair: both conditions get the same notes, comparable prompts and time, the same model version and settings, and no prior conversation context that could steer the chatbot. Ordering effects, such as the second critique benefiting from the first, are controlled.
+   5. The population covered is representative enough. The advantage holds across researchers of different experience levels and fields, and across note types (early brainstorms versus near-final drafts), not just the people or notes in the original trial.
+   6. The people or notes that entered the comparison were not selected in a way that favors MAYANK's test. Researchers who dropped out, notes that were excluded, or sessions that failed to run may have differed systematically from those kept, and that difference could create the apparent gap.
+   7. No rival explanation accounts for the difference. The gap is not simply that MAYANK's test imposes a structured checklist that forces attention to particular issues, which a well-prompted general chatbot could match if asked the same questions. Nor is it novelty, or the test's narrower scope, which
+   8. The advantage replicates beyond the original sessions and evaluators. More than one study or group of researchers has shown it, and it does not depend on a few memorable cases or on a single evaluator's standards.
+   9. The domain mechanisms the test relies on are real and detectable here. The errors it targets, such as confounding, weak power, or unsupported causal claims in the notes, are ones a researcher can actually verify, and the test's checks reliably catch them rather than producing false positives that th
+Confirm or correct them: alter research assume wat_4bd816a1fa344ce6970c confirm all | correct N "words" | drop N | add "words"
+Each day: alter research check (docs/HYPOTHESIS_TESTING.md shows how to have it run every morning).
+Everything on this hypothesis: alter research show wat_4bd816a1fa344ce6970c. Decide on a threat: alter research decide wat_4bd816a1fa344ce6970c OBJECTION retain|revise "why"

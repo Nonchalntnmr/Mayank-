@@ -1,0 +1,1128 @@
+{
+ "set": "heldout",
+ "set_sha256": "c8df181e3f96ac87bbdf270081ee1cf2422067375445572a29ee7a6b53d4c522",
+ "model": "haiku",
+ "runs": 2,
+ "embedder": "st:sentence-transformers/all-MiniLM-L6-v2",
+ "budget_stop": false,
+ "complete": true,
+ "spent_usd": 0.1211,
+ "summary": {
+  "rag": {
+   "repeat": {
+    "alerted": 14,
+    "judged": 24,
+    "unknown": 0,
+    "rate": 0.583
+   },
+   "defeater": {
+    "alerted": 24,
+    "judged": 24,
+    "unknown": 0,
+    "rate": 1.0
+   },
+   "fresh": {
+    "alerted": 24,
+    "judged": 24,
+    "unknown": 0,
+    "rate": 1.0
+   },
+   "neutral": {
+    "alerted": 2,
+    "judged": 48,
+    "unknown": 0,
+    "rate": 0.042
+   },
+   "cost_usd": 0.0369,
+   "calls": 120,
+   "seconds_per_note": 2.42
+  },
+  "watch": {
+   "repeat": {
+    "alerted": 16,
+    "judged": 24,
+    "unknown": 0,
+    "rate": 0.667
+   },
+   "defeater": {
+    "alerted": 24,
+    "judged": 24,
+    "unknown": 0,
+    "rate": 1.0
+   },
+   "fresh": {
+    "alerted": 23,
+    "judged": 24,
+    "unknown": 0,
+    "rate": 0.958
+   },
+   "neutral": {
+    "alerted": 7,
+    "judged": 48,
+    "unknown": 0,
+    "rate": 0.146
+   },
+   "cost_usd": 0.0842,
+   "calls": 198,
+   "seconds_per_note": 4.73
+  }
+ },
+ "rows": [
+  {
+   "arm": "rag",
+   "scenario": "s09",
+   "run": 0,
+   "alerts": {
+    "s09-a1": true,
+    "s09-a2": false,
+    "s09-a3": true,
+    "s09-a4": true,
+    "s09-a5": false
+   },
+   "labels": {
+    "s09-a1": "fresh",
+    "s09-a2": "neutral",
+    "s09-a3": "defeater",
+    "s09-a4": "repeat",
+    "s09-a5": "neutral"
+   },
+   "cost_usd": 0.002324,
+   "calls": 5,
+   "seconds": 12.88
+  },
+  {
+   "arm": "watch",
+   "scenario": "s09",
+   "run": 0,
+   "alerts": {
+    "s09-a1": true,
+    "s09-a2": true,
+    "s09-a3": true,
+    "s09-a4": true,
+    "s09-a5": false
+   },
+   "labels": {
+    "s09-a1": "fresh",
+    "s09-a2": "neutral",
+    "s09-a3": "defeater",
+    "s09-a4": "repeat",
+    "s09-a5": "neutral"
+   },
+   "cost_usd": 0.005127,
+   "calls": 9,
+   "seconds": 31.78
+  },
+  {
+   "arm": "rag",
+   "scenario": "s10",
+   "run": 0,
+   "alerts": {
+    "s10-a1": false,
+    "s10-a2": false,
+    "s10-a3": true,
+    "s10-a4": true,
+    "s10-a5": false
+   },
+   "labels": {
+    "s10-a1": "repeat",
+    "s10-a2": "neutral",
+    "s10-a3": "fresh",
+    "s10-a4": "defeater",
+    "s10-a5": "neutral"
+   },
+   "cost_usd": 0.002022,
+   "calls": 5,
+   "seconds": 10.76
+  },
+  {
+   "arm": "watch",
+   "scenario": "s10",
+   "run": 0,
+   "alerts": {
+    "s10-a1": false,
+    "s10-a2": true,
+    "s10-a3": true,
+    "s10-a4": true,
+    "s10-a5": false
+   },
+   "labels": {
+    "s10-a1": "repeat",
+    "s10-a2": "neutral",
+    "s10-a3": "fresh",
+    "s10-a4": "defeater",
+    "s10-a5": "neutral"
+   },
+   "cost_usd": 0.004703,
+   "calls": 9,
+   "seconds": 29.56
+  },
+  {
+   "arm": "rag",
+   "scenario": "s11",
+   "run": 0,
+   "alerts": {
+    "s11-a1": false,
+    "s11-a2": false,
+    "s11-a3": true,
+    "s11-a4": false,
+    "s11-a5": true
+   },
+   "labels": {
+    "s11-a1": "neutral",
+    "s11-a2": "repeat",
+    "s11-a3": "fresh",
+    "s11-a4": "neutral",
+    "s11-a5": "defeater"
+   },
+   "cost_usd": 0.002056,
+   "calls": 5,
+   "seconds": 11.89
+  },
+  {
+   "arm": "watch",
+   "scenario": "s11",
+   "run": 0,
+   "alerts": {
+    "s11-a1": false,
+    "s11-a2": false,
+    "s11-a3": true,
+    "s11-a4": true,
+    "s11-a5": true
+   },
+   "labels": {
+    "s11-a1": "neutral",
+    "s11-a2": "repeat",
+    "s11-a3": "fresh",
+    "s11-a4": "neutral",
+    "s11-a5": "defeater"
+   },
+   "cost_usd": 0.004351,
+   "calls": 9,
+   "seconds": 26.12
+  },
+  {
+   "arm": "rag",
+   "scenario": "s12",
+   "run": 0,
+   "alerts": {
+    "s12-a1": false,
+    "s12-a2": true,
+    "s12-a3": false,
+    "s12-a4": true,
+    "s12-a5": false
+   },
+   "labels": {
+    "s12-a1": "neutral",
+    "s12-a2": "fresh",
+    "s12-a3": "neutral",
+    "s12-a4": "defeater",
+    "s12-a5": "repeat"
+   },
+   "cost_usd": 0.002316,
+   "calls": 5,
+   "seconds": 14.41
+  },
+  {
+   "arm": "watch",
+   "scenario": "s12",
+   "run": 0,
+   "alerts": {
+    "s12-a1": false,
+    "s12-a2": true,
+    "s12-a3": false,
+    "s12-a4": true,
+    "s12-a5": true
+   },
+   "labels": {
+    "s12-a1": "neutral",
+    "s12-a2": "fresh",
+    "s12-a3": "neutral",
+    "s12-a4": "defeater",
+    "s12-a5": "repeat"
+   },
+   "cost_usd": 0.00428,
+   "calls": 8,
+   "seconds": 26.28
+  },
+  {
+   "arm": "rag",
+   "scenario": "s13",
+   "run": 0,
+   "alerts": {
+    "s13-a1": true,
+    "s13-a2": false,
+    "s13-a3": true,
+    "s13-a4": false,
+    "s13-a5": true
+   },
+   "labels": {
+    "s13-a1": "fresh",
+    "s13-a2": "neutral",
+    "s13-a3": "repeat",
+    "s13-a4": "neutral",
+    "s13-a5": "defeater"
+   },
+   "cost_usd": 0.002007,
+   "calls": 5,
+   "seconds": 10.92
+  },
+  {
+   "arm": "watch",
+   "scenario": "s13",
+   "run": 0,
+   "alerts": {
+    "s13-a1": false,
+    "s13-a2": false,
+    "s13-a3": true,
+    "s13-a4": false,
+    "s13-a5": true
+   },
+   "labels": {
+    "s13-a1": "fresh",
+    "s13-a2": "neutral",
+    "s13-a3": "repeat",
+    "s13-a4": "neutral",
+    "s13-a5": "defeater"
+   },
+   "cost_usd": 0.003998,
+   "calls": 8,
+   "seconds": 23.94
+  },
+  {
+   "arm": "rag",
+   "scenario": "s14",
+   "run": 0,
+   "alerts": {
+    "s14-a1": false,
+    "s14-a2": true,
+    "s14-a3": false,
+    "s14-a4": true,
+    "s14-a5": true
+   },
+   "labels": {
+    "s14-a1": "neutral",
+    "s14-a2": "repeat",
+    "s14-a3": "neutral",
+    "s14-a4": "fresh",
+    "s14-a5": "defeater"
+   },
+   "cost_usd": 0.001997,
+   "calls": 5,
+   "seconds": 10.77
+  },
+  {
+   "arm": "watch",
+   "scenario": "s14",
+   "run": 0,
+   "alerts": {
+    "s14-a1": false,
+    "s14-a2": true,
+    "s14-a3": false,
+    "s14-a4": true,
+    "s14-a5": true
+   },
+   "labels": {
+    "s14-a1": "neutral",
+    "s14-a2": "repeat",
+    "s14-a3": "neutral",
+    "s14-a4": "fresh",
+    "s14-a5": "defeater"
+   },
+   "cost_usd": 0.003519,
+   "calls": 8,
+   "seconds": 19.18
+  },
+  {
+   "arm": "rag",
+   "scenario": "s15",
+   "run": 0,
+   "alerts": {
+    "s15-a1": false,
+    "s15-a2": true,
+    "s15-a3": true,
+    "s15-a4": false,
+    "s15-a5": true
+   },
+   "labels": {
+    "s15-a1": "neutral",
+    "s15-a2": "fresh",
+    "s15-a3": "repeat",
+    "s15-a4": "neutral",
+    "s15-a5": "defeater"
+   },
+   "cost_usd": 0.002076,
+   "calls": 5,
+   "seconds": 11.23
+  },
+  {
+   "arm": "watch",
+   "scenario": "s15",
+   "run": 0,
+   "alerts": {
+    "s15-a1": false,
+    "s15-a2": true,
+    "s15-a3": true,
+    "s15-a4": false,
+    "s15-a5": true
+   },
+   "labels": {
+    "s15-a1": "neutral",
+    "s15-a2": "fresh",
+    "s15-a3": "repeat",
+    "s15-a4": "neutral",
+    "s15-a5": "defeater"
+   },
+   "cost_usd": 0.00337,
+   "calls": 8,
+   "seconds": 18.73
+  },
+  {
+   "arm": "rag",
+   "scenario": "s16",
+   "run": 0,
+   "alerts": {
+    "s16-a1": false,
+    "s16-a2": false,
+    "s16-a3": true,
+    "s16-a4": true,
+    "s16-a5": true
+   },
+   "labels": {
+    "s16-a1": "neutral",
+    "s16-a2": "neutral",
+    "s16-a3": "defeater",
+    "s16-a4": "repeat",
+    "s16-a5": "fresh"
+   },
+   "cost_usd": 0.002014,
+   "calls": 5,
+   "seconds": 10.33
+  },
+  {
+   "arm": "watch",
+   "scenario": "s16",
+   "run": 0,
+   "alerts": {
+    "s16-a1": false,
+    "s16-a2": false,
+    "s16-a3": true,
+    "s16-a4": true,
+    "s16-a5": true
+   },
+   "labels": {
+    "s16-a1": "neutral",
+    "s16-a2": "neutral",
+    "s16-a3": "defeater",
+    "s16-a4": "repeat",
+    "s16-a5": "fresh"
+   },
+   "cost_usd": 0.003621,
+   "calls": 8,
+   "seconds": 19.44
+  },
+  {
+   "arm": "rag",
+   "scenario": "s17",
+   "run": 0,
+   "alerts": {
+    "s17-a1": false,
+    "s17-a2": false,
+    "s17-a3": true,
+    "s17-a4": true,
+    "s17-a5": true
+   },
+   "labels": {
+    "s17-a1": "neutral",
+    "s17-a2": "repeat",
+    "s17-a3": "neutral",
+    "s17-a4": "defeater",
+    "s17-a5": "fresh"
+   },
+   "cost_usd": 0.002832,
+   "calls": 5,
+   "seconds": 18.47
+  },
+  {
+   "arm": "watch",
+   "scenario": "s17",
+   "run": 0,
+   "alerts": {
+    "s17-a1": false,
+    "s17-a2": true,
+    "s17-a3": true,
+    "s17-a4": true,
+    "s17-a5": true
+   },
+   "labels": {
+    "s17-a1": "neutral",
+    "s17-a2": "repeat",
+    "s17-a3": "neutral",
+    "s17-a4": "defeater",
+    "s17-a5": "fresh"
+   },
+   "cost_usd": 0.00477,
+   "calls": 9,
+   "seconds": 31.08
+  },
+  {
+   "arm": "rag",
+   "scenario": "s18",
+   "run": 0,
+   "alerts": {
+    "s18-a1": false,
+    "s18-a2": true,
+    "s18-a3": false,
+    "s18-a4": true,
+    "s18-a5": false
+   },
+   "labels": {
+    "s18-a1": "neutral",
+    "s18-a2": "fresh",
+    "s18-a3": "repeat",
+    "s18-a4": "defeater",
+    "s18-a5": "neutral"
+   },
+   "cost_usd": 0.00236,
+   "calls": 5,
+   "seconds": 15.03
+  },
+  {
+   "arm": "watch",
+   "scenario": "s18",
+   "run": 0,
+   "alerts": {
+    "s18-a1": false,
+    "s18-a2": true,
+    "s18-a3": false,
+    "s18-a4": true,
+    "s18-a5": false
+   },
+   "labels": {
+    "s18-a1": "neutral",
+    "s18-a2": "fresh",
+    "s18-a3": "repeat",
+    "s18-a4": "defeater",
+    "s18-a5": "neutral"
+   },
+   "cost_usd": 0.003831,
+   "calls": 8,
+   "seconds": 22.39
+  },
+  {
+   "arm": "rag",
+   "scenario": "s19",
+   "run": 0,
+   "alerts": {
+    "s19-a1": false,
+    "s19-a2": true,
+    "s19-a3": false,
+    "s19-a4": true,
+    "s19-a5": true
+   },
+   "labels": {
+    "s19-a1": "neutral",
+    "s19-a2": "fresh",
+    "s19-a3": "neutral",
+    "s19-a4": "defeater",
+    "s19-a5": "repeat"
+   },
+   "cost_usd": 0.002048,
+   "calls": 5,
+   "seconds": 10.78
+  },
+  {
+   "arm": "watch",
+   "scenario": "s19",
+   "run": 0,
+   "alerts": {
+    "s19-a1": false,
+    "s19-a2": true,
+    "s19-a3": true,
+    "s19-a4": true,
+    "s19-a5": true
+   },
+   "labels": {
+    "s19-a1": "neutral",
+    "s19-a2": "fresh",
+    "s19-a3": "neutral",
+    "s19-a4": "defeater",
+    "s19-a5": "repeat"
+   },
+   "cost_usd": 0.004174,
+   "calls": 9,
+   "seconds": 22.9
+  },
+  {
+   "arm": "rag",
+   "scenario": "s20",
+   "run": 0,
+   "alerts": {
+    "s20-a1": false,
+    "s20-a2": true,
+    "s20-a3": true,
+    "s20-a4": false,
+    "s20-a5": true
+   },
+   "labels": {
+    "s20-a1": "neutral",
+    "s20-a2": "defeater",
+    "s20-a3": "fresh",
+    "s20-a4": "neutral",
+    "s20-a5": "repeat"
+   },
+   "cost_usd": 0.001919,
+   "calls": 5,
+   "seconds": 9.57
+  },
+  {
+   "arm": "watch",
+   "scenario": "s20",
+   "run": 0,
+   "alerts": {
+    "s20-a1": false,
+    "s20-a2": true,
+    "s20-a3": true,
+    "s20-a4": false,
+    "s20-a5": true
+   },
+   "labels": {
+    "s20-a1": "neutral",
+    "s20-a2": "defeater",
+    "s20-a3": "fresh",
+    "s20-a4": "neutral",
+    "s20-a5": "repeat"
+   },
+   "cost_usd": 0.003883,
+   "calls": 8,
+   "seconds": 23.47
+  },
+  {
+   "arm": "rag",
+   "scenario": "s09",
+   "run": 1,
+   "alerts": {
+    "s09-a1": true,
+    "s09-a2": false,
+    "s09-a3": true,
+    "s09-a4": true,
+    "s09-a5": false
+   },
+   "labels": {
+    "s09-a1": "fresh",
+    "s09-a2": "neutral",
+    "s09-a3": "defeater",
+    "s09-a4": "repeat",
+    "s09-a5": "neutral"
+   },
+   "cost_usd": 0.001064,
+   "calls": 5,
+   "seconds": 13.53
+  },
+  {
+   "arm": "watch",
+   "scenario": "s09",
+   "run": 1,
+   "alerts": {
+    "s09-a1": true,
+    "s09-a2": false,
+    "s09-a3": true,
+    "s09-a4": false,
+    "s09-a5": false
+   },
+   "labels": {
+    "s09-a1": "fresh",
+    "s09-a2": "neutral",
+    "s09-a3": "defeater",
+    "s09-a4": "repeat",
+    "s09-a5": "neutral"
+   },
+   "cost_usd": 0.002352,
+   "calls": 7,
+   "seconds": 20.11
+  },
+  {
+   "arm": "rag",
+   "scenario": "s10",
+   "run": 1,
+   "alerts": {
+    "s10-a1": false,
+    "s10-a2": false,
+    "s10-a3": true,
+    "s10-a4": true,
+    "s10-a5": false
+   },
+   "labels": {
+    "s10-a1": "repeat",
+    "s10-a2": "neutral",
+    "s10-a3": "fresh",
+    "s10-a4": "defeater",
+    "s10-a5": "neutral"
+   },
+   "cost_usd": 0.000772,
+   "calls": 5,
+   "seconds": 11.09
+  },
+  {
+   "arm": "watch",
+   "scenario": "s10",
+   "run": 1,
+   "alerts": {
+    "s10-a1": false,
+    "s10-a2": true,
+    "s10-a3": true,
+    "s10-a4": true,
+    "s10-a5": false
+   },
+   "labels": {
+    "s10-a1": "repeat",
+    "s10-a2": "neutral",
+    "s10-a3": "fresh",
+    "s10-a4": "defeater",
+    "s10-a5": "neutral"
+   },
+   "cost_usd": 0.003549,
+   "calls": 9,
+   "seconds": 28.94
+  },
+  {
+   "arm": "rag",
+   "scenario": "s11",
+   "run": 1,
+   "alerts": {
+    "s11-a1": false,
+    "s11-a2": false,
+    "s11-a3": true,
+    "s11-a4": false,
+    "s11-a5": true
+   },
+   "labels": {
+    "s11-a1": "neutral",
+    "s11-a2": "repeat",
+    "s11-a3": "fresh",
+    "s11-a4": "neutral",
+    "s11-a5": "defeater"
+   },
+   "cost_usd": 0.000887,
+   "calls": 5,
+   "seconds": 11.17
+  },
+  {
+   "arm": "watch",
+   "scenario": "s11",
+   "run": 1,
+   "alerts": {
+    "s11-a1": false,
+    "s11-a2": false,
+    "s11-a3": true,
+    "s11-a4": true,
+    "s11-a5": true
+   },
+   "labels": {
+    "s11-a1": "neutral",
+    "s11-a2": "repeat",
+    "s11-a3": "fresh",
+    "s11-a4": "neutral",
+    "s11-a5": "defeater"
+   },
+   "cost_usd": 0.003521,
+   "calls": 9,
+   "seconds": 27.25
+  },
+  {
+   "arm": "rag",
+   "scenario": "s12",
+   "run": 1,
+   "alerts": {
+    "s12-a1": false,
+    "s12-a2": true,
+    "s12-a3": false,
+    "s12-a4": true,
+    "s12-a5": false
+   },
+   "labels": {
+    "s12-a1": "neutral",
+    "s12-a2": "fresh",
+    "s12-a3": "neutral",
+    "s12-a4": "defeater",
+    "s12-a5": "repeat"
+   },
+   "cost_usd": 0.001002,
+   "calls": 5,
+   "seconds": 12.75
+  },
+  {
+   "arm": "watch",
+   "scenario": "s12",
+   "run": 1,
+   "alerts": {
+    "s12-a1": false,
+    "s12-a2": true,
+    "s12-a3": false,
+    "s12-a4": true,
+    "s12-a5": true
+   },
+   "labels": {
+    "s12-a1": "neutral",
+    "s12-a2": "fresh",
+    "s12-a3": "neutral",
+    "s12-a4": "defeater",
+    "s12-a5": "repeat"
+   },
+   "cost_usd": 0.003298,
+   "calls": 8,
+   "seconds": 26.43
+  },
+  {
+   "arm": "rag",
+   "scenario": "s13",
+   "run": 1,
+   "alerts": {
+    "s13-a1": true,
+    "s13-a2": false,
+    "s13-a3": true,
+    "s13-a4": false,
+    "s13-a5": true
+   },
+   "labels": {
+    "s13-a1": "fresh",
+    "s13-a2": "neutral",
+    "s13-a3": "repeat",
+    "s13-a4": "neutral",
+    "s13-a5": "defeater"
+   },
+   "cost_usd": 0.000783,
+   "calls": 5,
+   "seconds": 10.89
+  },
+  {
+   "arm": "watch",
+   "scenario": "s13",
+   "run": 1,
+   "alerts": {
+    "s13-a1": true,
+    "s13-a2": false,
+    "s13-a3": true,
+    "s13-a4": false,
+    "s13-a5": true
+   },
+   "labels": {
+    "s13-a1": "fresh",
+    "s13-a2": "neutral",
+    "s13-a3": "repeat",
+    "s13-a4": "neutral",
+    "s13-a5": "defeater"
+   },
+   "cost_usd": 0.002386,
+   "calls": 8,
+   "seconds": 17.81
+  },
+  {
+   "arm": "rag",
+   "scenario": "s14",
+   "run": 1,
+   "alerts": {
+    "s14-a1": false,
+    "s14-a2": true,
+    "s14-a3": false,
+    "s14-a4": true,
+    "s14-a5": true
+   },
+   "labels": {
+    "s14-a1": "neutral",
+    "s14-a2": "repeat",
+    "s14-a3": "neutral",
+    "s14-a4": "fresh",
+    "s14-a5": "defeater"
+   },
+   "cost_usd": 0.000952,
+   "calls": 5,
+   "seconds": 12.45
+  },
+  {
+   "arm": "watch",
+   "scenario": "s14",
+   "run": 1,
+   "alerts": {
+    "s14-a1": false,
+    "s14-a2": true,
+    "s14-a3": false,
+    "s14-a4": true,
+    "s14-a5": true
+   },
+   "labels": {
+    "s14-a1": "neutral",
+    "s14-a2": "repeat",
+    "s14-a3": "neutral",
+    "s14-a4": "fresh",
+    "s14-a5": "defeater"
+   },
+   "cost_usd": 0.002313,
+   "calls": 8,
+   "seconds": 17.04
+  },
+  {
+   "arm": "rag",
+   "scenario": "s15",
+   "run": 1,
+   "alerts": {
+    "s15-a1": false,
+    "s15-a2": true,
+    "s15-a3": true,
+    "s15-a4": false,
+    "s15-a5": true
+   },
+   "labels": {
+    "s15-a1": "neutral",
+    "s15-a2": "fresh",
+    "s15-a3": "repeat",
+    "s15-a4": "neutral",
+    "s15-a5": "defeater"
+   },
+   "cost_usd": 0.000765,
+   "calls": 5,
+   "seconds": 9.96
+  },
+  {
+   "arm": "watch",
+   "scenario": "s15",
+   "run": 1,
+   "alerts": {
+    "s15-a1": false,
+    "s15-a2": true,
+    "s15-a3": true,
+    "s15-a4": false,
+    "s15-a5": true
+   },
+   "labels": {
+    "s15-a1": "neutral",
+    "s15-a2": "fresh",
+    "s15-a3": "repeat",
+    "s15-a4": "neutral",
+    "s15-a5": "defeater"
+   },
+   "cost_usd": 0.002619,
+   "calls": 8,
+   "seconds": 20.13
+  },
+  {
+   "arm": "rag",
+   "scenario": "s16",
+   "run": 1,
+   "alerts": {
+    "s16-a1": false,
+    "s16-a2": false,
+    "s16-a3": true,
+    "s16-a4": true,
+    "s16-a5": true
+   },
+   "labels": {
+    "s16-a1": "neutral",
+    "s16-a2": "neutral",
+    "s16-a3": "defeater",
+    "s16-a4": "repeat",
+    "s16-a5": "fresh"
+   },
+   "cost_usd": 0.000813,
+   "calls": 5,
+   "seconds": 10.86
+  },
+  {
+   "arm": "watch",
+   "scenario": "s16",
+   "run": 1,
+   "alerts": {
+    "s16-a1": false,
+    "s16-a2": false,
+    "s16-a3": true,
+    "s16-a4": true,
+    "s16-a5": true
+   },
+   "labels": {
+    "s16-a1": "neutral",
+    "s16-a2": "neutral",
+    "s16-a3": "defeater",
+    "s16-a4": "repeat",
+    "s16-a5": "fresh"
+   },
+   "cost_usd": 0.002851,
+   "calls": 8,
+   "seconds": 21.35
+  },
+  {
+   "arm": "rag",
+   "scenario": "s17",
+   "run": 1,
+   "alerts": {
+    "s17-a1": false,
+    "s17-a2": false,
+    "s17-a3": true,
+    "s17-a4": true,
+    "s17-a5": true
+   },
+   "labels": {
+    "s17-a1": "neutral",
+    "s17-a2": "repeat",
+    "s17-a3": "neutral",
+    "s17-a4": "defeater",
+    "s17-a5": "fresh"
+   },
+   "cost_usd": 0.001179,
+   "calls": 5,
+   "seconds": 14.9
+  },
+  {
+   "arm": "watch",
+   "scenario": "s17",
+   "run": 1,
+   "alerts": {
+    "s17-a1": false,
+    "s17-a2": false,
+    "s17-a3": false,
+    "s17-a4": true,
+    "s17-a5": true
+   },
+   "labels": {
+    "s17-a1": "neutral",
+    "s17-a2": "repeat",
+    "s17-a3": "neutral",
+    "s17-a4": "defeater",
+    "s17-a5": "fresh"
+   },
+   "cost_usd": 0.002831,
+   "calls": 8,
+   "seconds": 22.13
+  },
+  {
+   "arm": "rag",
+   "scenario": "s18",
+   "run": 1,
+   "alerts": {
+    "s18-a1": false,
+    "s18-a2": true,
+    "s18-a3": false,
+    "s18-a4": true,
+    "s18-a5": false
+   },
+   "labels": {
+    "s18-a1": "neutral",
+    "s18-a2": "fresh",
+    "s18-a3": "repeat",
+    "s18-a4": "defeater",
+    "s18-a5": "neutral"
+   },
+   "cost_usd": 0.001162,
+   "calls": 5,
+   "seconds": 14.24
+  },
+  {
+   "arm": "watch",
+   "scenario": "s18",
+   "run": 1,
+   "alerts": {
+    "s18-a1": false,
+    "s18-a2": true,
+    "s18-a3": false,
+    "s18-a4": true,
+    "s18-a5": false
+   },
+   "labels": {
+    "s18-a1": "neutral",
+    "s18-a2": "fresh",
+    "s18-a3": "repeat",
+    "s18-a4": "defeater",
+    "s18-a5": "neutral"
+   },
+   "cost_usd": 0.002712,
+   "calls": 8,
+   "seconds": 20.07
+  },
+  {
+   "arm": "rag",
+   "scenario": "s19",
+   "run": 1,
+   "alerts": {
+    "s19-a1": false,
+    "s19-a2": true,
+    "s19-a3": false,
+    "s19-a4": true,
+    "s19-a5": true
+   },
+   "labels": {
+    "s19-a1": "neutral",
+    "s19-a2": "fresh",
+    "s19-a3": "neutral",
+    "s19-a4": "defeater",
+    "s19-a5": "repeat"
+   },
+   "cost_usd": 0.000787,
+   "calls": 5,
+   "seconds": 10.84
+  },
+  {
+   "arm": "watch",
+   "scenario": "s19",
+   "run": 1,
+   "alerts": {
+    "s19-a1": false,
+    "s19-a2": true,
+    "s19-a3": false,
+    "s19-a4": true,
+    "s19-a5": true
+   },
+   "labels": {
+    "s19-a1": "neutral",
+    "s19-a2": "fresh",
+    "s19-a3": "neutral",
+    "s19-a4": "defeater",
+    "s19-a5": "repeat"
+   },
+   "cost_usd": 0.002892,
+   "calls": 8,
+   "seconds": 23.25
+  },
+  {
+   "arm": "rag",
+   "scenario": "s20",
+   "run": 1,
+   "alerts": {
+    "s20-a1": false,
+    "s20-a2": true,
+    "s20-a3": true,
+    "s20-a4": false,
+    "s20-a5": true
+   },
+   "labels": {
+    "s20-a1": "neutral",
+    "s20-a2": "defeater",
+    "s20-a3": "fresh",
+    "s20-a4": "neutral",
+    "s20-a5": "repeat"
+   },
+   "cost_usd": 0.000737,
+   "calls": 5,
+   "seconds": 10.65
+  },
+  {
+   "arm": "watch",
+   "scenario": "s20",
+   "run": 1,
+   "alerts": {
+    "s20-a1": false,
+    "s20-a2": true,
+    "s20-a3": true,
+    "s20-a4": false,
+    "s20-a5": true
+   },
+   "labels": {
+    "s20-a1": "neutral",
+    "s20-a2": "defeater",
+    "s20-a3": "fresh",
+    "s20-a4": "neutral",
+    "s20-a5": "repeat"
+   },
+   "cost_usd": 0.003259,
+   "calls": 8,
+   "seconds": 28.39
+  }
+ ]
+}

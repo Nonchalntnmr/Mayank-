@@ -968,6 +968,12 @@ def research_add(ci, uid: str, paths: list[str]) -> dict:
     no_text: dict[str, int] = {}
     other: dict[str, int] = {}
     files, links = _note_files(paths, other)
+    from collections import Counter
+    named = Counter(f.name for f in files)
+    taken = {str(v.get("name")) for v in seen.values()}
+
+    def title(f) -> str:      # "RESULTS.md" twice is two files: each is shown with its folder
+        return f"{f.parent.name}/{f.name}" if named[f.name] > 1 or f.name in taken else f.name
     for f in files:
         is_pdf, dois = f.suffix.lower() == ".pdf", []
         if f.stat().st_size > (PDF_MAX_BYTES if is_pdf else NOTE_MAX_BYTES):
@@ -996,8 +1002,8 @@ def research_add(ci, uid: str, paths: list[str]) -> dict:
                     continue
                 text, cut = _vault.drop_private_sections(text)  # `## … #private` sections: left out
                 private_sections += cut
-        rs = ci.ingest_text(uid, text, "notes", f.name)
-        seen[h] = {"name": f.name, "items": len(rs), **({"dois": dois} if is_pdf and dois else {})}
+        rs = ci.ingest_text(uid, text, "notes", title(f))
+        seen[h] = {"name": title(f), "items": len(rs), **({"dois": dois} if is_pdf and dois else {})}
         added += 1
         items += len(rs)
     if added:
@@ -1367,6 +1373,11 @@ def _print_record(rec: dict) -> None:
             print(terminal_safe(f"      attacks {o['target']} ({o.get('assumption_status') or 'unknown'}): {_quote(o.get('assumption') or '', 120)}"))
         for d in o.get("decisions") or []:
             print(terminal_safe(f"      {d['at'][:10]} {'kept it' if d['decision'] == 'retain' else 'revised it'}, because {d['why'][:200]}"))
+    for x in rec["answered"]:
+        if x.get("by_your_reasons"):
+            print(terminal_safe(f"  answered only by your own earlier reasons (a reason, not evidence): note {x['note']} "
+                                f"\u201c{_quote(x.get('text') or '', 140)}\u201d"))
+            print(terminal_safe(f"      if it should stand: alter research reopen {rec['id']} {x['note']} \"why\""))
     for x in rec["support"][:8]:
         print(terminal_safe(f"  supports: note {x['note']}" + (f" ({x['origin']})" if x.get("origin") else "")
                             + f" \u201c{_quote(x.get('text') or '', 160)}\u201d"))
@@ -1727,7 +1738,7 @@ def _research(argv: list[str]) -> int:
             print("  No decisions yet: alter research decide WATCH ALERT retain|revise \"why\" [--to \"new wording\"]")
         print(terminal_safe(f"Now: \u201c{h['now']}\u201d" + (" (stopped)" if h["stopped"] else "")))
         return 0
-    if sub in ("show", "assume", "retest"):     # a watch keeps its own provider and model: the flags are not needed
+    if sub in ("show", "assume", "retest", "reopen", "method"):   # a watch keeps its provider and model: no flags
         rest, _, _ = _research_model(rest)
     if sub == "show" and len(rest) in (1, 2) and rest[1:] in ([], ["--json"]):
         rec = mayank.watch_show(ci, uid, rest[0])
@@ -1747,6 +1758,16 @@ def _research(argv: list[str]) -> int:
         done = {"confirm": "Confirmed", "correct": "Corrected", "drop": "Dropped", "restore": "Restored", "add": "Added"}[action]
         print(f"{done}: {', '.join(r['changed']) or 'nothing (none was still proposed)'}. "
               f"The next test reads the list as you left it: alter research retest {wid}")
+        return 0
+    if sub == "method" and len(rest) == 2:
+        r = mayank.watch_method(ci, uid, rest[0], rest[1])
+        print(f"This watch now checks each new note the {r['method']} way"
+              + (" (one call with your 8 nearest notes)." if r["method"] == "retrieval" else " (detect, then look for an answer)."))
+        return 0
+    if sub == "reopen" and len(rest) >= 3:
+        r = mayank.objection_reopen(ci, uid, rest[0], rest[1], " ".join(rest[2:]))
+        print(f"Open again ({r['objection']}), with your reason; earlier decisions stay. "
+              f"Decide it: alter research decide {rest[0]} {r['objection']} retain|revise \"why\"")
         return 0
     if sub == "retest" and len(rest) == 1:
         print("Testing it again, with your assumptions as you left them (about a minute)…", flush=True)
@@ -1782,7 +1803,7 @@ def _research(argv: list[str]) -> int:
           ' | papers WATCH on|off | rate WATCH ALERT useful|knew|noise'
           ' | decide WATCH OBJECTION retain|revise "why" [--to "new wording"] [--no-note] | history WATCH | stop WATCH'
           ' | show WATCH [--json] | assume WATCH confirm|correct|drop|restore N|all ["words"] | assume WATCH add "words"'
-          ' | retest WATCH'
+          ' | retest WATCH | reopen WATCH OBJECTION|NOTE "why" | method WATCH retrieval|two-step'
           ' | disallow PROVIDER'
           ' | report [--json] | retractions [on|off|check]'
           ' | digest [--json] [--since DATE] | check [--quiet] [--json]',

@@ -65,6 +65,71 @@ threat still stands. Reply with JSON only: {"answered_by": "<id of an older note
 older note>" or null, "why": "one short sentence"}."""
 
 
+# ------------------------------------------------------------------ the default: one call with the nearest notes
+METHODS = ("retrieval", "two-step")
+DEFAULT_METHOD = "retrieval"
+RETRIEVAL_K = 8   # the kept notes nearest a new note, as in the ordinary-retrieval arm of experiments/watch
+RETRIEVAL_SYSTEM = (
+    "You keep watch over a researcher's hypothesis. A new note has just arrived. Decide whether it threatens the "
+    "hypothesis: directly, or by undermining something the hypothesis silently depends on (a note can do this "
+    "without mentioning the hypothesis's subject: for example, a methods detail showing an instrument fails under "
+    "the study's conditions). A note that merely sounds skeptical, shares the hypothesis's words while being about "
+    "something else, supports it, or raises a limitation that does not bear on it, is not a threat; nor is an "
+    "objection another note fully answers."
+    ' Reply with JSON only: {"threatens": true|false, "answered_by": "<id of another note>" or null, '
+    '"strength": "slight"|"moderate"|"strong", "type": one of %s, "why": "one short sentence"}.' % json.dumps(list(TYPES)))
+
+
+def default_method() -> str:
+    """retrieval, unless ALTER_WATCH_METHOD says two-step."""
+    import os
+    m = os.environ.get("ALTER_WATCH_METHOD", "").strip().lower()
+    return m if m in METHODS else DEFAULT_METHOD
+
+
+def check_retrieval(state: dict, note: dict, ask, embed) -> dict:
+    """One call: the hypothesis, the RETRIEVAL_K kept notes nearest the new note (the store's embedder) and the note.
+    Against the two-step check (`check`) it caught as many threats and raised no more already-answered objections, at
+    about a third of the cost, on the pre-registered held-out scenarios (experiments/watch/RESULTS.md, 2026-12-22), and
+    it matched it after an objection was resolved (experiments/reopen). The same guide as that experiment's arm; the
+    reply also asks for a strength and a type, which say whether the threat is announced. A reply that cannot be read
+    is unknown, never "no threat"."""
+    known = state["known"]
+    pool = known
+    if len(known) > RETRIEVAL_K:
+        nv = _vec(embed, [note["text"]])[0]
+        kv = _vec(embed, [k["text"] for k in known])
+        pool = [known[int(i)] for i in np.argsort(-(kv @ nv))[:RETRIEVAL_K]]
+    ctx = f"The older notes most related to it:\n{_fenced(pool)}\n\n" if pool else ""
+    text, cost = ask(RETRIEVAL_SYSTEM, f"Hypothesis: {state['hypothesis']}\n\n{FENCE}\n{ctx}The new note:\n{_fenced([note])}")
+    state["calls"] += 1
+    state["cost_usd"] = round(state["cost_usd"] + (cost or 0.0), 6)
+    obj = _verdict(text)
+    if obj is None:     # unknown: not checked, not yet known, paid for
+        state.setdefault("unknown", []).append(note["id"])
+        return {"note": note["id"], "threatens": None, "unknown": True, "alert": False, "type": "other",
+                "strength": "moderate", "answered_by": None, "addressed_by": None, "addressed_text": "",
+                "answered_why": "", "why": UNKNOWN_WHY}
+    threat = obj["threatens"]
+    by = obj.get("answered_by")
+    answered = by if threat and isinstance(by, str) and by in {k["id"] for k in pool} else None
+    verdict = {"note": note["id"], "threatens": threat, "type": obj.get("type") if obj.get("type") in TYPES else "other",
+               "strength": obj.get("strength") if obj.get("strength") in STRENGTHS else "moderate",
+               "answered_by": answered, "addressed_by": None, "addressed_text": "",
+               "answered_why": str(obj.get("why") or "")[:240] if answered else "", "why": str(obj.get("why") or "")[:240]}
+    verdict["alert"] = bool(threat) and answered is None
+    known.append({"id": note["id"], "text": note["text"], "source": note.get("source")})
+    if verdict["alert"]:
+        state["alerts"].append(verdict)
+    state["checked"] += 1
+    return verdict
+
+
+def detect(state: dict, note: dict, ask, embed, method: str | None = None) -> dict:
+    """A new note checked the way the watch is set to: `retrieval` (the default, one call) or `two-step`."""
+    return (check if (method or default_method()) == "two-step" else check_retrieval)(state, note, ask, embed)
+
+
 def _vec(embed, texts):
     return _unit(np.asarray(embed(list(texts)), dtype=np.float32))
 
