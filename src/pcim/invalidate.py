@@ -380,6 +380,16 @@ def condense(items: list[dict], embed, band: tuple[float, float] = (0.2, 0.8),
             "rest": {"groups": len(hidden), "notes": sum(len(g["notes"]) for g in hidden)}}
 
 
+def evidence_like(text: str) -> bool:
+    """A passage that can say something: not a table's header or rows read alone, not a few words. A judge reading a
+    note as supporting is not enough to show it as evidence (MAYANK's run on itself read table headers as support)."""
+    lines = [ln.strip() for ln in str(text).splitlines() if ln.strip()]
+    if not lines:
+        return False
+    table = sum(1 for ln in lines if ln.startswith("|") or set(ln) <= set("|-: "))
+    return table * 2 < len(lines) and len(re.findall(r"[^\W\d_]{2,}", str(text))) >= 8
+
+
 def passage_sha(text: str) -> str:
     """The sha256 of the exact passage that was read: the person can check it is the words they have now."""
     import hashlib
@@ -477,11 +487,12 @@ def run(hypothesis: str, notes: list[dict], ask: Ask, embed, *, workers: int = 4
     supports = []      # what the judge read as supporting, kept with the passage it read (never ranked as evidence)
     for v in verdicts:
         nid = v["note"]
-        if v.get("verdict") == "supports" and nid in by and nid not in cand and nid not in {s["note"] for s in supports}:
+        if v.get("verdict") == "supports" and nid in by and nid not in cand and nid not in {s["note"] for s in supports} \
+                and evidence_like(by[nid]["text"]):
             target = v.get("target") if v.get("target") in names else "hypothesis"
             supports.append({"note": nid, "source": by[nid].get("source"), "origin": by[nid].get("origin"),
                              "text": by[nid]["text"], "sha256": passage_sha(by[nid]["text"]), "target": target,
-                             "assumption": names.get(target), "why": str(v.get("why") or "")[:240]})
+                             "assumption": names.get(target), "why": str(v.get("why") or "")[:240], "verified": False})
     uncovered = [c["assumption"] for c in cov or [] if c["checked"] is False]
     # what the run could not decide, because a reply could not be read: said with the results, never hidden in them
     unread = [step for step, bad in (("assumptions", assumptions_unread), ("together", together_unread),

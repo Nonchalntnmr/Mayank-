@@ -1,0 +1,54 @@
+{
+ "provider": "claude-cli",
+ "model": "haiku",
+ "evidence": [
+  "experiments/watch/RESULTS.md",
+  "experiments/watch/PROTOCOL.md",
+  "experiments/invalidate/RESULTS.md",
+  "experiments/invalidate/PROTOCOL.md"
+ ],
+ "runs": {
+  "watch-beats-rag": {
+   "hypothesis": "MAYANK's hypothesis watch catches threats to a researcher's hypothesis better than ordinary retrieval-augmented checking does.",
+   "calls": 9,
+   "cost_usd": 0.032385,
+   "notes": 51,
+   "assumptions": 10,
+   "objections": 23,
+   "support": 4,
+   "undecided": {
+    "unread": [],
+    "unjudged": 0,
+    "unverified": 0
+   },
+   "strongest": {
+    "strength": "strong",
+    "file": "RESULTS.md",
+    "sha256": "532f3cf3e2349eb3b64db570d28e75cf1a68f0876deba90f6fdc90ade8bfbe4b",
+    "why": "The held-out arms are within a few points on every measure, neither difference is near significance, and the original gain appears to come from having related notes in view rather than the watch's two-step design, at one-third of RAG's cost",
+    "text": "**Read after the data (not pre-registered).** Against ordinary retrieval the watch shows no advantage: the two arms\nare within a few points of each other on every measure, in both directions, and neither difference is near\nsignificance; ordinary RAG costs about a third as much. What the watch's original result shows, then, is the value\nof reading a new note with the researcher's related notes in view (67% of already-answered objections raised\nwithout them, about 20% with them), not the value of the watch's two-step design over a one-call retrieval of the\nnearest notes. A first held-out run of this comparison was stopped at 17 of 84 runs by a time limit set too short;\nits rows were not used and the whole run was done again (`results/heldout-rag-haiku.json`). Spent on this addendum:\nabout $2.0 ($0.28 development, about $0.35 on the stopped run, $1.39 held-out), within the $10."
+   }
+  },
+  "beats-chatbot": {
+   "hypothesis": "A researcher gets more from MAYANK's hypothesis test than from asking a general-purpose chatbot to critique the same notes.",
+   "calls": 9,
+   "cost_usd": 0.028944,
+   "notes": 51,
+   "assumptions": 9,
+   "objections": 20,
+   "support": 8,
+   "undecided": {
+    "unread": [],
+    "unjudged": 0,
+    "unverified": 0
+   },
+   "strongest": {
+    "strength": "strong",
+    "file": "RESULTS.md",
+    "sha256": "532f3cf3e2349eb3b64db570d28e75cf1a68f0876deba90f6fdc90ade8bfbe4b",
+    "why": "Against ordinary retrieval the two arms are within a few points in both directions, and the original gain is better explained by having related notes in view than by the two-step design.",
+    "text": "**Read after the data (not pre-registered).** Against ordinary retrieval the watch shows no advantage: the two arms\nare within a few points of each other on every measure, in both directions, and neither difference is near\nsignificance; ordinary RAG costs about a third as much. What the watch's original result shows, then, is the value\nof reading a new note with the researcher's related notes in view (67% of already-answered objections raised\nwithout them, about 20% with them), not the value of the watch's two-step design over a one-call retrieval of the\nnearest notes. A first held-out run of this comparison was stopped at 17 of 84 runs by a time limit set too short;\nits rows were not used and the whole run was done again (`results/heldout-rag-haiku.json`). Spent on this addendum:\nabout $2.0 ($0.28 development, about $0.35 on the stopped run, $1.39 held-out), within the $10."
+   }
+  }
+ }
+}

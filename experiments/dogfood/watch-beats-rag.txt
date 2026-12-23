@@ -1,0 +1,61 @@
+Added 4 file(s) as 51 note(s); 0 already added. They stay on this computer.
+To test a hypothesis, MAYANK sends the notes it reads to claude-cli (haiku); nothing else of yours leaves this computer, and `alter research disallow claude-cli` takes it back.
+Allowed (consent grt_6d4e3e8cf10f48d690be).
+Reading your notes for everything that could break it (about a minute)…
+haiku read 51 of 51 notes in 9 calls ($0.032).
+8 argument(s) could break it, strongest first:
+  - strong   contradicts it: The criterion: against rag, at least 10 points fewer already-answered objections alerted, with recall no more than 5 points lower. Measured: MAYANK raised -3 points fewer already-answered alerts (negative: more), with r…
+             why: The pre-stated criterion for MAYANK's advantage over RAG (at least 10 points fewer already-answered alerts) was not met; MAYANK was 3 points worse on that measure.
+             also in 1 other note(s); 1 distinct source(s): RESULTS.md
+  - strong   another explanation [a7]: **The finding that decided it.** Pipeline v3's higher recall comes from a longer list. Cut to as many flags as each baseline named on the same scenario, it found 34/45 against the checklist's 37/45 on the native piles, …
+             why: Trimmed to the same number of flags as each baseline, the pipeline is not better than a well-prompted single call, so its advantage comes from list length.
+             also in 1 other note(s); 1 distinct source(s): RESULTS.md
+  - strong   another reading fits: **Read after the data (not pre-registered).** Against ordinary retrieval the watch shows no advantage: the two arms are within a few points of each other on every measure, in both directions, and neither difference is n…
+             why: The held-out arms are within a few points on every measure, neither difference is near significance, and the original gain appears to come from having related notes in view rather than the watch's two-step design, at one
+  - strong   a problem: | arm | threats caught | through a hidden assumption | decoys alerted | already-answered objections alerted | own unlabelled notes alerted | other fields' notes alerted | cost | |---|---|---|---|---|---|---|---| | rag |…
+             why: MAYANK's recall edge is only 3 points (91% vs 88%) while it raises more already-answered and decoy alerts and costs about 2.8 times as much as RAG.
+  - moderate a counterexample: Development set first, one run each, as the addendum planned (`results/dev-rag-haiku.json`): rag caught 35/45 and raised 0/11 already-answered objections for $0.09; MAYANK caught 36/45 and raised 2/11 for $0.18.
+             why: In the single development run RAG caught 35/45 with 0/11 answered objections raised, against MAYANK's 36/45 with 2/11, so the watch showed no edge there either.
+             also in 1 other note(s); 1 distinct source(s): RESULTS.md
+  - moderate measures something else [a2]: Two things the development runs did show: the plain model is strong at this task (80 to 90% of planted threats, including most that work through a hidden assumption), and single runs vary by several points, so any compa…
+             why: The scenario labels are not exhaustive, since several unlabelled flags were real threats, so recall is mismeasured; the plain model also performs strongly.
+  - moderate contradicts it: **Status: development set only. The held-out run was not made**, because the development set already showed that the pipeline does not meet the claim the protocol tests (below). The held-out scenarios were then used, se…
+             why: The development set showed the pipeline does not meet the claim the protocol tests, so the held-out run was never made.
+  - moderate outside its scope [a8]: | scenario | caught: rag / mayank | already-answered alerted: rag / mayank | |---|---|---| | h01 | 20/21 / 20/21 | 0/3 / 0/3 | | h02 | 18/21 / 18/21 | 0/3 / 0/3 | | h03 | 18/24 / 18/24 | 0/3 / 0/3 | | h04 | 20/24 / 23/2…
+             why: The catch advantage is concentrated in a few scenarios (notably h06) and reverses in h05 and h11, so it does not hold uniformly across hypotheses.
+11 more argument(s) from 12 note(s), weaker or less backed: alter research test … --all lists every one.
+
+It rests on 10 assumption(s):
+  a1: The causal direction is correct: MAYANK's hypothesis watch is what produces better threat detection, rather than the researcher's own vigilance, prompt choices, or the particular threats chosen for the test driving the difference.
+  a2: 'Threats to a researcher's hypothesis' is measured by an instrument that tracks what it is supposed to track: the threats labeled in the evaluation must be real threats to the hypothesis, and the labels must not be produced by the same system being evaluated, or by annotators who already know which 
+  a3: The comparison baseline is a fair 'ordinary retrieval-augmented checking': it has comparable retrieval corpus, model capability, prompt effort, and access to the same documents, so any gap reflects MAYANK's design rather than a weaker or mis-configured control.
+  a4: The test cases cover the population of hypotheses and research domains the claim is meant to apply to; performance on the tested domains, languages, and study designs transfers to the researchers and fields the claim targets.
+  a5: The set of hypotheses and threat documents used in testing was not selected in a way that favors MAYANK: no cases were dropped because the watch failed on them, and hard or ambiguous threats (e.g., contradictory or paywalled literature, unpublished negative results) were not excluded.
+  a6: The design can isolate MAYANK's contribution: the two systems differ only in the watch mechanism, and nothing else (ordering, time window, index freshness, prompt wording, model version) varies between conditions in a way that could produce the observed difference.
+  a7: No confound or rival explanation accounts for the result: for example, that better-matched or more recent sources, or simply more alerts issued, drove the apparent advantage, or that detected 'threats' are mostly low-value noise that a reader would not count as genuine. The same results must not fit
+  a8: The supporting results replicate: the advantage holds across repeated runs, different sampling seeds, different researchers or hypotheses, and independent evaluators, rather than being an artifact of a single favorable experiment.
+  a9: The domain mechanisms the watch relies on hold: threats to a hypothesis are expressible as retrievable documents (failed replications, contrary datasets, retractions, confounding studies), and the relevant literature is indexed and up to date in the domains tested, so that a watch can find what matt
+  a10: Detected threats translate into better research outcomes or at least better-calibrated researcher beliefs: the researcher actually acts on or is persuaded by the flagged threats, and catching more threats does not merely increase workload or false alarms without improving the quality of the conclusi
+Nothing in your notes checks 2 of them (no result would have come out differently were it false):
+  a9: The domain mechanisms the watch relies on hold: threats to a hypothesis are expressible as retrievable documents (failed replications, contrary datasets, retra…
+        left unchecked: no test of literature retrieval, indexing, or freshness; the watch works on notes only
+  a10: Detected threats translate into better research outcomes or at least better-calibrated researcher beliefs: the researcher actually acts on or is persuaded by t…
+        left unchecked: no measure of researcher action, belief change, or conclusion quality; only alerts and cost
+Only partly checked: a1, a2, a3, a4, a5, a6, a7, a8.
+
+Watching it (wat_c49bd9abd9e649b7b89f): every note you add from now on is checked against it, and this test's threats are kept on it to decide.
+
+It rests on these assumptions. Do they hold?
+   1. The causal direction is correct: MAYANK's hypothesis watch is what produces better threat detection, rather than the researcher's own vigilance, prompt choices, or the particular threats chosen for the test driving the difference.
+   2. 'Threats to a researcher's hypothesis' is measured by an instrument that tracks what it is supposed to track: the threats labeled in the evaluation must be real threats to the hypothesis, and the labels must not be produced by the same system being evaluated, or by annotators who already know which
+   3. The comparison baseline is a fair 'ordinary retrieval-augmented checking': it has comparable retrieval corpus, model capability, prompt effort, and access to the same documents, so any gap reflects MAYANK's design rather than a weaker or mis-configured control.
+   4. The test cases cover the population of hypotheses and research domains the claim is meant to apply to; performance on the tested domains, languages, and study designs transfers to the researchers and fields the claim targets.
+   5. The set of hypotheses and threat documents used in testing was not selected in a way that favors MAYANK: no cases were dropped because the watch failed on them, and hard or ambiguous threats (e.g., contradictory or paywalled literature, unpublished negative results) were not excluded.
+   6. The design can isolate MAYANK's contribution: the two systems differ only in the watch mechanism, and nothing else (ordering, time window, index freshness, prompt wording, model version) varies between conditions in a way that could produce the observed difference.
+   7. No confound or rival explanation accounts for the result: for example, that better-matched or more recent sources, or simply more alerts issued, drove the apparent advantage, or that detected 'threats' are mostly low-value noise that a reader would not count as genuine. The same results must not fit
+   8. The supporting results replicate: the advantage holds across repeated runs, different sampling seeds, different researchers or hypotheses, and independent evaluators, rather than being an artifact of a single favorable experiment.
+   9. The domain mechanisms the watch relies on hold: threats to a hypothesis are expressible as retrievable documents (failed replications, contrary datasets, retractions, confounding studies), and the relevant literature is indexed and up to date in the domains tested, so that a watch can find what matt
+  10. Detected threats translate into better research outcomes or at least better-calibrated researcher beliefs: the researcher actually acts on or is persuaded by the flagged threats, and catching more threats does not merely increase workload or false alarms without improving the quality of the conclusi
+Confirm or correct them: alter research assume wat_c49bd9abd9e649b7b89f confirm all | correct N "words" | drop N | add "words"
+Each day: alter research check (docs/HYPOTHESIS_TESTING.md shows how to have it run every morning).
+Everything on this hypothesis: alter research show wat_c49bd9abd9e649b7b89f. Decide on a threat: alter research decide wat_c49bd9abd9e649b7b89f OBJECTION retain|revise "why"

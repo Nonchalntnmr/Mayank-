@@ -279,6 +279,15 @@
      },
      "at": {
       "type": "string"
+     },
+     "material": {
+      "type": "boolean"
+     },
+     "argument": {
+      "type": [
+       "string",
+       "null"
+      ]
      }
     }
    }
@@ -326,6 +335,9 @@
        "string",
        "null"
       ]
+     },
+     "by_your_reasons": {
+      "type": "boolean"
      }
     }
    }
@@ -386,6 +398,9 @@
        "string",
        "null"
       ]
+     },
+     "verified": {
+      "type": "boolean"
      }
     }
    }
@@ -483,6 +498,12 @@
   },
   "cost_usd": {
    "type": "number"
+  },
+  "method": {
+   "enum": [
+    "retrieval",
+    "two-step"
+   ]
   }
  }
 }
