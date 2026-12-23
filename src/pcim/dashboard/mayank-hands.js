@@ -12,10 +12,16 @@
 // the tracker's left/right label; a hold is its own hand's, and a hand lost for half a second keeps its hold and picks
 // up again without a jump. Every landmark goes through a One-Euro filter first (Casiez et al., 2012).
 
-const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
-const MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+// The local page holds this person's token, so it runs no code fetched from a third party: camera hands' files come
+// from this computer (`alter hands install`, pinned and SHA-256 checked; served under a script-src 'self' policy). The
+// public demonstration holds no token and has no server, so it still loads them from the CDN.
+const LOCAL = typeof window === "undefined" || !window.MAYANK_STATIC || !!window.MAYANK_STATIC.private;
+const CDN_MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+const CDN_MODELS = "https://storage.googleapis.com/mediapipe-models";
+const MP = LOCAL ? "/vendor/mediapipe" : CDN_MP;
+const MODEL = LOCAL ? "/vendor/mediapipe/hand_landmarker.task" : `${CDN_MODELS}/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task`;
 const TIPS = [4, 8, 12, 16, 20], PIPS = [2, 6, 10, 14, 18];
-const FACE_MODEL = "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite";
+const FACE_MODEL = LOCAL ? "/vendor/mediapipe/blaze_face_short_range.tflite" : `${CDN_MODELS}/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite`;
 
 // ---------------------------------------------------------------- head-coupled perspective
 // Where the viewer's head is, from the eyes the face detector finds: x and y (the midpoint between the eyes, in the
@@ -185,7 +191,11 @@ export class CameraHands {
     this.video.srcObject = this.stream; await this.video.play();
     this.h.preview(this.video);
     this.status = "loading the hand tracker";
-    const vision = await import(/* webpackIgnore: true */ `${MP}/vision_bundle.mjs`);
+    let vision;
+    try { vision = await import(/* webpackIgnore: true */ `${MP}/vision_bundle.mjs`); }
+    catch (e) {   // locally, the files come only from this computer: say how to put them there
+      throw LOCAL ? new Error("camera hands' files are not on this computer yet: run `alter hands install`, then try again") : e;
+    }
     const files = await vision.FilesetResolver.forVisionTasks(`${MP}/wasm`);
     this.tracker = await vision.HandLandmarker.createFromOptions(files, {
       baseOptions: { modelAssetPath: MODEL, delegate: "GPU" }, runningMode: "VIDEO", numHands: 2,

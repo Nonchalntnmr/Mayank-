@@ -274,6 +274,21 @@ def _item_out(i) -> dict:
     return d
 
 
+def page_csp(html: str) -> str:
+    """The Content-Security-Policy for a page of the local server. Scripts come from this origin only, plus the page's
+    own inline scripts by their SHA-256 (no 'unsafe-inline' for scripts); WebAssembly may compile (camera hands);
+    nothing may be fetched, framed or posted elsewhere."""
+    import base64
+    import hashlib
+    import re as _re
+    hashes = " ".join("'sha256-" + base64.b64encode(hashlib.sha256(m.encode()).digest()).decode() + "'"
+                      for m in _re.findall(r"<script>(.*?)</script>", html, _re.S))
+    return ("default-src 'self'; script-src 'self' 'wasm-unsafe-eval'" + (" " + hashes if hashes else "")
+            + "; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+            "media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self' data:; object-src 'none'; "
+            "base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+
+
 def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
     app = FastAPI(title="Personal CI", version="0.1.0",
                   description="Local API for Personal CI. Every call is consent-checked and audited.")
@@ -1140,12 +1155,29 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
     if dash.exists():
         app.mount("/static", StaticFiles(directory=dash), name="static")
 
+        def _page(name: str) -> HTMLResponse:
+            """A page of this origin, which holds the person's token: scripts from itself alone (inline ones by hash)."""
+            html = (dash / name).read_text()
+            return HTMLResponse(html, headers={"Content-Security-Policy": page_csp(html),
+                                               "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"})
+
         @app.get("/mayank", response_class=HTMLResponse)
         def mayank_page():
-            return (dash / "mayank.html").read_text()
+            return _page("mayank.html")
 
         @app.get("/", response_class=HTMLResponse)
         def index():
-            return (dash / "index.html").read_text()
+            return _page("index.html")
+
+        @app.get("/vendor/mediapipe/{name:path}")
+        def mediapipe_file(name: str):
+            """Camera hands' files, from this computer only (hands.py: pinned, SHA-256 checked at install)."""
+            from fastapi.responses import FileResponse
+            from . import hands
+            path = hands.path_of(name)
+            if path is None:
+                raise HTTPException(404, "camera hands' files are not on this computer: alter hands install")
+            return FileResponse(path, media_type=hands.TYPES.get(Path(name).suffix, "application/octet-stream"),
+                                headers={"X-Content-Type-Options": "nosniff"})
 
     return app
