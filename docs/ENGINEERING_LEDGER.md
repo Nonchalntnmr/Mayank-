@@ -8,16 +8,19 @@ Last updated: 2026-12-23.
 
 ## State at main `be11f68` (2026-12-23): read this first
 
-**Update at main `3bcbeab` (2026-12-23, later the same day).** The audit's fixes and the iOS update are merged:
+**Update at main `0fe3b9c` (2026-12-23, later the same day).** The audit's fixes, the iOS update and the identity
+check on every write are merged:
 - #261 makes the safety checks fail closed (main `5723bf3`);
 - #262 makes the local page run no third-party code (main `84eded5`);
-- #263 is this ledger;
+- #263 is this ledger, and #267 brought it up to date;
 - #264 gates code and docs drift (main `e96a1c4`);
 - #265 runs the identity check on approved plans (main `0d8f6ef`);
-- #266 makes the iOS prototype read the whole record (main `3bcbeab`). It is tested on macOS only (section 8).
+- #266 makes the iOS prototype read the whole record (main `3bcbeab`). It is tested on macOS only (section 8);
+- #268 runs the identity check on every file a model writes, and lists every model call with its checks (main
+  `0fe3b9c`).
 
 Each was merged by `scripts/merge_pr.py`, after the four required checks passed on the exact merge commit. Items 2,
-3 and 8 below are closed and item 4 is narrower. The rest of this section describes `be11f68`.
+3, 4 and 8 below are closed. The rest of this section describes `be11f68`.
 
 Where this section and the older ones below disagree, this one is current. The older sections are as of 2026-12-09 to 2026-12-13 (#201), and are kept as history.
 
@@ -83,7 +86,7 @@ Ranked. Each item has a root cause, an acceptance criterion and its status.
    (`goals.py:836`).
    - Accept when: a test lists every path that calls a model or writes a file and shows each one goes through the
      egress and identity checks.
-   - Status: **fixed** (#265 for plans, then #268).
+   - Status: **fixed, merged** (#265 for plans, main `0d8f6ef`; then #268, main `0fe3b9c`).
      - `tests/test_one_gate.py` lists the 10 calls of a model outside the adapters, each with what it sends and where
        its checks are. Memory goes only through the egress guard, and the whole payload through the credential check
        before the call. The experiments' harnesses and one fixed probe are named as such.
