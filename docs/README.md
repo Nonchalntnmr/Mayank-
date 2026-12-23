@@ -22,6 +22,7 @@ superseded them. Dates are the last commit date.
 - `docs/MAYANK_API_V1.md`: contract mayank/1: the record of one hypothesis (wordings, assumptions, objections, decisions, supporting notes) as the terminal, the page and the HTTP API show it; routes, errors, versioning, and its schema and sample (2026-12-22).
 - `docs/api/mayank-v1.schema.json`: the JSON Schema of contract mayank/1 (2026-12-22).
 - `docs/api/mayank-v1-sample.json`: a synthetic record of contract mayank/1, the fixture every client decodes (2026-12-22).
+- `docs/release/RESEARCH_PILOT_PROTOCOL.md`: the researcher pilot's protocol and stop rule, written before anyone starts: five researchers, 14 days, counts only from `alter research report --json`, continue or stop by fixed thresholds (2026-12-23).
 - `docs/RESEARCH_PILOT.md`: a one-page guide for a researcher trying MAYANK on their own research for two weeks: setup, each day, what leaves the computer, what to share, how to stop (2026-12-22).
 - `docs/release/INSTALL.md`: install, upgrade, rollback and uninstall for 0.3.0a2 (2026-12-01).
 - `docs/release/CONFIG.md`: environment variables and configuration reference (2026-12-01).
