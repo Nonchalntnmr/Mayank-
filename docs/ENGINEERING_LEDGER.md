@@ -8,6 +8,17 @@ Last updated: 2026-12-23.
 
 ## State at main `be11f68` (2026-12-23): read this first
 
+**Update at main `0d8f6ef` (2026-12-23, later the same day).** The audit's fixes are merged:
+- #261 makes the safety checks fail closed (main `5723bf3`);
+- #262 makes the local page run no third-party code (main `84eded5`);
+- #263 is this ledger;
+- #264 gates code and docs drift (main `e96a1c4`);
+- #265 runs the identity check on approved plans (main `0d8f6ef`).
+
+Each was merged by `scripts/merge_pr.py`, after the four required checks passed on the exact merge commit. Items 2,
+3 and 8 below are closed and item 4 is narrower. #266 (the iOS prototype reads the whole record) is open and needs
+the owner's approval. The rest of this section describes `be11f68`.
+
 Where this section and the older ones below disagree, this one is current. The older sections are as of 2026-12-09 to 2026-12-13 (#201), and are kept as history.
 
 ### 1. Current state (main `be11f68`, 2026-12-23)
@@ -59,17 +70,24 @@ Ranked. Each item has a root cause, an acceptance criterion and its status.
 2. **Third-party code ran in the origin that holds the token** (camera hands from a CDN, no CSP).
    - Accept when: the files are local and SHA-256 pinned, `script-src 'self'`, and a test fails on an external
      script origin.
-   - Status: **fixed in #262** (headless Chromium: the hand tracker loads under the policy, a CDN import is refused).
+   - Status: **fixed, merged** (#262, main `84eded5`). Headless Chromium: the hand tracker loads under the policy,
+     and a CDN import is refused. On the installed server the page is sent with the policy, `nosniff` and
+     `no-referrer`, and the vendor route refuses unknown files.
 3. **Security checks failed open, and audit gaps were silent** (`kernel/agents._scan`, the `kernel.run` audit
    write, the queue worker, the history write, the Ctrl-C reconcile).
    - Accept when: fault-injection tests show caution goes up and gaps are reported.
-   - Status: **fixed in #261** (3 of 5 new tests fail on main).
+   - Status: **fixed, merged** (#261, main `5723bf3`). 3 of the 5 new tests fail on `be11f68`. Full suite on the
+     branch: 2789 passed, 17 skipped, 1 xfailed.
 4. **Execution and egress are split across paths.** There are four executors (kernel, goals, plan_exec, plain ask).
    The egress guard covers memory items only (`sovereignty/egress.py:3`). The identity guard runs in goals only
    (`goals.py:836`).
    - Accept when: a test lists every path that calls a model or writes a file and shows each one goes through the
      egress and identity checks.
-   - Status: **open**.
+   - Status: **open, narrower.**
+     - #265 runs the identity check on approved plans as well as goals: the files a plan wrote are scanned, and the
+       result carries a warning.
+     - The kernel and plain ask still have no identity check.
+     - The egress guard still covers memory items only.
 5. **Model-written test code runs on the host by default, unconfined** (`sandbox.py`).
    - Accept when: runs are confined by default where Seatbelt or bubblewrap exists, receipts say "confined", and a
      test covers it.
@@ -89,7 +107,18 @@ Ranked. Each item has a root cause, an acceptance criterion and its status.
    - "keeps watching" with no built-in scheduler;
    - the module docstring of `watch.py` still describes the two-step check.
 
-   Accept when: CI fails on a new orphan module or on a missing file named in pyproject. Status: **open**.
+   Accept when: CI fails on a new orphan module or on a missing file named in pyproject.
+
+   Status: **fixed, merged** (#264, main `e96a1c4`).
+   - `tests/test_reachability.py` fails on a module no entry point reaches, and on a file or console script named in
+     pyproject that does not exist.
+   - The `neural` extra is gone.
+   - The README's count, its "keeps watching" wording and `watch.py`'s docstring now match the code.
+
+   Still to decide:
+   - `answer_receipt.py` and `intent_monitor.py` are on the gate's known-unreached list: wire them or remove them.
+   - The gate counts `scripts/` and `experiments/` as entry points, so `ask_rule.py`, which only the offline
+     `scripts/eval_ask_rule.py` imports, passes the gate. It is still not part of the product.
 
 ### 5. Failed approaches and lessons
 
@@ -106,6 +135,8 @@ Ranked. Each item has a root cause, an acceptance criterion and its status.
 
 | change | measured | PR |
 |---|---|---|
+| Approved plans get the identity check goals had | 5 tests: an identifier in a written file is reported by label, never by value; a clean file gives no warning; a failed check is said | #265 |
+| Code and docs drift is gated | the gate fails on `be11f68` (the `neural` extra) and on a planted orphan module | #264 |
 | The local page runs no third-party code (hands local, strict CSP) | Chromium: tracker loads under the policy, CDN refused | #262 |
 | Safety checks fail closed; audit gaps are said | fault-injection tests (3 of 5 fail on main) | #261 |
 | The page matches the terminal for predictions, outcomes and "what would change your mind" | headless Chromium: no errors, every action reached the API | #260 |
@@ -139,13 +170,16 @@ fix. In summary:
 
 - **No users.** The pilot needs five researchers, recruited by the owner.
 - **No iOS build.** Xcode is not installed.
+  - The Swift package builds and tests on macOS: 18 tests in #266.
+  - The SwiftUI sources type-check on macOS.
+  - Nothing has run on a phone or a simulator.
 - **The public site release** waits for the owner's approval.
 
 ### 9. Next highest-impact action
 
 1. **Recruit the pilot (owner).** It is the only path to item 1.
-2. **Engineering:** item 4, one gate for every path that calls a model or writes a file. Then item 5, confinement by
-   default.
+2. **Engineering:** item 4, one gate for every path that calls a model or writes a file. #265 covered plans; the
+   kernel and plain ask remain. Then item 5, confinement by default.
 
 ## Production
 
