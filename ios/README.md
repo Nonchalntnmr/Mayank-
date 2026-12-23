@@ -65,7 +65,7 @@ The app bundles the contract's sample twice (`Sources/.../Resources` and `Tests/
 `PCIM_WRITE_SAMPLE=1` writes all three.
 
 ```
-ios/scripts/typecheck-app.sh   # Build complete: SwiftUI sources compile for macOS
+ios/scripts/typecheck-app.sh   # Build complete: SwiftUI sources compile for macOS (exit 1 if they do not)
 ```
 
 The CLT lack the `SwiftUIMacros` plugin that expands `@State`, so the script type-checks a temporary copy with
