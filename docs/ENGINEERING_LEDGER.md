@@ -15,7 +15,7 @@ check on every write are merged:
 - #263 is this ledger, and #267 brought it up to date;
 - #264 gates code and docs drift (main `e96a1c4`);
 - #265 runs the identity check on approved plans (main `0d8f6ef`);
-- #266 makes the iOS prototype read the whole record (main `3bcbeab`). It is tested on macOS only (section 8);
+- #266 makes the iOS prototype read the whole record (main `3bcbeab`). How it is built and tested now: section 8;
 - #268 runs the identity check on every file a model writes, and lists every model call with its checks (main
   `0fe3b9c`).
 
@@ -147,6 +147,7 @@ Ranked. Each item has a root cause, an acceptance criterion and its status.
 
 | change | measured | PR |
 |---|---|---|
+| The iOS app built with Xcode and run on an iPhone simulator | 18 package tests on the simulator; 8 UI tests drive the app; an unsigned arm64 build; 2 bugs found and fixed (the capture test failed before its fix) | #270 |
 | Every write gets the identity check; every model call and the write path are listed with their checks | 29 tests; with the queue's check taken out, 5 of them fail | #268 |
 | The iOS prototype reads the whole record | 18 Swift tests on macOS; not built for iOS (no Xcode) | #266 |
 | Approved plans get the identity check goals had | 5 tests: an identifier in a written file is reported by label, never by value; a clean file gives no warning; a failed check is said | #265 |
@@ -183,10 +184,13 @@ fix. In summary:
 ### 8. Blockers
 
 - **No users.** The pilot needs five researchers, recruited by the owner.
-- **No iOS build.** Xcode is not installed.
-  - The Swift package builds and tests on macOS: 18 tests, since #266.
-  - The SwiftUI sources type-check on macOS.
-  - Nothing has run on a phone or a simulator.
+- **No signed iOS build.** Since #270 the app builds with Xcode and runs on an iPhone simulator, but nothing is
+  signed: the bundle id is a placeholder and no Apple developer team is set. So it has not run on a phone or gone to
+  TestFlight; both need the owner's Apple developer account (`ios/README.md`).
+  - `ios/scripts/check-ios.sh`: the package's 18 tests on the simulator, the app driven there by 8 UI tests, and an
+    unsigned device build. CI runs it on macOS (job `ios`, evidence, not yet required).
+  - The first run found two bugs, both fixed: the keyboard stayed open over the tab bar after a note was kept, and
+    the sample banner's colour spread under the title (ivory on copper, about 2.5:1).
 - **The public site release** waits for the owner's approval.
 
 ### 9. Next highest-impact action
