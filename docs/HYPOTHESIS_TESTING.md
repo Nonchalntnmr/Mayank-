@@ -184,6 +184,16 @@ The note is shown with your reasons and, if you gave it with `--unless`, what wo
 - A note with evidence your reasons do not cover, or one that meets your condition, raises an alert.
 - With nothing decided, the check is exactly the measured one.
 
+**Measured** (pre-registered, a fresh held-out set of 16 scenarios × 2 runs, `experiments/reopen/RESULTS.md`
+addendum):
+
+| | with your decisions | without |
+|---|---|---|
+| restatements that came back | 3 of 31 | 9 of 31 |
+| notes breaking the reasons that were caught | 32 of 32 | 30 of 32 |
+
+This is not significant (p = 0.07), and the result is preliminary.
+
 After a test, **keep watching this hypothesis** (or `POST /v1/mayank/watches`). From then on, every record you add
 is checked as MAYANK finds it (`src/pcim/watch.py`): the new record against the hypothesis, and, if it could break
 it, whether a record you already keep fully answers it. The page checks when it opens and when records arrive, and
