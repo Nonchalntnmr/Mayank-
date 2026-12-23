@@ -4,30 +4,47 @@ import MayankKit
 struct MindView: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
-        List {
-            Section("You, measured") { CalibrationView(calibration: Calibration(model.records)) }
-                .listRowBackground(Theme.panel)
-            Section("Hypotheses") { ForEach(model.records) { r in row(r) } }
+        Page {
+            CalibrationView(calibration: Calibration(model.records))
+            Eyebrow("Hypotheses").padding(.top, 6)
+            ForEach(model.records) { r in
+                NavigationLink { RecordView(watchID: r.id) } label: { HypothesisCard(record: r) }
+                    .buttonStyle(.plain)
+            }
         }
-        .navigationTitle("Mind").inlineTitle()
+        .navigationTitle("Mind").largeTitle()
         .chrome()
     }
+}
 
-    func row(_ r: WatchRecord) -> some View {
-            NavigationLink {
-                RecordView(watchID: r.id)
-            } label: {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(r.hypothesis).font(.headline)
-                    HStack {
-                        Mono(r.id)
-                        if r.stopped { Tag(text: "stopped") }
-                    }
-                    Text("\(r.counts?.open ?? 0) open, \(r.counts?.reopened ?? 0) reopened, \(r.counts?.resolved ?? 0) resolved")
-                        .font(.footnote).foregroundStyle(Theme.dim)
-                }
+struct HypothesisCard: View {
+    let record: WatchRecord
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top) {
+                Statement(record.hypothesis)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink3)
+                    .padding(.top, 4).accessibilityHidden(true)
             }
-            .listRowBackground(Theme.panel)
+            CountTags(counts: record.counts, stopped: record.stopped)
+        }
+        .card()
+        .contentShape(Rectangle())
+    }
+}
+
+/// Open, reopened and resolved objections, as filled pills.
+struct CountTags: View {
+    let counts: MayankKit.Counts?
+    var stopped = false
+    var body: some View {
+        HStack(spacing: 6) {
+            Tag(text: "\(counts?.open ?? 0) open", color: Theme.copper)
+            if (counts?.reopened ?? 0) > 0 { Tag(text: "\(counts?.reopened ?? 0) reopened", color: Theme.coral) }
+            Tag(text: "\(counts?.resolved ?? 0) resolved", color: Theme.cyan)
+            if stopped { Tag(text: "stopped") }
+        }
     }
 }
 
@@ -36,24 +53,42 @@ struct CalibrationView: View {
     let calibration: Calibration
     var body: some View {
         let c = calibration
-        VStack(alignment: .leading, spacing: 4) {
-            Text("\(c.predictions) prediction\(c.predictions == 1 ? "" : "s"), \(c.outcomes) verdict\(c.outcomes == 1 ? "" : "s")")
-            if c.expectedThreatGiven > 0 {
-                Text("You named the threat you expected \(c.expectedThreatGiven) time\(c.expectedThreatGiven == 1 ? "" : "s"); MAYANK found it too \(c.expectedThreatFound) time\(c.expectedThreatFound == 1 ? "" : "s").")
-                    .font(.footnote)
+        VStack(alignment: .leading, spacing: 14) {
+            Eyebrow("You, measured")
+            HStack(spacing: 10) {
+                Stat(value: "\(c.predictions)", label: c.predictions == 1 ? "prediction" : "predictions")
+                Stat(value: "\(c.outcomes)", label: c.outcomes == 1 ? "verdict" : "verdicts")
+                Stat(value: c.brier.map { String(format: "%.3f", $0) } ?? "—", label: "Brier")
             }
-            if let b = c.brier {
-                Text("Brier \(b, specifier: "%.3f") over \(c.scored) scored (0 is perfect; always saying 50 scores 0.25)")
-                    .font(.footnote)
+            if c.expectedThreatGiven > 0 {
+                Note("You named the threat you expected \(c.expectedThreatGiven) time\(c.expectedThreatGiven == 1 ? "" : "s"); MAYANK found it too \(c.expectedThreatFound) time\(c.expectedThreatFound == 1 ? "" : "s").")
+            }
+            if c.brier != nil {
+                Note("Brier over \(c.scored) scored: 0 is perfect; always saying 50 scores 0.25.")
             } else {
-                Text("Not scored yet: a score needs how sure you were and your verdict on the same hypothesis.")
-                    .font(.footnote).foregroundStyle(Theme.dim)
+                Note("Not scored yet: a score needs how sure you were and your verdict on the same hypothesis.")
             }
             if c.predictions > c.beforeResults {
-                Text("\(c.predictions - c.beforeResults) given after results were shown, so they say less.")
-                    .font(.footnote).foregroundStyle(Theme.dim)
+                Note("\(c.predictions - c.beforeResults) given after results were shown, so they say less.")
             }
         }
+        .card()
+    }
+}
+
+/// A number and what it counts.
+struct Stat: View {
+    let value: String
+    let label: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value).font(.title2.weight(.semibold)).monospacedDigit().foregroundStyle(Theme.ink)
+            Text(label).font(.caption).foregroundStyle(Theme.ink2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.raised))
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -72,156 +107,19 @@ struct RecordView: View {
 
     var body: some View {
         if let r = model.record(id: watchID) {
-            List {
+            Page {
                 if let e = model.lastError {      // a draft the phone refused says why, here, not nowhere
-                    Section { Text(e).foregroundStyle(Theme.copper) }.listRowBackground(Theme.panel)
+                    Label(e, systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(Theme.coral).card()
                 }
-                Section("Wording") {
-                    Text(r.hypothesis).font(.title3)
-                    ForEach(Array(r.versions.enumerated().reversed()), id: \.offset) { i, v in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(i == r.versions.count - 1 ? "Now" : "Earlier").font(.caption).foregroundStyle(Theme.dim)
-                            Text(v.wording)
-                            if let why = v.why { Text("why: \(why)").font(.footnote).foregroundStyle(Theme.dim) }
-                            if let at = v.at { Mono(at) }
-                        }
-                    }
-                    if let m = r.method { Text("Checks each new note with \(m.plain).").font(.footnote).foregroundStyle(Theme.dim) }
-                }.listRowBackground(Theme.panel)
-
-                Section("What you expected") {
-                    if let p = r.prediction {
-                        Text(p.confidence.map { "\($0)% sure it holds" } ?? "no confidence given")
-                        if let e = p.expected {
-                            Text("the threat you expected: \(e)")
-                            Text(p.matched.map { "MAYANK found it too (\($0))" } ?? "not among what MAYANK found")
-                                .font(.footnote).foregroundStyle(p.matched == nil ? Theme.dim : Theme.cyan)
-                        }
-                        Text(p.beforeResults ? "given before any result" : "given after results")
-                            .font(.footnote).foregroundStyle(Theme.dim)
-                    } else if !r.stopped {
-                        Button("Say how sure you are") { sure = ""; expected = ""; predicting = true }
-                    } else {
-                        Text("No prediction was recorded.").foregroundStyle(Theme.dim)
-                    }
-                    if let o = r.outcome {
-                        Text("How it went: it \(o.value.raw)")
-                        if let at = o.at { Mono(at) }
-                    }
-                    if let b = r.brier {
-                        Text("Brier \(b, specifier: "%.3f") for this hypothesis (0 is perfect; always 50 scores 0.25)")
-                            .font(.footnote)
-                    }
-                    ForEach(model.pending.filter { p in
-                        guard p.watchID == r.id else { return false }
-                        switch p.kind { case .predict, .stop, .method: return true; default: return false }
-                    }) { d in
-                        VStack(alignment: .leading) { Text("draft: \(d.kind.summary)").font(.caption); DraftNote() }
-                    }
-                    if !r.stopped {
-                        HStack {
-                            Button("Stop: it held") { model.draft(.stop(outcome: .held), watchID: r.id) }
-                            Button("Stop: it failed") { model.draft(.stop(outcome: .failed), watchID: r.id) }
-                        }.buttonStyle(.bordered).font(.footnote)
-                    }
-                }.listRowBackground(Theme.panel)
-
-                Section("Assumptions") {
-                    if r.assumptionsUnknown {
-                        Text("The model's reply could not be read, so this list is not \"none\".")
-                            .font(.footnote).foregroundStyle(Theme.copper)
-                    }
-                    ForEach(r.assumptions) { a in
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack { Mono(a.id); Tag(text: a.status.raw, color: Theme.cyan) }
-                            Text(a.text)
-                            if let was = a.was { Text("was: \(was)").font(.footnote).foregroundStyle(Theme.dim) }
-                            ForEach(model.drafts(forAssumption: a.id, watchID: r.id)) { d in
-                                VStack(alignment: .leading) { Text("draft: \(d.kind.summary)").font(.caption); DraftNote() }
-                            }
-                            HStack {
-                                Button("Confirm") { model.draft(.assumption(assumptionID: a.id, action: "confirm", text: nil), watchID: r.id) }
-                                Button("Correct") { correctionText = ""; correcting = a }
-                                Button("Drop", role: .destructive) { model.draft(.assumption(assumptionID: a.id, action: "drop", text: nil), watchID: r.id) }
-                            }.buttonStyle(.bordered).font(.footnote)
-                        }
-                    }
-                    Button("Add an assumption") { newText = ""; adding = true }
-                }.listRowBackground(Theme.panel)
-
-                Section("Objections") {
-                    if r.objections.isEmpty { Text("None.").foregroundStyle(Theme.dim) }
-                    ForEach(r.objections) { o in
-                        NavigationLink {
-                            ObjectionDetailView(watchID: r.id, objectionID: o.id)
-                        } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                HStack {
-                                    Tag(text: o.state.raw, color: o.state.isLive ? Theme.copper : Theme.dim)
-                                    Tag(text: o.strength.raw, color: Theme.strength(o.strength))
-                                }
-                                Text(o.text)
-                            }
-                        }
-                    }
-                }.listRowBackground(Theme.panel)
-
-                if !r.quietByYourReasons.isEmpty {
-                    Section("Kept quiet only by your own earlier reasons") {
-                        Text("A reason is not evidence. If one of these should stand, open it again, saying why; nothing is deleted.")
-                            .font(.footnote).foregroundStyle(Theme.dim)
-                        ForEach(Array(r.quietByYourReasons.enumerated()), id: \.offset) { _, x in
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(x.text ?? "")
-                                if let n = x.note {
-                                    ForEach(model.pending.filter { p in
-                                        if p.watchID == r.id, case .reopen(let ref, _) = p.kind { return ref == n }
-                                        return false
-                                    }) { d in
-                                        VStack(alignment: .leading) { Text("draft: \(d.kind.summary)").font(.caption); DraftNote() }
-                                    }
-                                    Button("Open it again") { reopenWhy = ""; reopenRef = n }
-                                        .buttonStyle(.bordered).font(.footnote)
-                                }
-                            }
-                        }
-                    }.listRowBackground(Theme.panel)
-                }
-
-                Section("Decision history") {
-                    if r.history.isEmpty { Text("No decisions yet.").foregroundStyle(Theme.dim) }
-                    ForEach(Array(r.history.enumerated()), id: \.offset) { _, h in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("\(h.decision.raw): \(h.alertText ?? h.objection ?? "")")
-                            if let why = h.why { Text(why).font(.footnote).foregroundStyle(Theme.dim) }
-                            if let to = h.to { Text("new wording: \(to)").font(.footnote) }
-                            if let at = h.at { Mono(at) }
-                        }
-                    }
-                }.listRowBackground(Theme.panel)
-
-                Section("Supporting notes") {
-                    if r.support.isEmpty { Text("None read as supporting.").foregroundStyle(Theme.dim) }
-                    ForEach(Array(r.support.enumerated()), id: \.offset) { _, s in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(s.text)
-                            if let w = s.why { Text("why: \(w)").font(.footnote).foregroundStyle(Theme.dim) }
-                            if let o = s.origin { Mono(o) }
-                            if let h = s.sha256 { Mono(h) }
-                        }
-                    }
-                }.listRowBackground(Theme.panel)
-
-                Section("What the last test could not decide") {
-                    if let t = r.test {
-                        Text("read \(t.considered ?? 0) of \(t.notes ?? 0) notes")
-                        Text("unjudged: \(t.unjudged ?? 0), unverified: \(t.unverified ?? 0)")
-                        Text("unread: \(t.unread.count), uncovered: \(t.uncovered.count)")
-                        if let at = t.at { Mono(at) }
-                    } else {
-                        Text("No test has run.").foregroundStyle(Theme.dim)
-                    }
-                }.listRowBackground(Theme.panel)
+                hero(r)
+                expectations(r)
+                assumptions(r)
+                objections(r)
+                if !r.quietByYourReasons.isEmpty { quiet(r) }
+                if r.versions.count > 1 { wording(r) }
+                history(r)
+                support(r)
+                lastTest(r)
             }
             .navigationTitle("Record").inlineTitle()
             .chrome()
@@ -264,6 +162,228 @@ struct RecordView: View {
             } message: { Text("Saved as a draft on this phone only.") }
         } else {
             Text("This record is no longer loaded.").chrome()
+        }
+    }
+
+    private func hero(_ r: WatchRecord) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Eyebrow("Hypothesis")
+            Statement(r.hypothesis, size: .title2)
+            if let m = r.method { Note("Checks each new note with \(m.plain).") }
+            CountTags(counts: r.counts, stopped: r.stopped)
+            Stamp(r.versions.last?.at)
+        }
+        .card(padding: 18)
+    }
+
+    private func expectations(_ r: WatchRecord) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Eyebrow("What you expected")
+            if let p = r.prediction {
+                Text(p.confidence.map { "\($0)% sure it holds" } ?? "no confidence given").font(.body.weight(.semibold))
+                if let e = p.expected {
+                    Note("The threat you expected: \(e)")
+                    Text(p.matched.map { "MAYANK found it too (\($0))" } ?? "not among what MAYANK found")
+                        .font(.footnote).foregroundStyle(p.matched == nil ? Theme.ink2 : Theme.cyan)
+                }
+                Note(p.beforeResults ? "Given before any result." : "Given after results.")
+            } else if !r.stopped {
+                Button("Say how sure you are") { sure = ""; expected = ""; predicting = true }
+                    .buttonStyle(SecondaryButtonStyle(color: Theme.copper))
+            } else {
+                Note("No prediction was recorded.")
+            }
+            if let o = r.outcome {
+                Text("How it went: it \(o.value.raw)").font(.body.weight(.semibold))
+                Stamp(o.at)
+            }
+            if let b = r.brier {
+                Note("Brier \(String(format: "%.3f", b)) for this hypothesis (0 is perfect; always 50 scores 0.25).")
+            }
+            ForEach(model.pending.filter { p in
+                guard p.watchID == r.id else { return false }
+                switch p.kind { case .predict, .stop, .method: return true; default: return false }
+            }) { d in DraftRow(summary: d.kind.summary) }
+            if !r.stopped {
+                HStack(spacing: 8) {
+                    Button("Stop: it held") { model.draft(.stop(outcome: .held), watchID: r.id) }
+                        .buttonStyle(SecondaryButtonStyle(color: Theme.cyan))
+                    Button("Stop: it failed") { model.draft(.stop(outcome: .failed), watchID: r.id) }
+                        .buttonStyle(SecondaryButtonStyle(color: Theme.coral))
+                }
+            }
+        }
+        .card()
+    }
+
+    private func assumptions(_ r: WatchRecord) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Eyebrow("Assumptions")
+            if r.assumptionsUnknown {
+                Label("The model's reply could not be read, so this list is not \"none\".", systemImage: "exclamationmark.triangle")
+                    .font(.footnote).foregroundStyle(Theme.coral)
+            }
+            ForEach(Array(r.assumptions.enumerated()), id: \.element.id) { i, a in
+                if i > 0 { Divider().overlay(Theme.line) }
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        Tag(text: a.status.raw, color: Theme.assumption(a.status))
+                        Spacer()
+                        Mono(a.id, spoken: "assumption \(a.id)")
+                    }
+                    Text(a.text).font(.body).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
+                    if let was = a.was { Note("was: \(was)") }
+                    ForEach(model.drafts(forAssumption: a.id, watchID: r.id)) { d in DraftRow(summary: d.kind.summary) }
+                    HStack(spacing: 8) {
+                        Button("Confirm") { model.draft(.assumption(assumptionID: a.id, action: "confirm", text: nil), watchID: r.id) }
+                            .buttonStyle(SecondaryButtonStyle(color: Theme.cyan))
+                        Button("Correct") { correctionText = ""; correcting = a }
+                            .buttonStyle(SecondaryButtonStyle(color: Theme.gold))
+                        Button("Drop", role: .destructive) { model.draft(.assumption(assumptionID: a.id, action: "drop", text: nil), watchID: r.id) }
+                            .buttonStyle(SecondaryButtonStyle(color: Theme.coral))
+                    }
+                }
+            }
+            Button("Add an assumption") { newText = ""; adding = true }
+                .buttonStyle(SecondaryButtonStyle(color: Theme.copper))
+        }
+        .card()
+    }
+
+    private func objections(_ r: WatchRecord) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Eyebrow("Objections")
+            if r.objections.isEmpty { Note("None.") }
+            ForEach(Array(r.objections.enumerated()), id: \.element.id) { i, o in
+                if i > 0 { Divider().overlay(Theme.line) }
+                NavigationLink {
+                    ObjectionDetailView(watchID: r.id, objectionID: o.id)
+                } label: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 8) {
+                            Tag(text: o.state.raw, color: Theme.state(o.state))
+                            StrengthMeter(strength: o.strength)
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink3)
+                                .accessibilityHidden(true)
+                        }
+                        Text(o.text).font(.body).foregroundStyle(Theme.ink).multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .card()
+    }
+
+    private func quiet(_ r: WatchRecord) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Eyebrow("Kept quiet only by your own earlier reasons")
+            Note("A reason is not evidence. If one of these should stand, open it again, saying why; nothing is deleted.")
+            ForEach(Array(r.quietByYourReasons.enumerated()), id: \.offset) { _, x in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(x.text ?? "").font(.body).foregroundStyle(Theme.ink)
+                    if let n = x.note {
+                        ForEach(model.pending.filter { p in
+                            if p.watchID == r.id, case .reopen(let ref, _) = p.kind { return ref == n }
+                            return false
+                        }) { d in DraftRow(summary: d.kind.summary) }
+                        Button("Open it again") { reopenWhy = ""; reopenRef = n }
+                            .buttonStyle(SecondaryButtonStyle(color: Theme.copper))
+                    }
+                }
+            }
+        }
+        .card()
+    }
+
+    private func wording(_ r: WatchRecord) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Eyebrow("How the wording changed")
+            ForEach(Array(r.versions.enumerated().reversed()), id: \.offset) { i, v in
+                TimelineRow(isFirst: i == r.versions.count - 1) {
+                    Text(i == r.versions.count - 1 ? "Now" : "Earlier").font(.caption.weight(.semibold)).foregroundStyle(Theme.ink2)
+                    Text(v.wording).font(.body).foregroundStyle(Theme.ink)
+                    if let why = v.why { Note("why: \(why)") }
+                    Stamp(v.at)
+                }
+            }
+        }
+        .card()
+    }
+
+    private func history(_ r: WatchRecord) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Eyebrow("Decision history")
+            if r.history.isEmpty { Note("No decisions yet.") }
+            ForEach(Array(r.history.enumerated()), id: \.offset) { i, h in
+                TimelineRow(isFirst: i == 0) {
+                    HStack(spacing: 8) { Tag(text: h.decision.raw, color: Theme.gold) }
+                    Text(h.alertText ?? h.objection ?? "").font(.body).foregroundStyle(Theme.ink)
+                    if let why = h.why { Note(why) }
+                    if let to = h.to { Note("new wording: \(to)") }
+                    Stamp(h.at)
+                }
+            }
+        }
+        .card()
+    }
+
+    private func support(_ r: WatchRecord) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Eyebrow("Supporting notes")
+            if r.support.isEmpty { Note("None read as supporting.") }
+            ForEach(Array(r.support.enumerated()), id: \.offset) { i, s in
+                if i > 0 { Divider().overlay(Theme.line) }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(s.text).font(.body).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
+                    if let w = s.why { Note("why: \(w)") }
+                    if let o = s.origin {
+                        Label(o, systemImage: "doc.text").font(.caption).foregroundStyle(Theme.cyan)
+                            .accessibilityLabel("from \(o)")
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .card()
+    }
+
+    private func lastTest(_ r: WatchRecord) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Eyebrow("What the last test could not decide")
+            if let t = r.test {
+                HStack(spacing: 10) {
+                    Stat(value: "\(t.considered ?? 0)/\(t.notes ?? 0)", label: "notes read")
+                    Stat(value: "\(t.unjudged ?? 0)", label: "unjudged")
+                    Stat(value: "\(t.unverified ?? 0)", label: "unverified")
+                }
+                Note("unread: \(t.unread.count), uncovered: \(t.uncovered.count)")
+                Stamp(t.at)
+            } else {
+                Note("No test has run.")
+            }
+        }
+        .card()
+    }
+}
+
+/// One entry in a vertical timeline: a dot, a line down to the next, the content beside it.
+struct TimelineRow<Content: View>: View {
+    var isFirst: Bool
+    @ViewBuilder var content: Content
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(spacing: 0) {
+                Circle().fill(isFirst ? Theme.copper : Theme.line2).frame(width: 9, height: 9).padding(.top, 5)
+                Rectangle().fill(Theme.line).frame(width: 1).frame(maxHeight: .infinity)
+            }
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) { content }
+                .padding(.bottom, 8)
+                .accessibilityElement(children: .combine)   // one entry, read as one
         }
     }
 }
