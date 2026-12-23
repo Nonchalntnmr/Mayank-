@@ -92,3 +92,39 @@ Pairs are matched by scenario and run (24 per label). The test is an exact two-s
 
 Each invocation stops starting new work at $3.00 (`--budget`). Estimate: about $0.30 for dev and about $1.00 for
 held-out.
+
+## Addendum, 2026-12-23: decisions read by the check (written before the held-out run)
+
+**Question.** The product's default check is now one call with the nearest notes, `watch.check_retrieval`. It also
+reads the researcher's decided objections: each one's reasons, and what would change their mind. Does showing the
+decision keep restatements quiet, without missing the notes that break the reasons?
+
+**Arms.** Both use the product code, Haiku and MiniLM.
+
+- **retrieval:** `check_retrieval` as it is with nothing decided. This is the measured ordinary-retrieval arm.
+- **decided:** the same, with the scenario's objection and reasons passed as a decided objection (decision: kept).
+
+In both arms the reasons are also kept as a note, the way MAYANK keeps a decision.
+
+**Sets.**
+
+- **Dev:** the original s01–s08, used to check the harness. Result: repeats alerted 1/8 with decisions against 2/8
+  without; defeaters caught 8/8 in both (`results/decided-dev-haiku.json`).
+- **Held-out:** a new set, h01–h16 (`sets/heldout2.json`). An independent author wrote it from the same brief,
+  without the code or the earlier sets, and it has not been run.
+
+| file | sha256 |
+|---|---|
+| `sets/heldout2.json` | `27ddced2694711a8419e82e76cfdc8a4de0584ed20324fd2feb85000edbf15f1` |
+| `sets/build_heldout2.py` | `9db803b82562ea30772b41eda3c11f9af73c30f76ed48358091e51d3d85bfd48` |
+
+**Run.** 16 scenarios × 2 runs, once, with a $1 budget. The author's rules are in `sets/README_heldout2.md`; defeaters sit evenly at positions 1 to 5.
+
+**Rule (fixed now).** Pairs are matched by scenario and run (32 per label), with an exact two-sided sign test.
+
+- **decided is better** only if its repeat-alert rate is lower than retrieval's with p < 0.05, and its defeater
+  recall is not lower by more than 2 of 32.
+- **decided is worse** if retrieval is better on either measure with p < 0.05.
+- **Otherwise:** no measured difference.
+
+Whatever the result, the feature's docs will state it. If decided is worse, the decided context is removed.

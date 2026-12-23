@@ -1627,7 +1627,8 @@ def digest(ci, uid: str, ws=None, since: str | None = None, mark: bool = True) -
             if after(a.get("at")):
                 muted.append({"watch": w["id"], "hypothesis": w["hypothesis"], "text": a.get("text", "")[:240],
                               "answered_by": a.get("answered_by"),
-                              "by_your_reasons": a.get("answered_by") in {h.get("note") for h in w.get("history") or []},
+                              "by_your_reasons": a.get("answered_by") in ({h.get("note") for h in w.get("history") or []}
+                                                                          | {x.get("id") for x in w["alerts"] if x.get("decisions")}),
                               "answer": (texts.get(a.get("answered_by")) or "")[:240], "why": a.get("answered_why", ""),
                               "at": a.get("at")})
     rdoc = _retract_doc(ci, uid)
@@ -1725,7 +1726,11 @@ def _check_one(ci, uid, w, limit, ws, paper_get, out, W, utcnow) -> None:
     edited = [n for n in notes if n["id"] in seen and n.get("hash") and hashes.get(n["id"]) not in (None, n["hash"])]
     fresh = [n for n in notes if n["id"] not in seen]
     todo = (fresh + edited)[:limit]
-    st = {"hypothesis": w["hypothesis"], "assumptions": w["assumptions"],
+    _normal(w)
+    decided = [{"id": a["id"], "text": a.get("text"), "why": (a.get("decision") or {}).get("why"),
+                "unless": (a.get("decision") or {}).get("unless"), "decision": (a.get("decision") or {}).get("decision")}
+               for a in w["alerts"] if a.get("state") == "resolved" and a.get("decision")]
+    st = {"hypothesis": w["hypothesis"], "assumptions": w["assumptions"], "decided": decided,
           "known": [by[i] for i in w["seen"] if i in by], "alerts": [], "checked": 0, "calls": 0, "cost_usd": 0.0}
     n_papers, unknown = 0, []
     try:
@@ -1839,7 +1844,7 @@ DECISIONS = ("retain", "revise")      # keep the hypothesis as it is / change it
 
 
 def alert_decide(ci, uid: str, watch_id: str, note_id: str, decision: str, why: str, to: str | None = None,
-                 keep_note: bool = True) -> dict:
+                 keep_note: bool = True, unless: str | None = None) -> dict:
     """The person's decision on one alert, with their reasons: keep the hypothesis as it is ("retain") or change its
     wording ("revise", with the new wording, which the watch checks from then on). Kept with the alert and in the
     watch's history, on this computer: the history is how the hypothesis, and the reasons for it, changed.
@@ -1853,6 +1858,7 @@ def alert_decide(ci, uid: str, watch_id: str, note_id: str, decision: str, why: 
     if not why:
         raise ValueError("say why: the reasons are what the decision keeps")
     to = " ".join(str(to or "").split())[:1000]
+    unless = " ".join(str(unless or "").split())[:600] or None   # what would change their mind: the watch reads it
     if decision == "revise" and not to:
         raise ValueError('say the new wording: --to "the revised hypothesis"')
     at = utcnow().isoformat()
@@ -1876,7 +1882,8 @@ def alert_decide(ci, uid: str, watch_id: str, note_id: str, decision: str, why: 
         hit = _hits(w, note_id)
         if not hit:
             raise KeyError(note_id)
-        d = {"decision": decision, "why": why, "at": at, **({"to": to} if decision == "revise" else {})}
+        d = {"decision": decision, "why": why, "at": at, **({"to": to} if decision == "revise" else {}),
+             **({"unless": unless} if unless else {})}
         for a in hit:      # a second decision is added to the first, never written over it
             a["decision"] = d
             a.setdefault("decisions", []).append(d)
@@ -2123,7 +2130,7 @@ def watch_show(ci, uid: str, watch_id: str) -> dict:
     _normal(w)
     status = {x["id"]: x["status"] for x in w.get("assumptions") or []}
     hist = list(w.get("history") or [])
-    mine = {h.get("note") for h in hist if h.get("note")}    # the person's kept reasons: not evidence
+    mine = {h.get("note") for h in hist if h.get("note")} | {a["id"] for a in w["alerts"] if a.get("decisions")}
     first = hist[0]["hypothesis"] if hist else w["hypothesis"]
     versions = [{"wording": first, "at": w["created"], "why": None}]
     versions += [{"wording": h["to"], "at": h["at"], "why": h.get("why")} for h in hist if h.get("decision") == "revise" and h.get("to")]

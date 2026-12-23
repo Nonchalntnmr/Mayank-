@@ -81,3 +81,26 @@ One run each, used only to check the harness:
 
 - `results/dev-haiku.json` and `results/heldout-haiku.json`: every alert per note, with the labels and costs.
 - To pair the arms: `python experiments/reopen/report.py results/heldout-haiku.json`.
+
+## Addendum, 2026-12-23: decisions read by the check (pre-registered, `8c0ca72`)
+
+This ran on a fresh held-out set: 16 new scenarios by an independent author, 2 runs each, once. It used Haiku and
+cost $0.1297. No run was cut short by the budget. One reply in the retrieval arm could not be read, and its pair is
+left out of the table.
+
+| arriving note | decided alerted | retrieval alerted | decided only | retrieval only | p |
+|---|---|---|---|---|---|
+| repeat (the decision answers it; lower is better) | 3/31 | 9/31 | 1 | 7 | 0.07 |
+| defeater (it breaks the reasons) | 32/32 | 30/32 | 2 | 0 | 0.50 |
+| fresh threat | 32/32 | 32/32 | 0 | 0 | 1.0 |
+| neutral | 0/64 | 0/64 | 0 | 0 | 1.0 |
+
+The two arms cost the same: $0.064 and $0.065, 160 calls each.
+
+**Decision rule: no measured difference.** Repeats came back 3 times instead of 9, but p = 0.07 against the rule's
+0.05. Decided is not worse on either measure, so the decision context stays as the default.
+
+**Reading, written after the data.** Showing the researcher's decision cut the restated objections that came back
+by two-thirds and missed no defeater. This is the first result pointing at what retrieval alone lacks, and it is
+not significant. The same limits apply as above: one author model, Haiku only, and pairs within a scenario are not
+independent.

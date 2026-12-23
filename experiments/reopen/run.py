@@ -79,7 +79,18 @@ def run_one(arm: str, s: dict, run: int, ask, embed) -> dict:
     nearest = WATCH_RUN.nearest
     kept = kept_notes(s)
     t0, cost, calls, out = time.time(), 0.0, 0, {}
-    if arm == "watch":
+    if arm in ("retrieval", "decided"):    # the product's default check, without and with the decision shown
+        st = {"hypothesis": s["hypothesis"], "assumptions": [], "known": list(kept), "alerts": [], "checked": 0,
+              "calls": 0, "cost_usd": 0.0}
+        if arm == "decided":
+            st["decided"] = [{"id": f"{s['id']}-dec", "text": s["objection"]["text"], "why": s["reasons"],
+                              "decision": "retain"}]
+        for n in s["arriving"]:
+            note = {"id": n["id"], "text": n["text"]}
+            v = W.check_retrieval(st, note, ask, embed)
+            out[n["id"]] = None if v.get("unknown") else bool(v["alert"])
+        cost, calls = st["cost_usd"], st["calls"]
+    elif arm == "watch":
         st = {"hypothesis": s["hypothesis"], "assumptions": [], "known": list(kept), "alerts": [], "checked": 0,
               "calls": 0, "cost_usd": 0.0}
         for n in s["arriving"]:
@@ -122,7 +133,7 @@ def summarize(rows: list[dict]) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--set", choices=("dev", "heldout"), required=True)
+    ap.add_argument("--set", choices=("dev", "heldout", "heldout2"), required=True)
     ap.add_argument("--model", default="haiku")
     ap.add_argument("--runs", type=int, default=1)
     ap.add_argument("--arms", nargs="+", default=["watch", "rag"])
