@@ -148,6 +148,16 @@ again.
 A different argument becomes a new open objection. When a note that answered a threat is deleted, the threat comes
 back, reopened.
 
+**Measured (preliminary).** Your reasons often do not keep a restated objection quiet. On 12 held-out scenarios × 2
+runs (`experiments/reopen/RESULTS.md`), the answer step found the recorded reasons answering only 8 of 24 repeats.
+The other 16 came back as alerts; ordinary retrieval let 14 back. Reopening does not change whether an alert is
+announced. It decides only how it is filed: on the resolved objection, or as a new one.
+
+**When only your own reasons answered it.** A threat that your own earlier reasons answered is muted, but it is not
+hidden. A reason is not evidence. `alter research show` lists such threats as "answered only by your own earlier
+reasons", and the digest marks them. `alter research reopen WATCH OBJECTION|NOTE "why"` opens any objection again,
+with your reason, without deleting anything; earlier decisions stay.
+
 **What raises an alert.** Only a moderate or strong threat does. A slight one is kept on the record, with `material`
 false, without interrupting you. The digest counts slight ones as minor and lists reopenings.
 
@@ -253,6 +263,23 @@ already answer (fewer in 8 of the 14 scenarios, more in none; sign test p = 0.00
 which met the protocol's criterion. Re-reading every note at each arrival raised fewer false alarms still, but missed
 15% of the threats. The watch cost the most of the three in this test, under a tenth of a cent per note. These are
 written scenarios on one model; the human pilot has not run.
+
+**Against ordinary retrieval.** This comparison was pre-registered in an addendum and run on 2026-12-22, on the same
+14 scenarios with three runs each. The retrieval arm was one call with the hypothesis, the 8 kept notes nearest the
+new note, and the note.
+
+| | threats caught | false alarms on decoys | objections the notes already answer, raised anyway | cost |
+|---|---|---|---|---|
+| ordinary retrieval | 88% | 16% | 18% | $0.36 |
+| MAYANK's watch | 91% | 20% | 21% | $1.03 |
+
+**The watch is not better.** Neither difference is significant, and the criterion was not met. The gain over
+checking each note alone comes from reading it with related notes in view, which ordinary retrieval also does.
+
+**After an objection is resolved** (preliminary, `experiments/reopen/RESULTS.md`): on 12 held-out scenarios × 2 runs,
+both designs caught every note that broke the reasons the researcher recorded. Both also raised again most of the
+repeats those reasons answer: 16 of 24 for the watch, 14 of 24 for retrieval. A recorded decision does not yet keep a
+resolved objection quiet.
 
 ## What leaves your computer
 

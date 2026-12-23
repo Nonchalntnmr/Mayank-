@@ -38,6 +38,7 @@ through the HTTP API. Its shape is fixed by these two files:
 | `POST /v1/mayank/watches/{id}/assumptions` `{"text"}` | add an assumption | no |
 | `POST /v1/mayank/watches/{id}/alerts/{ref}/decision` `{"decision": "retain"\|"revise", "why", "to"?, "note"?}` | decide an objection; `ref` is its `obj_…` id or its note id | no |
 | `POST /v1/mayank/watches/{id}/alerts/{ref}/feedback` `{"verdict": "useful"\|"knew"\|"noise"\|"clear"}` | rate an objection | no |
+| `POST /v1/mayank/watches/{id}/alerts/{ref}/reopen` `{"why"}` | open an objection again (one you resolved, or a threat a note of yours answered), with your reason | no |
 | `POST /v1/mayank/watches/{id}/retest` | test again with the assumptions as left | yes |
 | `GET /v1/mayank/watches/{id}/history` | wordings and decisions | no |
 | `POST /v1/mayank/watches/{id}/stop` | stop watching (the record stays) | no |
@@ -62,8 +63,8 @@ through the HTTP API. Its shape is fixed by these two files:
 | `assumptions` | [{`id`, `text`, `status`, `was`}] | `status`: `proposed`, `confirmed`, `corrected` (`was` is the first wording), `dropped` or `added` |
 | `assumptions_unknown` | bool | the model's reply could not be read, so the list is not "none" |
 | `objections` | [Objection] | open and reopened first, strongest first |
-| `answered` | [{`note`, `text`, `why`, `answered_by`, `origin`, `at`}] | threats another note of yours answers |
-| `support` | [{`note`, `text`, `source`, `origin`, `sha256`, `why`, `target`, `assumption`}] | notes the last test read as supporting |
+| `answered` | [{`note`, `text`, `why`, `answered_by`, `origin`, `at`, `by_your_reasons`}] | threats another note of yours answers; `by_your_reasons` when the answer was only your own earlier reasons |
+| `support` | [{`note`, `text`, `source`, `origin`, `sha256`, `why`, `target`, `assumption`, `verified`}] | notes the last test read as supporting; `verified` is false: the judge's reading, not checked (table fragments and passages of a few words are left out) |
 | `test` | {`at`, `calls`, `cost_usd`, `considered`, `notes`, `unread`, `unjudged`, `unverified`, `uncovered`} or null | what the last test read, and what it could not decide |
 | `history` | [{`at`, `decision`, `objection`, `alert`, `alert_text`, `why`, `hypothesis`, `to`?}] | decisions, oldest first |
 | `assumption_log` | [{`at`, `assumption`, `action`, `text`?}] | your changes to the assumptions |
@@ -81,5 +82,6 @@ through the HTTP API. Its shape is fixed by these two files:
 | `why`, `type`, `strength`, `target`, `assumption`, `assumption_status` | why it threatens the hypothesis; its kind; `slight`, `moderate` or `strong`; the assumption it attacks and your word on that assumption |
 | `decision`, `decisions` | the latest decision, and every decision `{decision, why, at, to?}` |
 | `material` | `false` for a slight or doubted threat: kept, not announced |
+| `argument` | the test's group: objections making the same argument share it (`null` for one the watch raised) |
 | `reopened` | each reopening, oldest first: new evidence `{at, note, text, file, sha256, why, strength}`, or `{at, why, answered_by}` when the note that answered it is gone |
 | `feedback`, `addressed`, `doubted`, `edited`, `cleared_by_edit`, `reopened`, `at` | your rating; a note that addresses it but does not remove it; the reviewer's doubt; the section was edited; the edit cleared it; reopenings; when it was raised |

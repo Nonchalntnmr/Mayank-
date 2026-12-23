@@ -1626,6 +1626,7 @@ def digest(ci, uid: str, ws=None, since: str | None = None, mark: bool = True) -
             if after(a.get("at")):
                 muted.append({"watch": w["id"], "hypothesis": w["hypothesis"], "text": a.get("text", "")[:240],
                               "answered_by": a.get("answered_by"),
+                              "by_your_reasons": a.get("answered_by") in {h.get("note") for h in w.get("history") or []},
                               "answer": (texts.get(a.get("answered_by")) or "")[:240], "why": a.get("answered_why", ""),
                               "at": a.get("at")})
     rdoc = _retract_doc(ci, uid)
@@ -2032,6 +2033,7 @@ def _attach_test(w: dict, rep: dict, at: str) -> dict:
                  "file": it.get("origin"), "sha256": it.get("sha256") or _sha(it["text"]), "why": it.get("why", ""),
                  "type": it.get("type"), "strength": it.get("strength"), "target": it.get("target"),
                  "assumption": it.get("assumption"), "addressed": it.get("addressed"), "doubted": it.get("doubted"),
+                 "argument": f"{rep.get('id') or 'test'}:{it['group']}" if it.get("group") is not None else None,
                  "at": at, "state": "open", "decisions": []}
             a["id"] = _obj_id(w["id"], a)
             w["alerts"].append(a)
@@ -2040,8 +2042,8 @@ def _attach_test(w: dict, rep: dict, at: str) -> dict:
             w.setdefault("answered", []).append({"origin": "test", "note": it["note"], "text": it["text"],
                                                  "why": it.get("why", ""), "answered_by": (it.get("answered") or {}).get("by"),
                                                  "answer_why": (it.get("answered") or {}).get("why"), "at": at})
-    w["support"] = [{k: x.get(k) for k in ("note", "text", "source", "origin", "sha256", "why", "target", "assumption")}
-                    for x in rep.get("supports") or []]
+    w["support"] = [{**{k: x.get(k) for k in ("note", "text", "source", "origin", "sha256", "why", "target", "assumption")},
+                     "verified": bool(x.get("verified", False))} for x in rep.get("supports") or []]
     w["test"] = {"at": at, "id": rep.get("id"), "calls": rep.get("calls", 0), "cost_usd": rep.get("cost_usd", 0.0),
                  "considered": rep.get("considered", 0), "notes": rep.get("notes", 0),
                  "unread": list(rep.get("unread") or []), "unjudged": len(rep.get("unjudged") or []),
@@ -2095,7 +2097,8 @@ def assumption_set(ci, uid: str, watch_id: str, ref: str, action: str, text: str
                 x["status"] = "dropped"
             else:   # restore
                 x["status"] = "added" if x.get("added") else "corrected" if x.get("was") else "proposed"
-            log.append({"at": at, "assumption": x["id"], "action": action, **({"text": text} if action == "correct" else {})})
+            log.append({"at": at, "assumption": x["id"], "action": action, **({"text": text} if action == "correct" else {}),
+                        **({"bulk": True} if ref == "all" else {})})   # "all at once" is counted: a pilot asks how often
             changed.append(x["id"])
     w = _update_watch(ci, uid, watch_id, apply)
     ci.audit.append(uid, "mayank.watch.assumption", watch=watch_id, action=action, assumptions=len(changed))
@@ -2119,12 +2122,13 @@ def watch_show(ci, uid: str, watch_id: str) -> dict:
     _normal(w)
     status = {x["id"]: x["status"] for x in w.get("assumptions") or []}
     hist = list(w.get("history") or [])
+    mine = {h.get("note") for h in hist if h.get("note")}    # the person's kept reasons: not evidence
     first = hist[0]["hypothesis"] if hist else w["hypothesis"]
     versions = [{"wording": first, "at": w["created"], "why": None}]
     versions += [{"wording": h["to"], "at": h["at"], "why": h.get("why")} for h in hist if h.get("decision") == "revise" and h.get("to")]
     keep = ("id", "origin", "state", "note", "text", "source", "file", "sha256", "why", "type", "strength", "target",
             "assumption", "decision", "decisions", "feedback", "addressed", "doubted", "edited", "cleared_by_edit",
-            "reopened", "at")
+            "reopened", "argument", "at")
     objections = []
     for a in sorted(w["alerts"], key=_order):
         o = {k: a.get(k) for k in keep}
@@ -2137,13 +2141,52 @@ def watch_show(ci, uid: str, watch_id: str) -> dict:
             "assumptions": [{k: x.get(k) for k in ("id", "text", "status", "was")} for x in w.get("assumptions") or []],
             "assumptions_unknown": bool(w.get("assumptions_unknown")),
             "objections": objections,
-            "answered": [{k: x.get(k) for k in ("note", "text", "why", "answered_by", "origin", "at")}
+            "answered": [{**{k: x.get(k) for k in ("note", "text", "why", "answered_by", "origin", "at")},
+                          "by_your_reasons": x.get("answered_by") in mine}
                          for x in w.get("answered") or []],
             "support": list(w.get("support") or []), "test": w.get("test"),
             "history": hist, "assumption_log": list(w.get("assumption_log") or []),
             "counts": {**n, "support": len(w.get("support") or []), "answered": len(w.get("answered") or []),
                        "assumptions": {s: sum(1 for x in w.get("assumptions") or [] if x["status"] == s) for s in ASSUME_STATUS}},
             "checked": w.get("checked", 0), "calls": w.get("calls", 0), "cost_usd": w.get("cost_usd", 0.0)}
+
+
+def objection_reopen(ci, uid: str, watch_id: str, ref: str, why: str) -> dict:
+    """The person reopens an objection: one they resolved, or a threat a note of theirs answered (their own earlier
+    reasons included: a reason is not evidence, and the person can always take it back without deleting it). It is
+    open again, with their reason; earlier decisions stay. No model call; the audit log records the reopening, never
+    the words."""
+    from .types import utcnow
+    why = " ".join(str(why or "").split())[:1000]
+    if not why:
+        raise ValueError("say why it is open again")
+    at = utcnow().isoformat()
+    box = {}
+
+    def apply(w):
+        _normal(w)
+        hit = [a for a in w["alerts"] if a.get("id") == ref or a.get("note") == ref]
+        if hit:
+            for a in hit:
+                a["state"] = "reopened"
+                a.setdefault("reopened", []).append({"at": at, "why": why, "by": "you"})
+            box["id"] = hit[-1]["id"]
+            return
+        muted = [x for x in w.get("answered") or [] if x.get("note") == ref]
+        if not muted:
+            raise KeyError(ref)
+        x = muted[-1]
+        a = {"origin": x.get("origin") or "watch", "note": x.get("note"), "text": x.get("text"), "why": x.get("why"),
+             "type": x.get("type"), "strength": x.get("strength"), "source": x.get("source"), "at": x.get("at"),
+             "state": "reopened", "decisions": [],
+             "reopened": [{"at": at, "why": why, "by": "you", "answered_by": x.get("answered_by")}]}
+        a["id"] = _obj_id(w["id"], a)
+        w["alerts"].append(a)
+        w["answered"] = [y for y in w["answered"] if y is not x]
+        box["id"] = a["id"]
+    _update_watch(ci, uid, watch_id, apply)
+    ci.audit.append(uid, "mayank.watch.reopen", watch=watch_id)
+    return {"watch": watch_id, "objection": box["id"], "state": "reopened"}
 
 
 def watch_retest(ci, uid: str, watch_id: str, ws=None) -> dict:

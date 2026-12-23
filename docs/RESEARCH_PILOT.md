@@ -4,10 +4,19 @@ MAYANK reads your research notes and tells you what in them could break your hyp
 each note you add is checked against the hypothesis, and you are told when one could break it, unless your own
 earlier notes already answer it. You decide what to do about it; MAYANK never decides for you.
 
-**What has been measured, and what has not.** In a pre-registered test on 14 written research scenarios (Claude
-Haiku, three runs each), MAYANK raised objections that the notes already answered 27% of the time, against 67%
-for the same model checking each note on its own, while catching 89% of the planted threats against 93%
-(`experiments/watch/RESULTS.md`). It has not been measured with real researchers on real notes. That is what this
+**What has been measured, and what has not.**
+
+- **Against ordinary retrieval.** In a pre-registered test on 14 written research scenarios (Claude Haiku, three
+  runs each), the watch was **not better** than one call that shows the model the 8 notes nearest each new note.
+  - It caught 91% of the planted threats against 88%.
+  - It raised objections the notes already answered 21% of the time against 18%.
+  - It cost about three times as much.
+  - Neither difference is significant (`experiments/watch/RESULTS.md`).
+- **Against checking each note alone.** Both are far quieter than checking each note on its own, which raised 67%.
+- **After you resolve an objection.** A preliminary test found that neither design keeps it quiet when it is
+  restated: about two-thirds came back (`experiments/reopen/RESULTS.md`).
+
+It has not been measured with real researchers on real notes. That is what this
 pilot is for, so your honest ratings, including "noise", are the most useful thing you can give.
 
 ## What you need

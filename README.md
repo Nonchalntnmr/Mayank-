@@ -38,8 +38,22 @@ The full guide: `docs/HYPOTHESIS_TESTING.md`.
 
 ## What has been measured (and what has not)
 
-Pre-registered, on 14 held-out written research scenarios, Claude Haiku 5.5, three runs each
-(`experiments/watch/PROTOCOL.md`, `experiments/watch/RESULTS.md`):
+**The watch is not better than ordinary retrieval.** This was pre-registered on 2026-12-22, on 14 held-out written
+research scenarios, with Claude Haiku 5.5 and three runs each (`experiments/watch/RESULTS.md`, addendum). The
+comparison was one call showing the model the 8 notes nearest each new note:
+
+| new notes checked by | threats caught | already-answered objections raised | false alarms on decoys | cost |
+|---|---|---|---|---|
+| ordinary retrieval (8 nearest notes, one call) | 88% | 18% | 16% | $0.36 |
+| MAYANK's watch | 91% | 21% | 20% | $1.03 |
+
+Neither difference is significant, and the criterion (the watch at least 10 points quieter) was not met.
+
+**After you resolve an objection.** In a preliminary test on 12 held-out scenarios × 2 runs (`experiments/reopen`),
+both designs caught every note that broke the reasons you recorded. Both also raised again about two-thirds of the
+repeats your reasons answer: 16 of 24 for the watch, 14 of 24 for retrieval. The watch cost 2.3 times as much.
+
+**Against weaker baselines.** An earlier run on the same scenarios (`experiments/watch/PROTOCOL.md`):
 
 | new notes checked by | threats caught | already-answered objections raised | false alarms on decoys | cost |
 |---|---|---|---|---|
@@ -52,11 +66,8 @@ Pre-registered, on 14 held-out written research scenarios, Claude Haiku 5.5, thr
   shown to be within the 5 points the protocol allowed). The pre-registered criterion was met.
 - Re-reading every note is quieter still but misses more threats. Whether the watch beats it once a
   researcher's notes no longer fit in one prompt has not been tested.
-- Not better than ordinary retrieval: on the same held-out scenarios (pre-registered, 2026-12-22), one call
-  that shows the model the 8 notes nearest each new note caught 88% of threats and raised 18% of the
-  already-answered objections, against the watch's 91% and 21%, at about a third of the cost; neither
-  difference is significant. What is measured is the value of reading new notes with your related notes in
-  view, not the watch's design over a simple retrieval.
+- What these runs measure is the value of reading new notes with your related notes in view. They do not
+  measure the watch's design over a simple retrieval, which matches it at a third of the cost (above).
 - Not better: on a one-off question, MAYANK's test is not better than one well-prompted answer from the
   same model (`experiments/invalidate/RESULTS.md`).
 - Not measured yet: watching new papers (an experiment is in progress), and anything with real users.

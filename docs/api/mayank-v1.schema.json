@@ -282,6 +282,12 @@
      },
      "material": {
       "type": "boolean"
+     },
+     "argument": {
+      "type": [
+       "string",
+       "null"
+      ]
      }
     }
    }
@@ -329,6 +335,9 @@
        "string",
        "null"
       ]
+     },
+     "by_your_reasons": {
+      "type": "boolean"
      }
     }
    }
@@ -389,6 +398,9 @@
        "string",
        "null"
       ]
+     },
+     "verified": {
+      "type": "boolean"
      }
     }
    }
