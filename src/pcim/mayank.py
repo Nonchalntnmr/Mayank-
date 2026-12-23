@@ -1102,7 +1102,7 @@ def history(ci, uid: str, limit: int = 4000) -> dict:
 
 # --------------------------------------------------------------------------- invalidate
 def invalidate(ci, uid: str, hypothesis: str, provider: str = "claude-cli", model: str | None = "haiku",
-               project_id: str | None = None, ws=None) -> dict:
+               project_id: str | None = None, ws=None, assumptions: list[dict] | None = None) -> dict:
     """Everything in the person's records that could invalidate a hypothesis (pcim.invalidate), governed like every
     model call: only records this provider's vendor may receive go out (consent and egress, as for any request), a
     record that looks like it holds a credential never leaves the machine, and the run is audited with its counts.
@@ -1120,7 +1120,7 @@ def invalidate(ci, uid: str, hypothesis: str, provider: str = "claude-cli", mode
     lexical = str(getattr(ci.embedder, "name", "")).startswith("hashing")
     rep = INV.run(hypothesis, notes, ask, ci.embedder.embed,
                   band=tuple(getattr(ci.embedder, "relevance_band", (0.2, 0.8))),
-                  show_moderate=None if lexical else INV.SHOW_MODERATE) if notes else {
+                  show_moderate=None if lexical else INV.SHOW_MODERATE, assumptions=assumptions) if notes else {
         "format": INV.FORMAT, "hypothesis": hypothesis, "assumptions": [], "items": [], "considered": 0, "notes": 0,
         "calls": 0, "cost_usd": 0.0}
     ci.audit.append(uid, "mayank.invalidate", ref=ref, provider=provider, model=model_name, records=len(notes),
@@ -1453,11 +1453,20 @@ def _save_checked(ci, uid: str, w: dict) -> None:
                 w["stopped"] = True
             rated = {(a.get("note"), a.get("at")): a.get("feedback") for a in now.get("alerts") or [] if "feedback" in a}
             decided = {(a.get("note"), a.get("at")): a["decision"] for a in now.get("alerts") or [] if a.get("decision")}
+            states = {(a.get("note"), a.get("at")): a for a in now.get("alerts") or []}
             for a in w["alerts"]:
                 if (a.get("note"), a.get("at")) in rated:
                     a["feedback"] = rated[(a.get("note"), a.get("at"))]
                 if (a.get("note"), a.get("at")) in decided:
                     a["decision"] = decided[(a.get("note"), a.get("at"))]
+                was = states.get((a.get("note"), a.get("at")))
+                if was is not None:                    # the person's decisions and the check's reopenings, both kept
+                    _merge_objection(a, was)
+            have = {a.get("note") for a in w["alerts"]}    # a retest's objections added while the check ran
+            w["alerts"] += [a for a in now.get("alerts") or [] if a.get("origin") == "test" and a.get("note") not in have]
+            for k in ("assumptions", "assumption_log", "support", "test"):   # the person's (or a retest's) wins
+                if k in now:
+                    w[k] = now[k]
             for k in ("hypothesis", "history", "assumptions_from"):     # a decision made while the check ran wins
                 if k in now:
                     w[k] = now[k]
@@ -1532,23 +1541,33 @@ def _check_lock(ci, uid: str, name: str, wait: float | None = None):
     return held()
 
 
-def watch_start(ci, uid: str, hypothesis: str, provider: str = "claude-cli", model: str | None = "haiku", ws=None) -> dict:
+def watch_start(ci, uid: str, hypothesis: str, provider: str = "claude-cli", model: str | None = "haiku", ws=None,
+                report: dict | None = None) -> dict:
     """Put a hypothesis under watch (pcim.watch): its assumptions are worked out once from it and the records this
     provider may see, and every record added from now on is checked as it is found (watch_check). Nothing already
-    kept raises an alert: a test (invalidate) is for those."""
+    kept raises an alert: a test (invalidate) is for those. With `report` (a test of the same hypothesis, run just
+    before), the watch is that test's record: its assumptions are the test's (no second model call), its threats are
+    open objections to decide, and the notes it found supporting are kept with their passages."""
     from . import watch as W
     from .types import new_id, utcnow
     hypothesis = " ".join(str(hypothesis or "").split())[:1000]
     if not hypothesis:
         raise ValueError("the hypothesis is empty")
     notes, withheld, ask, model_name = _governed(ci, uid, provider, model, ws=ws)
-    st = W.start(hypothesis, notes, ask, ci.embedder.embed)
+    same = report if report and " ".join(str(report.get("hypothesis") or "").split()) == hypothesis else None
+    st = W.start(hypothesis, notes, ask, ci.embedder.embed,
+                 assumptions=same.get("assumptions") if same and "assumptions" not in (same.get("unread") or []) else None)
     w = {"id": new_id("wat"), "hypothesis": hypothesis, "created": utcnow().isoformat(), "provider": provider,
          "model": model, "assumptions": st["assumptions"], "seen": [n["id"] for n in notes],
          "hashes": {n["id"]: n["hash"] for n in notes if n.get("hash")}, "alerts": [],
          "answered": [], "checked": 0, "calls": st["calls"], "cost_usd": st["cost_usd"], "withheld": withheld}
     if st.get("assumptions_unknown"):
         w["assumptions_unknown"] = True
+    for a in w["assumptions"]:
+        a["status"] = "proposed"
+    w["method"] = W.default_method()     # how each new note is checked: one call with the nearest notes, unless set
+    if same:
+        _attach_test(w, same, utcnow().isoformat())
     _save_watch(ci, uid, w)
     ci.audit.append(uid, "mayank.watch", watch=w["id"], provider=provider, model=model_name, records=len(notes),
                     withheld=withheld)
@@ -1583,7 +1602,7 @@ def digest(ci, uid: str, ws=None, since: str | None = None, mark: bool = True) -
         raise ValueError("since is not a date or time (YYYY-MM-DD or ISO 8601)")
     after = (lambda t: True) if start is None else (lambda t: (_ts(t) or start) > start)
     texts = {i.id: i.content for i in ci.memory.current(uid, now)}
-    notes = papers = unrated = 0
+    notes = papers = unrated = minor = 0
     alerts, muted = [], []
     all_watches = list(_watches(ci, uid)["watches"].values())
     for w in all_watches:
@@ -1593,15 +1612,22 @@ def digest(ci, uid: str, ws=None, since: str | None = None, mark: bool = True) -
                 notes += e["checked"] - e.get("papers", 0)
         for a in w["alerts"]:
             unrated += not (a.get("feedback") or {}).get("verdict")
-            if after(a.get("at")):
-                alerts.append({"watch": w["id"], "hypothesis": w["hypothesis"], "note": a.get("note"),
-                               "type": a.get("type"), "strength": a.get("strength"), "text": a.get("text", "")[:400],
-                               "why": a.get("why", ""), "paper": bool(a.get("paper")), "url": a.get("url"),
-                               "addressed": a.get("addressed_text") or None, "at": a.get("at")})
+            back = [r for r in a.get("reopened") or [] if after(r.get("at"))]
+            if not (after(a.get("at")) or back):
+                continue
+            if a.get("strength") == "slight" and not back:   # kept on the record, not announced
+                minor += 1
+                continue
+            alerts.append({"watch": w["id"], "hypothesis": w["hypothesis"], "note": a.get("note"),
+                           "type": a.get("type"), "strength": a.get("strength"), "text": a.get("text", "")[:400],
+                           "why": a.get("why", ""), "paper": bool(a.get("paper")), "url": a.get("url"),
+                           "addressed": a.get("addressed_text") or None, "at": a.get("at"), "id": a.get("id"),
+                           "reopened": back[-1] if back else None})
         for a in w.get("answered") or []:
             if after(a.get("at")):
                 muted.append({"watch": w["id"], "hypothesis": w["hypothesis"], "text": a.get("text", "")[:240],
                               "answered_by": a.get("answered_by"),
+                              "by_your_reasons": a.get("answered_by") in {h.get("note") for h in w.get("history") or []},
                               "answer": (texts.get(a.get("answered_by")) or "")[:240], "why": a.get("answered_why", ""),
                               "at": a.get("at")})
     rdoc = _retract_doc(ci, uid)
@@ -1624,7 +1650,7 @@ def digest(ci, uid: str, ws=None, since: str | None = None, mark: bool = True) -
            "watches": len([w for w in all_watches if not w.get("stopped")]), "checked_notes": notes,
            "checked_papers": papers, "alerts": alerts,
            "muted": {"count": len(muted), "examples": [m for m in muted if m["answer"]][:2] or muted[:2]},
-           "retractions": notices, "unrated": unrated, "headline": headline,
+           "retractions": notices, "unrated": unrated, "minor": minor, "headline": headline,
            "new": bool(alerts or notices)}
     if mark and not since:
         state["last"] = now.isoformat()
@@ -1695,6 +1721,7 @@ def _check_one(ci, uid, w, limit, ws, paper_get, out, W, utcnow) -> None:
     for n in notes:            # seen before hashes were kept: what it says now is the baseline for later edits
         if n.get("hash") and n["id"] in seen and n["id"] not in hashes:
             hashes[n["id"]] = n["hash"]
+    _answer_gone(ci, uid, w, out, utcnow)
     edited = [n for n in notes if n["id"] in seen and n.get("hash") and hashes.get(n["id"]) not in (None, n["hash"])]
     fresh = [n for n in notes if n["id"] not in seen]
     todo = (fresh + edited)[:limit]
@@ -1706,7 +1733,7 @@ def _check_one(ci, uid, w, limit, ws, paper_get, out, W, utcnow) -> None:
             again = n["id"] in seen
             if again:          # the edited section is checked as it is now, never answered by its old self
                 st["known"] = [k for k in st["known"] if k["id"] != n["id"]]
-            v = W.check(st, n, ask, ci.embedder.embed)
+            v = W.detect(st, n, ask, ci.embedder.embed, method=w.get("method"))
             if v.get("unknown"):   # nothing decided: not seen, its hash as it was, so the next check tries it again
                 unknown.append(n["id"])
                 continue
@@ -1718,7 +1745,17 @@ def _check_one(ci, uid, w, limit, ws, paper_get, out, W, utcnow) -> None:
             if again:
                 w["answered"] = [x for x in w.get("answered") or [] if x.get("note") != n["id"]]
             if v["alert"]:
-                a = {**v, "text": n["text"], "source": n["source"], "at": utcnow().isoformat()}
+                a = {**v, "text": n["text"], "source": n["source"], "at": utcnow().isoformat(), "origin": "watch",
+                     "file": n.get("origin"), "sha256": _sha(n["text"]), "state": "open", "decisions": []}
+                a["id"] = _obj_id(wid, a)
+                back = None if again else _same_resolved(ci, w, a)
+                if back is not None:   # the reasons given before do not answer this: that objection is open again
+                    back["state"] = "reopened"
+                    back.setdefault("reopened", []).append({k: a.get(k) for k in ("at", "note", "text", "file", "sha256",
+                                                                                  "why", "strength")})
+                    if a.get("strength") != "slight":
+                        out["alerts"].append({**back, "watch": wid, "hypothesis": w["hypothesis"], "reopened_by": n["id"]})
+                    continue
                 if again:
                     a["edited"] = True
                     old = [x for x in w["alerts"] if x.get("note") == n["id"]]
@@ -1730,7 +1767,8 @@ def _check_one(ci, uid, w, limit, ws, paper_get, out, W, utcnow) -> None:
                         w["alerts"].append(a)
                 else:
                     w["alerts"].append(a)
-                out["alerts"].append({**a, "watch": wid, "hypothesis": w["hypothesis"]})
+                if a.get("strength") != "slight":     # material: announced; a slight one is kept on the record, quietly
+                    out["alerts"].append({**a, "watch": wid, "hypothesis": w["hypothesis"]})
             else:
                 if again:      # an alert on the old words that the new words no longer raise: kept, and marked
                     for x in w["alerts"]:
@@ -1787,7 +1825,7 @@ def alert_feedback(ci, uid: str, watch_id: str, note_id: str, verdict: str) -> d
     if verdict not in FEEDBACK + ("clear",):
         raise ValueError(f"the verdict is one of {', '.join(FEEDBACK)} or clear")
     def rate(w):
-        hit = [a for a in w["alerts"] if a.get("note") == note_id]
+        hit = _hits(w, note_id)
         if not hit:
             raise KeyError(note_id)
         for a in hit:
@@ -1821,7 +1859,7 @@ def alert_decide(ci, uid: str, watch_id: str, note_id: str, decision: str, why: 
     old = {}
 
     def check(w):
-        if not [a for a in w["alerts"] if a.get("note") == note_id]:
+        if not _hits(w, note_id):
             raise KeyError(note_id)
         if decision == "revise" and to == w["hypothesis"]:
             raise ValueError("the new wording is the same as the old")
@@ -1835,14 +1873,16 @@ def alert_decide(ci, uid: str, watch_id: str, note_id: str, decision: str, why: 
         note_id_kept = getattr(getattr(item, "item", None), "id", None)     # a WriteResult's item
 
     def apply(w):
-        hit = [a for a in w["alerts"] if a.get("note") == note_id]
+        hit = _hits(w, note_id)
         if not hit:
             raise KeyError(note_id)
         d = {"decision": decision, "why": why, "at": at, **({"to": to} if decision == "revise" else {})}
-        for a in hit:
+        for a in hit:      # a second decision is added to the first, never written over it
             a["decision"] = d
-        entry = {"at": at, "decision": decision, "alert": note_id, "alert_text": str(hit[-1].get("text") or "")[:300],
-                 "why": why, "hypothesis": w["hypothesis"]}
+            a.setdefault("decisions", []).append(d)
+            a["state"] = "resolved"
+        entry = {"at": at, "decision": decision, "alert": hit[-1].get("note"), "objection": hit[-1].get("id"),
+                 "alert_text": str(hit[-1].get("text") or "")[:300], "why": why, "hypothesis": w["hypothesis"]}
         if decision == "revise":
             entry["to"] = to
             w.setdefault("assumptions_from", w["hypothesis"])       # what they were worked out for
@@ -1867,6 +1907,331 @@ def watch_history(ci, uid: str, watch_id: str) -> dict:
     hist = list(w.get("history") or [])
     return {"watch": watch_id, "created": w["created"], "first": hist[0]["hypothesis"] if hist else w["hypothesis"],
             "now": w["hypothesis"], "history": hist, "stopped": bool(w.get("stopped"))}
+
+
+# ------------------------------------------------------------------ one record per hypothesis (contract mayank/1)
+CONTRACT = "mayank/1"
+OBJ_STATES = ("open", "resolved", "reopened")
+ASSUME_ACTIONS = ("confirm", "correct", "drop", "restore", "add")
+ASSUME_STATUS = ("proposed", "confirmed", "corrected", "dropped", "added")
+
+
+def _sha(text: str) -> str:
+    from .invalidate import passage_sha
+    return passage_sha(text)
+
+
+def _obj_id(wid: str, a: dict) -> str:
+    """An objection's id: the same every time it is read, for the same watch, note, origin and moment."""
+    import hashlib
+    key = f"{wid}|{a.get('origin', 'watch')}|{a.get('note')}|{a.get('at')}"
+    return "obj_" + hashlib.sha256(key.encode()).hexdigest()[:12]
+
+
+def _normal(w: dict) -> dict:
+    """A record as it is read: objections from before ids and states were kept get them, worked out the same way
+    every time; assumptions get a status."""
+    for a in w.get("alerts") or []:
+        a.setdefault("origin", "watch")
+        if not a.get("id"):
+            a["id"] = _obj_id(w["id"], a)
+        if "decisions" not in a:
+            a["decisions"] = [a["decision"]] if a.get("decision") else []
+        if a.get("state") not in OBJ_STATES:
+            a["state"] = "resolved" if a.get("decision") else "open"
+    for k, x in enumerate(w.get("assumptions") or [], 1):
+        x.setdefault("id", f"a{k}")
+        if x.get("status") not in ASSUME_STATUS:
+            x["status"] = "proposed"
+    return w
+
+
+def _same_resolved(ci, w: dict, a: dict) -> dict | None:
+    """A resolved objection on this watch that makes the same argument as a new one: their reasons close by the
+    store's embedder, past the test's SAME_ARGUMENT cut through the embedder's relevance band. No model call.
+    Reached only when the watch's answer step found nothing the person kept (their reasons included) that answers
+    the new note: so a resolved objection that comes back this way is open again, with the new evidence on it."""
+    import numpy as np
+    from .invalidate import SAME_ARGUMENT
+    _normal(w)
+    done = [x for x in w["alerts"] if x.get("state") == "resolved"]
+    if not done:
+        return None
+    lo, hi = tuple(getattr(ci.embedder, "relevance_band", (0.2, 0.8)))
+    cut = lo + SAME_ARGUMENT * (hi - lo)
+
+    def says(x: dict) -> str:      # the argument is in the reason; the passage is new evidence by definition
+        return str(x.get("why") or "").strip() or str(x.get("text") or "")[:400]
+    v = np.asarray(ci.embedder.embed([says(a)] + [says(x) for x in done]), dtype=np.float32)
+    v /= np.linalg.norm(v, axis=1, keepdims=True) + 1e-12
+    sims = v[1:] @ v[0]
+    k = int(np.argmax(sims))
+    return done[k] if float(sims[k]) >= cut else None
+
+
+def _answer_gone(ci, uid: str, w: dict, out: dict, utcnow) -> None:
+    """A threat muted because a note of the person's answered it comes back, reopened, when that note is gone from
+    their memory (deleted or expired). A note only withheld from this provider is not gone, and vault sections are
+    not memory notes: neither reopens anything."""
+    answered = w.get("answered") or []
+    ids = {x.get("answered_by") for x in answered if x.get("answered_by") and not str(x["answered_by"]).startswith("vault:")}
+    if not ids:
+        return
+    live = {i.id for i in ci.memory.current(uid, utcnow())}
+    gone = ids - live
+    if not gone:
+        return
+    _normal(w)
+    keep = []
+    for x in answered:
+        if x.get("answered_by") not in gone:
+            keep.append(x)
+            continue
+        a = {"origin": x.get("origin") or "watch", "note": x.get("note"), "text": x.get("text"), "why": x.get("why"),
+             "type": x.get("type"), "strength": x.get("strength"), "source": x.get("source"), "at": x.get("at"),
+             "state": "reopened", "decisions": [],
+             "reopened": [{"at": utcnow().isoformat(), "why": "the note that answered it is gone from your notes",
+                           "answered_by": x.get("answered_by")}]}
+        a["id"] = _obj_id(w["id"], a)
+        w["alerts"].append(a)
+        if a.get("strength") != "slight":
+            out["alerts"].append({**a, "watch": w["id"], "hypothesis": w["hypothesis"]})
+    w["answered"] = keep
+
+
+def _merge_objection(a: dict, was: dict) -> None:
+    """One objection as a check saw it (`a`) and as it is stored now (`was`): decisions are the person's (stored),
+    reopenings are the checks' (the longer list), and the state follows whichever came last."""
+    a["decisions"] = list(was.get("decisions") or a.get("decisions") or [])
+    ra, rw = a.get("reopened") or [], was.get("reopened") or []
+    a["reopened"] = ra if len(ra) >= len(rw) else rw
+    last_d = max((str(d.get("at") or "") for d in a["decisions"]), default="")
+    last_r = max((str(r.get("at") or "") for r in a["reopened"]), default="")
+    a["state"] = ("reopened" if last_r and last_r > last_d else "resolved" if a["decisions"]
+                  else was.get("state") or a.get("state") or "open")
+    if not a["reopened"]:
+        a.pop("reopened")
+
+
+def _hits(w: dict, ref: str) -> list[dict]:
+    """The objections a reference names: an objection id, or the id of the note it was raised on."""
+    _normal(w)
+    return [a for a in w["alerts"] if a.get("id") == ref or a.get("note") == ref]
+
+
+def _attach_test(w: dict, rep: dict, at: str) -> dict:
+    """A test's findings kept on the watch: each live threat an open objection (a note that already has one keeps
+    it, with its decisions), each answered one with the note that answers it, the supporting notes as found now,
+    and what the test could not decide."""
+    _normal(w)
+    have = {a.get("note") for a in w["alerts"]} | {x.get("note") for x in w.get("answered") or []}
+    added = 0
+    for it in rep.get("items") or []:
+        if it["note"] in have:
+            continue
+        if it.get("live"):
+            a = {"origin": "test", "note": it["note"], "text": it["text"], "source": it.get("source"),
+                 "file": it.get("origin"), "sha256": it.get("sha256") or _sha(it["text"]), "why": it.get("why", ""),
+                 "type": it.get("type"), "strength": it.get("strength"), "target": it.get("target"),
+                 "assumption": it.get("assumption"), "addressed": it.get("addressed"), "doubted": it.get("doubted"),
+                 "argument": f"{rep.get('id') or 'test'}:{it['group']}" if it.get("group") is not None else None,
+                 "at": at, "state": "open", "decisions": []}
+            a["id"] = _obj_id(w["id"], a)
+            w["alerts"].append(a)
+            added += 1
+        else:
+            w.setdefault("answered", []).append({"origin": "test", "note": it["note"], "text": it["text"],
+                                                 "why": it.get("why", ""), "answered_by": (it.get("answered") or {}).get("by"),
+                                                 "answer_why": (it.get("answered") or {}).get("why"), "at": at})
+    w["support"] = [{**{k: x.get(k) for k in ("note", "text", "source", "origin", "sha256", "why", "target", "assumption")},
+                     "verified": bool(x.get("verified", False))} for x in rep.get("supports") or []]
+    w["test"] = {"at": at, "id": rep.get("id"), "calls": rep.get("calls", 0), "cost_usd": rep.get("cost_usd", 0.0),
+                 "considered": rep.get("considered", 0), "notes": rep.get("notes", 0),
+                 "unread": list(rep.get("unread") or []), "unjudged": len(rep.get("unjudged") or []),
+                 "unverified": len(rep.get("unverified") or []), "uncovered": list(rep.get("uncovered") or [])}
+    return {"objections_added": added}
+
+
+def assumption_set(ci, uid: str, watch_id: str, ref: str, action: str, text: str | None = None) -> dict:
+    """The person's word on one of the study's assumptions: confirm it, correct its wording, drop it, restore it, or
+    add one of their own ("add", with its text; `ref` is ignored). `ref` is an assumption id ("a3"), its number ("3"),
+    or "all" to confirm every one still proposed. Kept with the watch, each change in its assumption log; the next
+    test reads the list as the person left it, dropped ones out. An objection on a dropped assumption stays open
+    until it is decided. No model call; the audit log records the action, never the words."""
+    from .types import utcnow
+    if action not in ASSUME_ACTIONS:
+        raise ValueError(f"the action is one of {', '.join(ASSUME_ACTIONS)}")
+    text = " ".join(str(text or "").split())[:300]
+    if action in ("correct", "add") and not text:
+        raise ValueError("say the assumption's words")
+    at = utcnow().isoformat()
+    changed: list[str] = []
+
+    def apply(w):
+        _normal(w)
+        items = w.setdefault("assumptions", [])
+        log = w.setdefault("assumption_log", [])
+        if action == "add":
+            k = 1 + max([int(x["id"][1:]) for x in items if str(x.get("id", "")).startswith("a") and x["id"][1:].isdigit()] or [0])
+            items.append({"id": f"a{k}", "text": text, "status": "added", "added": True})
+            log.append({"at": at, "assumption": f"a{k}", "action": "add", "text": text})
+            changed.append(f"a{k}")
+            return
+        if ref == "all":
+            if action != "confirm":
+                raise ValueError("only confirm applies to all")
+            targets = [x for x in items if x["status"] == "proposed"]
+        else:
+            r = f"a{ref}" if str(ref).isdigit() else str(ref)
+            targets = [x for x in items if x["id"] == r]
+            if not targets:
+                raise KeyError(ref)
+        for x in targets:
+            if action == "confirm":
+                x["status"] = "confirmed"
+            elif action == "correct":
+                if text == x["text"]:
+                    raise ValueError("the new wording is the same as the old")
+                x.setdefault("was", x["text"])
+                x["text"], x["status"] = text, "corrected"
+            elif action == "drop":
+                x["status"] = "dropped"
+            else:   # restore
+                x["status"] = "added" if x.get("added") else "corrected" if x.get("was") else "proposed"
+            log.append({"at": at, "assumption": x["id"], "action": action, **({"text": text} if action == "correct" else {}),
+                        **({"bulk": True} if ref == "all" else {})})   # "all at once" is counted: a pilot asks how often
+            changed.append(x["id"])
+    w = _update_watch(ci, uid, watch_id, apply)
+    ci.audit.append(uid, "mayank.watch.assumption", watch=watch_id, action=action, assumptions=len(changed))
+    return {"watch": watch_id, "action": action, "changed": changed,
+            "assumptions": [dict(x) for x in w["assumptions"]]}
+
+
+def _order(a: dict) -> tuple:
+    from .invalidate import STRENGTHS
+    return (a["state"] == "resolved", -STRENGTHS.get(a.get("strength") or "moderate", 2), str(a.get("at") or ""))
+
+
+def watch_show(ci, uid: str, watch_id: str) -> dict:
+    """One hypothesis, all of it, the way every interface shows it (contract mayank/1): its wording now and each
+    earlier one, the assumptions with the person's word on each, the objections with their state, provenance and
+    decisions (open first, strongest first), the threats another note answers, the notes that support it, what the
+    last test could not decide, and the history. No model call."""
+    w = _watches(ci, uid)["watches"].get(watch_id)
+    if w is None:
+        raise KeyError(watch_id)
+    _normal(w)
+    status = {x["id"]: x["status"] for x in w.get("assumptions") or []}
+    hist = list(w.get("history") or [])
+    mine = {h.get("note") for h in hist if h.get("note")}    # the person's kept reasons: not evidence
+    first = hist[0]["hypothesis"] if hist else w["hypothesis"]
+    versions = [{"wording": first, "at": w["created"], "why": None}]
+    versions += [{"wording": h["to"], "at": h["at"], "why": h.get("why")} for h in hist if h.get("decision") == "revise" and h.get("to")]
+    keep = ("id", "origin", "state", "note", "text", "source", "file", "sha256", "why", "type", "strength", "target",
+            "assumption", "decision", "decisions", "feedback", "addressed", "doubted", "edited", "cleared_by_edit",
+            "reopened", "argument", "at")
+    objections = []
+    for a in sorted(w["alerts"], key=_order):
+        o = {k: a.get(k) for k in keep}
+        o["assumption_status"] = status.get(a.get("target")) if a.get("target") else None
+        o["material"] = a.get("strength") != "slight" and not a.get("doubted")
+        objections.append(o)
+    n = {s: sum(1 for a in w["alerts"] if a["state"] == s) for s in OBJ_STATES}
+    from . import watch as W
+    return {"contract": CONTRACT, "id": w["id"], "created": w["created"], "hypothesis": w["hypothesis"],
+            "method": w.get("method") or W.default_method(),
+            "versions": versions, "stopped": bool(w.get("stopped")), "provider": w.get("provider"), "model": w.get("model"),
+            "assumptions": [{k: x.get(k) for k in ("id", "text", "status", "was")} for x in w.get("assumptions") or []],
+            "assumptions_unknown": bool(w.get("assumptions_unknown")),
+            "objections": objections,
+            "answered": [{**{k: x.get(k) for k in ("note", "text", "why", "answered_by", "origin", "at")},
+                          "by_your_reasons": x.get("answered_by") in mine}
+                         for x in w.get("answered") or []],
+            "support": list(w.get("support") or []), "test": w.get("test"),
+            "history": hist, "assumption_log": list(w.get("assumption_log") or []),
+            "counts": {**n, "support": len(w.get("support") or []), "answered": len(w.get("answered") or []),
+                       "assumptions": {s: sum(1 for x in w.get("assumptions") or [] if x["status"] == s) for s in ASSUME_STATUS}},
+            "checked": w.get("checked", 0), "calls": w.get("calls", 0), "cost_usd": w.get("cost_usd", 0.0)}
+
+
+def watch_method(ci, uid: str, watch_id: str, method: str) -> dict:
+    """How this watch checks each new note: `retrieval` (the default: one call with the 8 kept notes nearest it) or
+    `two-step` (detect, then look for an answer among the kept notes). The two matched on the pre-registered tests,
+    the first at about a third of the cost. No model call; audited."""
+    from . import watch as W
+    if method not in W.METHODS:
+        raise ValueError(f"the method is {' or '.join(W.METHODS)}")
+
+    def apply(w):
+        w["method"] = method
+    _update_watch(ci, uid, watch_id, apply)
+    ci.audit.append(uid, "mayank.watch.method", watch=watch_id, method=method)
+    return {"watch": watch_id, "method": method}
+
+
+def objection_reopen(ci, uid: str, watch_id: str, ref: str, why: str) -> dict:
+    """The person reopens an objection: one they resolved, or a threat a note of theirs answered (their own earlier
+    reasons included: a reason is not evidence, and the person can always take it back without deleting it). It is
+    open again, with their reason; earlier decisions stay. No model call; the audit log records the reopening, never
+    the words."""
+    from .types import utcnow
+    why = " ".join(str(why or "").split())[:1000]
+    if not why:
+        raise ValueError("say why it is open again")
+    at = utcnow().isoformat()
+    box = {}
+
+    def apply(w):
+        _normal(w)
+        hit = [a for a in w["alerts"] if a.get("id") == ref or a.get("note") == ref]
+        if hit:
+            for a in hit:
+                a["state"] = "reopened"
+                a.setdefault("reopened", []).append({"at": at, "why": why, "by": "you"})
+            box["id"] = hit[-1]["id"]
+            return
+        muted = [x for x in w.get("answered") or [] if x.get("note") == ref]
+        if not muted:
+            raise KeyError(ref)
+        x = muted[-1]
+        a = {"origin": x.get("origin") or "watch", "note": x.get("note"), "text": x.get("text"), "why": x.get("why"),
+             "type": x.get("type"), "strength": x.get("strength"), "source": x.get("source"), "at": x.get("at"),
+             "state": "reopened", "decisions": [],
+             "reopened": [{"at": at, "why": why, "by": "you", "answered_by": x.get("answered_by")}]}
+        a["id"] = _obj_id(w["id"], a)
+        w["alerts"].append(a)
+        w["answered"] = [y for y in w["answered"] if y is not x]
+        box["id"] = a["id"]
+    _update_watch(ci, uid, watch_id, apply)
+    ci.audit.append(uid, "mayank.watch.reopen", watch=watch_id)
+    return {"watch": watch_id, "objection": box["id"], "state": "reopened"}
+
+
+def watch_retest(ci, uid: str, watch_id: str, ws=None) -> dict:
+    """Test the hypothesis again, as it is worded now, against every note this provider may see, reading the
+    assumptions as the person left them (dropped ones out). New threats become open objections; a note that already
+    has an objection keeps it, with its decisions; the supporting notes are the ones found now. Routed model calls,
+    governed like every test."""
+    from .types import utcnow
+    w = _watches(ci, uid)["watches"].get(watch_id)
+    if w is None:
+        raise KeyError(watch_id)
+    if w.get("stopped"):
+        raise ValueError("this watch is stopped")
+    _normal(w)
+    mine = [{"id": x["id"], "text": x["text"]} for x in w.get("assumptions") or [] if x["status"] != "dropped"]
+    rep = invalidate(ci, uid, w["hypothesis"], provider=w["provider"], model=w["model"], ws=ws, assumptions=mine or None)
+    box = {}
+
+    def apply(cur):
+        box.update(_attach_test(cur, rep, utcnow().isoformat()))
+        cur["calls"] = cur.get("calls", 0) + rep.get("calls", 0)
+        cur["cost_usd"] = round(cur.get("cost_usd", 0.0) + rep.get("cost_usd", 0.0), 6)
+    _update_watch(ci, uid, watch_id, apply)
+    ci.audit.append(uid, "mayank.watch.retest", watch=watch_id, objections_added=box.get("objections_added", 0),
+                    calls=rep.get("calls", 0))
+    return {"watch": watch_id, "objections_added": box.get("objections_added", 0), "supports": len(rep.get("supports") or []),
+            "calls": rep.get("calls", 0), "cost_usd": rep.get("cost_usd", 0.0), "unread": rep.get("unread") or []}
 
 
 def _decided(w: dict) -> dict:

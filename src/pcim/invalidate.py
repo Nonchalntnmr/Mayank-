@@ -380,13 +380,37 @@ def condense(items: list[dict], embed, band: tuple[float, float] = (0.2, 0.8),
             "rest": {"groups": len(hidden), "notes": sum(len(g["notes"]) for g in hidden)}}
 
 
+def evidence_like(text: str) -> bool:
+    """A passage that can say something: not a table's header or rows read alone, not a few words. A judge reading a
+    note as supporting is not enough to show it as evidence (MAYANK's run on itself read table headers as support)."""
+    lines = [ln.strip() for ln in str(text).splitlines() if ln.strip()]
+    if not lines:
+        return False
+    table = sum(1 for ln in lines if ln.startswith("|") or set(ln) <= set("|-: "))
+    return table * 2 < len(lines) and len(re.findall(r"[^\W\d_]{2,}", str(text))) >= 8
+
+
+def passage_sha(text: str) -> str:
+    """The sha256 of the exact passage that was read: the person can check it is the words they have now."""
+    import hashlib
+    return hashlib.sha256(str(text).encode("utf-8")).hexdigest()
+
+
 def run(hypothesis: str, notes: list[dict], ask: Ask, embed, *, workers: int = 4,
         read_whole_below: int = READ_WHOLE_BELOW, k: int = TOP_K, batch: int = BATCH,
-        band: tuple[float, float] = (0.2, 0.8), show_moderate: int | None = SHOW_MODERATE) -> dict:
-    """The full report: assumptions, then every note that could invalidate the hypothesis, live threats first."""
+        band: tuple[float, float] = (0.2, 0.8), show_moderate: int | None = SHOW_MODERATE,
+        assumptions: list[dict] | None = None) -> dict:
+    """The full report: assumptions, then every note that could invalidate the hypothesis, live threats first, and
+    the notes that support it. `assumptions` ({id, text}): the person's own list (confirmed or corrected), read as
+    given instead of worked out again."""
     hypothesis = " ".join(str(hypothesis).split())
     calls, cost, screened_whole = 1, 0.0, 0
-    assumptions, c, assumptions_unread = _decompose(ask, hypothesis)
+    if assumptions:
+        assumptions = [{"id": str(a["id"]), "text": " ".join(str(a["text"]).split())[:300]} for a in assumptions
+                       if str(a.get("text") or "").strip()]
+        c, assumptions_unread, calls = 0.0, False, 0
+    else:
+        assumptions, c, assumptions_unread = _decompose(ask, hypothesis)
     cost += c
     by = {n["id"]: n for n in notes}
     if len(notes) < read_whole_below:
@@ -450,7 +474,7 @@ def run(hypothesis: str, notes: list[dict], ask: Ask, embed, *, workers: int = 4
         addressed = ({"by": ver["addressed_by"], "why": ver["why"], "text": str(by[ver["addressed_by"]]["text"])[:240]}
                      if ver and ver.get("addressed_by") in by else None)
         items.append({"note": nid, "source": by[nid].get("source"), "origin": by[nid].get("origin"),
-                      "text": by[nid]["text"],
+                      "text": by[nid]["text"], "sha256": passage_sha(by[nid]["text"]),
                       "target": target, "assumption": names.get(target), "type": kind,
                       "strength": strength if strength in STRENGTHS else "moderate",
                       "why": str(v.get("why") or "")[:240], "answered": answered, "addressed": addressed,
@@ -460,11 +484,20 @@ def run(hypothesis: str, notes: list[dict], ask: Ask, embed, *, workers: int = 4
     items.sort(key=lambda x: (not x["live"], -STRENGTHS[x["strength"]], x["addressed"] is not None, x["note"]))
     for r, it in enumerate(items, 1):
         it["rank"] = r
+    supports = []      # what the judge read as supporting, kept with the passage it read (never ranked as evidence)
+    for v in verdicts:
+        nid = v["note"]
+        if v.get("verdict") == "supports" and nid in by and nid not in cand and nid not in {s["note"] for s in supports} \
+                and evidence_like(by[nid]["text"]):
+            target = v.get("target") if v.get("target") in names else "hypothesis"
+            supports.append({"note": nid, "source": by[nid].get("source"), "origin": by[nid].get("origin"),
+                             "text": by[nid]["text"], "sha256": passage_sha(by[nid]["text"]), "target": target,
+                             "assumption": names.get(target), "why": str(v.get("why") or "")[:240], "verified": False})
     uncovered = [c["assumption"] for c in cov or [] if c["checked"] is False]
     # what the run could not decide, because a reply could not be read: said with the results, never hidden in them
     unread = [step for step, bad in (("assumptions", assumptions_unread), ("together", together_unread),
                                      ("verify", verify_unread)) if bad]
-    return {"format": FORMAT, "hypothesis": hypothesis, "assumptions": assumptions, "items": items,
+    return {"format": FORMAT, "hypothesis": hypothesis, "assumptions": assumptions, "items": items, "supports": supports,
             **condense(items, embed, band, show_moderate), "coverage": cov, "uncovered": uncovered,
             "set_aside": set_aside, "considered": len(considered), "notes": len(notes), "calls": calls,
             "cost_usd": round(cost, 6), "unread": unread, "unjudged": unjudged,

@@ -1,0 +1,509 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "mayank/1",
+ "title": "One hypothesis, all of it",
+ "type": "object",
+ "required": [
+  "contract",
+  "id",
+  "created",
+  "hypothesis",
+  "versions",
+  "stopped",
+  "assumptions",
+  "assumptions_unknown",
+  "objections",
+  "answered",
+  "support",
+  "test",
+  "history",
+  "assumption_log",
+  "counts",
+  "checked",
+  "calls",
+  "cost_usd"
+ ],
+ "properties": {
+  "contract": {
+   "const": "mayank/1"
+  },
+  "id": {
+   "type": "string"
+  },
+  "created": {
+   "type": "string"
+  },
+  "hypothesis": {
+   "type": "string"
+  },
+  "versions": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "wording",
+     "at"
+    ],
+    "properties": {
+     "wording": {
+      "type": "string"
+     },
+     "at": {
+      "type": "string"
+     },
+     "why": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    }
+   }
+  },
+  "stopped": {
+   "type": "boolean"
+  },
+  "provider": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "model": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "assumptions": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "text",
+     "status"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "proposed",
+       "confirmed",
+       "corrected",
+       "dropped",
+       "added"
+      ]
+     },
+     "was": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    }
+   }
+  },
+  "assumptions_unknown": {
+   "type": "boolean"
+  },
+  "objections": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "origin",
+     "state",
+     "note",
+     "decisions",
+     "at",
+     "assumption_status"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "origin": {
+      "enum": [
+       "watch",
+       "test"
+      ]
+     },
+     "state": {
+      "enum": [
+       "open",
+       "resolved",
+       "reopened"
+      ]
+     },
+     "note": {
+      "type": "string"
+     },
+     "text": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "source": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "file": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "sha256": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "why": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "type": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "strength": {
+      "enum": [
+       "slight",
+       "moderate",
+       "strong",
+       null
+      ]
+     },
+     "target": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "assumption": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "assumption_status": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "decision": {
+      "type": [
+       "object",
+       "null"
+      ]
+     },
+     "decisions": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "decision",
+        "why",
+        "at"
+       ],
+       "properties": {
+        "decision": {
+         "enum": [
+          "retain",
+          "revise"
+         ]
+        },
+        "why": {
+         "type": "string"
+        },
+        "at": {
+         "type": "string"
+        },
+        "to": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "feedback": {
+      "type": [
+       "object",
+       "null"
+      ]
+     },
+     "addressed": {
+      "type": [
+       "object",
+       "null"
+      ]
+     },
+     "doubted": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "edited": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "cleared_by_edit": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "reopened": {
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "at": {
+      "type": "string"
+     },
+     "material": {
+      "type": "boolean"
+     },
+     "argument": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    }
+   }
+  },
+  "answered": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "note"
+    ],
+    "properties": {
+     "note": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "text": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "why": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "answered_by": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "origin": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "at": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "by_your_reasons": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  "support": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "note",
+     "text"
+    ],
+    "properties": {
+     "note": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "text": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "source": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "origin": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "sha256": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "why": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "target": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "assumption": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "verified": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  "test": {
+   "type": [
+    "object",
+    "null"
+   ],
+   "required": [
+    "at",
+    "calls",
+    "considered",
+    "notes",
+    "unread",
+    "unjudged",
+    "unverified",
+    "uncovered"
+   ],
+   "properties": {
+    "at": {
+     "type": "string"
+    },
+    "id": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "calls": {
+     "type": "integer"
+    },
+    "cost_usd": {
+     "type": "number"
+    },
+    "considered": {
+     "type": "integer"
+    },
+    "notes": {
+     "type": "integer"
+    },
+    "unread": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "unjudged": {
+     "type": "integer"
+    },
+    "unverified": {
+     "type": "integer"
+    },
+    "uncovered": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "history": {
+   "type": "array",
+   "items": {
+    "type": "object"
+   }
+  },
+  "assumption_log": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "at",
+     "assumption",
+     "action"
+    ]
+   }
+  },
+  "counts": {
+   "type": "object",
+   "required": [
+    "open",
+    "resolved",
+    "reopened",
+    "support",
+    "answered",
+    "assumptions"
+   ]
+  },
+  "checked": {
+   "type": "integer"
+  },
+  "calls": {
+   "type": "integer"
+  },
+  "cost_usd": {
+   "type": "number"
+  },
+  "method": {
+   "enum": [
+    "retrieval",
+    "two-step"
+   ]
+  }
+ }
+}

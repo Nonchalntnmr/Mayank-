@@ -38,6 +38,10 @@
                                            --receipt FILE (test): what was read, sent, quoted and judged (.md or .json)
     alter research watch "hypothesis" · check · watches   keep watching it: each new note checked as it arrives
     alter research papers WATCH on|off     also watch new papers for it (OpenAlex; only its search terms go there)
+    alter research show WATCH [--json]     one hypothesis: its wordings, assumptions, objections (state, passage, file,
+                                           sha256, decisions) and supporting notes; the record the page and API show
+    alter research assume WATCH confirm|correct|drop|restore N|all ["words"] · add "words"
+                                           your word on each assumption; retest WATCH tests again with them as left
     alter config [list | get KEY | set KEY VALUE]
                                            your settings: vault, vault.path, vault.exclude, vault.providers,
                                            github, memory, autonomy.mode, predictions (on|off: the question
@@ -964,6 +968,12 @@ def research_add(ci, uid: str, paths: list[str]) -> dict:
     no_text: dict[str, int] = {}
     other: dict[str, int] = {}
     files, links = _note_files(paths, other)
+    from collections import Counter
+    named = Counter(f.name for f in files)
+    taken = {str(v.get("name")) for v in seen.values()}
+
+    def title(f) -> str:      # "RESULTS.md" twice is two files: each is shown with its folder
+        return f"{f.parent.name}/{f.name}" if named[f.name] > 1 or f.name in taken else f.name
     for f in files:
         is_pdf, dois = f.suffix.lower() == ".pdf", []
         if f.stat().st_size > (PDF_MAX_BYTES if is_pdf else NOTE_MAX_BYTES):
@@ -992,8 +1002,8 @@ def research_add(ci, uid: str, paths: list[str]) -> dict:
                     continue
                 text, cut = _vault.drop_private_sections(text)  # `## … #private` sections: left out
                 private_sections += cut
-        rs = ci.ingest_text(uid, text, "notes", f.name)
-        seen[h] = {"name": f.name, "items": len(rs), **({"dois": dois} if is_pdf and dois else {})}
+        rs = ci.ingest_text(uid, text, "notes", title(f))
+        seen[h] = {"name": title(f), "items": len(rs), **({"dois": dois} if is_pdf and dois else {})}
         added += 1
         items += len(rs)
     if added:
@@ -1285,12 +1295,100 @@ def _research_start(ci, uid: str, rest: list[str], ws) -> int:
     code = _print_test(rep, provider)
     if code:
         return code
-    w = mayank.watch_start(ci, uid, hypothesis, provider=provider, model=model, ws=ws)
-    print(f"\nWatching it ({w['id']}): every note you add from now on is checked against it.")
+    w = mayank.watch_start(ci, uid, hypothesis, provider=provider, model=model, ws=ws, report=rep)
+    print(f"\nWatching it ({w['id']}): every note you add from now on is checked against it, and this test's "
+          f"threats are kept on it to decide.")
+    _confirm_assumptions(ci, uid, w["id"], asks and not yes)
     print("Each day: alter research check (docs/HYPOTHESIS_TESTING.md shows how to have it run every morning).")
-    print(f"When it raises something: alter research rate {w['id']} ALERT useful|knew|noise, then record what you "
-          f"decide: alter research decide {w['id']} ALERT retain|revise \"why\"")
+    print(f"Everything on this hypothesis: alter research show {w['id']}. Decide on a threat: alter research decide "
+          f"{w['id']} OBJECTION retain|revise \"why\"")
     return 0
+
+
+def _confirm_assumptions(ci, uid: str, wid: str, asks: bool) -> None:
+    """The study's assumptions, for the person to confirm or correct: asked on a terminal, said otherwise."""
+    from . import mayank
+    rec = mayank.watch_show(ci, uid, wid)
+    if not rec["assumptions"]:
+        return
+    print("\nIt rests on these assumptions. Do they hold?")
+    for x in rec["assumptions"]:
+        print(terminal_safe(f"  {x['id'][1:]:>2}. {x['text']}"))
+    if not asks:
+        print(f"Confirm or correct them: alter research assume {wid} confirm all | correct N \"words\" | drop N | add \"words\"")
+        return
+    while True:
+        try:
+            ans = input("Enter confirms them all; a number corrects that one; d and a number drops it: ").strip()
+        except EOFError:   # no more input: nothing is assumed confirmed
+            print(f"Not confirmed. Later: alter research assume {wid} confirm all")
+            return
+        if not ans:
+            mayank.assumption_set(ci, uid, wid, "all", "confirm")
+            print("Confirmed. The next test reads them as you left them: alter research retest " + wid)
+            return
+        if ans[:1].lower() == "d" and ans[1:].strip().isdigit():
+            try:
+                mayank.assumption_set(ci, uid, wid, ans[1:].strip(), "drop")
+                print(f"Dropped {ans[1:].strip()}.")
+            except KeyError:
+                print("No assumption has that number.")
+            continue
+        if ans.isdigit():
+            words = input(f"  {ans}, as it should read: ").strip()
+            try:
+                if words:
+                    mayank.assumption_set(ci, uid, wid, ans, "correct", words)
+                    print(f"Corrected {ans}.")
+            except (KeyError, ValueError) as e:
+                print(f"Not changed: {e}")
+            continue
+        print("Enter, a number, or d and a number.")
+
+
+def _print_record(rec: dict) -> None:
+    """One hypothesis in the terminal: the same record the page and the API show (contract mayank/1)."""
+    print(terminal_safe(f"{rec['id']}  {'stopped' if rec['stopped'] else 'watching'}  since {rec['created'][:10]}"))
+    print(terminal_safe(f"Hypothesis now: \u201c{rec['hypothesis']}\u201d"))
+    for v in rec["versions"][:-1]:
+        print(terminal_safe(f"  earlier: \u201c{_quote(v['wording'], 160)}\u201d (from {v['at'][:10]})"))
+    if rec["assumptions"]:
+        print("Assumptions, with your word on each:")
+        for x in rec["assumptions"]:
+            was = f" (was: {_quote(x['was'], 80)})" if x.get("was") else ""
+            print(terminal_safe(f"  {x['id']:>3} {x['status']:9} {x['text'][:200]}{was}"))
+    elif rec["assumptions_unknown"]:
+        print("Assumptions: could not be worked out (the reply could not be read).")
+    c = rec["counts"]
+    print(f"Objections: {c['open']} open, {c['reopened']} reopened, {c['resolved']} resolved"
+          f"; {c['answered']} answered by a note of yours; {c['support']} supporting note(s).")
+    for o in rec["objections"]:
+        where = ", ".join(x for x in (o.get("file"), f"sha256 {o['sha256'][:12]}" if o.get("sha256") else None) if x)
+        print(terminal_safe(f"  {o['id']}  {o['state']:8} {o.get('strength') or '':8} [{o['origin']}] note {o['note']}"
+                            + (f" ({where})" if where else "")))
+        print(terminal_safe(f"      \u201c{_quote(o.get('text') or '', 200)}\u201d"))
+        if o.get("why"):
+            print(terminal_safe(f"      why: {o['why'][:240]}"))
+        if o.get("target") and o["target"] != "hypothesis":
+            print(terminal_safe(f"      attacks {o['target']} ({o.get('assumption_status') or 'unknown'}): {_quote(o.get('assumption') or '', 120)}"))
+        for d in o.get("decisions") or []:
+            print(terminal_safe(f"      {d['at'][:10]} {'kept it' if d['decision'] == 'retain' else 'revised it'}, because {d['why'][:200]}"))
+    for x in rec["answered"]:
+        if x.get("by_your_reasons"):
+            print(terminal_safe(f"  answered only by your own earlier reasons (a reason, not evidence): note {x['note']} "
+                                f"\u201c{_quote(x.get('text') or '', 140)}\u201d"))
+            print(terminal_safe(f"      if it should stand: alter research reopen {rec['id']} {x['note']} \"why\""))
+    for x in rec["support"][:8]:
+        print(terminal_safe(f"  supports: note {x['note']}" + (f" ({x['origin']})" if x.get("origin") else "")
+                            + f" \u201c{_quote(x.get('text') or '', 160)}\u201d"))
+    t = rec.get("test")
+    if t:
+        undecided = [f"{t['unjudged']} not judged" if t["unjudged"] else "", f"{t['unverified']} not verified" if t["unverified"] else "",
+                     ("could not read: " + ", ".join(t["unread"])) if t["unread"] else ""]
+        undecided = "; ".join(u for u in undecided if u)
+        print(f"Last test {t['at'][:10]}: {t['considered']} of {t['notes']} note(s) read" + (f"; {undecided}." if undecided else "."))
+    if c["open"] or c["reopened"]:
+        print(f"Decide: alter research decide {rec['id']} OBJECTION retain|revise \"why\" [--to \"new wording\"]")
 
 
 def _print_test(rep: dict, provider: str, show_all: bool = False) -> int:
@@ -1640,6 +1738,44 @@ def _research(argv: list[str]) -> int:
             print("  No decisions yet: alter research decide WATCH ALERT retain|revise \"why\" [--to \"new wording\"]")
         print(terminal_safe(f"Now: \u201c{h['now']}\u201d" + (" (stopped)" if h["stopped"] else "")))
         return 0
+    if sub in ("show", "assume", "retest", "reopen", "method"):   # a watch keeps its provider and model: no flags
+        rest, _, _ = _research_model(rest)
+    if sub == "show" and len(rest) in (1, 2) and rest[1:] in ([], ["--json"]):
+        rec = mayank.watch_show(ci, uid, rest[0])
+        if rest[1:]:
+            print(json.dumps(rec, indent=1))
+            return 0
+        _print_record(rec)
+        return 0
+    if sub == "assume" and len(rest) >= 2 and rest[1] in mayank.ASSUME_ACTIONS:
+        wid, action = rest[0], rest[1]
+        ref, words = ("-", " ".join(rest[2:])) if action == "add" else (rest[2] if len(rest) > 2 else "", " ".join(rest[3:]))
+        if not ref:
+            print(f"say which: alter research assume {wid} {action} N" + (' "words"' if action == "correct" else ""),
+                  file=sys.stderr)
+            return 2
+        r = mayank.assumption_set(ci, uid, wid, ref, action, words or None)
+        done = {"confirm": "Confirmed", "correct": "Corrected", "drop": "Dropped", "restore": "Restored", "add": "Added"}[action]
+        print(f"{done}: {', '.join(r['changed']) or 'nothing (none was still proposed)'}. "
+              f"The next test reads the list as you left it: alter research retest {wid}")
+        return 0
+    if sub == "method" and len(rest) == 2:
+        r = mayank.watch_method(ci, uid, rest[0], rest[1])
+        print(f"This watch now checks each new note the {r['method']} way"
+              + (" (one call with your 8 nearest notes)." if r["method"] == "retrieval" else " (detect, then look for an answer)."))
+        return 0
+    if sub == "reopen" and len(rest) >= 3:
+        r = mayank.objection_reopen(ci, uid, rest[0], rest[1], " ".join(rest[2:]))
+        print(f"Open again ({r['objection']}), with your reason; earlier decisions stay. "
+              f"Decide it: alter research decide {rest[0]} {r['objection']} retain|revise \"why\"")
+        return 0
+    if sub == "retest" and len(rest) == 1:
+        print("Testing it again, with your assumptions as you left them (about a minute)…", flush=True)
+        r = mayank.watch_retest(ci, uid, rest[0], ws=ws)
+        print(f"{r['objections_added']} new objection(s); {r['supports']} supporting note(s); "
+              f"{r['calls']} model call(s), ${r['cost_usd']:.4f}." + (f" Could not read: {', '.join(r['unread'])}." if r["unread"] else ""))
+        print(f"alter research show {rest[0]} shows them.")
+        return 0
     if sub == "report" and rest in ([], ["--json"]):
         rep = mayank.watch_report(ci, uid)
         if rest:
@@ -1665,7 +1801,9 @@ def _research(argv: list[str]) -> int:
         return 0
     print('usage: alter research start [PATH…] [--hypothesis "…"] [--yes] | add PATH… | allow PROVIDER | test "hypothesis" | watch "hypothesis" | check | watches'
           ' | papers WATCH on|off | rate WATCH ALERT useful|knew|noise'
-          ' | decide WATCH ALERT retain|revise "why" [--to "new wording"] [--no-note] | history WATCH | stop WATCH'
+          ' | decide WATCH OBJECTION retain|revise "why" [--to "new wording"] [--no-note] | history WATCH | stop WATCH'
+          ' | show WATCH [--json] | assume WATCH confirm|correct|drop|restore N|all ["words"] | assume WATCH add "words"'
+          ' | retest WATCH | reopen WATCH OBJECTION|NOTE "why" | method WATCH retrieval|two-step'
           ' | disallow PROVIDER'
           ' | report [--json] | retractions [on|off|check]'
           ' | digest [--json] [--since DATE] | check [--quiet] [--json]',

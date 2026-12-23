@@ -99,7 +99,82 @@ that works through a hidden assumption, but also more than half of the decoys. C
 single answer from the same model, it found about the same. A test is a thorough first pass, not a better reasoner
 than the model it uses.
 
+## One record per hypothesis
+
+`alter research start` keeps its test on the watch it starts. One record holds everything about the hypothesis:
+
+- its wording now, and each earlier wording;
+- its assumptions, with your word on each;
+- each threat the test found, kept as an **objection** with:
+  - an id (`obj_…`) and a state: `open`, `resolved` or `reopened`;
+  - the exact passage, the file it came from and the passage's sha256;
+  - every decision on it, oldest first. A second decision is added to the first, never written over it.
+- the threats another note of yours answers;
+- the notes the test read as **supporting** the hypothesis, with their passages;
+- what the last test could not decide.
+
+The watch reuses the test's assumptions, so starting one costs no second model call.
+
+```
+alter research show WATCH [--json]          the whole record (the page and the API show the same one)
+alter research assume WATCH confirm all     the assumptions hold
+alter research assume WATCH correct 2 "…"   how assumption 2 should read (the old wording is kept as "was")
+alter research assume WATCH drop 3          it does not hold; restore 3 takes that back
+alter research assume WATCH add "…"         one of your own
+alter research decide WATCH obj_… retain|revise "why" [--to "new wording"]
+alter research retest WATCH                 test again, as worded now, with the assumptions as you left them
+```
+
+**On a terminal, `start` asks** whether the assumptions hold: Enter confirms them all, a number corrects that one,
+and `d` with a number drops it. With `--yes` it doesn't ask.
+
+**What `retest` reads.** It reads your assumptions as you left them, without dropped ones. It doesn't work them out
+again.
+
+- A new threat becomes an open objection.
+- A note that already has an objection keeps it, with its decisions.
+- An objection on an assumption you dropped stays open until you decide it, and says that its assumption was dropped.
+
+**When an objection comes back.** A note added later can make the same argument as an objection you resolved.
+
+1. The watch first asks whether anything you kept answers it. Your recorded reasons count, since they are kept as a
+   note.
+2. If something does, the note stays quiet. It is muted, and the objection stays resolved.
+3. If nothing answers it, and its reason is close to the resolved objection's, that objection is **reopened**. The
+   new passage, its file and sha256 are attached, and you decide again. Your earlier decisions stay on it.
+4. Closeness is measured by the store's embedder, at the same cut the test uses to group threats. No model is
+   called.
+
+A different argument becomes a new open objection. When a note that answered a threat is deleted, the threat comes
+back, reopened.
+
+**Measured (preliminary).** Your reasons often do not keep a restated objection quiet. On 12 held-out scenarios × 2
+runs (`experiments/reopen/RESULTS.md`), the answer step found the recorded reasons answering only 8 of 24 repeats.
+The other 16 came back as alerts; ordinary retrieval let 14 back. Reopening does not change whether an alert is
+announced. It decides only how it is filed: on the resolved objection, or as a new one.
+
+**When only your own reasons answered it.** A threat that your own earlier reasons answered is muted, but it is not
+hidden. A reason is not evidence. `alter research show` lists such threats as "answered only by your own earlier
+reasons", and the digest marks them. `alter research reopen WATCH OBJECTION|NOTE "why"` opens any objection again,
+with your reason, without deleting anything; earlier decisions stay.
+
+**What raises an alert.** Only a moderate or strong threat does. A slight one is kept on the record, with `material`
+false, without interrupting you. The digest counts slight ones as minor and lists reopenings.
+
+Assumption changes are kept in the record's assumption log. The audit log records each action, never the words. The
+record's shape is contract `mayank/1` ([MAYANK_API_V1.md](MAYANK_API_V1.md)).
+
 ## Keep watching
+
+**How each new note is checked.** Since 2026-12-23 the default is one call. It holds the hypothesis, the 8 kept notes
+nearest the new note, and the note: the ordinary-retrieval arm of the watch experiment. On the pre-registered
+held-out scenarios it matched the earlier two-step check (detect, then look for an answer) at about a third of the
+cost, and it matched it again after an objection was resolved (`experiments/watch/RESULTS.md`,
+`experiments/reopen/RESULTS.md`).
+
+- `alter research method WATCH two-step` switches a watch back, and the record's `method` says which one it uses.
+- `ALTER_WATCH_METHOD=two-step` makes two-step the default for new watches.
+- Papers found for a watch are still checked the two-step way, since that path was not part of the comparison.
 
 After a test, **keep watching this hypothesis** (or `POST /v1/mayank/watches`). From then on, every record you add
 is checked as MAYANK finds it (`src/pcim/watch.py`): the new record against the hypothesis, and, if it could break
@@ -198,6 +273,23 @@ already answer (fewer in 8 of the 14 scenarios, more in none; sign test p = 0.00
 which met the protocol's criterion. Re-reading every note at each arrival raised fewer false alarms still, but missed
 15% of the threats. The watch cost the most of the three in this test, under a tenth of a cent per note. These are
 written scenarios on one model; the human pilot has not run.
+
+**Against ordinary retrieval.** This comparison was pre-registered in an addendum and run on 2026-12-22, on the same
+14 scenarios with three runs each. The retrieval arm was one call with the hypothesis, the 8 kept notes nearest the
+new note, and the note.
+
+| | threats caught | false alarms on decoys | objections the notes already answer, raised anyway | cost |
+|---|---|---|---|---|
+| ordinary retrieval | 88% | 16% | 18% | $0.36 |
+| MAYANK's watch | 91% | 20% | 21% | $1.03 |
+
+**The watch is not better.** Neither difference is significant, and the criterion was not met. The gain over
+checking each note alone comes from reading it with related notes in view, which ordinary retrieval also does.
+
+**After an objection is resolved** (preliminary, `experiments/reopen/RESULTS.md`): on 12 held-out scenarios × 2 runs,
+both designs caught every note that broke the reasons the researcher recorded. Both also raised again most of the
+repeats those reasons answer: 16 of 24 for the watch, 14 of 24 for retrieval. A recorded decision does not yet keep a
+resolved objection quiet.
 
 ## What leaves your computer
 

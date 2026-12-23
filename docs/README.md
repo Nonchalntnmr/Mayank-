@@ -18,6 +18,9 @@ superseded them. Dates are the last commit date.
 - `docs/MAYANK_TERMINAL.md`: `mayank` in the terminal and `mayank cockpit`: one runtime, two windows, the shared session log and its events, what every visual means, what was measured and what is not done (2026-12-17).
 - `docs/BELIEFS.md`: how beliefs and their calibration work (2026-11-28).
 - `docs/HYPOTHESIS_TESTING.md`: test a hypothesis against your notes, then keep watching it; what leaves your computer, and what was measured (2026-12-13).
+- `docs/MAYANK_API_V1.md`: contract mayank/1: the record of one hypothesis (wordings, assumptions, objections, decisions, supporting notes) as the terminal, the page and the HTTP API show it; routes, errors, versioning, and its schema and sample (2026-12-22).
+- `docs/api/mayank-v1.schema.json`: the JSON Schema of contract mayank/1 (2026-12-22).
+- `docs/api/mayank-v1-sample.json`: a synthetic record of contract mayank/1, the fixture every client decodes (2026-12-22).
 - `docs/RESEARCH_PILOT.md`: a one-page guide for a researcher trying MAYANK on their own research for two weeks: setup, each day, what leaves the computer, what to share, how to stop (2026-12-22).
 - `docs/release/INSTALL.md`: install, upgrade, rollback and uninstall for 0.3.0a2 (2026-12-01).
 - `docs/release/CONFIG.md`: environment variables and configuration reference (2026-12-01).
