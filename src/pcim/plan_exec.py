@@ -334,11 +334,38 @@ def execute(ci, uid: str, plan_id: str, project_id: str, vendors: set[str], *, p
             except ExecError:
                 return {"plan": ic.get(ci, uid, plan_id), "outcome": "cancel_requested"}
         try:
-            return _execute_stoppable(ci, uid, plan_id, project_id, vendors, provider, model, agent, done, retry, cancel, stop)
+            return _identity_check(ci, uid, project_id, _execute_stoppable(ci, uid, plan_id, project_id, vendors, provider,
+                                                                           model, agent, done, retry, cancel, stop))
         finally:
             lock.__exit__(None, None, None)
     with plan_lock(ci, plan_id):
-        return _execute_stoppable(ci, uid, plan_id, project_id, vendors, provider, model, agent, done, retry, cancel, stop)
+        return _identity_check(ci, uid, project_id, _execute_stoppable(ci, uid, plan_id, project_id, vendors, provider,
+                                                                       model, agent, done, retry, cancel, stop))
+
+
+def _identity_check(ci, uid: str, project_id: str, res: dict) -> dict:
+    """Personal identifiers a model may have copied from its context into a file this run wrote. It is the check goals
+    run when they finish (identity_guard), now for approved plans too, in both modes. Hits are reported by label and
+    file, never by value, and a failed check never loses the run's outcome."""
+    rec = res.get("plan") if isinstance(res, dict) else None
+    if not rec or res.get("outcome") == "cancel_requested":
+        return res
+    try:
+        ws = Workspace(ci)
+        root = ((ws.workspace_auth(uid, project_id) or {}).get("spec") or {}).get("root")
+        files = sorted(f for f in _written(_plan_tasks(TaskQueue(ws, Governor(ws)), uid, project_id, rec)) if f)
+        if not root or not files:
+            return res
+        from .identity_guard import scan
+        hits = scan(root, files)
+    except Exception as e:  # noqa: BLE001 - said, never silent, and the outcome stands
+        hits = [{"file": "(check failed)", "labels": [type(e).__name__]}]
+    res["identifiers"] = hits
+    if hits:
+        labels = ", ".join(sorted({lb for h in hits for lb in h["labels"]}))
+        res["identifiers_warning"] = (f"WARNING: {len(hits)} file(s) this run wrote hold your personal identifiers "
+                                      f"({labels}): review them before you commit or push")
+    return res
 
 
 def _stop_marker(ci, plan_id: str) -> Path | None:
@@ -813,6 +840,8 @@ def render(res: dict) -> str:
     rec = res["plan"]
     contract = rec.get("execution_mode") == "contract"
     L = [f"plan {rec['id']} · {rec['status']}"]
+    if res.get("identifiers_warning"):
+        L.append(res["identifiers_warning"])
     if contract:
         L += _render_contract(rec)
     for level in rec["spec"]["levels"]:
