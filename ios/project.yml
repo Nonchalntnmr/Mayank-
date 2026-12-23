@@ -24,4 +24,28 @@ targets:
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_CFBundleDisplayName: MAYANK
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        # iPhone only: the screens were laid out and tested on a phone. An iPad build would also have to
+        # support every orientation (Xcode warns otherwise), and its layout is untested.
+        TARGETED_DEVICE_FAMILY: "1"
         DEVELOPMENT_TEAM: ""
+  MayankAppUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - MayankAppUITests
+    dependencies:
+      - target: MayankApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.mayank.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1"
+        DEVELOPMENT_TEAM: ""
+schemes:
+  MayankApp:
+    build:
+      targets:
+        MayankApp: all
+    test:
+      targets:
+        - MayankAppUITests
