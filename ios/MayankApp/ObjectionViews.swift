@@ -129,7 +129,7 @@ struct ProvenanceSheet: View {
                         Text(a).font(.body).foregroundStyle(Theme.ink)
                         HStack(spacing: 8) {
                             if let s = objection.assumptionStatus { Tag(text: s.raw, color: Theme.assumption(s)) }
-                            if let t = objection.target { Mono(t, spoken: "assumption \(t)") }
+                            if let t = objection.target { Mono(t, spoken: "assumption \(t)", selectable: false) }
                         }
                     } else {
                         Note("none named")

@@ -177,11 +177,18 @@ struct Note: View {
 struct Mono: View {
     let text: String
     let spoken: String?
-    init(_ t: String, spoken: String? = nil) { text = t; self.spoken = spoken }
+    let selectable: Bool
+    init(_ t: String, spoken: String? = nil, selectable: Bool = true) { text = t; self.spoken = spoken; self.selectable = selectable }
     var body: some View {
-        Text(text).font(Theme.mono).foregroundStyle(Theme.cyan).textSelection(.enabled)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityLabel(spoken ?? text)
+        let t = Text(text).font(Theme.mono).foregroundStyle(Theme.cyan).fixedSize(horizontal: false, vertical: true)
+        if selectable {
+            // Selectable text is something to touch, so it gets a full 44 pt target (the audit on iOS 26 flags less).
+            t.textSelection(.enabled)
+                .frame(minHeight: 44, alignment: .leading).contentShape(Rectangle())
+                .accessibilityLabel(spoken ?? text)
+        } else {
+            t.accessibilityLabel(spoken ?? text)
+        }
     }
 }
 

@@ -229,7 +229,7 @@ struct RecordView: View {
                     HStack(spacing: 8) {
                         Tag(text: a.status.raw, color: Theme.assumption(a.status))
                         Spacer()
-                        Mono(a.id, spoken: "assumption \(a.id)")
+                        Mono(a.id, spoken: "assumption \(a.id)", selectable: false)
                     }
                     Text(a.text).font(.body).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
                     if let was = a.was { Note("was: \(was)") }
