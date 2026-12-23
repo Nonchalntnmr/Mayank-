@@ -85,22 +85,24 @@ struct ProvenanceSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Passage read") { Text(objection.text) }
-                Section("File") { Mono(objection.file ?? "no file") }
-                Section("Source") { Mono(objection.source ?? "unknown") }
-                Section("sha256 of the passage") { Mono(objection.sha256 ?? "none recorded") }
-                Section("Why it matters") { Text(objection.why ?? "not stated") }
-                Section("Assumption attacked") {
-                    if let a = objection.assumption {
-                        Text(a)
-                        if let t = objection.target { Mono(t) }
-                        if let s = objection.assumptionStatus { Tag(text: s.raw, color: Theme.cyan) }
-                    } else {
-                        Text("none named").foregroundStyle(Theme.dim)
+                // On the sections, not the List: a row background set on the List reaches no row.
+                Group {
+                    Section("Passage read") { Text(objection.text) }
+                    Section("File") { Mono(objection.file ?? "no file") }
+                    Section("Source") { Mono(objection.source ?? "unknown") }
+                    Section("sha256 of the passage") { Mono(objection.sha256 ?? "none recorded") }
+                    Section("Why it matters") { Text(objection.why ?? "not stated") }
+                    Section("Assumption attacked") {
+                        if let a = objection.assumption {
+                            Text(a)
+                            if let t = objection.target { Mono(t) }
+                            if let s = objection.assumptionStatus { Tag(text: s.raw, color: Theme.cyan) }
+                        } else {
+                            Text("none named").foregroundStyle(Theme.dim)
+                        }
                     }
-                }
+                }.listRowBackground(Theme.panel)
             }
-            .listRowBackground(Theme.panel)
             .navigationTitle("Provenance").inlineTitle()
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .chrome()

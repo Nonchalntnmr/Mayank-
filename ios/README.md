@@ -17,9 +17,12 @@ Foundation and SwiftUI only; no third-party dependencies. Synthetic data only.
   hypotheses; the record with what you expected and how it went, how new notes are checked, and the threats kept
   quiet only by your own earlier reasons; objection detail; provenance sheet; decide sheet with "what would change
   your mind"), Authority (connection, what leaves the phone, drafts, snapshot import),
-  Capture (text note; voice and camera listed as "needs a device build").
-- `project.yml`: XcodeGen spec (bundle id placeholder `com.example.mayank`, iOS 17).
-- `scripts/typecheck-app.sh`: non-shipping macOS type-check of the app sources.
+  Capture (text note; voice and camera listed as not built yet).
+- `MayankAppUITests/`: 8 UI tests that drive the app on an iPhone simulator (below).
+- `project.yml`: XcodeGen spec (bundle id placeholder `com.example.mayank`, iOS 17, iPhone only). The generated
+  `MayankApp.xcodeproj` is not committed.
+- `scripts/check-ios.sh`: builds and tests everything with Xcode, in one command.
+- `scripts/typecheck-app.sh`: for a machine without Xcode only: a macOS type-check of the app sources, not a build.
 
 ## Security model
 
@@ -39,10 +42,51 @@ Foundation and SwiftUI only; no third-party dependencies. Synthetic data only.
   note has no mayank/1 route and stays a draft), and each id is one encoded path segment, so an id can never add a
   segment, a query or a fragment to the route.
 
-## What was built and tested here (no Xcode)
+## Built and tested with Xcode
 
-Only Command Line Tools with Swift 6.4 are installed: no iOS SDK, simulator or xcodebuild. **No iOS build, simulator
-run or TestFlight upload has happened.**
+On 2026-12-23, with Xcode 27.3 and the iOS 27.3 simulator (iPhone 17), the app was built and run on iOS for the first
+time. One command does all of it:
+
+```
+ios/scripts/check-ios.sh   # generate the project; kit tests, then the app and its UI tests, on a simulator;
+                           # a device build; exit 0 only if every step passed
+```
+
+It needs `xcodegen` on PATH (`brew install xcodegen`). If `xcode-select` points at the Command Line Tools, the script
+uses `/Applications/Xcode.app` for its own commands (DEVELOPER_DIR) and changes nothing system-wide; to switch for
+good, run `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`. CI runs the same script on macOS
+(`.github/workflows/tests.yml`, job `ios`, evidence and not yet required) and keeps the results, screenshots included.
+
+- **MayankKit on iOS:** the 18 tests pass on the simulator, as on macOS.
+- **The app** builds for the simulator and for iPhones (arm64, unsigned) with no compiler warnings, launches, and
+  shows the sample on all four tabs.
+- **8 UI tests** (`MayankAppUITests`) drive it. Each starts with no drafts: the tests launch the app with
+  `-ui-testing`, which puts drafts in a new temporary file.
+  - Every tab shows the sample-data banner and says nothing is sent; the live connection is off; no drafts.
+  - Now lists the open objection and not the resolved one.
+  - Provenance opens with the passage's hash and the assumption attacked, and Done closes it.
+  - One tap on Confirm keeps exactly one draft (Confirm, Correct and Drop share a row, and in a list one tap can
+    fire every button in it). The same for "Stop: it held".
+  - Decide refuses a decision with no reasons, then keeps one as a draft marked "not sent: no secure connection yet".
+  - Capture refuses an empty note, keeps a real one and closes the keyboard; while typing, Done closes it.
+
+The first run found two bugs, both fixed:
+- After a note was kept, the keyboard stayed open over the tab bar, and the note field's return key only adds a
+  line, so there was no way out of Capture. The keyboard now closes when the note is kept, has a Done key, and closes
+  on a swipe down.
+- The sample banner's colour spread under the navigation and status bars, leaving the title ivory on copper (about
+  2.5:1, below the 3:1 even large text needs). The colour now stays in the banner.
+
+Also changed: provenance rows use the panel colour like every other list (it was set where it reached no row), and
+Capture no longer says voice and camera need a device build, since they are not built at all.
+
+Known: an error from a refused draft is shared by every screen until the next draft is kept, so it can show on a tab
+other than the one where it happened. The two keyboard tests log "Invalid frame dimension (negative or non-finite)"
+from the keyboard's toolbar; they pass.
+
+## Without Xcode
+
+With only the Command Line Tools (Swift 6.4), the package builds and tests and the app's sources type-check:
 
 ```
 cd ios/MayankKit
@@ -69,19 +113,15 @@ ios/scripts/typecheck-app.sh   # Build complete: SwiftUI sources compile for mac
 ```
 
 The CLT lack the `SwiftUIMacros` plugin that expands `@State`, so the script type-checks a temporary copy with
-`@State` swapped for an equivalent property wrapper. This is a type-check only; the app was never launched, and layout
-and behaviour on iOS are unverified.
+`@State` swapped for an equivalent property wrapper. It is a type-check only, for a machine without Xcode.
 
-## Once Xcode is installed
+## Signing, a phone and TestFlight
 
-```
-brew install xcodegen
-cd ios && xcodegen generate
-open MayankApp.xcodeproj
-```
+These need the owner's Apple developer account. None of them has happened.
 
-1. Select the MayankApp target, Signing & Capabilities: set your team and a real bundle id (replace `com.example.mayank`).
-2. Choose an iPhone simulator and Run. Check the banner on all four tabs.
+1. In `project.yml`, set `DEVELOPMENT_TEAM` and a real bundle id (replace `com.example.mayank` in both targets), then
+   `cd ios && xcodegen generate && open MayankApp.xcodeproj`.
+2. Run on a connected iPhone. The UI tests run there too (Product > Test).
 3. TestFlight: Product > Archive, then Distribute App > App Store Connect. This needs an Apple Developer Program
    enrolment and an App Store Connect record for the bundle id.
 
@@ -89,5 +129,5 @@ open MayankApp.xcodeproj
 
 - Live connection and secure pairing (per-device token over TLS), so no sending of drafts.
 - Voice and camera capture. Push notifications. Any reasoning on the phone.
-- App icon, launch screen assets, accessibility audit, iPad layout, UI tests.
-- Any iOS build verification.
+- App icon, launch screen assets, accessibility audit, iPad layout.
+- A signed build, so it has not run on a phone (above).
