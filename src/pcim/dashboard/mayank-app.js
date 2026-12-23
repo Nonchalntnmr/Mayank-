@@ -5502,6 +5502,11 @@ async function secNow() {
       <div class="acts"><button data-inspect="${esc(r.id)}" data-obj="${esc(o.id)}">inspect</button><button data-decide-open="${esc(o.id)}">decide</button></div>
       <div data-decide-box="${esc(o.id)}">${secDecideForm(r.id, o)}</div></li>`).join("")}</ol>`
       : `<p class="rec">No open or reopened objection across ${watched.length} watched hypothes${watched.length === 1 ? "is" : "es"}. That says only that no test or watch has raised one; it does not say your hypotheses hold.</p>`);
+  const mine = [];      // muted only by the person's own earlier reasons: a reason is not evidence, so never hidden
+  for (const r of watched) for (const x of r.answered || []) if (x.by_your_reasons) mine.push({ r, x });
+  if (mine.length) h += `<h3>Kept quiet only by your own earlier reasons</h3><p class="rec">A reason is not evidence. If one of these should stand, open it again, saying why; nothing is deleted.</p><ul class="items">${mine.map(({ r, x }) => `<li>
+      <blockquote>${esc(trunc(demoless(x.text || ""), 300))}</blockquote><div class="rec">against: ${esc(trunc(r.hypothesis, 140))}</div>
+      <div class="acts"><input data-reopen-why="${esc(x.note)}" aria-label="Why this should be open again" placeholder="why it should stand" style="max-width:300px"><button data-reopen="${esc(r.id)}" data-note="${esc(x.note)}">open it again</button></div></li>`).join("")}</ul>`;
   h += `<h3>Beliefs due to resolve</h3>` + (due === null ? secGap("Could not read the beliefs due.")
     : due.count ? `<ul class="items">${due.due.map(b => `<li>${esc(trunc(b.label, 200))}<div class="rec">resolve by ${esc(b.resolve_by || "")}</div></li>`).join("")}</ul><div class="acts"><button id="now-due">show them in Explore</button></div>`
       : `<p class="rec">None is due.</p>`);
@@ -5647,6 +5652,12 @@ function secWire(el, name) {
   el.querySelectorAll("button[data-assume-add]").forEach(b => b.onclick = () => {
     const text = $("#add-a").value.trim(); if (!text) { toast("Write the assumption first.", 3000); return; }
     guard(b, () => secCall(`/v1/mayank/watches/${encodeURIComponent(b.dataset.assumeAdd)}/assumptions`, "POST", { text }), "Assumption added");
+  });
+  el.querySelectorAll("button[data-reopen]").forEach(b => b.onclick = () => {
+    const box = el.querySelector(`input[data-reopen-why="${CSS.escape(b.dataset.note)}"]`);
+    const why = box ? box.value.trim() : "";
+    if (!why) { toast("Say why it should stand first.", 3000); return; }
+    guard(b, () => secCall(`/v1/mayank/watches/${encodeURIComponent(b.dataset.reopen)}/alerts/${encodeURIComponent(b.dataset.note)}/reopen`, "POST", { why }), "Open again, with your reason");
   });
   if (name === "mind" && $("#retract")) retractBlock();
   const rt = $("#mind-retest");

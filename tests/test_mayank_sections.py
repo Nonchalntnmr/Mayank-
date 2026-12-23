@@ -103,3 +103,11 @@ def test_no_indicator_suggests_activity_or_certainty_without_data():
     assert "if (!opts.replay && !opts.sample)" in fn("onEvent")                                 # a recorded event moves nothing
     assert "nothing here is happening now" in fn("staticChrome")
     assert "not continuously" in fn("showWatches") and "as MAYANK finds it" not in APP
+
+
+def test_now_shows_what_only_your_own_reasons_kept_quiet_and_lets_you_reopen_it():
+    """A threat muted only by the person's own earlier reasons is listed in Now (a reason is not evidence), with a
+    reason box and a reopen that posts to the reopen route."""
+    js = (DASH / "mayank-app.js").read_text()
+    assert "Kept quiet only by your own earlier reasons" in js and "by_your_reasons" in js
+    assert "/reopen`" in js and "data-reopen-why" in js
