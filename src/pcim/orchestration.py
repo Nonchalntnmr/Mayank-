@@ -313,12 +313,14 @@ class Coordinator:
             # Ctrl-C: record it truthfully (no worker is left), then let it propagate.
             a['status'] = w['status'] = run['status'] = 'interrupted'
             close_segment(a)
+            unsettled = None
             try:
                 self.queue.reconcile_running(uid, pid)  # the write that was in flight: settle it from the disk now
-            except Exception:
-                pass
+            except Exception as e:   # said in the run's record: the in-flight write may be unsettled
+                unsettled = type(e).__name__
             a['error_type'] = 'KeyboardInterrupt'
-            event(run, 'work.interrupted', attempt_id=a['id'], error_type='KeyboardInterrupt', reason='interrupted by you (Ctrl-C)')
+            event(run, 'work.interrupted', attempt_id=a['id'], error_type='KeyboardInterrupt', reason='interrupted by you (Ctrl-C)',
+                  **({'in_flight_write_unsettled': unsettled} if unsettled else {}))
             save(run)
             raise
         except Exception as e:
