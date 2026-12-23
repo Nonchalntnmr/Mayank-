@@ -2,7 +2,8 @@
 
     ask iff  S > tau,   S = m * [ (1 - p_top) + sum_i pi_i ],   tau = c_a / (rho * L)
 
-p_top is the top interpretation's probability; pi_i is the chance consequential assumption i is wrong; m is a
+p_top is the model's stated p for the top interpretation (the rule treats it as a probability; nothing has calibrated
+it, ledger item 6); pi_i is the chance consequential assumption i is wrong; m is a
 stakes multiplier. An assumption that nothing settles, in a known silent-default class, is held at least at a
 class prior instead of at the model's own confidence. See docs/omega/11_information.md and experiments/ask_rule.
 Status: derived, measured only in-sample (experiments/ask_rule/RESULTS.md). It does not replace intent_compiler.gate.

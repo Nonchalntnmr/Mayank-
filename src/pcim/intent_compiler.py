@@ -61,6 +61,24 @@ CONSEQUENTIAL_KINDS = frozenset({"run", "write"})
 GOAL_MIN_P = 0.6
 GOAL_MIN_MARGIN = 0.2
 ASSUMPTION_MIN_CONF = 0.8
+
+
+# Each reading's "p" is the model's own rating of it. Nothing has measured it against which reading people meant: no
+# labelled data records that (ledger item 6). So what the person reads names it as the model's rating and never as a
+# probability. The gate still compares it with GOAL_MIN_P and GOAL_MIN_MARGIN; only the wording changed.
+UNRATED_READINGS = "several readings of the request, none rated by the model"
+
+
+def low_reading(top: float) -> str:
+    return (f"the model rates the most likely reading {top:.2f}, under {GOAL_MIN_P} (its own rating, "
+            "not a measured probability)")
+
+
+def close_readings(top: float, second: float) -> str:
+    return (f"two readings are close: the model rates them {top:.2f} and {second:.2f} (its own ratings, "
+            "not measured probabilities)")
+
+
 MAX_STEPS = 20
 MAX_OUTCOMES = 12
 LOG_MAX = 200
@@ -622,11 +640,11 @@ def gate(spec: dict, request: str | None = None, *, after_answer: bool = False) 
     second = interps[1]["p"] if len(interps) > 1 and interps[1]["p"] is not None else 0.0
     if not defer_to_assumed:
         if top is None and len(interps) > 1:
-            reasons.append("several readings of the request, none with a probability")
+            reasons.append(UNRATED_READINGS)
         elif top is not None and top < GOAL_MIN_P:
-            reasons.append(f"the most likely reading has p={top:.2f} (< {GOAL_MIN_P})")
+            reasons.append(low_reading(top))
         elif top is not None and len(interps) > 1 and top - second < GOAL_MIN_MARGIN:
-            reasons.append(f"two readings are close (p={top:.2f} vs {second:.2f})")
+            reasons.append(close_readings(top, second))
         if reasons and not questions and len(interps) > 1:
             questions.append("Did you mean: " + " — or — ".join(i["goal"] for i in interps[:3]) + "?")
     risky = [a for a in spec.get("assumptions", []) if a["consequential"]
@@ -840,8 +858,8 @@ def render(rec: dict) -> str:
     ostate = rec.get("outcomes_state") or {}
     L.append(f"\nGoal: {s['goal']}")
     if len(s["interpretations"]) > 1:
-        L.append("Readings: " + "; ".join(f"{i['goal']} (p={i['p'] if i['p'] is not None else '?'})"
-                                          for i in s["interpretations"]))
+        L.append("Readings, as the model rates them (not measured probabilities): " + "; ".join(
+            f"{i['goal']} ({i['p'] if i['p'] is not None else 'not rated'})" for i in s["interpretations"]))
     if s.get("outcomes"):
         L.append("Outcomes you asked for:")
         for o in s["outcomes"]:

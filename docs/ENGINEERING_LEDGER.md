@@ -8,19 +8,22 @@ Last updated: 2026-12-23.
 
 ## State at main `be11f68` (2026-12-23): read this first
 
-**Update at main `0fe3b9c` (2026-12-23, later the same day).** The audit's fixes, the iOS update and the identity
-check on every write are merged:
+**Update at main `022f31f`, then #271 (2026-12-23, later the same day).** The audit's fixes, the iOS work, the
+identity check on every write and the renamed scores are merged:
 - #261 makes the safety checks fail closed (main `5723bf3`);
 - #262 makes the local page run no third-party code (main `84eded5`);
-- #263 is this ledger, and #267 brought it up to date;
+- #263 is this ledger; #267 and #269 brought it up to date;
 - #264 gates code and docs drift (main `e96a1c4`);
 - #265 runs the identity check on approved plans (main `0d8f6ef`);
-- #266 makes the iOS prototype read the whole record (main `3bcbeab`). How it is built and tested now: section 8;
+- #266 makes the iOS prototype read the whole record (main `3bcbeab`);
 - #268 runs the identity check on every file a model writes, and lists every model call with its checks (main
-  `0fe3b9c`).
+  `0fe3b9c`);
+- #270 builds the iOS app with Xcode and runs it on an iPhone simulator, where 8 UI tests drive it (main `022f31f`).
+  How it is built and tested: section 8;
+- #271 renames the scores nothing calibrated, so they no longer read as probabilities (item 6).
 
 Each was merged by `scripts/merge_pr.py`, after the four required checks passed on the exact merge commit. Items 2,
-3, 4 and 8 below are closed. The rest of this section describes `be11f68`.
+3, 4, 6 and 8 below are closed. The rest of this section describes `be11f68`.
 
 Where this section and the older ones below disagree, this one is current. The older sections are as of 2026-12-09 to 2026-12-13 (#201), and are kept as history.
 
@@ -104,11 +107,19 @@ Ranked. Each item has a root cause, an acceptance criterion and its status.
    - Accept when: runs are confined by default where Seatbelt or bubblewrap exists, receipts say "confined", and a
      test covers it.
    - Status: **open**.
-6. **Heuristic scores read as probabilities.** The keyword softmax (`kernel/intent.py:43`) and the model's own stated
-   p (`intent_compiler.py:620`) are uncalibrated.
+6. **Heuristic scores read as probabilities.** The keyword softmax (`intent.py:43`; this entry used to say
+   `kernel/intent.py`, which does not exist) and the model's own stated p (`intent_compiler.py:620`) are uncalibrated.
    - Accept when: ECE is at most 0.05 on labelled held-out data, or the scores are renamed so they no longer read as
      probabilities.
-   - Status: **open**.
+   - Status: **fixed** by renaming (#271).
+     - Calibration could not be measured: the held-out intent sets record whether a plan should be ready or ask, not
+       which reading the person meant, so nothing scores the model's p. Labels would have to come from real use.
+     - What a person reads now names each score: the route's "keyword score" instead of `p=`; the gate's "the model
+       rates the most likely reading 0.45, under 0.6 (its own rating, not a measured probability)"; the plan view's
+       "Readings, as the model rates them". The keys, the thresholds and every decision are unchanged.
+     - Not in this item: the learned router's p (`routing_learned.py`) is a probability, temperature-calibrated on
+       out-of-fold logits. Its recorded ECE is 0.024 pooled; the mean over folds is 0.041 with the semantic embedder
+       and 0.063 with the hashing fallback, which is above 0.05. It is out-of-fold, not held-out.
 7. **Compute access is advice only.** `mesh.place` is not wired to routing (`mesh.py:286`).
    - Accept when: routing uses placement for sensitive work, and a test proves that work never leaves trusted hosts.
    - Status: **open**. The mission's "distributed compute" is aspirational today.
@@ -147,6 +158,7 @@ Ranked. Each item has a root cause, an acceptance criterion and its status.
 
 | change | measured | PR |
 |---|---|---|
+| Heuristic scores no longer read as probabilities (item 6) | 7 tests; with the old wording put back, 3 fail | #271 |
 | The iOS app built with Xcode and run on an iPhone simulator | 18 package tests on the simulator; 8 UI tests drive the app; an unsigned arm64 build; 2 bugs found and fixed (the capture test failed before its fix) | #270 |
 | Every write gets the identity check; every model call and the write path are listed with their checks | 29 tests; with the queue's check taken out, 5 of them fail | #268 |
 | The iOS prototype reads the whole record | 18 Swift tests on macOS; not built for iOS (no Xcode) | #266 |
@@ -196,7 +208,7 @@ fix. In summary:
 ### 9. Next highest-impact action
 
 1. **Recruit the pilot (owner).** It is the only path to item 1.
-2. **Engineering:** item 5, confinement by default. Item 4 is fixed (#268).
+2. **Engineering:** item 5, confinement by default. Items 4 and 6 are fixed (#268, #271).
 
 ## Production
 
