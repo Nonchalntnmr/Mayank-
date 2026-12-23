@@ -4,13 +4,13 @@
   {
    "action": "correct",
    "assumption": "a1",
-   "at": "2026-12-23T04:19:27.154093+00:00",
+   "at": "2026-12-23T04:29:30.574760+00:00",
    "text": "the loggers read within 0.2 C"
   },
   {
    "action": "confirm",
    "assumption": "a2",
-   "at": "2026-12-23T04:19:27.154513+00:00"
+   "at": "2026-12-23T04:29:30.575088+00:00"
   }
  ],
  "assumptions": [
@@ -46,28 +46,29 @@
   "resolved": 1,
   "support": 1
  },
- "created": "2026-12-23T04:19:27.152821+00:00",
+ "created": "2026-12-23T04:29:30.574211+00:00",
  "history": [
   {
-   "alert": "mem_4ccd09e267304f208255",
+   "alert": "mem_407fab52c3a64af9911b",
    "alert_text": "Humidity sensors failed on the hottest days",
-   "at": "2026-12-23T04:19:27.158571+00:00",
+   "at": "2026-12-23T04:29:30.579457+00:00",
    "decision": "retain",
    "hypothesis": "Street trees cool city blocks",
-   "objection": "obj_68a50e0a8e1c",
+   "objection": "obj_331947156a44",
    "why": "the humid days were excluded before the analysis"
   }
  ],
  "hypothesis": "Street trees cool city blocks",
- "id": "wat_1590fb12096f4c9b9043",
+ "id": "wat_c0f369a64ee64e6e98af",
+ "method": "retrieval",
  "model": "m-1",
  "objections": [
   {
    "addressed": null,
-   "argument": "inv_b4d165976fdd41ff925d:1",
+   "argument": "inv_e60181fe151f4d0cbcc3:1",
    "assumption": "the loggers read true",
    "assumption_status": "corrected",
-   "at": "2026-12-23T04:19:27.152829+00:00",
+   "at": "2026-12-23T04:29:30.574215+00:00",
    "cleared_by_edit": null,
    "decision": null,
    "decisions": [],
@@ -75,9 +76,9 @@
    "edited": null,
    "feedback": null,
    "file": "methods.md",
-   "id": "obj_de0e50c32fc6",
+   "id": "obj_8046a8b8223e",
    "material": true,
-   "note": "mem_deab3cd0b3324f2a9d8e",
+   "note": "mem_db35dc5b636d4981af97",
    "origin": "test",
    "reopened": null,
    "sha256": "0d2ca07625fc7c46cd11ec002567cab29603e5d24becb1bc95f52ee9a87fc55e",
@@ -91,19 +92,19 @@
   },
   {
    "addressed": null,
-   "argument": "inv_08cf9cd711f646568096:1",
+   "argument": "inv_ddb8b58103654315a95f:1",
    "assumption": "the loggers read within 0.2 C",
    "assumption_status": "corrected",
-   "at": "2026-12-23T04:19:27.158042+00:00",
+   "at": "2026-12-23T04:29:30.578368+00:00",
    "cleared_by_edit": null,
    "decision": {
-    "at": "2026-12-23T04:19:27.158571+00:00",
+    "at": "2026-12-23T04:29:30.579457+00:00",
     "decision": "retain",
     "why": "the humid days were excluded before the analysis"
    },
    "decisions": [
     {
-     "at": "2026-12-23T04:19:27.158571+00:00",
+     "at": "2026-12-23T04:29:30.579457+00:00",
      "decision": "retain",
      "why": "the humid days were excluded before the analysis"
     }
@@ -112,9 +113,9 @@
    "edited": null,
    "feedback": null,
    "file": null,
-   "id": "obj_68a50e0a8e1c",
+   "id": "obj_331947156a44",
    "material": true,
-   "note": "mem_4ccd09e267304f208255",
+   "note": "mem_407fab52c3a64af9911b",
    "origin": "test",
    "reopened": null,
    "sha256": "95449a8770d4b9629a1165fcfa3bec625226dc67cf19cd40b104631a65e47c3d",
@@ -132,7 +133,7 @@
  "support": [
   {
    "assumption": "the loggers read within 0.2 C",
-   "note": "mem_88dd6a2b10754108907b",
+   "note": "mem_ecef65d2bd744609bcb1",
    "origin": "methods.md",
    "sha256": "af598aca7458fd35a439035ba5e4bbd3e1fab4246f700c5b8f4142cb248fdd4b",
    "source": "notes",
@@ -143,11 +144,11 @@
   }
  ],
  "test": {
-  "at": "2026-12-23T04:19:27.158042+00:00",
+  "at": "2026-12-23T04:29:30.578368+00:00",
   "calls": 4,
   "considered": 4,
   "cost_usd": 0.004,
-  "id": "inv_08cf9cd711f646568096",
+  "id": "inv_ddb8b58103654315a95f",
   "notes": 4,
   "uncovered": [],
   "unjudged": 0,
@@ -156,7 +157,7 @@
  },
  "versions": [
   {
-   "at": "2026-12-23T04:19:27.152821+00:00",
+   "at": "2026-12-23T04:29:30.574211+00:00",
    "why": null,
    "wording": "Street trees cool city blocks"
   }

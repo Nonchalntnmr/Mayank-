@@ -1738,7 +1738,7 @@ def _research(argv: list[str]) -> int:
             print("  No decisions yet: alter research decide WATCH ALERT retain|revise \"why\" [--to \"new wording\"]")
         print(terminal_safe(f"Now: \u201c{h['now']}\u201d" + (" (stopped)" if h["stopped"] else "")))
         return 0
-    if sub in ("show", "assume", "retest", "reopen"):   # a watch keeps its own provider and model: no flags needed
+    if sub in ("show", "assume", "retest", "reopen", "method"):   # a watch keeps its provider and model: no flags
         rest, _, _ = _research_model(rest)
     if sub == "show" and len(rest) in (1, 2) and rest[1:] in ([], ["--json"]):
         rec = mayank.watch_show(ci, uid, rest[0])
@@ -1758,6 +1758,11 @@ def _research(argv: list[str]) -> int:
         done = {"confirm": "Confirmed", "correct": "Corrected", "drop": "Dropped", "restore": "Restored", "add": "Added"}[action]
         print(f"{done}: {', '.join(r['changed']) or 'nothing (none was still proposed)'}. "
               f"The next test reads the list as you left it: alter research retest {wid}")
+        return 0
+    if sub == "method" and len(rest) == 2:
+        r = mayank.watch_method(ci, uid, rest[0], rest[1])
+        print(f"This watch now checks each new note the {r['method']} way"
+              + (" (one call with your 8 nearest notes)." if r["method"] == "retrieval" else " (detect, then look for an answer)."))
         return 0
     if sub == "reopen" and len(rest) >= 3:
         r = mayank.objection_reopen(ci, uid, rest[0], rest[1], " ".join(rest[2:]))
@@ -1798,7 +1803,7 @@ def _research(argv: list[str]) -> int:
           ' | papers WATCH on|off | rate WATCH ALERT useful|knew|noise'
           ' | decide WATCH OBJECTION retain|revise "why" [--to "new wording"] [--no-note] | history WATCH | stop WATCH'
           ' | show WATCH [--json] | assume WATCH confirm|correct|drop|restore N|all ["words"] | assume WATCH add "words"'
-          ' | retest WATCH | reopen WATCH OBJECTION|NOTE "why"'
+          ' | retest WATCH | reopen WATCH OBJECTION|NOTE "why" | method WATCH retrieval|two-step'
           ' | disallow PROVIDER'
           ' | report [--json] | retractions [on|off|check]'
           ' | digest [--json] [--since DATE] | check [--quiet] [--json]',

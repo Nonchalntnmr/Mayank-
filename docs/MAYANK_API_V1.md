@@ -39,6 +39,7 @@ through the HTTP API. Its shape is fixed by these two files:
 | `POST /v1/mayank/watches/{id}/alerts/{ref}/decision` `{"decision": "retain"\|"revise", "why", "to"?, "note"?}` | decide an objection; `ref` is its `obj_…` id or its note id | no |
 | `POST /v1/mayank/watches/{id}/alerts/{ref}/feedback` `{"verdict": "useful"\|"knew"\|"noise"\|"clear"}` | rate an objection | no |
 | `POST /v1/mayank/watches/{id}/alerts/{ref}/reopen` `{"why"}` | open an objection again (one you resolved, or a threat a note of yours answered), with your reason | no |
+| `POST /v1/mayank/watches/{id}/method` `{"method": "retrieval"\|"two-step"}` | how the watch checks each new note | no |
 | `POST /v1/mayank/watches/{id}/retest` | test again with the assumptions as left | yes |
 | `GET /v1/mayank/watches/{id}/history` | wordings and decisions | no |
 | `POST /v1/mayank/watches/{id}/stop` | stop watching (the record stays) | no |
@@ -60,6 +61,7 @@ through the HTTP API. Its shape is fixed by these two files:
 | `id`, `created`, `hypothesis` | string | the watch's id, when it started, the wording now |
 | `versions` | [{`wording`, `at`, `why`}] | the first wording, then each revision with its reasons |
 | `stopped` | bool | |
+| `method` | `"retrieval"` or `"two-step"` | how each new note is checked. `retrieval`, the default, is one call with the 8 nearest kept notes |
 | `assumptions` | [{`id`, `text`, `status`, `was`}] | `status`: `proposed`, `confirmed`, `corrected` (`was` is the first wording), `dropped` or `added` |
 | `assumptions_unknown` | bool | the model's reply could not be read, so the list is not "none" |
 | `objections` | [Objection] | open and reopened first, strongest first |

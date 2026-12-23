@@ -48,6 +48,8 @@ comparison was one call showing the model the 8 notes nearest each new note:
 | MAYANK's watch | 91% | 21% | 20% | $1.03 |
 
 Neither difference is significant, and the criterion (the watch at least 10 points quieter) was not met.
+Since 2026-12-23 the watch checks each new note this way by default. The two-step check is kept
+(`alter research method WATCH two-step`).
 
 **After you resolve an objection.** In a preliminary test on 12 held-out scenarios × 2 runs (`experiments/reopen`),
 both designs caught every note that broke the reasons you recorded. Both also raised again about two-thirds of the

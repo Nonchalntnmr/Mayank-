@@ -498,6 +498,12 @@
   },
   "cost_usd": {
    "type": "number"
+  },
+  "method": {
+   "enum": [
+    "retrieval",
+    "two-step"
+   ]
   }
  }
 }

@@ -1565,6 +1565,7 @@ def watch_start(ci, uid: str, hypothesis: str, provider: str = "claude-cli", mod
         w["assumptions_unknown"] = True
     for a in w["assumptions"]:
         a["status"] = "proposed"
+    w["method"] = W.default_method()     # how each new note is checked: one call with the nearest notes, unless set
     if same:
         _attach_test(w, same, utcnow().isoformat())
     _save_watch(ci, uid, w)
@@ -1732,7 +1733,7 @@ def _check_one(ci, uid, w, limit, ws, paper_get, out, W, utcnow) -> None:
             again = n["id"] in seen
             if again:          # the edited section is checked as it is now, never answered by its old self
                 st["known"] = [k for k in st["known"] if k["id"] != n["id"]]
-            v = W.check(st, n, ask, ci.embedder.embed)
+            v = W.detect(st, n, ask, ci.embedder.embed, method=w.get("method"))
             if v.get("unknown"):   # nothing decided: not seen, its hash as it was, so the next check tries it again
                 unknown.append(n["id"])
                 continue
@@ -2136,7 +2137,9 @@ def watch_show(ci, uid: str, watch_id: str) -> dict:
         o["material"] = a.get("strength") != "slight" and not a.get("doubted")
         objections.append(o)
     n = {s: sum(1 for a in w["alerts"] if a["state"] == s) for s in OBJ_STATES}
+    from . import watch as W
     return {"contract": CONTRACT, "id": w["id"], "created": w["created"], "hypothesis": w["hypothesis"],
+            "method": w.get("method") or W.default_method(),
             "versions": versions, "stopped": bool(w.get("stopped")), "provider": w.get("provider"), "model": w.get("model"),
             "assumptions": [{k: x.get(k) for k in ("id", "text", "status", "was")} for x in w.get("assumptions") or []],
             "assumptions_unknown": bool(w.get("assumptions_unknown")),
@@ -2149,6 +2152,21 @@ def watch_show(ci, uid: str, watch_id: str) -> dict:
             "counts": {**n, "support": len(w.get("support") or []), "answered": len(w.get("answered") or []),
                        "assumptions": {s: sum(1 for x in w.get("assumptions") or [] if x["status"] == s) for s in ASSUME_STATUS}},
             "checked": w.get("checked", 0), "calls": w.get("calls", 0), "cost_usd": w.get("cost_usd", 0.0)}
+
+
+def watch_method(ci, uid: str, watch_id: str, method: str) -> dict:
+    """How this watch checks each new note: `retrieval` (the default: one call with the 8 kept notes nearest it) or
+    `two-step` (detect, then look for an answer among the kept notes). The two matched on the pre-registered tests,
+    the first at about a third of the cost. No model call; audited."""
+    from . import watch as W
+    if method not in W.METHODS:
+        raise ValueError(f"the method is {' or '.join(W.METHODS)}")
+
+    def apply(w):
+        w["method"] = method
+    _update_watch(ci, uid, watch_id, apply)
+    ci.audit.append(uid, "mayank.watch.method", watch=watch_id, method=method)
+    return {"watch": watch_id, "method": method}
 
 
 def objection_reopen(ci, uid: str, watch_id: str, ref: str, why: str) -> dict:

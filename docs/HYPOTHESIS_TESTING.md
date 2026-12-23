@@ -166,6 +166,16 @@ record's shape is contract `mayank/1` ([MAYANK_API_V1.md](MAYANK_API_V1.md)).
 
 ## Keep watching
 
+**How each new note is checked.** Since 2026-12-23 the default is one call. It holds the hypothesis, the 8 kept notes
+nearest the new note, and the note: the ordinary-retrieval arm of the watch experiment. On the pre-registered
+held-out scenarios it matched the earlier two-step check (detect, then look for an answer) at about a third of the
+cost, and it matched it again after an objection was resolved (`experiments/watch/RESULTS.md`,
+`experiments/reopen/RESULTS.md`).
+
+- `alter research method WATCH two-step` switches a watch back, and the record's `method` says which one it uses.
+- `ALTER_WATCH_METHOD=two-step` makes two-step the default for new watches.
+- Papers found for a watch are still checked the two-step way, since that path was not part of the comparison.
+
 After a test, **keep watching this hypothesis** (or `POST /v1/mayank/watches`). From then on, every record you add
 is checked as MAYANK finds it (`src/pcim/watch.py`): the new record against the hypothesis, and, if it could break
 it, whether a record you already keep fully answers it. The page checks when it opens and when records arrive, and
