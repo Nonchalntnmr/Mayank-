@@ -282,3 +282,76 @@ def test_agree_cant_is_a_negation():
     assert agree("They can't proceed.", "They can proceed.")[0] is False
     assert agree("They cannot proceed.", "They can proceed.")[0] is False
     assert agree("They can't proceed.", "They cannot proceed.")[0] is True
+
+
+# The fresh frozen set (experiments/claims, PROTOCOL.md): rules fixed against its dev half. New examples here, none of
+# them from either half of the set.
+
+def test_a_clause_the_record_does_not_say_is_never_near(ci):
+    """Close in meaning is not saying it: three or more content words in a row that the record does not have are a
+    part of the claim it does not say, so the claim is partial (or unsupported), and the missing words are named."""
+    o = _m(ci, "The Orla grant pays 40,000 dollars a year and was renewed by the state arts council.",
+           "The Orla grant pays 40,000 dollars a year.")
+    assert o["state"] == "partial" and "renewed state arts council" in o["evidence"][0]["reason"]
+    o = _m(ci, "The dye was dissolved in ethanol before the sections were stained.",
+           "Sections were stained for 30 minutes and imaged at 20x magnification.")
+    assert o["state"] != "sourced"
+    assert _m(ci, "Median wait fell to 12 days after the triage change.",
+              "After the triage change, the median wait dropped to 12 days.")["state"] == "sourced"
+
+
+def test_a_framing_word_the_record_has_still_ends_a_run():
+    """"reported" is in the record, so it ends the run; "found" and "essentially" are not, and are skipped."""
+    from pcim.horizon import claimcheck as cc
+    rec = set(cc.content("First study reported d = 0.62 with N = 58."))
+    assert cc.gap("The first study had 58 participants and reported an effect size of d = 0.62.", rec) == ["effect", "size"]
+    assert cc.gap("The team found essentially no change in the treated plots.",
+                  set(cc.content("No change in the treated plots."))) == ["team"]
+
+
+def test_scientific_notation_is_one_figure(ci):
+    assert _m(ci, "Conductivity was 3.2 x 10^-4 S/cm at room temperature.",
+              "Conductivity at room temperature: 3.2e-4 S/cm.")["state"] == "sourced"
+    assert _m(ci, "Conductivity was 4.1 \u00d7 10\u207b\u2075 S/cm at room temperature.",
+              "Conductivity at room temperature: 4.1e-5 S/cm.")["state"] == "sourced"
+    assert _m(ci, "Conductivity was 3.2 x 10^-4 S/cm at room temperature.",
+              "Conductivity at room temperature: 3.2e-5 S/cm.")["state"] == "contradicted"
+
+
+def test_single_is_one(ci):
+    assert _m(ci, "The ensemble had one member.", "The ensemble has a single member.")["state"] != "contradicted"
+    assert _m(ci, "The ensemble had a single member.", "The ensemble had two members.")["state"] == "contradicted"
+
+
+def test_a_figure_reaches_its_noun_past_stopwords(ci):
+    o = _m(ci, "Thirty-two of the samples were contaminated.", "Of 120 samples, 23 were contaminated.")
+    assert o["state"] == "contradicted"
+
+
+def test_a_figure_the_claim_also_gives_cannot_contradict_its_other_figures(ci):
+    o = _m(ci, "Accuracy fell from 81.2% to 79.6% after removing the warmup.",
+           "Removing the warmup lowers accuracy to 79.6%, a 1.6 point loss.")
+    assert o["state"] == "partial" and "81.2" in o["evidence"][0]["reason"]
+
+
+def test_the_same_negation_in_another_word_order_agrees(ci):
+    assert _m(ci, "The trial found no effect of caffeine on recall.",
+              "The caffeine arm showed no effect on recall.")["state"] != "contradicted"
+    assert _m(ci, "There was no effect on mood.", "There was no effect on sleep, but mood improved.")["state"] == "contradicted"
+
+
+def test_months_in_a_range_are_compared_and_may_is_a_month_only_as_one(ci):
+    assert _m(ci, "Fieldwork ran from April to August 2022.", "Fieldwork ran April to June 2022.")["state"] == "contradicted"
+    assert _m(ci, "Sampling began in May 2021.", "Sampling began in June 2021.")["state"] == "contradicted"
+    assert _m(ci, "The data were collected in June.",
+              "The estimate may shift; the data were collected in June.")["state"] != "contradicted"
+
+
+def test_names_listed_in_another_order_are_not_a_swap_without_a_relation(ci):
+    o = _m(ci, "On 3 May the Fenwick survey counted 41 Carex plants.", "Count of Carex plants at Fenwick survey, 3 May: 41.")
+    assert "different order" not in str(o["evidence"][0].get("reason") if o["evidence"] else "")
+
+
+def test_function_words_are_not_a_changed_word(ci):
+    assert _m(ci, "Wells 4-9 are empty because of a pipetting error.",
+              "A pipetting error left wells 4 to 9 empty.")["state"] == "sourced"

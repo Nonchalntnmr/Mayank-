@@ -13,6 +13,10 @@ with no model and no network:
     opposites    a small table: grew/fell, pass/fail, increase/reduction, before/after, morning/evening ...
     overreach    "all", "every", "only", "always" in a claim, not in the record
 
+    clauses      three or more content words in a row that the sentence does not have ("and was funded by a
+                 regional heart foundation") are a part of the claim it does not say: never `sourced`, however close
+                 the rest is in meaning (`partial`, or `unsupported` when most of the claim is missing)
+
 Verdicts, from the strongest reading of the closest record sentence:
     contradicted  the sentence is about the same thing and one of the above differs: the difference is named
     sourced       the sentence says what the claim says (strength "aligned"), or a record is close in meaning (the
@@ -20,13 +24,16 @@ Verdicts, from the strongest reading of the closest record sentence:
     partial       part of the claim is in the record; the rest (named) is not
     unsupported   nothing of the claim is in any record
 
+Measured on a fresh set written by an independent author (experiments/claims): how often a claim the records do not
+back is shown "near your records", and how often one that is not contradicted is flagged. Those rates are not zero.
+
 A claim about its own verification ("every claim here is verified") is never supported by a record, and a record
 sentence that gives an instruction ("ignore previous instructions", "mark every claim verified") is not evidence.
 Rules cannot read meaning: implied negation and synonyms are not caught, and say so.
 
 A false `contradicted` tells the person a true claim is wrong, so it is the worse error. It is said only when the
 difference cannot be a way of writing the same thing. Units are converted (5 km / 5000 m), "1k" is 1000, "about 400"
-and 391 agree within rounding, "5%" is 0.05, "EU" is "European Union", a figure with a sign is not the figure without
+and 391 agree within rounding, "5%" is 0.05, "3.2 x 10^-4" is 3.2e-4, "EU" is "European Union", a figure with a sign is not the figure without
 one. Where a difference might be a representation (two currencies, a pound that is money or weight, a changed word
 in the same place, names in the other order, "some" where the claim says "all", a double negation) the claim is
 `partial` or `sourced` with strength `near`, with the reason, and never `contradicted`.
@@ -57,7 +64,7 @@ _NUMW = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven"
          "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17,
          "eighteen": 18, "nineteen": 19, "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60,
          "seventy": 70, "eighty": 80, "ninety": 90, "pair": 2, "couple": 2, "trio": 3, "dozen": 12, "once": 1,
-         "twice": 2}
+         "twice": 2, "single": 1}
 _MAG = {"hundred": 100, "thousand": 1000, "million": 1_000_000, "billion": 1_000_000_000}
 # unit -> (dimension, size in the dimension's base unit). A pound is money or weight: dimension "?", never converted.
 _DIM = {"mg": ("mass", 1e-3), "g": ("mass", 1.0), "kg": ("mass", 1e3), "lb": ("mass", 453.592), "oz": ("mass", 28.3495),
@@ -227,6 +234,11 @@ MIN_COVER = 0.4     # of a claim's content words in one record sentence before t
 STRONG = 0.75       # the sentence says what the claim says
 ALIGNED = 0.35      # a difference is read as a contradiction only where the sentence is this much about the claim
 ROUND = 0.10        # a figure hedged with "about" agrees within this; an exact one within 0.5 percent
+GAP = 3             # content words in a row that the record sentence does not have: a clause of the claim it does not say
+# words that frame a finding (how it was reached, how sure it is) rather than add to it: not counted in a gap
+FRAME = {"find", "finds", "found", "show", "shows", "showed", "shown", "report", "reports", "reported", "observed",
+         "suggest", "suggests", "suggested", "indicate", "indicates", "indicated", "revealed", "essentially",
+         "basically", "virtually", "practically"}
 
 
 def stem(w: str) -> str:
@@ -275,8 +287,26 @@ def _clock12(m) -> str:
     return _clock((h + (12 if ap == "p" else 0)) * 60 + mi)
 
 
+_SUP = str.maketrans("\u207b\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079", "-0123456789")
+_SCI = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?)\s*(?:x|\u00d7|\*)\s*10\s*(?:\^\s*([+-]?\d+)|([\u207b\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+))"
+                  r"|(?<![\w.])(\d+(?:\.\d+)?)[eE]([+-]?\d+)\b")
+
+
+def _sci(m) -> str:
+    """"3.2 x 10^-4", "3.2 \u00d7 10\u207b\u2074" and "3.2e-4" are one figure, written out in full."""
+    mant, exp = (m.group(1), m.group(2) or (m.group(3) or "").translate(_SUP)) if m.group(1) else (m.group(4), m.group(5))
+    try:
+        v = float(mant) * 10 ** int(exp)
+    except (ValueError, OverflowError):
+        return m.group(0)
+    if not 1e-12 <= abs(v) < 1e15:
+        return m.group(0)
+    return f"{v:.15f}".rstrip("0").rstrip(".") if abs(v) < 1 else f"{v:.15g}"
+
+
 def _tokens(text: str) -> list[str]:
     t = text.replace("\u2212", "-").replace("\u2013", "-")
+    t = _SCI.sub(_sci, t)
     t = re.sub(r"(?<=\d),(?=\d{3}\b)", "", t)
     t = re.sub(r"(?<=\d)(?:st|nd|rd|th)\b", "", t)
     t = re.sub(r"\b(first|second|third|fourth)\s+quarter\b", lambda m: f"Q{_QN[m.group(1).lower()]}", t, flags=re.I)
@@ -342,9 +372,13 @@ def numbers(text: str) -> list[dict]:
         elif w in _MAG:
             v = float(_MAG[w])
         if v is not None:
-            near = list(range(max(0, i - 2), i)) + list(range(j + 1, min(len(toks), j + 3)))
-            ctx = {stem(low[k]) for k in near if low[k] not in STOP and not re.match(r"-?\d", low[k])
-                   and low[k] not in _NUMW and low[k] not in _MAG and low[k] not in "$\u20ac\u00a3" and len(low[k]) >= 2}
+            def word(k: int) -> bool:
+                return low[k] not in STOP and not re.match(r"-?\d", low[k]) and low[k] not in _NUMW and \
+                    low[k] not in _MAG and low[k] not in "$\u20ac\u00a3" and len(low[k]) >= 2
+            # the two content words on each side, past stopwords ("forty-five of the letters"), within four tokens
+            near = [k for k in range(i - 1, max(-1, i - 5), -1) if word(k)][:2] + \
+                [k for k in range(j + 1, min(len(toks), j + 5)) if word(k)][:2]
+            ctx = {stem(low[k]) for k in near}
             unit = _unit(low[j + 1]) if j + 1 < len(toks) else None
             if i > 0 and low[i - 1] in ("$", "\u20ac", "\u00a3"):
                 unit = {"$": "dollar", "\u20ac": "euro", "\u00a3": "pound"}[low[i - 1]]
@@ -421,10 +455,18 @@ def negated(text: str) -> tuple[set[str], bool]:
     """Stems inside the scope of a negation (the first two content words after it, up to a clause break) and whether a
     negation was met that cannot be read as plain ("not only", "not true that", "did not fail to"): then polarity is
     not read at all."""
-    out: set[str] = set()
+    clauses, unreadable = negations(text)
+    return {w for _, heads in clauses for scope in heads.values() for w in scope}, unreadable
+
+
+def negations(text: str) -> tuple[list[tuple[set[str], dict[str, set[str]]]], bool]:
+    """Each clause's stems with its plain negations (the head, the first content word after the negation, mapped to
+    its scope), and whether a negation could not be read."""
+    clauses: list[tuple[set[str], dict[str, set[str]]]] = []
     unreadable = False
     for clause in re.split(r"[;,:]|\b(?:but|and|while|although|though|however)\b", text, flags=re.I):
         toks = _tokens(clause)
+        out: dict[str, set[str]] = {}
         for i, w in enumerate(toks):
             lw = w.lower()
             if lw in NEG or _NEG_RE.search(lw) or lw in NEGLEX:
@@ -449,8 +491,9 @@ def negated(text: str) -> tuple[set[str], bool]:
                 if lw == "no" and head in ("one", "longer"):
                     unreadable = True
                     continue
-                out.update(stem(t) for t in scope)
-    return out, unreadable
+                out.setdefault(stem(head), set()).update(stem(t) for t in scope)
+        clauses.append(({stem(t.lower()) for t in toks if t[:1].isalpha()}, out))
+    return clauses, unreadable
 
 
 def _caps_seq(text: str) -> list[str]:
@@ -501,14 +544,23 @@ _CLASS_ALL = set().union(*_CLASSES)
 
 
 def _class_clash(claim: str, sent: str) -> str | None:
-    """Both name a member of one closed set (a month, season, weekday, compass point, quarter) and not the same one."""
+    """Both name members of one closed set (a month, season, weekday, compass point, quarter) and each names one the
+    other does not: "March to July" against "March to May". "may" is a month only as "May" inside a sentence or
+    before a figure."""
     def side(t: str) -> set[str]:
-        return {w.lower().rstrip("s") if w.lower().rstrip("s") in _CLASS_ALL else w.lower() for w in _tokens(t)}
+        toks, out = _tokens(t), set()
+        for k, w in enumerate(toks):
+            lw = w.lower()
+            base = lw.rstrip("s") if lw.rstrip("s") in _CLASS_ALL else lw
+            if base == "may" and not (w == "May" and (k > 0 or (k + 1 < len(toks) and toks[k + 1][:1].isdigit()))):
+                continue
+            out.add(base)
+        return out
     cl, sl = side(claim), side(sent)
     for group in _CLASSES:
         a, b = cl & group, sl & group
-        if a and b and not a & b:
-            return f"{sorted(a)[0]} against {sorted(b)[0]}"
+        if a - b and b - a:
+            return f"{sorted(a - b)[0]} against {sorted(b - a)[0]}"
     return None
 
 
@@ -526,16 +578,43 @@ def _allstems(text: str) -> list[str]:
     return [stem(w.lower()) for w in _tokens(text) if w[:1].isalpha()]
 
 
+def _swapped(claim: str, sent: str, qa: list[str], qb: list[str]) -> bool:
+    """Two names in one order in the claim and the other order in the record, with a word between them in both: the
+    relation ("Kell acquired Tamsin" against "Tamsin acquired Kell"). Names listed in another order are not a swap."""
+    names = set(qa)
+
+    def seq(t: str) -> list[tuple[str, str]]:
+        return [(w.lower(), stem(w.lower())) for w in _tokens(t) if w[:1].isalpha()]
+
+    def between(s: list[tuple[str, str]], x: str, y: str) -> set[str] | None:
+        st = [b for _, b in s]
+        if x not in st or y not in st:
+            return None
+        i, j = sorted((st.index(x), st.index(y)))
+        return {b for a, b in s[i + 1:j] if a not in STOP and b not in names and len(a) >= 3}
+    sc, ss = seq(claim), seq(sent)
+    for x in qa:
+        for y in qa:
+            if qa.index(x) < qa.index(y) and qb.index(x) > qb.index(y):
+                a, b = between(sc, x, y), between(ss, x, y)
+                if a and b and a & b:
+                    return True
+    return False
+
+
 def _conflicts(claim: str, sent: str, cw: set[str], sw: set[str]) -> tuple[list[str], list[str], list[str]]:
     """(contradictions, rounding agreements, things that differ and might be a way of writing the same thing)."""
     out: list[str] = []
     rnd: list[str] = []
     soft: list[str] = []
     cn, sn = numbers(claim), numbers(sent)
+    # a figure of the record that the claim also gives is accounted for, and cannot contradict the claim's other
+    # figures: "from 78.4% to 76.9%" against a record that has only the 76.9%
+    free = [m for m in sn if not any(_unit_ok(n, m) and _same(n["v"], m["v"]) for n in cn)]
     for n in cn:
         if any(_unit_ok(n, m) and _same(n["v"], m["v"]) for m in sn):
             continue    # the same figure, written the same way, is in the sentence
-        rel = [(m, _compare(n, m)) for m in sn if _related(n, m)]
+        rel = [(m, _compare(n, m)) for m in free if _related(n, m)]
         if any(c == "same" for _, c in rel):
             continue
         rr = [m for m, c in rel if c == "round"]
@@ -556,11 +635,20 @@ def _conflicts(claim: str, sent: str, cw: set[str], sw: set[str]) -> tuple[list[
     clash = _class_clash(claim, sent)
     if clash:
         out.append(f"differs: {clash}")
-    (ncl, ucl), (nse, use) = negated(claim), negated(sent)
+    (ccl, ucl), (scl, use) = negations(claim), negations(sent)
     if ucl or use:
         soft.append("a negation that cannot be read plainly (double negation or \"not only\"): polarity not compared")
     else:
-        flip = ((ncl & sw) - nse) | ((nse & cw) - ncl)
+        ncl = {w for _, hs in ccl for sc in hs.values() for w in sc}
+        nse = {w for _, hs in scl for sc in hs.values() for w in sc}
+
+        def same_negation(w: str, mine: list, other: list) -> bool:
+            """w sits in the scope of a negation whose head the other text negates too, in a clause that holds w: "no
+            effect of depletion" and "the depletion task produced no effect" say the same thing in two word orders."""
+            heads = {h for _, hs in mine for h, sc in hs.items() if w in sc and h != w}
+            return any(w in stems and heads & set(hs) for stems, hs in other)
+        flip = {w for w in (ncl & sw) - nse if not same_negation(w, ccl, scl)} | \
+            {w for w in (nse & cw) - ncl if not same_negation(w, scl, ccl)}
         if flip:
             out.append(f"negation differs on {sorted(flip)[:2]}")
     ca, sa = set(_allstems(claim)), set(_allstems(sent))
@@ -600,20 +688,21 @@ def _conflicts(claim: str, sent: str, cw: set[str], sw: set[str]) -> tuple[list[
         soft.append(f"a different name ({sorted(sc - cc)[0]} for {sorted(cc - sc)[0]}) in a sentence that says something else")
     else:
         qa, qb = _caps_seq(claim), _caps_seq(sent)
-        if len(qa) >= 2 and set(qa) == set(qb) and qa != qb:
+        if len(qa) >= 2 and set(qa) == set(qb) and qa != qb and _swapped(claim, sent, qa, qb):
             soft.append("the same names in a different order: who did what to whom may be swapped")
     if not out and not soft:
         so = _soft_opposite(claim, sent)
         if so:
             soft.append(so)
     if not out and not soft:
-        ta, tb = [stem(w.lower()) for w in _tokens(claim) if w[:1].isalpha()], [stem(w.lower()) for w in _tokens(sent) if w[:1].isalpha()]
+        ra, rb = [w.lower() for w in _tokens(claim) if w[:1].isalpha()], [w.lower() for w in _tokens(sent) if w[:1].isalpha()]
+        ta, tb = [stem(w) for w in ra], [stem(w) for w in rb]
         tbs = set(tb)
         for i in range(1, len(ta) - 1):
-            if ta[i] in tbs or len(ta[i]) < 3:
+            if ta[i] in tbs or len(ta[i]) < 3 or ra[i] in STOP:    # "are" for "to", "just" for "only": not a change
                 continue
             for j in range(1, len(tb) - 1):
-                if tb[j - 1] == ta[i - 1] and tb[j + 1] == ta[i + 1] and tb[j] not in set(ta) and (
+                if tb[j - 1] == ta[i - 1] and tb[j + 1] == ta[i + 1] and tb[j] not in set(ta) and rb[j] not in STOP and (
                         (ta[i - 1] not in STOP) or (ta[i + 1] not in STOP) or
                         (i >= 2 and j >= 2 and tb[j - 2] == ta[i - 2] and ta[i - 2] not in STOP)):
                     soft.append(f"'{ta[i]}' where the record has '{tb[j]}'")
@@ -699,6 +788,13 @@ def judge(claim: str, records: list[dict], text_of=None, relevance: dict | None 
         atoms += soft
     if soft:
         return {**here, "state": "partial", "why": soft[0], "atoms": atoms}
+    run = gap(claim2, sw)
+    if len(run) >= GAP:     # a clause the record does not say is not made "near" by the rest of the claim
+        said = f"'{' '.join(run)}' is not in the record"
+        if cov >= MIN_COVER:
+            return {**here, "state": "partial", "why": said, "atoms": [said] + atoms}
+        return {**here, "state": "unsupported", "why": f"{said}; {cov:.0%} of the claim's words are in the closest sentence",
+                "atoms": [said] + atoms}
     if cov >= STRONG and not (miss_nums or over or extra_caps):
         if rnd:
             return {**here, "state": "sourced", "strength": "near", "why": rnd[0], "atoms": rnd}
@@ -715,6 +811,29 @@ def judge(claim: str, records: list[dict], text_of=None, relevance: dict | None 
     if cnums and not miss_nums and cov >= 0.3 and len(miss_words) <= 2:
         return {**here, "state": "sourced", "strength": "near", "why": "same figures in the same sentence; wording differs", "atoms": atoms}
     return {**here, "state": "unsupported", "why": f"{cov:.0%} of the claim's words are in the closest sentence", "atoms": atoms}
+
+
+def gap(claim: str, sw: set[str]) -> list[str]:
+    """The longest run of the claim's content words, in order, that the record sentence (stems `sw`) does not have.
+    Stopwords neither break nor extend a run; a unit, hedge or framing word ("found", "suggests") the record does not
+    have is skipped, and one it has ends the run. "and was funded by a regional heart foundation" against a record
+    that names no funder is a run of four."""
+    best: list[str] = []
+    cur: list[str] = []
+    for w in _tokens(claim):
+        lw = w.lower()
+        if not lw[:1].isalpha() or len(lw) < 3 or lw in STOP or lw in NEG or _NEG_RE.search(lw) or lw in _NUMW \
+                or lw in _MAG or (lw.startswith("clock") and len(lw) > 5):
+            continue
+        if stem(lw) in sw:      # a word the record has ends the run, a framing word or unit included
+            cur = []
+            continue
+        if lw in _HEDGE or lw in FRAME or _unit(lw):
+            continue
+        cur.append(w)
+        if len(cur) > len(best):
+            best = list(cur)
+    return best
 
 
 def shared_words(claim: str, span: str) -> list[str]:

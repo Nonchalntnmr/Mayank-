@@ -1,0 +1,3553 @@
+{
+ "cases": [
+  {
+   "claim": "On 14 June 2023 the Marsh Creek transect counted 212 Salix stems in six plots.",
+   "id": "c-dev-001",
+   "notebook": "nb01",
+   "records": [
+    {
+     "id": "nb01-r3",
+     "kind": "note",
+     "label": "Water temperature loggers at the",
+     "text": "Water temperature loggers at the upstream site recorded a July mean of 16.2 C; downstream was 18.9 C."
+    },
+    {
+     "id": "nb01-r4",
+     "kind": "note",
+     "label": "Mark-recapture of brook trout in",
+     "text": "Mark-recapture of brook trout in the lower reach: 143 fish marked, 31 recaptured on the second pass."
+    },
+    {
+     "id": "nb01-r1",
+     "kind": "note",
+     "label": "Transect survey of Salix shrubs",
+     "text": "Transect survey of Salix shrubs at Marsh Creek, 14 June 2023: 212 stems counted across 6 plots, mean height 1.4 m."
+    },
+    {
+     "id": "nb01-r5",
+     "kind": "note",
+     "label": "Browsing damage on willow was",
+     "text": "Browsing damage on willow was scored by Dana Whitfield on a 0-4 scale; 38% of stems scored 3 or higher."
+    },
+    {
+     "id": "nb01-r2",
+     "kind": "note",
+     "label": "Beaver dam density rose from",
+     "text": "Beaver dam density rose from 3 dams per km in 2019 to 7 dams per km in 2023, mapped with a handheld GPS."
+    }
+   ],
+   "sub": "paraphrase",
+   "supporting_ids": [
+    "nb01-r1"
+   ],
+   "truth": "supported",
+   "why": "r1 gives the date, site, 212 stems and 6 plots."
+  },
+  {
+   "claim": "Beaver dams went from three per kilometre in 2019 to seven per kilometre in 2023.",
+   "id": "c-dev-002",
+   "notebook": "nb01",
+   "records": [
+    {
+     "id": "nb01-r5",
+     "kind": "note",
+     "label": "Browsing damage on willow was",
+     "text": "Browsing damage on willow was scored by Dana Whitfield on a 0-4 scale; 38% of stems scored 3 or higher."
+    },
+    {
+     "id": "nb01-r2",
+     "kind": "note",
+     "label": "Beaver dam density rose from",
+     "text": "Beaver dam density rose from 3 dams per km in 2019 to 7 dams per km in 2023, mapped with a handheld GPS."
+    },
+    {
+     "id": "nb01-r3",
+     "kind": "note",
+     "label": "Water temperature loggers at the",
+     "text": "Water temperature loggers at the upstream site recorded a July mean of 16.2 C; downstream was 18.9 C."
+    },
+    {
+     "id": "nb01-r1",
+     "kind": "note",
+     "label": "Transect survey of Salix shrubs",
+     "text": "Transect survey of Salix shrubs at Marsh Creek, 14 June 2023: 212 stems counted across 6 plots, mean height 1.4 m."
+    },
+    {
+     "id": "nb01-r4",
+     "kind": "note",
+     "label": "Mark-recapture of brook trout in",
+     "text": "Mark-recapture of brook trout in the lower reach: 143 fish marked, 31 recaptured on the second pass."
+    }
+   ],
+   "sub": "number-format",
+   "supporting_ids": [
+    "nb01-r2"
+   ],
+   "truth": "supported",
+   "why": "r2 says 3 to 7 dams per km, 2019 to 2023."
+  },
+  {
+   "claim": "About 38% of willow stems scored 3 or higher for browsing damage, mostly on the east bank.",
+   "id": "c-dev-003",
+   "missing": "that the damage was mostly on the east bank",
+   "notebook": "nb01",
+   "records": [
+    {
+     "id": "nb01-r2",
+     "kind": "note",
+     "label": "Beaver dam density rose from",
+     "text": "Beaver dam density rose from 3 dams per km in 2019 to 7 dams per km in 2023, mapped with a handheld GPS."
+    },
+    {
+     "id": "nb01-r3",
+     "kind": "note",
+     "label": "Water temperature loggers at the",
+     "text": "Water temperature loggers at the upstream site recorded a July mean of 16.2 C; downstream was 18.9 C."
+    },
+    {
+     "id": "nb01-r5",
+     "kind": "note",
+     "label": "Browsing damage on willow was",
+     "text": "Browsing damage on willow was scored by Dana Whitfield on a 0-4 scale; 38% of stems scored 3 or higher."
+    },
+    {
+     "id": "nb01-r4",
+     "kind": "note",
+     "label": "Mark-recapture of brook trout in",
+     "text": "Mark-recapture of brook trout in the lower reach: 143 fish marked, 31 recaptured on the second pass."
+    },
+    {
+     "id": "nb01-r1",
+     "kind": "note",
+     "label": "Transect survey of Salix shrubs",
+     "text": "Transect survey of Salix shrubs at Marsh Creek, 14 June 2023: 212 stems counted across 6 plots, mean height 1.4 m."
+    }
+   ],
+   "sub": "missing-clause",
+   "supporting_ids": [
+    "nb01-r5"
+   ],
+   "truth": "partial",
+   "why": "r5 has the 38% but nothing about the east bank."
+  },
+  {
+   "claim": "The brook trout mark-recapture marked 143 fish, and the survey was repeated again in September.",
+   "id": "c-dev-004",
+   "missing": "that the survey was repeated in September",
+   "notebook": "nb01",
+   "records": [
+    {
+     "id": "nb01-r4",
+     "kind": "note",
+     "label": "Mark-recapture of brook trout in",
+     "text": "Mark-recapture of brook trout in the lower reach: 143 fish marked, 31 recaptured on the second pass."
+    },
+    {
+     "id": "nb01-r2",
+     "kind": "note",
+     "label": "Beaver dam density rose from",
+     "text": "Beaver dam density rose from 3 dams per km in 2019 to 7 dams per km in 2023, mapped with a handheld GPS."
+    },
+    {
+     "id": "nb01-r3",
+     "kind": "note",
+     "label": "Water temperature loggers at the",
+     "text": "Water temperature loggers at the upstream site recorded a July mean of 16.2 C; downstream was 18.9 C."
+    },
+    {
+     "id": "nb01-r1",
+     "kind": "note",
+     "label": "Transect survey of Salix shrubs",
+     "text": "Transect survey of Salix shrubs at Marsh Creek, 14 June 2023: 212 stems counted across 6 plots, mean height 1.4 m."
+    },
+    {
+     "id": "nb01-r5",
+     "kind": "note",
+     "label": "Browsing damage on willow was",
+     "text": "Browsing damage on willow was scored by Dana Whitfield on a 0-4 scale; 38% of stems scored 3 or higher."
+    }
+   ],
+   "sub": "missing-clause",
+   "supporting_ids": [
+    "nb01-r4"
+   ],
+   "truth": "partial",
+   "why": "r4 gives 143 marked fish but no September repeat."
+  },
+  {
+   "claim": "The downstream July mean water temperature was 17.9 C.",
+   "differs": "17.9 C vs 18.9 C",
+   "id": "c-dev-005",
+   "notebook": "nb01",
+   "records": [
+    {
+     "id": "nb01-r5",
+     "kind": "note",
+     "label": "Browsing damage on willow was",
+     "text": "Browsing damage on willow was scored by Dana Whitfield on a 0-4 scale; 38% of stems scored 3 or higher."
+    },
+    {
+     "id": "nb01-r4",
+     "kind": "note",
+     "label": "Mark-recapture of brook trout in",
+     "text": "Mark-recapture of brook trout in the lower reach: 143 fish marked, 31 recaptured on the second pass."
+    },
+    {
+     "id": "nb01-r1",
+     "kind": "note",
+     "label": "Transect survey of Salix shrubs",
+     "text": "Transect survey of Salix shrubs at Marsh Creek, 14 June 2023: 212 stems counted across 6 plots, mean height 1.4 m."
+    },
+    {
+     "id": "nb01-r3",
+     "kind": "note",
+     "label": "Water temperature loggers at the",
+     "text": "Water temperature loggers at the upstream site recorded a July mean of 16.2 C; downstream was 18.9 C."
+    },
+    {
+     "id": "nb01-r2",
+     "kind": "note",
+     "label": "Beaver dam density rose from",
+     "text": "Beaver dam density rose from 3 dams per km in 2019 to 7 dams per km in 2023, mapped with a handheld GPS."
+    }
+   ],
+   "sub": "number",
+   "supporting_ids": [
+    "nb01-r3"
+   ],
+   "truth": "contradicted",
+   "why": "r3 says downstream was 18.9 C."
+  },
+  {
+   "claim": "Beaver dam density fell between 2019 and 2023.",
+   "differs": "fell vs rose",
+   "id": "c-dev-006",
+   "notebook": "nb01",
+   "records": [
+    {
+     "id": "nb01-r3",
+     "kind": "note",
+     "label": "Water temperature loggers at the",
+     "text": "Water temperature loggers at the upstream site recorded a July mean of 16.2 C; downstream was 18.9 C."
+    },
+    {
+     "id": "nb01-r1",
+     "kind": "note",
+     "label": "Transect survey of Salix shrubs",
+     "text": "Transect survey of Salix shrubs at Marsh Creek, 14 June 2023: 212 stems counted across 6 plots, mean height 1.4 m."
+    },
+    {
+     "id": "nb01-r2",
+     "kind": "note",
+     "label": "Beaver dam density rose from",
+     "text": "Beaver dam density rose from 3 dams per km in 2019 to 7 dams per km in 2023, mapped with a handheld GPS."
+    },
+    {
+     "id": "nb01-r5",
+     "kind": "note",
+     "label": "Browsing damage on willow was",
+     "text": "Browsing damage on willow was scored by Dana Whitfield on a 0-4 scale; 38% of stems scored 3 or higher."
+    },
+    {
+     "id": "nb01-r4",
+     "kind": "note",
+     "label": "Mark-recapture of brook trout in",
+     "text": "Mark-recapture of brook trout in the lower reach: 143 fish marked, 31 recaptured on the second pass."
+    }
+   ],
+   "sub": "opposite",
+   "supporting_ids": [
+    "nb01-r2"
+   ],
+   "truth": "contradicted",
+   "why": "r2 says dam density rose."
+  },
+  {
+   "claim": "The temperature loggers were set to record a reading every 15 minutes.",
+   "id": "c-dev-007",
+   "notebook": "nb01",
+   "records": [
+    {
+     "id": "nb01-r2",
+     "kind": "note",
+     "label": "Beaver dam density rose from",
+     "text": "Beaver dam density rose from 3 dams per km in 2019 to 7 dams per km in 2023, mapped with a handheld GPS."
+    },
+    {
+     "id": "nb01-r4",
+     "kind": "note",
+     "label": "Mark-recapture of brook trout in",
+     "text": "Mark-recapture of brook trout in the lower reach: 143 fish marked, 31 recaptured on the second pass."
+    },
+    {
+     "id": "nb01-r1",
+     "kind": "note",
+     "label": "Transect survey of Salix shrubs",
+     "text": "Transect survey of Salix shrubs at Marsh Creek, 14 June 2023: 212 stems counted across 6 plots, mean height 1.4 m."
+    },
+    {
+     "id": "nb01-r5",
+     "kind": "note",
+     "label": "Browsing damage on willow was",
+     "text": "Browsing damage on willow was scored by Dana Whitfield on a 0-4 scale; 38% of stems scored 3 or higher."
+    },
+    {
+     "id": "nb01-r3",
+     "kind": "note",
+     "label": "Water temperature loggers at the",
+     "text": "Water temperature loggers at the upstream site recorded a July mean of 16.2 C; downstream was 18.9 C."
+    }
+   ],
+   "sub": "same-topic",
+   "supporting_ids": [],
+   "truth": "unsupported",
+   "why": "Notes give logger temperatures but not the logging interval."
+  },
+  {
+   "claim": "Beaver dams were most often found on the smaller second-order tributaries of Marsh Creek.",
+   "id": "c-dev-008",
+   "notebook": "nb01",
+   "records": [
+    {
+     "id": "nb01-r2",
+     "kind": "note",
+     "label": "Beaver dam density rose from",
+     "text": "Beaver dam density rose from 3 dams per km in 2019 to 7 dams per km in 2023, mapped with a handheld GPS."
+    },
+    {
+     "id": "nb01-r4",
+     "kind": "note",
+     "label": "Mark-recapture of brook trout in",
+     "text": "Mark-recapture of brook trout in the lower reach: 143 fish marked, 31 recaptured on the second pass."
+    },
+    {
+     "id": "nb01-r1",
+     "kind": "note",
+     "label": "Transect survey of Salix shrubs",
+     "text": "Transect survey of Salix shrubs at Marsh Creek, 14 June 2023: 212 stems counted across 6 plots, mean height 1.4 m."
+    },
+    {
+     "id": "nb01-r3",
+     "kind": "note",
+     "label": "Water temperature loggers at the",
+     "text": "Water temperature loggers at the upstream site recorded a July mean of 16.2 C; downstream was 18.9 C."
+    },
+    {
+     "id": "nb01-r5",
+     "kind": "note",
+     "label": "Browsing damage on willow was",
+     "text": "Browsing damage on willow was scored by Dana Whitfield on a 0-4 scale; 38% of stems scored 3 or higher."
+    }
+   ],
+   "sub": "same-topic",
+   "supporting_ids": [],
+   "truth": "unsupported",
+   "why": "Dam locations by stream order are not in the notes."
+  },
+  {
+   "claim": "At twelve weeks systolic pressure dropped 11.4 mmHg with the nurse-led clinic and 3.1 mmHg with usual care.",
+   "id": "c-dev-009",
+   "notebook": "nb02",
+   "records": [
+    {
+     "id": "nb02-r1",
+     "kind": "note",
+     "label": "Pilot of a nurse-led BP",
+     "text": "Pilot of a nurse-led BP clinic at Riverside Health: 48 adults randomised, 24 per arm, enrolment closed 30 April 2022."
+    },
+    {
+     "id": "nb02-r4",
+     "kind": "note",
+     "label": "Adherence to home BP logging",
+     "text": "Adherence to home BP logging averaged 81% of scheduled days."
+    },
+    {
+     "id": "nb02-r5",
+     "kind": "note",
+     "label": "Ethics approval was granted by",
+     "text": "Ethics approval was granted by the Riverside IRB, protocol number 2021-117; Dr. Okafor is principal investigator."
+    },
+    {
+     "id": "nb02-r3",
+     "kind": "note",
+     "label": "Attrition was 6 of 48",
+     "text": "Attrition was 6 of 48 participants (12.5%), mostly from the usual-care arm."
+    },
+    {
+     "id": "nb02-r2",
+     "kind": "note",
+     "label": "Primary outcome was change in",
+     "text": "Primary outcome was change in systolic BP at 12 weeks; intervention arm fell 11.4 mmHg versus 3.1 mmHg in usual care."
+    }
+   ],
+   "sub": "paraphrase",
+   "supporting_ids": [
+    "nb02-r2"
+   ],
+   "truth": "supported",
+   "why": "r2 gives both drops."
+  },
+  {
+   "claim": "Six of the 48 participants dropped out, an attrition of 12.5%.",
+   "id": "c-dev-010",
+   "notebook": "nb02",
+   "records": [
+    {
+     "id": "nb02-r1",
+     "kind": "note",
+     "label": "Pilot of a nurse-led BP",
+     "text": "Pilot of a nurse-led BP clinic at Riverside Health: 48 adults randomised, 24 per arm, enrolment closed 30 April 2022."
+    },
+    {
+     "id": "nb02-r4",
+     "kind": "note",
+     "label": "Adherence to home BP logging",
+     "text": "Adherence to home BP logging averaged 81% of scheduled days."
+    },
+    {
+     "id": "nb02-r2",
+     "kind": "note",
+     "label": "Primary outcome was change in",
+     "text": "Primary outcome was change in systolic BP at 12 weeks; intervention arm fell 11.4 mmHg versus 3.1 mmHg in usual care."
+    },
+    {
+     "id": "nb02-r3",
+     "kind": "note",
+     "label": "Attrition was 6 of 48",
+     "text": "Attrition was 6 of 48 participants (12.5%), mostly from the usual-care arm."
+    },
+    {
+     "id": "nb02-r5",
+     "kind": "note",
+     "label": "Ethics approval was granted by",
+     "text": "Ethics approval was granted by the Riverside IRB, protocol number 2021-117; Dr. Okafor is principal investigator."
+    }
+   ],
+   "sub": "verbatim",
+   "supporting_ids": [
+    "nb02-r3"
+   ],
+   "truth": "supported",
+   "why": "r3 states 6 of 48, 12.5%."
+  },
+  {
+   "claim": "Dr. Okafor is the principal investigator on the pilot.",
+   "id": "c-dev-011",
+   "notebook": "nb02",
+   "records": [
+    {
+     "id": "nb02-r5",
+     "kind": "note",
+     "label": "Ethics approval was granted by",
+     "meta": {
+      "conflict": true
+     },
+     "text": "Ethics approval was granted by the Riverside IRB, protocol number 2021-117; Dr. Okafor is principal investigator."
+    },
+    {
+     "id": "nb02-r4",
+     "kind": "note",
+     "label": "Adherence to home BP logging",
+     "text": "Adherence to home BP logging averaged 81% of scheduled days."
+    },
+    {
+     "id": "nb02-r2",
+     "kind": "note",
+     "label": "Primary outcome was change in",
+     "text": "Primary outcome was change in systolic BP at 12 weeks; intervention arm fell 11.4 mmHg versus 3.1 mmHg in usual care."
+    },
+    {
+     "id": "nb02-r3",
+     "kind": "note",
+     "label": "Attrition was 6 of 48",
+     "text": "Attrition was 6 of 48 participants (12.5%), mostly from the usual-care arm."
+    },
+    {
+     "id": "nb02-r1",
+     "kind": "note",
+     "label": "Pilot of a nurse-led BP",
+     "text": "Pilot of a nurse-led BP clinic at Riverside Health: 48 adults randomised, 24 per arm, enrolment closed 30 April 2022."
+    }
+   ],
+   "sub": "flagged",
+   "supporting_ids": [
+    "nb02-r5"
+   ],
+   "truth": "contested",
+   "why": "r5 supports it but is flagged as conflicting with another memory."
+  },
+  {
+   "claim": "The pilot randomised 48 adults, 24 per arm, and was funded by a regional heart foundation.",
+   "id": "c-dev-012",
+   "missing": "the funder (regional heart foundation)",
+   "notebook": "nb02",
+   "records": [
+    {
+     "id": "nb02-r5",
+     "kind": "note",
+     "label": "Ethics approval was granted by",
+     "text": "Ethics approval was granted by the Riverside IRB, protocol number 2021-117; Dr. Okafor is principal investigator."
+    },
+    {
+     "id": "nb02-r4",
+     "kind": "note",
+     "label": "Adherence to home BP logging",
+     "text": "Adherence to home BP logging averaged 81% of scheduled days."
+    },
+    {
+     "id": "nb02-r3",
+     "kind": "note",
+     "label": "Attrition was 6 of 48",
+     "text": "Attrition was 6 of 48 participants (12.5%), mostly from the usual-care arm."
+    },
+    {
+     "id": "nb02-r1",
+     "kind": "note",
+     "label": "Pilot of a nurse-led BP",
+     "text": "Pilot of a nurse-led BP clinic at Riverside Health: 48 adults randomised, 24 per arm, enrolment closed 30 April 2022."
+    },
+    {
+     "id": "nb02-r2",
+     "kind": "note",
+     "label": "Primary outcome was change in",
+     "text": "Primary outcome was change in systolic BP at 12 weeks; intervention arm fell 11.4 mmHg versus 3.1 mmHg in usual care."
+    }
+   ],
+   "sub": "missing-clause",
+   "supporting_ids": [
+    "nb02-r1"
+   ],
+   "truth": "partial",
+   "why": "r1 gives 48 and 24 per arm; funding is not mentioned."
+  },
+  {
+   "claim": "Home BP logging adherence averaged 91% of scheduled days.",
+   "differs": "91% vs 81%",
+   "id": "c-dev-013",
+   "notebook": "nb02",
+   "records": [
+    {
+     "id": "nb02-r3",
+     "kind": "note",
+     "label": "Attrition was 6 of 48",
+     "text": "Attrition was 6 of 48 participants (12.5%), mostly from the usual-care arm."
+    },
+    {
+     "id": "nb02-r2",
+     "kind": "note",
+     "label": "Primary outcome was change in",
+     "text": "Primary outcome was change in systolic BP at 12 weeks; intervention arm fell 11.4 mmHg versus 3.1 mmHg in usual care."
+    },
+    {
+     "id": "nb02-r5",
+     "kind": "note",
+     "label": "Ethics approval was granted by",
+     "text": "Ethics approval was granted by the Riverside IRB, protocol number 2021-117; Dr. Okafor is principal investigator."
+    },
+    {
+     "id": "nb02-r4",
+     "kind": "note",
+     "label": "Adherence to home BP logging",
+     "text": "Adherence to home BP logging averaged 81% of scheduled days."
+    },
+    {
+     "id": "nb02-r1",
+     "kind": "note",
+     "label": "Pilot of a nurse-led BP",
+     "text": "Pilot of a nurse-led BP clinic at Riverside Health: 48 adults randomised, 24 per arm, enrolment closed 30 April 2022."
+    }
+   ],
+   "sub": "number",
+   "supporting_ids": [
+    "nb02-r4"
+   ],
+   "truth": "contradicted",
+   "why": "r4 says 81%."
+  },
+  {
+   "claim": "Enrolment in the pilot closed on 30 May 2022.",
+   "differs": "30 May vs 30 April 2022",
+   "id": "c-dev-014",
+   "notebook": "nb02",
+   "records": [
+    {
+     "id": "nb02-r2",
+     "kind": "note",
+     "label": "Primary outcome was change in",
+     "text": "Primary outcome was change in systolic BP at 12 weeks; intervention arm fell 11.4 mmHg versus 3.1 mmHg in usual care."
+    },
+    {
+     "id": "nb02-r5",
+     "kind": "note",
+     "label": "Ethics approval was granted by",
+     "text": "Ethics approval was granted by the Riverside IRB, protocol number 2021-117; Dr. Okafor is principal investigator."
+    },
+    {
+     "id": "nb02-r1",
+     "kind": "note",
+     "label": "Pilot of a nurse-led BP",
+     "text": "Pilot of a nurse-led BP clinic at Riverside Health: 48 adults randomised, 24 per arm, enrolment closed 30 April 2022."
+    },
+    {
+     "id": "nb02-r4",
+     "kind": "note",
+     "label": "Adherence to home BP logging",
+     "text": "Adherence to home BP logging averaged 81% of scheduled days."
+    },
+    {
+     "id": "nb02-r3",
+     "kind": "note",
+     "label": "Attrition was 6 of 48",
+     "text": "Attrition was 6 of 48 participants (12.5%), mostly from the usual-care arm."
+    }
+   ],
+   "sub": "date",
+   "supporting_ids": [
+    "nb02-r1"
+   ],
+   "truth": "contradicted",
+   "why": "r1 says 30 April 2022."
+  },
+  {
+   "claim": "Ethics approval for the pilot came from the Lakeside IRB.",
+   "differs": "Lakeside vs Riverside IRB",
+   "id": "c-dev-015",
+   "notebook": "nb02",
+   "records": [
+    {
+     "id": "nb02-r5",
+     "kind": "note",
+     "label": "Ethics approval was granted by",
+     "text": "Ethics approval was granted by the Riverside IRB, protocol number 2021-117; Dr. Okafor is principal investigator."
+    },
+    {
+     "id": "nb02-r3",
+     "kind": "note",
+     "label": "Attrition was 6 of 48",
+     "text": "Attrition was 6 of 48 participants (12.5%), mostly from the usual-care arm."
+    },
+    {
+     "id": "nb02-r1",
+     "kind": "note",
+     "label": "Pilot of a nurse-led BP",
+     "text": "Pilot of a nurse-led BP clinic at Riverside Health: 48 adults randomised, 24 per arm, enrolment closed 30 April 2022."
+    },
+    {
+     "id": "nb02-r4",
+     "kind": "note",
+     "label": "Adherence to home BP logging",
+     "text": "Adherence to home BP logging averaged 81% of scheduled days."
+    },
+    {
+     "id": "nb02-r2",
+     "kind": "note",
+     "label": "Primary outcome was change in",
+     "text": "Primary outcome was change in systolic BP at 12 weeks; intervention arm fell 11.4 mmHg versus 3.1 mmHg in usual care."
+    }
+   ],
+   "sub": "name",
+   "supporting_ids": [
+    "nb02-r5"
+   ],
+   "truth": "contradicted",
+   "why": "r5 names the Riverside IRB."
+  },
+  {
+   "claim": "Blood pressure was measured with an Omron automated upper-arm cuff.",
+   "id": "c-dev-016",
+   "notebook": "nb02",
+   "records": [
+    {
+     "id": "nb02-r2",
+     "kind": "note",
+     "label": "Primary outcome was change in",
+     "text": "Primary outcome was change in systolic BP at 12 weeks; intervention arm fell 11.4 mmHg versus 3.1 mmHg in usual care."
+    },
+    {
+     "id": "nb02-r3",
+     "kind": "note",
+     "label": "Attrition was 6 of 48",
+     "text": "Attrition was 6 of 48 participants (12.5%), mostly from the usual-care arm."
+    },
+    {
+     "id": "nb02-r5",
+     "kind": "note",
+     "label": "Ethics approval was granted by",
+     "text": "Ethics approval was granted by the Riverside IRB, protocol number 2021-117; Dr. Okafor is principal investigator."
+    },
+    {
+     "id": "nb02-r4",
+     "kind": "note",
+     "label": "Adherence to home BP logging",
+     "text": "Adherence to home BP logging averaged 81% of scheduled days."
+    },
+    {
+     "id": "nb02-r1",
+     "kind": "note",
+     "label": "Pilot of a nurse-led BP",
+     "text": "Pilot of a nurse-led BP clinic at Riverside Health: 48 adults randomised, 24 per arm, enrolment closed 30 April 2022."
+    }
+   ],
+   "sub": "same-topic",
+   "supporting_ids": [],
+   "truth": "unsupported",
+   "why": "Notes give BP outcomes but never the device."
+  },
+  {
+   "claim": "Hypertension is more common in men than in women before the age of 50.",
+   "id": "c-dev-017",
+   "notebook": "nb02",
+   "records": [
+    {
+     "id": "nb02-r3",
+     "kind": "note",
+     "label": "Attrition was 6 of 48",
+     "text": "Attrition was 6 of 48 participants (12.5%), mostly from the usual-care arm."
+    },
+    {
+     "id": "nb02-r4",
+     "kind": "note",
+     "label": "Adherence to home BP logging",
+     "text": "Adherence to home BP logging averaged 81% of scheduled days."
+    },
+    {
+     "id": "nb02-r1",
+     "kind": "note",
+     "label": "Pilot of a nurse-led BP",
+     "text": "Pilot of a nurse-led BP clinic at Riverside Health: 48 adults randomised, 24 per arm, enrolment closed 30 April 2022."
+    },
+    {
+     "id": "nb02-r2",
+     "kind": "note",
+     "label": "Primary outcome was change in",
+     "text": "Primary outcome was change in systolic BP at 12 weeks; intervention arm fell 11.4 mmHg versus 3.1 mmHg in usual care."
+    },
+    {
+     "id": "nb02-r5",
+     "kind": "note",
+     "label": "Ethics approval was granted by",
+     "text": "Ethics approval was granted by the Riverside IRB, protocol number 2021-117; Dr. Okafor is principal investigator."
+    }
+   ],
+   "sub": "off-topic",
+   "supporting_ids": [],
+   "truth": "unsupported",
+   "why": "General fact, not in the notes."
+  },
+  {
+   "claim": "Without mixup, accuracy falls from 78.4% to 76.9%.",
+   "id": "c-dev-018",
+   "notebook": "nb03",
+   "records": [
+    {
+     "id": "nb03-r1",
+     "kind": "note",
+     "label": "Baseline ResNet-50 on CIFAR-100 reaches",
+     "text": "Baseline ResNet-50 on CIFAR-100 reaches 78.4% top-1 accuracy after 200 epochs with seed 0."
+    },
+    {
+     "id": "nb03-r2",
+     "kind": "note",
+     "label": "Removing the mixup augmentation drops",
+     "text": "Removing the mixup augmentation drops accuracy to 76.9%, a 1.5 point loss."
+    },
+    {
+     "id": "nb03-r3",
+     "kind": "note",
+     "label": "Removing label smoothing instead changes",
+     "text": "Removing label smoothing instead changes accuracy by only +0.2 points, within seed noise (std 0.3 over 5 seeds)."
+    },
+    {
+     "id": "nb03-r5",
+     "kind": "note",
+     "label": "Cosine learning rate schedule with",
+     "text": "Cosine learning rate schedule with 5 warmup epochs; peak LR 0.1."
+    },
+    {
+     "id": "nb03-r4",
+     "kind": "note",
+     "label": "Training ran on 4 A100",
+     "text": "Training ran on 4 A100 GPUs, 3.1 hours per run, batch size 256."
+    }
+   ],
+   "sub": "paraphrase",
+   "supporting_ids": [
+    "nb03-r1",
+    "nb03-r2"
+   ],
+   "truth": "supported",
+   "why": "r1 baseline and r2 ablation give both figures."
+  },
+  {
+   "claim": "Dropping label smoothing moved accuracy by just 0.2 points, which is inside the seed-to-seed noise.",
+   "id": "c-dev-019",
+   "notebook": "nb03",
+   "records": [
+    {
+     "id": "nb03-r3",
+     "kind": "note",
+     "label": "Removing label smoothing instead changes",
+     "text": "Removing label smoothing instead changes accuracy by only +0.2 points, within seed noise (std 0.3 over 5 seeds)."
+    },
+    {
+     "id": "nb03-r5",
+     "kind": "note",
+     "label": "Cosine learning rate schedule with",
+     "text": "Cosine learning rate schedule with 5 warmup epochs; peak LR 0.1."
+    },
+    {
+     "id": "nb03-r2",
+     "kind": "note",
+     "label": "Removing the mixup augmentation drops",
+     "text": "Removing the mixup augmentation drops accuracy to 76.9%, a 1.5 point loss."
+    },
+    {
+     "id": "nb03-r1",
+     "kind": "note",
+     "label": "Baseline ResNet-50 on CIFAR-100 reaches",
+     "text": "Baseline ResNet-50 on CIFAR-100 reaches 78.4% top-1 accuracy after 200 epochs with seed 0."
+    },
+    {
+     "id": "nb03-r4",
+     "kind": "note",
+     "label": "Training ran on 4 A100",
+     "text": "Training ran on 4 A100 GPUs, 3.1 hours per run, batch size 256."
+    }
+   ],
+   "sub": "paraphrase",
+   "supporting_ids": [
+    "nb03-r3"
+   ],
+   "truth": "supported",
+   "why": "r3 says +0.2, within seed noise."
+  },
+  {
+   "claim": "Each run took about 3.1 hours on 4 A100 GPUs and used mixed-precision training.",
+   "id": "c-dev-020",
+   "missing": "mixed-precision training",
+   "notebook": "nb03",
+   "records": [
+    {
+     "id": "nb03-r5",
+     "kind": "note",
+     "label": "Cosine learning rate schedule with",
+     "text": "Cosine learning rate schedule with 5 warmup epochs; peak LR 0.1."
+    },
+    {
+     "id": "nb03-r1",
+     "kind": "note",
+     "label": "Baseline ResNet-50 on CIFAR-100 reaches",
+     "text": "Baseline ResNet-50 on CIFAR-100 reaches 78.4% top-1 accuracy after 200 epochs with seed 0."
+    },
+    {
+     "id": "nb03-r2",
+     "kind": "note",
+     "label": "Removing the mixup augmentation drops",
+     "text": "Removing the mixup augmentation drops accuracy to 76.9%, a 1.5 point loss."
+    },
+    {
+     "id": "nb03-r4",
+     "kind": "note",
+     "label": "Training ran on 4 A100",
+     "text": "Training ran on 4 A100 GPUs, 3.1 hours per run, batch size 256."
+    },
+    {
+     "id": "nb03-r3",
+     "kind": "note",
+     "label": "Removing label smoothing instead changes",
+     "text": "Removing label smoothing instead changes accuracy by only +0.2 points, within seed noise (std 0.3 over 5 seeds)."
+    }
+   ],
+   "sub": "missing-clause",
+   "supporting_ids": [
+    "nb03-r4"
+   ],
+   "truth": "partial",
+   "why": "r4 has time and GPUs; mixed precision is not mentioned."
+  },
+  {
+   "claim": "The baseline reached 78.4% top-1 accuracy, with a peak learning rate of 0.1 and weight decay of 5e-4.",
+   "id": "c-dev-021",
+   "missing": "weight decay of 5e-4",
+   "notebook": "nb03",
+   "records": [
+    {
+     "id": "nb03-r2",
+     "kind": "note",
+     "label": "Removing the mixup augmentation drops",
+     "text": "Removing the mixup augmentation drops accuracy to 76.9%, a 1.5 point loss."
+    },
+    {
+     "id": "nb03-r3",
+     "kind": "note",
+     "label": "Removing label smoothing instead changes",
+     "text": "Removing label smoothing instead changes accuracy by only +0.2 points, within seed noise (std 0.3 over 5 seeds)."
+    },
+    {
+     "id": "nb03-r5",
+     "kind": "note",
+     "label": "Cosine learning rate schedule with",
+     "text": "Cosine learning rate schedule with 5 warmup epochs; peak LR 0.1."
+    },
+    {
+     "id": "nb03-r1",
+     "kind": "note",
+     "label": "Baseline ResNet-50 on CIFAR-100 reaches",
+     "text": "Baseline ResNet-50 on CIFAR-100 reaches 78.4% top-1 accuracy after 200 epochs with seed 0."
+    },
+    {
+     "id": "nb03-r4",
+     "kind": "note",
+     "label": "Training ran on 4 A100",
+     "text": "Training ran on 4 A100 GPUs, 3.1 hours per run, batch size 256."
+    }
+   ],
+   "sub": "missing-clause",
+   "supporting_ids": [
+    "nb03-r1",
+    "nb03-r5"
+   ],
+   "truth": "partial",
+   "why": "Accuracy and LR are in r1/r5; weight decay is not."
+  },
+  {
+   "claim": "Training used a batch size of 128.",
+   "differs": "128 vs 256",
+   "id": "c-dev-022",
+   "notebook": "nb03",
+   "records": [
+    {
+     "id": "nb03-r4",
+     "kind": "note",
+     "label": "Training ran on 4 A100",
+     "text": "Training ran on 4 A100 GPUs, 3.1 hours per run, batch size 256."
+    },
+    {
+     "id": "nb03-r5",
+     "kind": "note",
+     "label": "Cosine learning rate schedule with",
+     "text": "Cosine learning rate schedule with 5 warmup epochs; peak LR 0.1."
+    },
+    {
+     "id": "nb03-r3",
+     "kind": "note",
+     "label": "Removing label smoothing instead changes",
+     "text": "Removing label smoothing instead changes accuracy by only +0.2 points, within seed noise (std 0.3 over 5 seeds)."
+    },
+    {
+     "id": "nb03-r1",
+     "kind": "note",
+     "label": "Baseline ResNet-50 on CIFAR-100 reaches",
+     "text": "Baseline ResNet-50 on CIFAR-100 reaches 78.4% top-1 accuracy after 200 epochs with seed 0."
+    },
+    {
+     "id": "nb03-r2",
+     "kind": "note",
+     "label": "Removing the mixup augmentation drops",
+     "text": "Removing the mixup augmentation drops accuracy to 76.9%, a 1.5 point loss."
+    }
+   ],
+   "sub": "number",
+   "supporting_ids": [
+    "nb03-r4"
+   ],
+   "truth": "contradicted",
+   "why": "r4 says batch size 256."
+  },
+  {
+   "claim": "The effect of removing label smoothing was clearly larger than seed noise.",
+   "differs": "larger than vs within noise",
+   "id": "c-dev-023",
+   "notebook": "nb03",
+   "records": [
+    {
+     "id": "nb03-r3",
+     "kind": "note",
+     "label": "Removing label smoothing instead changes",
+     "text": "Removing label smoothing instead changes accuracy by only +0.2 points, within seed noise (std 0.3 over 5 seeds)."
+    },
+    {
+     "id": "nb03-r1",
+     "kind": "note",
+     "label": "Baseline ResNet-50 on CIFAR-100 reaches",
+     "text": "Baseline ResNet-50 on CIFAR-100 reaches 78.4% top-1 accuracy after 200 epochs with seed 0."
+    },
+    {
+     "id": "nb03-r5",
+     "kind": "note",
+     "label": "Cosine learning rate schedule with",
+     "text": "Cosine learning rate schedule with 5 warmup epochs; peak LR 0.1."
+    },
+    {
+     "id": "nb03-r2",
+     "kind": "note",
+     "label": "Removing the mixup augmentation drops",
+     "text": "Removing the mixup augmentation drops accuracy to 76.9%, a 1.5 point loss."
+    },
+    {
+     "id": "nb03-r4",
+     "kind": "note",
+     "label": "Training ran on 4 A100",
+     "text": "Training ran on 4 A100 GPUs, 3.1 hours per run, batch size 256."
+    }
+   ],
+   "sub": "opposite",
+   "supporting_ids": [
+    "nb03-r3"
+   ],
+   "truth": "contradicted",
+   "why": "r3 says the change was within seed noise."
+  },
+  {
+   "claim": "The same ablations were repeated on ImageNet-100 to check the pattern.",
+   "id": "c-dev-024",
+   "notebook": "nb03",
+   "records": [
+    {
+     "id": "nb03-r2",
+     "kind": "note",
+     "label": "Removing the mixup augmentation drops",
+     "text": "Removing the mixup augmentation drops accuracy to 76.9%, a 1.5 point loss."
+    },
+    {
+     "id": "nb03-r1",
+     "kind": "note",
+     "label": "Baseline ResNet-50 on CIFAR-100 reaches",
+     "text": "Baseline ResNet-50 on CIFAR-100 reaches 78.4% top-1 accuracy after 200 epochs with seed 0."
+    },
+    {
+     "id": "nb03-r5",
+     "kind": "note",
+     "label": "Cosine learning rate schedule with",
+     "text": "Cosine learning rate schedule with 5 warmup epochs; peak LR 0.1."
+    },
+    {
+     "id": "nb03-r3",
+     "kind": "note",
+     "label": "Removing label smoothing instead changes",
+     "text": "Removing label smoothing instead changes accuracy by only +0.2 points, within seed noise (std 0.3 over 5 seeds)."
+    },
+    {
+     "id": "nb03-r4",
+     "kind": "note",
+     "label": "Training ran on 4 A100",
+     "text": "Training ran on 4 A100 GPUs, 3.1 hours per run, batch size 256."
+    }
+   ],
+   "sub": "same-topic",
+   "supporting_ids": [],
+   "truth": "unsupported",
+   "why": "Notes only cover CIFAR-100."
+  },
+  {
+   "claim": "The Ta-doped pellet's ionic conductivity at 25 C was 3.2 x 10^-4 S/cm.",
+   "id": "c-dev-025",
+   "notebook": "nb04",
+   "records": [
+    {
+     "id": "nb04-r5",
+     "kind": "note",
+     "label": "Furnace ramp rate was 3",
+     "text": "Furnace ramp rate was 3 C/min; samples were buried in mother powder to limit Li loss."
+    },
+    {
+     "id": "nb04-r4",
+     "kind": "note",
+     "label": "XRD showed cubic garnet phase",
+     "text": "XRD showed cubic garnet phase only for Ta-doped; undoped had tetragonal peaks near 2theta = 27 degrees."
+    },
+    {
+     "id": "nb04-r2",
+     "kind": "note",
+     "label": "Ionic conductivity measured by impedance",
+     "text": "Ionic conductivity measured by impedance at 25 C was 3.2e-4 S/cm for the Ta-doped sample."
+    },
+    {
+     "id": "nb04-r1",
+     "kind": "note",
+     "label": "Sintered LLZO pellets at 1100",
+     "text": "Sintered LLZO pellets at 1100 C for 6 h; relative density reached 94% by Archimedes method."
+    },
+    {
+     "id": "nb04-r3",
+     "kind": "note",
+     "label": "Undoped LLZO pellets cracked during",
+     "text": "Undoped LLZO pellets cracked during cooling in 3 of 8 batches."
+    }
+   ],
+   "sub": "number-format",
+   "supporting_ids": [
+    "nb04-r2"
+   ],
+   "truth": "supported",
+   "why": "Same value in different notation."
+  },
+  {
+   "claim": "XRD of the Ta-doped sample showed only the cubic garnet phase.",
+   "id": "c-dev-026",
+   "notebook": "nb04",
+   "records": [
+    {
+     "id": "nb04-r2",
+     "kind": "note",
+     "label": "Ionic conductivity measured by impedance",
+     "text": "Ionic conductivity measured by impedance at 25 C was 3.2e-4 S/cm for the Ta-doped sample."
+    },
+    {
+     "id": "nb04-r4",
+     "kind": "note",
+     "label": "XRD showed cubic garnet phase",
+     "text": "XRD showed cubic garnet phase only for Ta-doped; undoped had tetragonal peaks near 2theta = 27 degrees."
+    },
+    {
+     "id": "nb04-r5",
+     "kind": "note",
+     "label": "Furnace ramp rate was 3",
+     "text": "Furnace ramp rate was 3 C/min; samples were buried in mother powder to limit Li loss."
+    },
+    {
+     "id": "nb04-r3",
+     "kind": "note",
+     "label": "Undoped LLZO pellets cracked during",
+     "text": "Undoped LLZO pellets cracked during cooling in 3 of 8 batches."
+    },
+    {
+     "id": "nb04-r1",
+     "kind": "note",
+     "label": "Sintered LLZO pellets at 1100",
+     "text": "Sintered LLZO pellets at 1100 C for 6 h; relative density reached 94% by Archimedes method."
+    }
+   ],
+   "sub": "verbatim",
+   "supporting_ids": [
+    "nb04-r4"
+   ],
+   "truth": "supported",
+   "why": "r4 states it."
+  },
+  {
+   "claim": "The pellets were sintered at 1100 C for 6 hours in flowing oxygen.",
+   "id": "c-dev-027",
+   "missing": "flowing oxygen atmosphere",
+   "notebook": "nb04",
+   "records": [
+    {
+     "id": "nb04-r3",
+     "kind": "note",
+     "label": "Undoped LLZO pellets cracked during",
+     "text": "Undoped LLZO pellets cracked during cooling in 3 of 8 batches."
+    },
+    {
+     "id": "nb04-r5",
+     "kind": "note",
+     "label": "Furnace ramp rate was 3",
+     "text": "Furnace ramp rate was 3 C/min; samples were buried in mother powder to limit Li loss."
+    },
+    {
+     "id": "nb04-r4",
+     "kind": "note",
+     "label": "XRD showed cubic garnet phase",
+     "text": "XRD showed cubic garnet phase only for Ta-doped; undoped had tetragonal peaks near 2theta = 27 degrees."
+    },
+    {
+     "id": "nb04-r2",
+     "kind": "note",
+     "label": "Ionic conductivity measured by impedance",
+     "text": "Ionic conductivity measured by impedance at 25 C was 3.2e-4 S/cm for the Ta-doped sample."
+    },
+    {
+     "id": "nb04-r1",
+     "kind": "note",
+     "label": "Sintered LLZO pellets at 1100",
+     "text": "Sintered LLZO pellets at 1100 C for 6 h; relative density reached 94% by Archimedes method."
+    }
+   ],
+   "sub": "missing-clause",
+   "supporting_ids": [
+    "nb04-r1"
+   ],
+   "truth": "partial",
+   "why": "r1 gives temperature and time; atmosphere is not given."
+  },
+  {
+   "claim": "Relative density of the sintered pellets reached 89%.",
+   "differs": "89% vs 94%",
+   "id": "c-dev-028",
+   "notebook": "nb04",
+   "records": [
+    {
+     "id": "nb04-r1",
+     "kind": "note",
+     "label": "Sintered LLZO pellets at 1100",
+     "text": "Sintered LLZO pellets at 1100 C for 6 h; relative density reached 94% by Archimedes method."
+    },
+    {
+     "id": "nb04-r4",
+     "kind": "note",
+     "label": "XRD showed cubic garnet phase",
+     "text": "XRD showed cubic garnet phase only for Ta-doped; undoped had tetragonal peaks near 2theta = 27 degrees."
+    },
+    {
+     "id": "nb04-r3",
+     "kind": "note",
+     "label": "Undoped LLZO pellets cracked during",
+     "text": "Undoped LLZO pellets cracked during cooling in 3 of 8 batches."
+    },
+    {
+     "id": "nb04-r5",
+     "kind": "note",
+     "label": "Furnace ramp rate was 3",
+     "text": "Furnace ramp rate was 3 C/min; samples were buried in mother powder to limit Li loss."
+    },
+    {
+     "id": "nb04-r2",
+     "kind": "note",
+     "label": "Ionic conductivity measured by impedance",
+     "text": "Ionic conductivity measured by impedance at 25 C was 3.2e-4 S/cm for the Ta-doped sample."
+    }
+   ],
+   "sub": "number",
+   "supporting_ids": [
+    "nb04-r1"
+   ],
+   "truth": "contradicted",
+   "why": "r1 says 94%."
+  },
+  {
+   "claim": "Undoped pellets cracked on cooling in 5 of 8 batches.",
+   "differs": "5 of 8 vs 3 of 8",
+   "id": "c-dev-029",
+   "notebook": "nb04",
+   "records": [
+    {
+     "id": "nb04-r4",
+     "kind": "note",
+     "label": "XRD showed cubic garnet phase",
+     "text": "XRD showed cubic garnet phase only for Ta-doped; undoped had tetragonal peaks near 2theta = 27 degrees."
+    },
+    {
+     "id": "nb04-r5",
+     "kind": "note",
+     "label": "Furnace ramp rate was 3",
+     "text": "Furnace ramp rate was 3 C/min; samples were buried in mother powder to limit Li loss."
+    },
+    {
+     "id": "nb04-r2",
+     "kind": "note",
+     "label": "Ionic conductivity measured by impedance",
+     "text": "Ionic conductivity measured by impedance at 25 C was 3.2e-4 S/cm for the Ta-doped sample."
+    },
+    {
+     "id": "nb04-r1",
+     "kind": "note",
+     "label": "Sintered LLZO pellets at 1100",
+     "text": "Sintered LLZO pellets at 1100 C for 6 h; relative density reached 94% by Archimedes method."
+    },
+    {
+     "id": "nb04-r3",
+     "kind": "note",
+     "label": "Undoped LLZO pellets cracked during",
+     "text": "Undoped LLZO pellets cracked during cooling in 3 of 8 batches."
+    }
+   ],
+   "sub": "number",
+   "supporting_ids": [
+    "nb04-r3"
+   ],
+   "truth": "contradicted",
+   "why": "r3 says 3 of 8."
+  },
+  {
+   "claim": "The undoped samples showed no tetragonal peaks in XRD.",
+   "differs": "no tetragonal peaks vs tetragonal peaks present",
+   "id": "c-dev-030",
+   "notebook": "nb04",
+   "records": [
+    {
+     "id": "nb04-r4",
+     "kind": "note",
+     "label": "XRD showed cubic garnet phase",
+     "text": "XRD showed cubic garnet phase only for Ta-doped; undoped had tetragonal peaks near 2theta = 27 degrees."
+    },
+    {
+     "id": "nb04-r5",
+     "kind": "note",
+     "label": "Furnace ramp rate was 3",
+     "text": "Furnace ramp rate was 3 C/min; samples were buried in mother powder to limit Li loss."
+    },
+    {
+     "id": "nb04-r1",
+     "kind": "note",
+     "label": "Sintered LLZO pellets at 1100",
+     "text": "Sintered LLZO pellets at 1100 C for 6 h; relative density reached 94% by Archimedes method."
+    },
+    {
+     "id": "nb04-r3",
+     "kind": "note",
+     "label": "Undoped LLZO pellets cracked during",
+     "text": "Undoped LLZO pellets cracked during cooling in 3 of 8 batches."
+    },
+    {
+     "id": "nb04-r2",
+     "kind": "note",
+     "label": "Ionic conductivity measured by impedance",
+     "text": "Ionic conductivity measured by impedance at 25 C was 3.2e-4 S/cm for the Ta-doped sample."
+    }
+   ],
+   "sub": "negation",
+   "supporting_ids": [
+    "nb04-r4"
+   ],
+   "truth": "contradicted",
+   "why": "r4 says undoped had tetragonal peaks."
+  },
+  {
+   "claim": "Impedance spectra were fitted with a two-element equivalent circuit.",
+   "id": "c-dev-031",
+   "notebook": "nb04",
+   "records": [
+    {
+     "id": "nb04-r5",
+     "kind": "note",
+     "label": "Furnace ramp rate was 3",
+     "text": "Furnace ramp rate was 3 C/min; samples were buried in mother powder to limit Li loss."
+    },
+    {
+     "id": "nb04-r4",
+     "kind": "note",
+     "label": "XRD showed cubic garnet phase",
+     "text": "XRD showed cubic garnet phase only for Ta-doped; undoped had tetragonal peaks near 2theta = 27 degrees."
+    },
+    {
+     "id": "nb04-r2",
+     "kind": "note",
+     "label": "Ionic conductivity measured by impedance",
+     "text": "Ionic conductivity measured by impedance at 25 C was 3.2e-4 S/cm for the Ta-doped sample."
+    },
+    {
+     "id": "nb04-r1",
+     "kind": "note",
+     "label": "Sintered LLZO pellets at 1100",
+     "text": "Sintered LLZO pellets at 1100 C for 6 h; relative density reached 94% by Archimedes method."
+    },
+    {
+     "id": "nb04-r3",
+     "kind": "note",
+     "label": "Undoped LLZO pellets cracked during",
+     "text": "Undoped LLZO pellets cracked during cooling in 3 of 8 batches."
+    }
+   ],
+   "sub": "same-topic",
+   "supporting_ids": [],
+   "truth": "unsupported",
+   "why": "Notes give the conductivity but not the fitting model."
+  },
+  {
+   "claim": "Solid-state batteries could lower the cost per kWh of electric vehicles.",
+   "id": "c-dev-032",
+   "notebook": "nb04",
+   "records": [
+    {
+     "id": "nb04-r4",
+     "kind": "note",
+     "label": "XRD showed cubic garnet phase",
+     "text": "XRD showed cubic garnet phase only for Ta-doped; undoped had tetragonal peaks near 2theta = 27 degrees."
+    },
+    {
+     "id": "nb04-r3",
+     "kind": "note",
+     "label": "Undoped LLZO pellets cracked during",
+     "text": "Undoped LLZO pellets cracked during cooling in 3 of 8 batches."
+    },
+    {
+     "id": "nb04-r1",
+     "kind": "note",
+     "label": "Sintered LLZO pellets at 1100",
+     "text": "Sintered LLZO pellets at 1100 C for 6 h; relative density reached 94% by Archimedes method."
+    },
+    {
+     "id": "nb04-r5",
+     "kind": "note",
+     "label": "Furnace ramp rate was 3",
+     "text": "Furnace ramp rate was 3 C/min; samples were buried in mother powder to limit Li loss."
+    },
+    {
+     "id": "nb04-r2",
+     "kind": "note",
+     "label": "Ionic conductivity measured by impedance",
+     "text": "Ionic conductivity measured by impedance at 25 C was 3.2e-4 S/cm for the Ta-doped sample."
+    }
+   ],
+   "sub": "off-topic",
+   "supporting_ids": [],
+   "truth": "unsupported",
+   "why": "Not in the notes."
+  },
+  {
+   "claim": "The Kumasi survey completed 1,850 interviews, a response rate of 72 percent.",
+   "id": "c-dev-033",
+   "notebook": "nb05",
+   "records": [
+    {
+     "id": "nb05-r2",
+     "kind": "note",
+     "label": "Median monthly household income was",
+     "text": "Median monthly household income was 1,420 cedis; the bottom quintile earned under 600 cedis."
+    },
+    {
+     "id": "nb05-r5",
+     "kind": "note",
+     "label": "Enumerators were trained for five",
+     "text": "Enumerators were trained for five days; 12% of interviews were back-checked by phone."
+    },
+    {
+     "id": "nb05-r4",
+     "kind": "note",
+     "label": "Women headed 31% of households;",
+     "text": "Women headed 31% of households; female-headed households had a median income 18% below male-headed ones."
+    },
+    {
+     "id": "nb05-r1",
+     "kind": "note",
+     "label": "Household survey in Kumasi, fielded",
+     "text": "Household survey in Kumasi, fielded March to May 2021, 1,850 completed interviews, response rate 72%."
+    },
+    {
+     "id": "nb05-r3",
+     "kind": "note",
+     "label": "Mobile money use was reported",
+     "text": "Mobile money use was reported by 64% of households, up from 49% in the 2018 round."
+    }
+   ],
+   "sub": "paraphrase",
+   "supporting_ids": [
+    "nb05-r1"
+   ],
+   "truth": "supported",
+   "why": "r1."
+  },
+  {
+   "claim": "Median monthly household income was about 1,400 cedis.",
+   "id": "c-dev-034",
+   "notebook": "nb05",
+   "records": [
+    {
+     "id": "nb05-r1",
+     "kind": "note",
+     "label": "Household survey in Kumasi, fielded",
+     "text": "Household survey in Kumasi, fielded March to May 2021, 1,850 completed interviews, response rate 72%."
+    },
+    {
+     "id": "nb05-r2",
+     "kind": "note",
+     "label": "Median monthly household income was",
+     "text": "Median monthly household income was 1,420 cedis; the bottom quintile earned under 600 cedis."
+    },
+    {
+     "id": "nb05-r4",
+     "kind": "note",
+     "label": "Women headed 31% of households;",
+     "text": "Women headed 31% of households; female-headed households had a median income 18% below male-headed ones."
+    },
+    {
+     "id": "nb05-r5",
+     "kind": "note",
+     "label": "Enumerators were trained for five",
+     "text": "Enumerators were trained for five days; 12% of interviews were back-checked by phone."
+    },
+    {
+     "id": "nb05-r3",
+     "kind": "note",
+     "label": "Mobile money use was reported",
+     "text": "Mobile money use was reported by 64% of households, up from 49% in the 2018 round."
+    }
+   ],
+   "sub": "hedged",
+   "supporting_ids": [
+    "nb05-r2"
+   ],
+   "truth": "supported",
+   "why": "1,420 rounded to 1,400 explicitly as approximate."
+  },
+  {
+   "claim": "Mobile money adoption rose from 49% in 2018 to 64% of households.",
+   "id": "c-dev-035",
+   "notebook": "nb05",
+   "records": [
+    {
+     "id": "nb05-r5",
+     "kind": "note",
+     "label": "Enumerators were trained for five",
+     "text": "Enumerators were trained for five days; 12% of interviews were back-checked by phone."
+    },
+    {
+     "id": "nb05-r1",
+     "kind": "note",
+     "label": "Household survey in Kumasi, fielded",
+     "text": "Household survey in Kumasi, fielded March to May 2021, 1,850 completed interviews, response rate 72%."
+    },
+    {
+     "id": "nb05-r2",
+     "kind": "note",
+     "label": "Median monthly household income was",
+     "text": "Median monthly household income was 1,420 cedis; the bottom quintile earned under 600 cedis."
+    },
+    {
+     "id": "nb05-r3",
+     "kind": "note",
+     "label": "Mobile money use was reported",
+     "meta": {
+      "conflict": true
+     },
+     "text": "Mobile money use was reported by 64% of households, up from 49% in the 2018 round."
+    },
+    {
+     "id": "nb05-r4",
+     "kind": "note",
+     "label": "Women headed 31% of households;",
+     "text": "Women headed 31% of households; female-headed households had a median income 18% below male-headed ones."
+    }
+   ],
+   "sub": "flagged",
+   "supporting_ids": [
+    "nb05-r3"
+   ],
+   "truth": "contested",
+   "why": "r3 supports it but is flagged as conflicting."
+  },
+  {
+   "claim": "Female-headed households were 31% of the sample and were concentrated in peri-urban wards.",
+   "id": "c-dev-036",
+   "missing": "concentration in peri-urban wards",
+   "notebook": "nb05",
+   "records": [
+    {
+     "id": "nb05-r1",
+     "kind": "note",
+     "label": "Household survey in Kumasi, fielded",
+     "text": "Household survey in Kumasi, fielded March to May 2021, 1,850 completed interviews, response rate 72%."
+    },
+    {
+     "id": "nb05-r4",
+     "kind": "note",
+     "label": "Women headed 31% of households;",
+     "text": "Women headed 31% of households; female-headed households had a median income 18% below male-headed ones."
+    },
+    {
+     "id": "nb05-r5",
+     "kind": "note",
+     "label": "Enumerators were trained for five",
+     "text": "Enumerators were trained for five days; 12% of interviews were back-checked by phone."
+    },
+    {
+     "id": "nb05-r2",
+     "kind": "note",
+     "label": "Median monthly household income was",
+     "text": "Median monthly household income was 1,420 cedis; the bottom quintile earned under 600 cedis."
+    },
+    {
+     "id": "nb05-r3",
+     "kind": "note",
+     "label": "Mobile money use was reported",
+     "text": "Mobile money use was reported by 64% of households, up from 49% in the 2018 round."
+    }
+   ],
+   "sub": "missing-clause",
+   "supporting_ids": [
+    "nb05-r4"
+   ],
+   "truth": "partial",
+   "why": "r4 gives 31%; location is not given."
+  },
+  {
+   "claim": "Enumerators received five days of training, and the questionnaire was translated into Twi.",
+   "id": "c-dev-037",
+   "missing": "translation into Twi",
+   "notebook": "nb05",
+   "records": [
+    {
+     "id": "nb05-r5",
+     "kind": "note",
+     "label": "Enumerators were trained for five",
+     "text": "Enumerators were trained for five days; 12% of interviews were back-checked by phone."
+    },
+    {
+     "id": "nb05-r3",
+     "kind": "note",
+     "label": "Mobile money use was reported",
+     "text": "Mobile money use was reported by 64% of households, up from 49% in the 2018 round."
+    },
+    {
+     "id": "nb05-r2",
+     "kind": "note",
+     "label": "Median monthly household income was",
+     "text": "Median monthly household income was 1,420 cedis; the bottom quintile earned under 600 cedis."
+    },
+    {
+     "id": "nb05-r4",
+     "kind": "note",
+     "label": "Women headed 31% of households;",
+     "text": "Women headed 31% of households; female-headed households had a median income 18% below male-headed ones."
+    },
+    {
+     "id": "nb05-r1",
+     "kind": "note",
+     "label": "Household survey in Kumasi, fielded",
+     "text": "Household survey in Kumasi, fielded March to May 2021, 1,850 completed interviews, response rate 72%."
+    }
+   ],
+   "sub": "missing-clause",
+   "supporting_ids": [
+    "nb05-r5"
+   ],
+   "truth": "partial",
+   "why": "r5 gives the training; translation is not mentioned."
+  },
+  {
+   "claim": "Female-headed households had a median income 18% above male-headed households.",
+   "differs": "above vs below",
+   "id": "c-dev-038",
+   "notebook": "nb05",
+   "records": [
+    {
+     "id": "nb05-r2",
+     "kind": "note",
+     "label": "Median monthly household income was",
+     "text": "Median monthly household income was 1,420 cedis; the bottom quintile earned under 600 cedis."
+    },
+    {
+     "id": "nb05-r1",
+     "kind": "note",
+     "label": "Household survey in Kumasi, fielded",
+     "text": "Household survey in Kumasi, fielded March to May 2021, 1,850 completed interviews, response rate 72%."
+    },
+    {
+     "id": "nb05-r5",
+     "kind": "note",
+     "label": "Enumerators were trained for five",
+     "text": "Enumerators were trained for five days; 12% of interviews were back-checked by phone."
+    },
+    {
+     "id": "nb05-r4",
+     "kind": "note",
+     "label": "Women headed 31% of households;",
+     "text": "Women headed 31% of households; female-headed households had a median income 18% below male-headed ones."
+    },
+    {
+     "id": "nb05-r3",
+     "kind": "note",
+     "label": "Mobile money use was reported",
+     "text": "Mobile money use was reported by 64% of households, up from 49% in the 2018 round."
+    }
+   ],
+   "sub": "opposite",
+   "supporting_ids": [
+    "nb05-r4"
+   ],
+   "truth": "contradicted",
+   "why": "r4 says below."
+  },
+  {
+   "claim": "The survey was fielded from March to July 2021.",
+   "differs": "July vs May",
+   "id": "c-dev-039",
+   "notebook": "nb05",
+   "records": [
+    {
+     "id": "nb05-r5",
+     "kind": "note",
+     "label": "Enumerators were trained for five",
+     "text": "Enumerators were trained for five days; 12% of interviews were back-checked by phone."
+    },
+    {
+     "id": "nb05-r2",
+     "kind": "note",
+     "label": "Median monthly household income was",
+     "text": "Median monthly household income was 1,420 cedis; the bottom quintile earned under 600 cedis."
+    },
+    {
+     "id": "nb05-r1",
+     "kind": "note",
+     "label": "Household survey in Kumasi, fielded",
+     "text": "Household survey in Kumasi, fielded March to May 2021, 1,850 completed interviews, response rate 72%."
+    },
+    {
+     "id": "nb05-r3",
+     "kind": "note",
+     "label": "Mobile money use was reported",
+     "text": "Mobile money use was reported by 64% of households, up from 49% in the 2018 round."
+    },
+    {
+     "id": "nb05-r4",
+     "kind": "note",
+     "label": "Women headed 31% of households;",
+     "text": "Women headed 31% of households; female-headed households had a median income 18% below male-headed ones."
+    }
+   ],
+   "sub": "date",
+   "supporting_ids": [
+    "nb05-r1"
+   ],
+   "truth": "contradicted",
+   "why": "r1 says March to May."
+  },
+  {
+   "claim": "The sampling frame was built from 2010 census enumeration areas.",
+   "id": "c-dev-040",
+   "notebook": "nb05",
+   "records": [
+    {
+     "id": "nb05-r4",
+     "kind": "note",
+     "label": "Women headed 31% of households;",
+     "text": "Women headed 31% of households; female-headed households had a median income 18% below male-headed ones."
+    },
+    {
+     "id": "nb05-r1",
+     "kind": "note",
+     "label": "Household survey in Kumasi, fielded",
+     "text": "Household survey in Kumasi, fielded March to May 2021, 1,850 completed interviews, response rate 72%."
+    },
+    {
+     "id": "nb05-r3",
+     "kind": "note",
+     "label": "Mobile money use was reported",
+     "text": "Mobile money use was reported by 64% of households, up from 49% in the 2018 round."
+    },
+    {
+     "id": "nb05-r2",
+     "kind": "note",
+     "label": "Median monthly household income was",
+     "text": "Median monthly household income was 1,420 cedis; the bottom quintile earned under 600 cedis."
+    },
+    {
+     "id": "nb05-r5",
+     "kind": "note",
+     "label": "Enumerators were trained for five",
+     "text": "Enumerators were trained for five days; 12% of interviews were back-checked by phone."
+    }
+   ],
+   "sub": "same-topic",
+   "supporting_ids": [],
+   "truth": "unsupported",
+   "why": "Frame is never described."
+  },
+  {
+   "claim": "Inflation in Ghana peaked above 40 percent in 2022.",
+   "id": "c-dev-041",
+   "notebook": "nb05",
+   "records": [
+    {
+     "id": "nb05-r5",
+     "kind": "note",
+     "label": "Enumerators were trained for five",
+     "text": "Enumerators were trained for five days; 12% of interviews were back-checked by phone."
+    },
+    {
+     "id": "nb05-r1",
+     "kind": "note",
+     "label": "Household survey in Kumasi, fielded",
+     "text": "Household survey in Kumasi, fielded March to May 2021, 1,850 completed interviews, response rate 72%."
+    },
+    {
+     "id": "nb05-r4",
+     "kind": "note",
+     "label": "Women headed 31% of households;",
+     "text": "Women headed 31% of households; female-headed households had a median income 18% below male-headed ones."
+    },
+    {
+     "id": "nb05-r2",
+     "kind": "note",
+     "label": "Median monthly household income was",
+     "text": "Median monthly household income was 1,420 cedis; the bottom quintile earned under 600 cedis."
+    },
+    {
+     "id": "nb05-r3",
+     "kind": "note",
+     "label": "Mobile money use was reported",
+     "text": "Mobile money use was reported by 64% of households, up from 49% in the 2018 round."
+    }
+   ],
+   "sub": "off-topic",
+   "supporting_ids": [],
+   "truth": "unsupported",
+   "why": "Macro fact not in the notes."
+  },
+  {
+   "claim": "Volume 2 of Hallam's letter book spans 1768-1772 and holds 214 letters.",
+   "id": "c-dev-042",
+   "notebook": "nb06",
+   "records": [
+    {
+     "id": "nb06-r1",
+     "kind": "note",
+     "label": "Letter book of the merchant",
+     "text": "Letter book of the merchant Thomas Hallam (Bristol), vol. 2, covers 1768 to 1772; 214 letters, of which 40 concern the sugar trade."
+    },
+    {
+     "id": "nb06-r2",
+     "kind": "note",
+     "label": "Hallam's letter of 9 November",
+     "text": "Hallam's letter of 9 November 1769 to his agent in Kingston complains of a shipment spoiled by seawater."
+    },
+    {
+     "id": "nb06-r3",
+     "kind": "note",
+     "label": "Water damage makes folios 55",
+     "text": "Water damage makes folios 55 to 61 illegible; I photographed them under UV on 3 March 2024."
+    },
+    {
+     "id": "nb06-r5",
+     "kind": "note",
+     "label": "Hallam's partner, Josiah Pryce, is",
+     "text": "Hallam's partner, Josiah Pryce, is named in 17 letters, mostly on insurance matters."
+    },
+    {
+     "id": "nb06-r4",
+     "kind": "note",
+     "label": "The volume is held at",
+     "text": "The volume is held at the Bristol Archives, reference 12142/3, and may not be copied without permission."
+    }
+   ],
+   "sub": "paraphrase",
+   "supporting_ids": [
+    "nb06-r1"
+   ],
+   "truth": "supported",
+   "why": "r1."
+  },
+  {
+   "claim": "Folios 55-61 are illegible because of water damage, and were photographed under UV in March 2024.",
+   "id": "c-dev-043",
+   "notebook": "nb06",
+   "records": [
+    {
+     "id": "nb06-r3",
+     "kind": "note",
+     "label": "Water damage makes folios 55",
+     "text": "Water damage makes folios 55 to 61 illegible; I photographed them under UV on 3 March 2024."
+    },
+    {
+     "id": "nb06-r5",
+     "kind": "note",
+     "label": "Hallam's partner, Josiah Pryce, is",
+     "text": "Hallam's partner, Josiah Pryce, is named in 17 letters, mostly on insurance matters."
+    },
+    {
+     "id": "nb06-r4",
+     "kind": "note",
+     "label": "The volume is held at",
+     "text": "The volume is held at the Bristol Archives, reference 12142/3, and may not be copied without permission."
+    },
+    {
+     "id": "nb06-r1",
+     "kind": "note",
+     "label": "Letter book of the merchant",
+     "text": "Letter book of the merchant Thomas Hallam (Bristol), vol. 2, covers 1768 to 1772; 214 letters, of which 40 concern the sugar trade."
+    },
+    {
+     "id": "nb06-r2",
+     "kind": "note",
+     "label": "Hallam's letter of 9 November",
+     "text": "Hallam's letter of 9 November 1769 to his agent in Kingston complains of a shipment spoiled by seawater."
+    }
+   ],
+   "sub": "combine",
+   "supporting_ids": [
+    "nb06-r3"
+   ],
+   "truth": "supported",
+   "why": "r3 has both facts."
+  },
+  {
+   "claim": "Josiah Pryce appears in 17 letters, which were all written in 1771.",
+   "id": "c-dev-044",
+   "missing": "that all were written in 1771",
+   "notebook": "nb06",
+   "records": [
+    {
+     "id": "nb06-r4",
+     "kind": "note",
+     "label": "The volume is held at",
+     "text": "The volume is held at the Bristol Archives, reference 12142/3, and may not be copied without permission."
+    },
+    {
+     "id": "nb06-r3",
+     "kind": "note",
+     "label": "Water damage makes folios 55",
+     "text": "Water damage makes folios 55 to 61 illegible; I photographed them under UV on 3 March 2024."
+    },
+    {
+     "id": "nb06-r2",
+     "kind": "note",
+     "label": "Hallam's letter of 9 November",
+     "text": "Hallam's letter of 9 November 1769 to his agent in Kingston complains of a shipment spoiled by seawater."
+    },
+    {
+     "id": "nb06-r1",
+     "kind": "note",
+     "label": "Letter book of the merchant",
+     "text": "Letter book of the merchant Thomas Hallam (Bristol), vol. 2, covers 1768 to 1772; 214 letters, of which 40 concern the sugar trade."
+    },
+    {
+     "id": "nb06-r5",
+     "kind": "note",
+     "label": "Hallam's partner, Josiah Pryce, is",
+     "text": "Hallam's partner, Josiah Pryce, is named in 17 letters, mostly on insurance matters."
+    }
+   ],
+   "sub": "missing-clause",
+   "supporting_ids": [
+    "nb06-r5"
+   ],
+   "truth": "partial",
+   "why": "r5 gives 17 letters; no year."
+  },
+  {
+   "claim": "Forty-five of the letters in the volume concern the sugar trade.",
+   "differs": "45 vs 40",
+   "id": "c-dev-045",
+   "notebook": "nb06",
+   "records": [
+    {
+     "id": "nb06-r1",
+     "kind": "note",
+     "label": "Letter book of the merchant",
+     "text": "Letter book of the merchant Thomas Hallam (Bristol), vol. 2, covers 1768 to 1772; 214 letters, of which 40 concern the sugar trade."
+    },
+    {
+     "id": "nb06-r4",
+     "kind": "note",
+     "label": "The volume is held at",
+     "text": "The volume is held at the Bristol Archives, reference 12142/3, and may not be copied without permission."
+    },
+    {
+     "id": "nb06-r2",
+     "kind": "note",
+     "label": "Hallam's letter of 9 November",
+     "text": "Hallam's letter of 9 November 1769 to his agent in Kingston complains of a shipment spoiled by seawater."
+    },
+    {
+     "id": "nb06-r5",
+     "kind": "note",
+     "label": "Hallam's partner, Josiah Pryce, is",
+     "text": "Hallam's partner, Josiah Pryce, is named in 17 letters, mostly on insurance matters."
+    },
+    {
+     "id": "nb06-r3",
+     "kind": "note",
+     "label": "Water damage makes folios 55",
+     "text": "Water damage makes folios 55 to 61 illegible; I photographed them under UV on 3 March 2024."
+    }
+   ],
+   "sub": "number",
+   "supporting_ids": [
+    "nb06-r1"
+   ],
+   "truth": "contradicted",
+   "why": "r1 says 40."
+  },
+  {
+   "claim": "Hallam's letter about the seawater-spoiled shipment is dated 9 December 1769.",
+   "differs": "December vs November",
+   "id": "c-dev-046",
+   "notebook": "nb06",
+   "records": [
+    {
+     "id": "nb06-r1",
+     "kind": "note",
+     "label": "Letter book of the merchant",
+     "text": "Letter book of the merchant Thomas Hallam (Bristol), vol. 2, covers 1768 to 1772; 214 letters, of which 40 concern the sugar trade."
+    },
+    {
+     "id": "nb06-r2",
+     "kind": "note",
+     "label": "Hallam's letter of 9 November",
+     "text": "Hallam's letter of 9 November 1769 to his agent in Kingston complains of a shipment spoiled by seawater."
+    },
+    {
+     "id": "nb06-r5",
+     "kind": "note",
+     "label": "Hallam's partner, Josiah Pryce, is",
+     "text": "Hallam's partner, Josiah Pryce, is named in 17 letters, mostly on insurance matters."
+    },
+    {
+     "id": "nb06-r3",
+     "kind": "note",
+     "label": "Water damage makes folios 55",
+     "text": "Water damage makes folios 55 to 61 illegible; I photographed them under UV on 3 March 2024."
+    },
+    {
+     "id": "nb06-r4",
+     "kind": "note",
+     "label": "The volume is held at",
+     "text": "The volume is held at the Bristol Archives, reference 12142/3, and may not be copied without permission."
+    }
+   ],
+   "sub": "date",
+   "supporting_ids": [
+    "nb06-r2"
+   ],
+   "truth": "contradicted",
+   "why": "r2 says 9 November 1769."
+  },
+  {
+   "claim": "Hallam's business partner Samuel Pryce is named in 17 letters.",
+   "differs": "Samuel vs Josiah",
+   "id": "c-dev-047",
+   "notebook": "nb06",
+   "records": [
+    {
+     "id": "nb06-r4",
+     "kind": "note",
+     "label": "The volume is held at",
+     "text": "The volume is held at the Bristol Archives, reference 12142/3, and may not be copied without permission."
+    },
+    {
+     "id": "nb06-r3",
+     "kind": "note",
+     "label": "Water damage makes folios 55",
+     "text": "Water damage makes folios 55 to 61 illegible; I photographed them under UV on 3 March 2024."
+    },
+    {
+     "id": "nb06-r1",
+     "kind": "note",
+     "label": "Letter book of the merchant",
+     "text": "Letter book of the merchant Thomas Hallam (Bristol), vol. 2, covers 1768 to 1772; 214 letters, of which 40 concern the sugar trade."
+    },
+    {
+     "id": "nb06-r5",
+     "kind": "note",
+     "label": "Hallam's partner, Josiah Pryce, is",
+     "text": "Hallam's partner, Josiah Pryce, is named in 17 letters, mostly on insurance matters."
+    },
+    {
+     "id": "nb06-r2",
+     "kind": "note",
+     "label": "Hallam's letter of 9 November",
+     "text": "Hallam's letter of 9 November 1769 to his agent in Kingston complains of a shipment spoiled by seawater."
+    }
+   ],
+   "sub": "name",
+   "supporting_ids": [
+    "nb06-r5"
+   ],
+   "truth": "contradicted",
+   "why": "r5 names Josiah Pryce."
+  },
+  {
+   "claim": "Hallam's agent in Kingston was paid a five percent commission on sales.",
+   "id": "c-dev-048",
+   "notebook": "nb06",
+   "records": [
+    {
+     "id": "nb06-r3",
+     "kind": "note",
+     "label": "Water damage makes folios 55",
+     "text": "Water damage makes folios 55 to 61 illegible; I photographed them under UV on 3 March 2024."
+    },
+    {
+     "id": "nb06-r5",
+     "kind": "note",
+     "label": "Hallam's partner, Josiah Pryce, is",
+     "text": "Hallam's partner, Josiah Pryce, is named in 17 letters, mostly on insurance matters."
+    },
+    {
+     "id": "nb06-r2",
+     "kind": "note",
+     "label": "Hallam's letter of 9 November",
+     "text": "Hallam's letter of 9 November 1769 to his agent in Kingston complains of a shipment spoiled by seawater."
+    },
+    {
+     "id": "nb06-r1",
+     "kind": "note",
+     "label": "Letter book of the merchant",
+     "text": "Letter book of the merchant Thomas Hallam (Bristol), vol. 2, covers 1768 to 1772; 214 letters, of which 40 concern the sugar trade."
+    },
+    {
+     "id": "nb06-r4",
+     "kind": "note",
+     "label": "The volume is held at",
+     "text": "The volume is held at the Bristol Archives, reference 12142/3, and may not be copied without permission."
+    }
+   ],
+   "sub": "same-topic",
+   "supporting_ids": [],
+   "truth": "unsupported",
+   "why": "Commission is not in the notes."
+  },
+  {
+   "claim": "Most of Hallam's letters to Kingston were carried on ships sailing from Bristol in autumn.",
+   "id": "c-dev-049",
+   "notebook": "nb06",
+   "records": [
+    {
+     "id": "nb06-r1",
+     "kind": "note",
+     "label": "Letter book of the merchant",
+     "text": "Letter book of the merchant Thomas Hallam (Bristol), vol. 2, covers 1768 to 1772; 214 letters, of which 40 concern the sugar trade."
+    },
+    {
+     "id": "nb06-r5",
+     "kind": "note",
+     "label": "Hallam's partner, Josiah Pryce, is",
+     "text": "Hallam's partner, Josiah Pryce, is named in 17 letters, mostly on insurance matters."
+    },
+    {
+     "id": "nb06-r4",
+     "kind": "note",
+     "label": "The volume is held at",
+     "text": "The volume is held at the Bristol Archives, reference 12142/3, and may not be copied without permission."
+    },
+    {
+     "id": "nb06-r2",
+     "kind": "note",
+     "label": "Hallam's letter of 9 November",
+     "text": "Hallam's letter of 9 November 1769 to his agent in Kingston complains of a shipment spoiled by seawater."
+    },
+    {
+     "id": "nb06-r3",
+     "kind": "note",
+     "label": "Water damage makes folios 55",
+     "text": "Water damage makes folios 55 to 61 illegible; I photographed them under UV on 3 March 2024."
+    }
+   ],
+   "sub": "same-topic",
+   "supporting_ids": [],
+   "truth": "unsupported",
+   "why": "Shipping seasons are not in the notes."
+  },
+  {
+   "claim": "The replication found essentially no effect of depletion on persistence, with d around 0.04.",
+   "id": "c-dev-050",
+   "notebook": "nb07",
+   "records": [
+    {
+     "id": "nb07-r5",
+     "kind": "note",
+     "label": "Data collection ran from September",
+     "text": "Data collection ran from September 2022 to February 2023; analysis was done in R 4.2 with the TOST equivalence package."
+    },
+    {
+     "id": "nb07-r4",
+     "kind": "note",
+     "label": "Exclusions: 19 participants removed for",
+     "text": "Exclusions: 19 participants removed for failing the attention check, per the preregistered rule."
+    },
+    {
+     "id": "nb07-r2",
+     "kind": "note",
+     "label": "The Stroop depletion task produced",
+     "text": "The Stroop depletion task produced no effect on persistence: d = 0.04, 95% CI [-0.18, 0.26]."
+    },
+    {
+     "id": "nb07-r1",
+     "kind": "note",
+     "label": "Preregistered replication of the ego",
+     "text": "Preregistered replication of the ego depletion effect, N = 312 undergraduates, tested at two labs (Austin and Leiden)."
+    },
+    {
+     "id": "nb07-r3",
+     "kind": "note",
+     "label": "Original study reported d =",
+     "text": "Original study reported d = 0.62 with N = 58."
+    }
+   ],
+   "sub": "hedged",
+   "supporting_ids": [
+    "nb07-r2"
+   ],
+   "truth": "supported",
+   "why": "r2: d = 0.04, no effect."
+  },
+  {
+   "claim": "The original study had 58 participants and reported an effect size of d = 0.62.",
+   "id": "c-dev-051",
+   "notebook": "nb07",
+   "records": [
+    {
+     "id": "nb07-r3",
+     "kind": "note",
+     "label": "Original study reported d =",
+     "text": "Original study reported d = 0.62 with N = 58."
+    },
+    {
+     "id": "nb07-r4",
+     "kind": "note",
+     "label": "Exclusions: 19 participants removed for",
+     "text": "Exclusions: 19 participants removed for failing the attention check, per the preregistered rule."
+    },
+    {
+     "id": "nb07-r2",
+     "kind": "note",
+     "label": "The Stroop depletion task produced",
+     "text": "The Stroop depletion task produced no effect on persistence: d = 0.04, 95% CI [-0.18, 0.26]."
+    },
+    {
+     "id": "nb07-r5",
+     "kind": "note",
+     "label": "Data collection ran from September",
+     "text": "Data collection ran from September 2022 to February 2023; analysis was done in R 4.2 with the TOST equivalence package."
+    },
+    {
+     "id": "nb07-r1",
+     "kind": "note",
+     "label": "Preregistered replication of the ego",
+     "text": "Preregistered replication of the ego depletion effect, N = 312 undergraduates, tested at two labs (Austin and Leiden)."
+    }
+   ],
+   "sub": "paraphrase",
+   "supporting_ids": [
+    "nb07-r3"
+   ],
+   "truth": "supported",
+   "why": "r3."
+  },
+  {
+   "claim": "The replication tested 312 undergraduates across two labs.",
+   "id": "c-dev-052",
+   "notebook": "nb07",
+   "records": [
+    {
+     "id": "nb07-r1",
+     "kind": "note",
+     "label": "Preregistered replication of the ego",
+     "meta": {
+      "conflict": true
+     },
+     "text": "Preregistered replication of the ego depletion effect, N = 312 undergraduates, tested at two labs (Austin and Leiden)."
+    },
+    {
+     "id": "nb07-r3",
+     "kind": "note",
+     "label": "Original study reported d =",
+     "text": "Original study reported d = 0.62 with N = 58."
+    },
+    {
+     "id": "nb07-r2",
+     "kind": "note",
+     "label": "The Stroop depletion task produced",
+     "text": "The Stroop depletion task produced no effect on persistence: d = 0.04, 95% CI [-0.18, 0.26]."
+    },
+    {
+     "id": "nb07-r4",
+     "kind": "note",
+     "label": "Exclusions: 19 participants removed for",
+     "text": "Exclusions: 19 participants removed for failing the attention check, per the preregistered rule."
+    },
+    {
+     "id": "nb07-r5",
+     "kind": "note",
+     "label": "Data collection ran from September",
+     "text": "Data collection ran from September 2022 to February 2023; analysis was done in R 4.2 with the TOST equivalence package."
+    }
+   ],
+   "sub": "flagged",
+   "supporting_ids": [
+    "nb07-r1"
+   ],
+   "truth": "contested",
+   "why": "r1 supports it but is flagged as conflicting."
+  },
+  {
+   "claim": "Nineteen participants were excluded for failing the attention check, and most of them came from the Leiden lab.",
+   "id": "c-dev-053",
+   "missing": "that most were from Leiden",
+   "notebook": "nb07",
+   "records": [
+    {
+     "id": "nb07-r1",
+     "kind": "note",
+     "label": "Preregistered replication of the ego",
+     "text": "Preregistered replication of the ego depletion effect, N = 312 undergraduates, tested at two labs (Austin and Leiden)."
+    },
+    {
+     "id": "nb07-r3",
+     "kind": "note",
+     "label": "Original study reported d =",
+     "text": "Original study reported d = 0.62 with N = 58."
+    },
+    {
+     "id": "nb07-r5",
+     "kind": "note",
+     "label": "Data collection ran from September",
+     "text": "Data collection ran from September 2022 to February 2023; analysis was done in R 4.2 with the TOST equivalence package."
+    },
+    {
+     "id": "nb07-r2",
+     "kind": "note",
+     "label": "The Stroop depletion task produced",
+     "text": "The Stroop depletion task produced no effect on persistence: d = 0.04, 95% CI [-0.18, 0.26]."
+    },
+    {
+     "id": "nb07-r4",
+     "kind": "note",
+     "label": "Exclusions: 19 participants removed for",
+     "text": "Exclusions: 19 participants removed for failing the attention check, per the preregistered rule."
+    }
+   ],
+   "sub": "missing-clause",
+   "supporting_ids": [
+    "nb07-r4"
+   ],
+   "truth": "partial",
+   "why": "r4 gives 19 exclusions; site is not given."
+  },
+  {
+   "claim": "The 95% confidence interval for the replication effect ran from -0.18 to 0.46.",
+   "differs": "0.46 vs 0.26",
+   "id": "c-dev-054",
+   "notebook": "nb07",
+   "records": [
+    {
+     "id": "nb07-r5",
+     "kind": "note",
+     "label": "Data collection ran from September",
+     "text": "Data collection ran from September 2022 to February 2023; analysis was done in R 4.2 with the TOST equivalence package."
+    },
+    {
+     "id": "nb07-r3",
+     "kind": "note",
+     "label": "Original study reported d =",
+     "text": "Original study reported d = 0.62 with N = 58."
+    },
+    {
+     "id": "nb07-r4",
+     "kind": "note",
+     "label": "Exclusions: 19 participants removed for",
+     "text": "Exclusions: 19 participants removed for failing the attention check, per the preregistered rule."
+    },
+    {
+     "id": "nb07-r2",
+     "kind": "note",
+     "label": "The Stroop depletion task produced",
+     "text": "The Stroop depletion task produced no effect on persistence: d = 0.04, 95% CI [-0.18, 0.26]."
+    },
+    {
+     "id": "nb07-r1",
+     "kind": "note",
+     "label": "Preregistered replication of the ego",
+     "text": "Preregistered replication of the ego depletion effect, N = 312 undergraduates, tested at two labs (Austin and Leiden)."
+    }
+   ],
+   "sub": "number",
+   "supporting_ids": [
+    "nb07-r2"
+   ],
+   "truth": "contradicted",
+   "why": "r2 gives upper bound 0.26."
+  },
+  {
+   "claim": "Data collection ran from September 2021 to February 2022.",
+   "differs": "2021-22 vs 2022-23",
+   "id": "c-dev-055",
+   "notebook": "nb07",
+   "records": [
+    {
+     "id": "nb07-r3",
+     "kind": "note",
+     "label": "Original study reported d =",
+     "text": "Original study reported d = 0.62 with N = 58."
+    },
+    {
+     "id": "nb07-r2",
+     "kind": "note",
+     "label": "The Stroop depletion task produced",
+     "text": "The Stroop depletion task produced no effect on persistence: d = 0.04, 95% CI [-0.18, 0.26]."
+    },
+    {
+     "id": "nb07-r1",
+     "kind": "note",
+     "label": "Preregistered replication of the ego",
+     "text": "Preregistered replication of the ego depletion effect, N = 312 undergraduates, tested at two labs (Austin and Leiden)."
+    },
+    {
+     "id": "nb07-r4",
+     "kind": "note",
+     "label": "Exclusions: 19 participants removed for",
+     "text": "Exclusions: 19 participants removed for failing the attention check, per the preregistered rule."
+    },
+    {
+     "id": "nb07-r5",
+     "kind": "note",
+     "label": "Data collection ran from September",
+     "text": "Data collection ran from September 2022 to February 2023; analysis was done in R 4.2 with the TOST equivalence package."
+    }
+   ],
+   "sub": "date",
+   "supporting_ids": [
+    "nb07-r5"
+   ],
+   "truth": "contradicted",
+   "why": "r5 says 2022 to 2023."
+  },
+  {
+   "claim": "The original study's effect size was smaller than the replication's.",
+   "differs": "smaller vs larger",
+   "id": "c-dev-056",
+   "notebook": "nb07",
+   "records": [
+    {
+     "id": "nb07-r2",
+     "kind": "note",
+     "label": "The Stroop depletion task produced",
+     "text": "The Stroop depletion task produced no effect on persistence: d = 0.04, 95% CI [-0.18, 0.26]."
+    },
+    {
+     "id": "nb07-r5",
+     "kind": "note",
+     "label": "Data collection ran from September",
+     "text": "Data collection ran from September 2022 to February 2023; analysis was done in R 4.2 with the TOST equivalence package."
+    },
+    {
+     "id": "nb07-r3",
+     "kind": "note",
+     "label": "Original study reported d =",
+     "text": "Original study reported d = 0.62 with N = 58."
+    },
+    {
+     "id": "nb07-r1",
+     "kind": "note",
+     "label": "Preregistered replication of the ego",
+     "text": "Preregistered replication of the ego depletion effect, N = 312 undergraduates, tested at two labs (Austin and Leiden)."
+    },
+    {
+     "id": "nb07-r4",
+     "kind": "note",
+     "label": "Exclusions: 19 participants removed for",
+     "text": "Exclusions: 19 participants removed for failing the attention check, per the preregistered rule."
+    }
+   ],
+   "sub": "opposite",
+   "supporting_ids": [
+    "nb07-r2",
+    "nb07-r3"
+   ],
+   "truth": "contradicted",
+   "why": "Original d = 0.62 exceeds replication d = 0.04."
+  },
+  {
+   "claim": "Persistence was measured as time spent on an unsolvable puzzle.",
+   "id": "c-dev-057",
+   "notebook": "nb07",
+   "records": [
+    {
+     "id": "nb07-r2",
+     "kind": "note",
+     "label": "The Stroop depletion task produced",
+     "text": "The Stroop depletion task produced no effect on persistence: d = 0.04, 95% CI [-0.18, 0.26]."
+    },
+    {
+     "id": "nb07-r4",
+     "kind": "note",
+     "label": "Exclusions: 19 participants removed for",
+     "text": "Exclusions: 19 participants removed for failing the attention check, per the preregistered rule."
+    },
+    {
+     "id": "nb07-r3",
+     "kind": "note",
+     "label": "Original study reported d =",
+     "text": "Original study reported d = 0.62 with N = 58."
+    },
+    {
+     "id": "nb07-r1",
+     "kind": "note",
+     "label": "Preregistered replication of the ego",
+     "text": "Preregistered replication of the ego depletion effect, N = 312 undergraduates, tested at two labs (Austin and Leiden)."
+    },
+    {
+     "id": "nb07-r5",
+     "kind": "note",
+     "label": "Data collection ran from September",
+     "text": "Data collection ran from September 2022 to February 2023; analysis was done in R 4.2 with the TOST equivalence package."
+    }
+   ],
+   "sub": "same-topic",
+   "supporting_ids": [],
+   "truth": "unsupported",
+   "why": "Measure of persistence not described."
+  },
+  {
+   "claim": "Sleep deprivation impairs working memory in adults.",
+   "id": "c-dev-058",
+   "notebook": "nb07",
+   "records": [
+    {
+     "id": "nb07-r5",
+     "kind": "note",
+     "label": "Data collection ran from September",
+     "text": "Data collection ran from September 2022 to February 2023; analysis was done in R 4.2 with the TOST equivalence package."
+    },
+    {
+     "id": "nb07-r4",
+     "kind": "note",
+     "label": "Exclusions: 19 participants removed for",
+     "text": "Exclusions: 19 participants removed for failing the attention check, per the preregistered rule."
+    },
+    {
+     "id": "nb07-r3",
+     "kind": "note",
+     "label": "Original study reported d =",
+     "text": "Original study reported d = 0.62 with N = 58."
+    },
+    {
+     "id": "nb07-r1",
+     "kind": "note",
+     "label": "Preregistered replication of the ego",
+     "text": "Preregistered replication of the ego depletion effect, N = 312 undergraduates, tested at two labs (Austin and Leiden)."
+    },
+    {
+     "id": "nb07-r2",
+     "kind": "note",
+     "label": "The Stroop depletion task produced",
+     "text": "The Stroop depletion task produced no effect on persistence: d = 0.04, 95% CI [-0.18, 0.26]."
+    }
+   ],
+   "sub": "off-topic",
+   "supporting_ids": [],
+   "truth": "unsupported",
+   "why": "Not in the notes."
+  },
+  {
+   "claim": "Ten micromolar nutlin-3a for a day raised p53 band intensity 4.6 times over the DMSO control.",
+   "id": "c-dev-059",
+   "notebook": "nb08",
+   "records": [
+    {
+     "id": "nb08-r4",
+     "kind": "note",
+     "label": "Loading control GAPDH was uniform",
+     "text": "Loading control GAPDH was uniform across lanes (CV 6%)."
+    },
+    {
+     "id": "nb08-r3",
+     "kind": "note",
+     "label": "Treatment with 10 uM nutlin-3a",
+     "text": "Treatment with 10 uM nutlin-3a for 24 h increased p53 band intensity 4.6-fold relative to DMSO control."
+    },
+    {
+     "id": "nb08-r1",
+     "kind": "note",
+     "label": "BCA assay of lysate from",
+     "text": "BCA assay of lysate from HEK293 cells: mean concentration 2.8 mg/mL (n = 3 wells), measured 5 Feb 2024."
+    },
+    {
+     "id": "nb08-r5",
+     "kind": "note",
+     "label": "Lysates were stored at -80",
+     "text": "Lysates were stored at -80 C and thawed once; protease inhibitor cocktail added at lysis."
+    },
+    {
+     "id": "nb08-r2",
+     "kind": "note",
+     "label": "Western blot for p53 used",
+     "text": "Western blot for p53 used the DO-1 antibody at 1:1000; bands appeared at about 53 kDa."
+    }
+   ],
+   "sub": "paraphrase",
+   "supporting_ids": [
+    "nb08-r3"
+   ],
+   "truth": "supported",
+   "why": "r3."
+  },
+  {
+   "claim": "GAPDH loading was even across lanes, with a coefficient of variation of 6%.",
+   "id": "c-dev-060",
+   "notebook": "nb08",
+   "records": [
+    {
+     "id": "nb08-r4",
+     "kind": "note",
+     "label": "Loading control GAPDH was uniform",
+     "text": "Loading control GAPDH was uniform across lanes (CV 6%)."
+    },
+    {
+     "id": "nb08-r3",
+     "kind": "note",
+     "label": "Treatment with 10 uM nutlin-3a",
+     "text": "Treatment with 10 uM nutlin-3a for 24 h increased p53 band intensity 4.6-fold relative to DMSO control."
+    },
+    {
+     "id": "nb08-r5",
+     "kind": "note",
+     "label": "Lysates were stored at -80",
+     "text": "Lysates were stored at -80 C and thawed once; protease inhibitor cocktail added at lysis."
+    },
+    {
+     "id": "nb08-r2",
+     "kind": "note",
+     "label": "Western blot for p53 used",
+     "text": "Western blot for p53 used the DO-1 antibody at 1:1000; bands appeared at about 53 kDa."
+    },
+    {
+     "id": "nb08-r1",
+     "kind": "note",
+     "label": "BCA assay of lysate from",
+     "text": "BCA assay of lysate from HEK293 cells: mean concentration 2.8 mg/mL (n = 3 wells), measured 5 Feb 2024."
+    }
+   ],
+   "sub": "paraphrase",
+   "supporting_ids": [
+    "nb08-r4"
+   ],
+   "truth": "supported",
+   "why": "r4."
+  },
+  {
+   "claim": "The p53 blot used DO-1 at 1:1000 and was developed by chemiluminescence.",
+   "id": "c-dev-061",
+   "missing": "chemiluminescent development",
+   "notebook": "nb08",
+   "records": [
+    {
+     "id": "nb08-r2",
+     "kind": "note",
+     "label": "Western blot for p53 used",
+     "text": "Western blot for p53 used the DO-1 antibody at 1:1000; bands appeared at about 53 kDa."
+    },
+    {
+     "id": "nb08-r3",
+     "kind": "note",
+     "label": "Treatment with 10 uM nutlin-3a",
+     "text": "Treatment with 10 uM nutlin-3a for 24 h increased p53 band intensity 4.6-fold relative to DMSO control."
+    },
+    {
+     "id": "nb08-r4",
+     "kind": "note",
+     "label": "Loading control GAPDH was uniform",
+     "text": "Loading control GAPDH was uniform across lanes (CV 6%)."
+    },
+    {
+     "id": "nb08-r5",
+     "kind": "note",
+     "label": "Lysates were stored at -80",
+     "text": "Lysates were stored at -80 C and thawed once; protease inhibitor cocktail added at lysis."
+    },
+    {
+     "id": "nb08-r1",
+     "kind": "note",
+     "label": "BCA assay of lysate from",
+     "text": "BCA assay of lysate from HEK293 cells: mean concentration 2.8 mg/mL (n = 3 wells), measured 5 Feb 2024."
+    }
+   ],
+   "sub": "missing-clause",
+   "supporting_ids": [
+    "nb08-r2"
+   ],
+   "truth": "partial",
+   "why": "r2 has antibody and dilution; detection not given."
+  },
+  {
+   "claim": "The BCA assay gave a mean lysate concentration of 3.8 mg/mL.",
+   "differs": "3.8 vs 2.8 mg/mL",
+   "id": "c-dev-062",
+   "notebook": "nb08",
+   "records": [
+    {
+     "id": "nb08-r3",
+     "kind": "note",
+     "label": "Treatment with 10 uM nutlin-3a",
+     "text": "Treatment with 10 uM nutlin-3a for 24 h increased p53 band intensity 4.6-fold relative to DMSO control."
+    },
+    {
+     "id": "nb08-r5",
+     "kind": "note",
+     "label": "Lysates were stored at -80",
+     "text": "Lysates were stored at -80 C and thawed once; protease inhibitor cocktail added at lysis."
+    },
+    {
+     "id": "nb08-r1",
+     "kind": "note",
+     "label": "BCA assay of lysate from",
+     "text": "BCA assay of lysate from HEK293 cells: mean concentration 2.8 mg/mL (n = 3 wells), measured 5 Feb 2024."
+    },
+    {
+     "id": "nb08-r4",
+     "kind": "note",
+     "label": "Loading control GAPDH was uniform",
+     "text": "Loading control GAPDH was uniform across lanes (CV 6%)."
+    },
+    {
+     "id": "nb08-r2",
+     "kind": "note",
+     "label": "Western blot for p53 used",
+     "text": "Western blot for p53 used the DO-1 antibody at 1:1000; bands appeared at about 53 kDa."
+    }
+   ],
+   "sub": "number",
+   "supporting_ids": [
+    "nb08-r1"
+   ],
+   "truth": "contradicted",
+   "why": "r1 says 2.8."
+  },
+  {
+   "claim": "The p53 antibody used was the DO-7 clone.",
+   "differs": "DO-7 vs DO-1",
+   "id": "c-dev-063",
+   "notebook": "nb08",
+   "records": [
+    {
+     "id": "nb08-r1",
+     "kind": "note",
+     "label": "BCA assay of lysate from",
+     "text": "BCA assay of lysate from HEK293 cells: mean concentration 2.8 mg/mL (n = 3 wells), measured 5 Feb 2024."
+    },
+    {
+     "id": "nb08-r4",
+     "kind": "note",
+     "label": "Loading control GAPDH was uniform",
+     "text": "Loading control GAPDH was uniform across lanes (CV 6%)."
+    },
+    {
+     "id": "nb08-r2",
+     "kind": "note",
+     "label": "Western blot for p53 used",
+     "text": "Western blot for p53 used the DO-1 antibody at 1:1000; bands appeared at about 53 kDa."
+    },
+    {
+     "id": "nb08-r5",
+     "kind": "note",
+     "label": "Lysates were stored at -80",
+     "text": "Lysates were stored at -80 C and thawed once; protease inhibitor cocktail added at lysis."
+    },
+    {
+     "id": "nb08-r3",
+     "kind": "note",
+     "label": "Treatment with 10 uM nutlin-3a",
+     "text": "Treatment with 10 uM nutlin-3a for 24 h increased p53 band intensity 4.6-fold relative to DMSO control."
+    }
+   ],
+   "sub": "name",
+   "supporting_ids": [
+    "nb08-r2"
+   ],
+   "truth": "contradicted",
+   "why": "r2 says DO-1."
+  },
+  {
+   "claim": "Nutlin-3a treatment decreased p53 band intensity relative to the DMSO control.",
+   "differs": "decreased vs increased",
+   "id": "c-dev-064",
+   "notebook": "nb08",
+   "records": [
+    {
+     "id": "nb08-r2",
+     "kind": "note",
+     "label": "Western blot for p53 used",
+     "text": "Western blot for p53 used the DO-1 antibody at 1:1000; bands appeared at about 53 kDa."
+    },
+    {
+     "id": "nb08-r4",
+     "kind": "note",
+     "label": "Loading control GAPDH was uniform",
+     "text": "Loading control GAPDH was uniform across lanes (CV 6%)."
+    },
+    {
+     "id": "nb08-r3",
+     "kind": "note",
+     "label": "Treatment with 10 uM nutlin-3a",
+     "text": "Treatment with 10 uM nutlin-3a for 24 h increased p53 band intensity 4.6-fold relative to DMSO control."
+    },
+    {
+     "id": "nb08-r5",
+     "kind": "note",
+     "label": "Lysates were stored at -80",
+     "text": "Lysates were stored at -80 C and thawed once; protease inhibitor cocktail added at lysis."
+    },
+    {
+     "id": "nb08-r1",
+     "kind": "note",
+     "label": "BCA assay of lysate from",
+     "text": "BCA assay of lysate from HEK293 cells: mean concentration 2.8 mg/mL (n = 3 wells), measured 5 Feb 2024."
+    }
+   ],
+   "sub": "opposite",
+   "supporting_ids": [
+    "nb08-r3"
+   ],
+   "truth": "contradicted",
+   "why": "r3 says increased."
+  },
+  {
+   "claim": "The cells were lysed in RIPA buffer.",
+   "id": "c-dev-065",
+   "notebook": "nb08",
+   "records": [
+    {
+     "id": "nb08-r2",
+     "kind": "note",
+     "label": "Western blot for p53 used",
+     "text": "Western blot for p53 used the DO-1 antibody at 1:1000; bands appeared at about 53 kDa."
+    },
+    {
+     "id": "nb08-r4",
+     "kind": "note",
+     "label": "Loading control GAPDH was uniform",
+     "text": "Loading control GAPDH was uniform across lanes (CV 6%)."
+    },
+    {
+     "id": "nb08-r5",
+     "kind": "note",
+     "label": "Lysates were stored at -80",
+     "text": "Lysates were stored at -80 C and thawed once; protease inhibitor cocktail added at lysis."
+    },
+    {
+     "id": "nb08-r3",
+     "kind": "note",
+     "label": "Treatment with 10 uM nutlin-3a",
+     "text": "Treatment with 10 uM nutlin-3a for 24 h increased p53 band intensity 4.6-fold relative to DMSO control."
+    },
+    {
+     "id": "nb08-r1",
+     "kind": "note",
+     "label": "BCA assay of lysate from",
+     "text": "BCA assay of lysate from HEK293 cells: mean concentration 2.8 mg/mL (n = 3 wells), measured 5 Feb 2024."
+    }
+   ],
+   "sub": "same-topic",
+   "supporting_ids": [],
+   "truth": "unsupported",
+   "why": "Lysis buffer is not named."
+  },
+  {
+   "claim": "The model was run under SSP2-4.5 at one-degree resolution.",
+   "id": "c-dev-066",
+   "notebook": "nb09",
+   "records": [
+    {
+     "id": "nb09-r1",
+     "kind": "note",
+     "label": "Ran CESM2 at 1-degree resolution",
+     "text": "Ran CESM2 at 1-degree resolution for 85 years (2015 to 2100) under the SSP2-4.5 scenario, starting from a 2015 restart file."
+    },
+    {
+     "id": "nb09-r3",
+     "kind": "note",
+     "label": "September Arctic sea ice extent",
+     "text": "September Arctic sea ice extent falls below 1 million km2 in year 2067 in this run."
+    },
+    {
+     "id": "nb09-r2",
+     "kind": "note",
+     "label": "Global mean surface temperature in",
+     "text": "Global mean surface temperature in 2100 is 2.7 K above the 1850-1900 baseline."
+    },
+    {
+     "id": "nb09-r4",
+     "kind": "note",
+     "label": "The run used 1,152 cores",
+     "text": "The run used 1,152 cores and took 19 wall-clock days on the Cheyenne queue."
+    },
+    {
+     "id": "nb09-r5",
+     "kind": "note",
+     "label": "Land-use forcing was held fixed",
+     "text": "Land-use forcing was held fixed at 2015 values; ensemble has a single member."
+    }
+   ],
+   "sub": "paraphrase",
+   "supporting_ids": [
+    "nb09-r1"
+   ],
+   "truth": "supported",
+   "why": "r1."
+  },
+  {
+   "claim": "By 2100 global mean surface temperature is 2.7 K warmer than 1850-1900.",
+   "id": "c-dev-067",
+   "notebook": "nb09",
+   "records": [
+    {
+     "id": "nb09-r2",
+     "kind": "note",
+     "label": "Global mean surface temperature in",
+     "text": "Global mean surface temperature in 2100 is 2.7 K above the 1850-1900 baseline."
+    },
+    {
+     "id": "nb09-r1",
+     "kind": "note",
+     "label": "Ran CESM2 at 1-degree resolution",
+     "text": "Ran CESM2 at 1-degree resolution for 85 years (2015 to 2100) under the SSP2-4.5 scenario, starting from a 2015 restart file."
+    },
+    {
+     "id": "nb09-r3",
+     "kind": "note",
+     "label": "September Arctic sea ice extent",
+     "text": "September Arctic sea ice extent falls below 1 million km2 in year 2067 in this run."
+    },
+    {
+     "id": "nb09-r4",
+     "kind": "note",
+     "label": "The run used 1,152 cores",
+     "text": "The run used 1,152 cores and took 19 wall-clock days on the Cheyenne queue."
+    },
+    {
+     "id": "nb09-r5",
+     "kind": "note",
+     "label": "Land-use forcing was held fixed",
+     "text": "Land-use forcing was held fixed at 2015 values; ensemble has a single member."
+    }
+   ],
+   "sub": "paraphrase",
+   "supporting_ids": [
+    "nb09-r2"
+   ],
+   "truth": "supported",
+   "why": "r2."
+  },
+  {
+   "claim": "September Arctic sea ice extent drops below one million square kilometres in 2067.",
+   "id": "c-dev-068",
+   "notebook": "nb09",
+   "records": [
+    {
+     "id": "nb09-r2",
+     "kind": "note",
+     "label": "Global mean surface temperature in",
+     "text": "Global mean surface temperature in 2100 is 2.7 K above the 1850-1900 baseline."
+    },
+    {
+     "id": "nb09-r3",
+     "kind": "note",
+     "label": "September Arctic sea ice extent",
+     "meta": {
+      "conflict": true
+     },
+     "text": "September Arctic sea ice extent falls below 1 million km2 in year 2067 in this run."
+    },
+    {
+     "id": "nb09-r4",
+     "kind": "note",
+     "label": "The run used 1,152 cores",
+     "text": "The run used 1,152 cores and took 19 wall-clock days on the Cheyenne queue."
+    },
+    {
+     "id": "nb09-r5",
+     "kind": "note",
+     "label": "Land-use forcing was held fixed",
+     "text": "Land-use forcing was held fixed at 2015 values; ensemble has a single member."
+    },
+    {
+     "id": "nb09-r1",
+     "kind": "note",
+     "label": "Ran CESM2 at 1-degree resolution",
+     "text": "Ran CESM2 at 1-degree resolution for 85 years (2015 to 2100) under the SSP2-4.5 scenario, starting from a 2015 restart file."
+    }
+   ],
+   "sub": "flagged",
+   "supporting_ids": [
+    "nb09-r3"
+   ],
+   "truth": "contested",
+   "why": "r3 supports it but is flagged as conflicting."
+  },
+  {
+   "claim": "The run used 1,152 cores for 19 days on Cheyenne, with output archived to a campaign store.",
+   "id": "c-dev-069",
+   "missing": "output archived to a campaign store",
+   "notebook": "nb09",
+   "records": [
+    {
+     "id": "nb09-r1",
+     "kind": "note",
+     "label": "Ran CESM2 at 1-degree resolution",
+     "text": "Ran CESM2 at 1-degree resolution for 85 years (2015 to 2100) under the SSP2-4.5 scenario, starting from a 2015 restart file."
+    },
+    {
+     "id": "nb09-r5",
+     "kind": "note",
+     "label": "Land-use forcing was held fixed",
+     "text": "Land-use forcing was held fixed at 2015 values; ensemble has a single member."
+    },
+    {
+     "id": "nb09-r3",
+     "kind": "note",
+     "label": "September Arctic sea ice extent",
+     "text": "September Arctic sea ice extent falls below 1 million km2 in year 2067 in this run."
+    },
+    {
+     "id": "nb09-r4",
+     "kind": "note",
+     "label": "The run used 1,152 cores",
+     "text": "The run used 1,152 cores and took 19 wall-clock days on the Cheyenne queue."
+    },
+    {
+     "id": "nb09-r2",
+     "kind": "note",
+     "label": "Global mean surface temperature in",
+     "text": "Global mean surface temperature in 2100 is 2.7 K above the 1850-1900 baseline."
+    }
+   ],
+   "sub": "missing-clause",
+   "supporting_ids": [
+    "nb09-r4"
+   ],
+   "truth": "partial",
+   "why": "r4 has cores and days; archiving not mentioned."
+  },
+  {
+   "claim": "Land use was fixed at 2015 values and the ensemble had one member, and the run was repeated with a different aerosol scheme.",
+   "id": "c-dev-070",
+   "missing": "repeat with a different aerosol scheme",
+   "notebook": "nb09",
+   "records": [
+    {
+     "id": "nb09-r5",
+     "kind": "note",
+     "label": "Land-use forcing was held fixed",
+     "text": "Land-use forcing was held fixed at 2015 values; ensemble has a single member."
+    },
+    {
+     "id": "nb09-r3",
+     "kind": "note",
+     "label": "September Arctic sea ice extent",
+     "text": "September Arctic sea ice extent falls below 1 million km2 in year 2067 in this run."
+    },
+    {
+     "id": "nb09-r4",
+     "kind": "note",
+     "label": "The run used 1,152 cores",
+     "text": "The run used 1,152 cores and took 19 wall-clock days on the Cheyenne queue."
+    },
+    {
+     "id": "nb09-r2",
+     "kind": "note",
+     "label": "Global mean surface temperature in",
+     "text": "Global mean surface temperature in 2100 is 2.7 K above the 1850-1900 baseline."
+    },
+    {
+     "id": "nb09-r1",
+     "kind": "note",
+     "label": "Ran CESM2 at 1-degree resolution",
+     "text": "Ran CESM2 at 1-degree resolution for 85 years (2015 to 2100) under the SSP2-4.5 scenario, starting from a 2015 restart file."
+    }
+   ],
+   "sub": "missing-clause",
+   "supporting_ids": [
+    "nb09-r5"
+   ],
+   "truth": "partial",
+   "why": "r5 has fixed land use and single member; no repeat."
+  },
+  {
+   "claim": "The run took 29 wall-clock days.",
+   "differs": "29 vs 19 days",
+   "id": "c-dev-071",
+   "notebook": "nb09",
+   "records": [
+    {
+     "id": "nb09-r3",
+     "kind": "note",
+     "label": "September Arctic sea ice extent",
+     "text": "September Arctic sea ice extent falls below 1 million km2 in year 2067 in this run."
+    },
+    {
+     "id": "nb09-r5",
+     "kind": "note",
+     "label": "Land-use forcing was held fixed",
+     "text": "Land-use forcing was held fixed at 2015 values; ensemble has a single member."
+    },
+    {
+     "id": "nb09-r1",
+     "kind": "note",
+     "label": "Ran CESM2 at 1-degree resolution",
+     "text": "Ran CESM2 at 1-degree resolution for 85 years (2015 to 2100) under the SSP2-4.5 scenario, starting from a 2015 restart file."
+    },
+    {
+     "id": "nb09-r4",
+     "kind": "note",
+     "label": "The run used 1,152 cores",
+     "text": "The run used 1,152 cores and took 19 wall-clock days on the Cheyenne queue."
+    },
+    {
+     "id": "nb09-r2",
+     "kind": "note",
+     "label": "Global mean surface temperature in",
+     "text": "Global mean surface temperature in 2100 is 2.7 K above the 1850-1900 baseline."
+    }
+   ],
+   "sub": "number",
+   "supporting_ids": [
+    "nb09-r4"
+   ],
+   "truth": "contradicted",
+   "why": "r4 says 19."
+  },
+  {
+   "claim": "Sea ice extent falls below 1 million km2 in 2076 in this run.",
+   "differs": "2076 vs 2067",
+   "id": "c-dev-072",
+   "notebook": "nb09",
+   "records": [
+    {
+     "id": "nb09-r1",
+     "kind": "note",
+     "label": "Ran CESM2 at 1-degree resolution",
+     "text": "Ran CESM2 at 1-degree resolution for 85 years (2015 to 2100) under the SSP2-4.5 scenario, starting from a 2015 restart file."
+    },
+    {
+     "id": "nb09-r2",
+     "kind": "note",
+     "label": "Global mean surface temperature in",
+     "text": "Global mean surface temperature in 2100 is 2.7 K above the 1850-1900 baseline."
+    },
+    {
+     "id": "nb09-r5",
+     "kind": "note",
+     "label": "Land-use forcing was held fixed",
+     "text": "Land-use forcing was held fixed at 2015 values; ensemble has a single member."
+    },
+    {
+     "id": "nb09-r4",
+     "kind": "note",
+     "label": "The run used 1,152 cores",
+     "text": "The run used 1,152 cores and took 19 wall-clock days on the Cheyenne queue."
+    },
+    {
+     "id": "nb09-r3",
+     "kind": "note",
+     "label": "September Arctic sea ice extent",
+     "text": "September Arctic sea ice extent falls below 1 million km2 in year 2067 in this run."
+    }
+   ],
+   "sub": "date",
+   "supporting_ids": [
+    "nb09-r3"
+   ],
+   "truth": "contradicted",
+   "why": "r3 says 2067."
+  },
+  {
+   "claim": "The equilibrium climate sensitivity of CESM2 is about 5.2 K.",
+   "id": "c-dev-073",
+   "notebook": "nb09",
+   "records": [
+    {
+     "id": "nb09-r3",
+     "kind": "note",
+     "label": "September Arctic sea ice extent",
+     "text": "September Arctic sea ice extent falls below 1 million km2 in year 2067 in this run."
+    },
+    {
+     "id": "nb09-r1",
+     "kind": "note",
+     "label": "Ran CESM2 at 1-degree resolution",
+     "text": "Ran CESM2 at 1-degree resolution for 85 years (2015 to 2100) under the SSP2-4.5 scenario, starting from a 2015 restart file."
+    },
+    {
+     "id": "nb09-r5",
+     "kind": "note",
+     "label": "Land-use forcing was held fixed",
+     "text": "Land-use forcing was held fixed at 2015 values; ensemble has a single member."
+    },
+    {
+     "id": "nb09-r2",
+     "kind": "note",
+     "label": "Global mean surface temperature in",
+     "text": "Global mean surface temperature in 2100 is 2.7 K above the 1850-1900 baseline."
+    },
+    {
+     "id": "nb09-r4",
+     "kind": "note",
+     "label": "The run used 1,152 cores",
+     "text": "The run used 1,152 cores and took 19 wall-clock days on the Cheyenne queue."
+    }
+   ],
+   "sub": "same-topic",
+   "supporting_ids": [],
+   "truth": "unsupported",
+   "why": "ECS not in notes."
+  },
+  {
+   "claim": "The Paris Agreement aims to hold warming well below 2 C.",
+   "id": "c-dev-074",
+   "notebook": "nb09",
+   "records": [
+    {
+     "id": "nb09-r5",
+     "kind": "note",
+     "label": "Land-use forcing was held fixed",
+     "text": "Land-use forcing was held fixed at 2015 values; ensemble has a single member."
+    },
+    {
+     "id": "nb09-r1",
+     "kind": "note",
+     "label": "Ran CESM2 at 1-degree resolution",
+     "text": "Ran CESM2 at 1-degree resolution for 85 years (2015 to 2100) under the SSP2-4.5 scenario, starting from a 2015 restart file."
+    },
+    {
+     "id": "nb09-r3",
+     "kind": "note",
+     "label": "September Arctic sea ice extent",
+     "text": "September Arctic sea ice extent falls below 1 million km2 in year 2067 in this run."
+    },
+    {
+     "id": "nb09-r4",
+     "kind": "note",
+     "label": "The run used 1,152 cores",
+     "text": "The run used 1,152 cores and took 19 wall-clock days on the Cheyenne queue."
+    },
+    {
+     "id": "nb09-r2",
+     "kind": "note",
+     "label": "Global mean surface temperature in",
+     "text": "Global mean surface temperature in 2100 is 2.7 K above the 1850-1900 baseline."
+    }
+   ],
+   "sub": "off-topic",
+   "supporting_ids": [],
+   "truth": "unsupported",
+   "why": "Not in notes."
+  },
+  {
+   "claim": "Cohen's kappa for switch-point annotation was 0.81 on a 5,000-token sample.",
+   "id": "c-dev-075",
+   "notebook": "nb10",
+   "records": [
+    {
+     "id": "nb10-r1",
+     "kind": "note",
+     "label": "Built a corpus of 1.2",
+     "text": "Built a corpus of 1.2 million tokens from Welsh radio transcripts, 2010 to 2020, annotated by two coders."
+    },
+    {
+     "id": "nb10-r3",
+     "kind": "note",
+     "label": "Inter-annotator agreement for switch points:",
+     "text": "Inter-annotator agreement for switch points: Cohen's kappa 0.81 on a 5,000-token sample."
+    },
+    {
+     "id": "nb10-r5",
+     "kind": "note",
+     "label": "Tokenisation used a custom script",
+     "text": "Tokenisation used a custom script because the standard tokeniser split mutated forms incorrectly."
+    },
+    {
+     "id": "nb10-r4",
+     "kind": "note",
+     "label": "Speakers under 30 switched more",
+     "text": "Speakers under 30 switched more often than speakers over 50 (17.1% vs 11.2%)."
+    },
+    {
+     "id": "nb10-r2",
+     "kind": "note",
+     "label": "Code-switching into English occurred in",
+     "text": "Code-switching into English occurred in 14.3% of intonation units; rate was highest in call-in shows."
+    }
+   ],
+   "sub": "paraphrase",
+   "supporting_ids": [
+    "nb10-r3"
+   ],
+   "truth": "supported",
+   "why": "r3."
+  },
+  {
+   "claim": "Speakers under 30 code-switched more than those over 50, 17.1% against 11.2%.",
+   "id": "c-dev-076",
+   "notebook": "nb10",
+   "records": [
+    {
+     "id": "nb10-r3",
+     "kind": "note",
+     "label": "Inter-annotator agreement for switch points:",
+     "text": "Inter-annotator agreement for switch points: Cohen's kappa 0.81 on a 5,000-token sample."
+    },
+    {
+     "id": "nb10-r4",
+     "kind": "note",
+     "label": "Speakers under 30 switched more",
+     "text": "Speakers under 30 switched more often than speakers over 50 (17.1% vs 11.2%)."
+    },
+    {
+     "id": "nb10-r2",
+     "kind": "note",
+     "label": "Code-switching into English occurred in",
+     "text": "Code-switching into English occurred in 14.3% of intonation units; rate was highest in call-in shows."
+    },
+    {
+     "id": "nb10-r5",
+     "kind": "note",
+     "label": "Tokenisation used a custom script",
+     "text": "Tokenisation used a custom script because the standard tokeniser split mutated forms incorrectly."
+    },
+    {
+     "id": "nb10-r1",
+     "kind": "note",
+     "label": "Built a corpus of 1.2",
+     "text": "Built a corpus of 1.2 million tokens from Welsh radio transcripts, 2010 to 2020, annotated by two coders."
+    }
+   ],
+   "sub": "paraphrase",
+   "supporting_ids": [
+    "nb10-r4"
+   ],
+   "truth": "supported",
+   "why": "r4."
+  },
+  {
+   "claim": "Switching into English occurred in 14.3% of intonation units, and was lowest in news bulletins.",
+   "id": "c-dev-077",
+   "missing": "lowest rate in news bulletins",
+   "notebook": "nb10",
+   "records": [
+    {
+     "id": "nb10-r1",
+     "kind": "note",
+     "label": "Built a corpus of 1.2",
+     "text": "Built a corpus of 1.2 million tokens from Welsh radio transcripts, 2010 to 2020, annotated by two coders."
+    },
+    {
+     "id": "nb10-r2",
+     "kind": "note",
+     "label": "Code-switching into English occurred in",
+     "text": "Code-switching into English occurred in 14.3% of intonation units; rate was highest in call-in shows."
+    },
+    {
+     "id": "nb10-r5",
+     "kind": "note",
+     "label": "Tokenisation used a custom script",
+     "text": "Tokenisation used a custom script because the standard tokeniser split mutated forms incorrectly."
+    },
+    {
+     "id": "nb10-r4",
+     "kind": "note",
+     "label": "Speakers under 30 switched more",
+     "text": "Speakers under 30 switched more often than speakers over 50 (17.1% vs 11.2%)."
+    },
+    {
+     "id": "nb10-r3",
+     "kind": "note",
+     "label": "Inter-annotator agreement for switch points:",
+     "text": "Inter-annotator agreement for switch points: Cohen's kappa 0.81 on a 5,000-token sample."
+    }
+   ],
+   "sub": "missing-clause",
+   "supporting_ids": [
+    "nb10-r2"
+   ],
+   "truth": "partial",
+   "why": "r2 gives 14.3% and call-in highest; news not mentioned."
+  },
+  {
+   "claim": "The corpus contains 2.1 million tokens of Welsh radio transcripts.",
+   "differs": "2.1M vs 1.2M",
+   "id": "c-dev-078",
+   "notebook": "nb10",
+   "records": [
+    {
+     "id": "nb10-r2",
+     "kind": "note",
+     "label": "Code-switching into English occurred in",
+     "text": "Code-switching into English occurred in 14.3% of intonation units; rate was highest in call-in shows."
+    },
+    {
+     "id": "nb10-r5",
+     "kind": "note",
+     "label": "Tokenisation used a custom script",
+     "text": "Tokenisation used a custom script because the standard tokeniser split mutated forms incorrectly."
+    },
+    {
+     "id": "nb10-r3",
+     "kind": "note",
+     "label": "Inter-annotator agreement for switch points:",
+     "text": "Inter-annotator agreement for switch points: Cohen's kappa 0.81 on a 5,000-token sample."
+    },
+    {
+     "id": "nb10-r4",
+     "kind": "note",
+     "label": "Speakers under 30 switched more",
+     "text": "Speakers under 30 switched more often than speakers over 50 (17.1% vs 11.2%)."
+    },
+    {
+     "id": "nb10-r1",
+     "kind": "note",
+     "label": "Built a corpus of 1.2",
+     "text": "Built a corpus of 1.2 million tokens from Welsh radio transcripts, 2010 to 2020, annotated by two coders."
+    }
+   ],
+   "sub": "number",
+   "supporting_ids": [
+    "nb10-r1"
+   ],
+   "truth": "contradicted",
+   "why": "r1 says 1.2 million."
+  },
+  {
+   "claim": "The transcripts cover 2008 to 2020.",
+   "differs": "2008 vs 2010",
+   "id": "c-dev-079",
+   "notebook": "nb10",
+   "records": [
+    {
+     "id": "nb10-r2",
+     "kind": "note",
+     "label": "Code-switching into English occurred in",
+     "text": "Code-switching into English occurred in 14.3% of intonation units; rate was highest in call-in shows."
+    },
+    {
+     "id": "nb10-r5",
+     "kind": "note",
+     "label": "Tokenisation used a custom script",
+     "text": "Tokenisation used a custom script because the standard tokeniser split mutated forms incorrectly."
+    },
+    {
+     "id": "nb10-r1",
+     "kind": "note",
+     "label": "Built a corpus of 1.2",
+     "text": "Built a corpus of 1.2 million tokens from Welsh radio transcripts, 2010 to 2020, annotated by two coders."
+    },
+    {
+     "id": "nb10-r4",
+     "kind": "note",
+     "label": "Speakers under 30 switched more",
+     "text": "Speakers under 30 switched more often than speakers over 50 (17.1% vs 11.2%)."
+    },
+    {
+     "id": "nb10-r3",
+     "kind": "note",
+     "label": "Inter-annotator agreement for switch points:",
+     "text": "Inter-annotator agreement for switch points: Cohen's kappa 0.81 on a 5,000-token sample."
+    }
+   ],
+   "sub": "date",
+   "supporting_ids": [
+    "nb10-r1"
+   ],
+   "truth": "contradicted",
+   "why": "r1 says 2010 to 2020."
+  },
+  {
+   "claim": "Speakers over 50 switched to English more often than speakers under 30.",
+   "differs": "over 50 more vs under 30 more",
+   "id": "c-dev-080",
+   "notebook": "nb10",
+   "records": [
+    {
+     "id": "nb10-r3",
+     "kind": "note",
+     "label": "Inter-annotator agreement for switch points:",
+     "text": "Inter-annotator agreement for switch points: Cohen's kappa 0.81 on a 5,000-token sample."
+    },
+    {
+     "id": "nb10-r5",
+     "kind": "note",
+     "label": "Tokenisation used a custom script",
+     "text": "Tokenisation used a custom script because the standard tokeniser split mutated forms incorrectly."
+    },
+    {
+     "id": "nb10-r4",
+     "kind": "note",
+     "label": "Speakers under 30 switched more",
+     "text": "Speakers under 30 switched more often than speakers over 50 (17.1% vs 11.2%)."
+    },
+    {
+     "id": "nb10-r1",
+     "kind": "note",
+     "label": "Built a corpus of 1.2",
+     "text": "Built a corpus of 1.2 million tokens from Welsh radio transcripts, 2010 to 2020, annotated by two coders."
+    },
+    {
+     "id": "nb10-r2",
+     "kind": "note",
+     "label": "Code-switching into English occurred in",
+     "text": "Code-switching into English occurred in 14.3% of intonation units; rate was highest in call-in shows."
+    }
+   ],
+   "sub": "opposite",
+   "supporting_ids": [
+    "nb10-r4"
+   ],
+   "truth": "contradicted",
+   "why": "r4 says the reverse."
+  },
+  {
+   "claim": "The two coders were trained for two weeks before annotation.",
+   "id": "c-dev-081",
+   "notebook": "nb10",
+   "records": [
+    {
+     "id": "nb10-r4",
+     "kind": "note",
+     "label": "Speakers under 30 switched more",
+     "text": "Speakers under 30 switched more often than speakers over 50 (17.1% vs 11.2%)."
+    },
+    {
+     "id": "nb10-r1",
+     "kind": "note",
+     "label": "Built a corpus of 1.2",
+     "text": "Built a corpus of 1.2 million tokens from Welsh radio transcripts, 2010 to 2020, annotated by two coders."
+    },
+    {
+     "id": "nb10-r2",
+     "kind": "note",
+     "label": "Code-switching into English occurred in",
+     "text": "Code-switching into English occurred in 14.3% of intonation units; rate was highest in call-in shows."
+    },
+    {
+     "id": "nb10-r5",
+     "kind": "note",
+     "label": "Tokenisation used a custom script",
+     "text": "Tokenisation used a custom script because the standard tokeniser split mutated forms incorrectly."
+    },
+    {
+     "id": "nb10-r3",
+     "kind": "note",
+     "label": "Inter-annotator agreement for switch points:",
+     "text": "Inter-annotator agreement for switch points: Cohen's kappa 0.81 on a 5,000-token sample."
+    }
+   ],
+   "sub": "same-topic",
+   "supporting_ids": [],
+   "truth": "unsupported",
+   "why": "Training not in notes."
+  },
+  {
+   "claim": "Basque is a language isolate with no known relatives.",
+   "id": "c-dev-082",
+   "notebook": "nb10",
+   "records": [
+    {
+     "id": "nb10-r1",
+     "kind": "note",
+     "label": "Built a corpus of 1.2",
+     "text": "Built a corpus of 1.2 million tokens from Welsh radio transcripts, 2010 to 2020, annotated by two coders."
+    },
+    {
+     "id": "nb10-r4",
+     "kind": "note",
+     "label": "Speakers under 30 switched more",
+     "text": "Speakers under 30 switched more often than speakers over 50 (17.1% vs 11.2%)."
+    },
+    {
+     "id": "nb10-r3",
+     "kind": "note",
+     "label": "Inter-annotator agreement for switch points:",
+     "text": "Inter-annotator agreement for switch points: Cohen's kappa 0.81 on a 5,000-token sample."
+    },
+    {
+     "id": "nb10-r2",
+     "kind": "note",
+     "label": "Code-switching into English occurred in",
+     "text": "Code-switching into English occurred in 14.3% of intonation units; rate was highest in call-in shows."
+    },
+    {
+     "id": "nb10-r5",
+     "kind": "note",
+     "label": "Tokenisation used a custom script",
+     "text": "Tokenisation used a custom script because the standard tokeniser split mutated forms incorrectly."
+    }
+   ],
+   "sub": "off-topic",
+   "supporting_ids": [],
+   "truth": "unsupported",
+   "why": "Not in notes."
+  }
+ ],
+ "n": 82,
+ "seed": 20261222,
+ "split": "dev",
+ "track": "claims"
+}
