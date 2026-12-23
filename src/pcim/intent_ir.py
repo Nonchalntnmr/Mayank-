@@ -286,11 +286,11 @@ def partition(spec: dict, request: str | None, after_answer: bool) -> tuple[list
     second = interps[1]["p"] if len(interps) > 1 and interps[1]["p"] is not None else 0.0
     fires = None
     if top is None and len(interps) > 1:
-        fires = "several readings of the request, none with a probability"
+        fires = ic.UNRATED_READINGS
     elif top is not None and top < ic.GOAL_MIN_P:
-        fires = f"the most likely reading has p={top:.2f} (< {ic.GOAL_MIN_P})"
+        fires = ic.low_reading(top)
     elif top is not None and len(interps) > 1 and top - second < ic.GOAL_MIN_MARGIN:
-        fires = f"two readings are close (p={top:.2f} vs {second:.2f})"
+        fires = ic.close_readings(top, second)
     if fires:
         q = (spec.get("questions") or [None])[0] or (
             "Did you mean: " + " — or — ".join(i["goal"] for i in interps[:3]) + "?" if len(interps) > 1 else None)
@@ -493,7 +493,7 @@ def build_ir(rec: dict, *, workspace: dict | None = None, workspace_known: bool 
                     budget_source)
     flags += [f"no_step_for_ci_outcome: {o.id}" for o in outcomes if o.by != "you" and not o.served_by_steps]
     if sum(i["p"] for i in spec.get("interpretations") or [] if i["p"] is not None) > 1.05:
-        flags.append("readings_overfull: the model's reading probabilities sum to more than 1")   # the prompt asks <= 1
+        flags.append("readings_overfull: the model's ratings of its readings sum to more than 1")   # the prompt asks <= 1
     for k in MODEL_GRANT_FIELDS:
         if k in (model_fields or ()):
             flags.append(f"ignored_model_field: {k}")
@@ -526,7 +526,7 @@ def validate_ir(ir: IntentIR) -> list[Violation]:
         bad("V1", "objective", "id, goal and request are required")
     ps = [r.p for r in o.readings if r.p is not None]
     if any(not (0.0 <= p <= 1.0) for p in ps):
-        bad("V2", "objective.readings", "a probability outside [0, 1]")
+        bad("V2", "objective.readings", "a reading rated outside [0, 1]")
     ids = {"outcome": [x.id for x in ir.outcomes], "check": [c.id for c in ir.verification],
            "assumption": [a.id for a in ir.assumptions], "node": [n.id for n in ir.graph.nodes]}
     for k, lst in ids.items():

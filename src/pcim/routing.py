@@ -169,7 +169,7 @@ _CODE = _rx(r"```", r"\btraceback\b", r"\bstack trace\b", r"\b\w+\.(py|ts|tsx|js
 class Requirement:
     tier: int
     task_type: str
-    task_type_p: float
+    task_type_p: float   # intent.classify_task's keyword score for task_type: a weight, not a probability
     domains: list[str]
     est_input_tokens: int
     est_output_tokens: int
@@ -336,7 +336,7 @@ class RoutePlan:
             cost = "unknown" if c.est_cost_usd is None else f"~${c.est_cost_usd:.4f}"
             note = _cost_note(c.entry)
             lines.append(f"Route: {c.entry.label}: {self.reason}.")
-            lines.append(f"  Needs: {r.tier_name} · {r.task_type} task (p={r.task_type_p})"
+            lines.append(f"  Needs: {r.tier_name} · {r.task_type} task (keyword score {r.task_type_p})"
                          + (f" · {', '.join(r.domains)}" if r.domains else "") + f" · {'; '.join(r.signals)}")
             lines.append(f"  Estimate: {cost}{f' ({note})' if note else ''} · ~{r.est_input_tokens + r.est_output_tokens:,}"
                          f" tokens{f' of {c.capability.context_window:,}' if c.capability.context_window else ''}"

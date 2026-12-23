@@ -5,7 +5,8 @@ MAYANK hands the sentence to ALTER's intent compiler (intent_compiler.py: one ro
 validated by code, intent preserved, gated), and the result is an objective the person can read in one look:
 
     goal          what they want, as the compiler read it
-    readings      when the sentence can mean more than one thing: each reading with its probability; the gate
+    readings      when the sentence can mean more than one thing: each reading with the model's own rating of it
+                  (not a measured probability); the gate
                   asks when the top reading is below 0.6 or within 0.2 of the next (intent divergence)
     outcomes      what they asked to end up with; each says whether MAYANK can do it or it is theirs to do
     done when     the success criteria: the objective is complete only when every outcome is met
