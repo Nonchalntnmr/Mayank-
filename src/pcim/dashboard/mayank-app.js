@@ -3906,7 +3906,7 @@ const EVENT_PLAIN = {
   "task.finish": "finished a task", "task.cancel": "a task was cancelled", "task.undo": "undid a task",
   "task.expired": "a task's approval ran out", "task.duplicate": "left out a repeated task", "task.not_started": "a task did not start",
   "task.tests_interrupted": "a test run was interrupted", "task.reconciled": "a change cut short by a crash was checked against the file", "task.blocked_at_execution": "a task was stopped before it ran",
-  "run.start": "started a run", "run.done": "finished a run", "run.update": "a run moved on",
+  "run.start": "started a run", "run.done": "finished a run", "run.unaudited": "could not write a run to the audit chain", "run.update": "a run moved on",
   "model.call": "asked a model", "model.start": "began asking a model", "model.error": "a model call failed",
   "memory.used": "drew on your memory",
   "memory.write": "remembered something", "memory.correct": "corrected a memory", "memory.delete": "deleted a memory",
