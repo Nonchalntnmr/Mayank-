@@ -111,3 +111,12 @@ def test_now_shows_what_only_your_own_reasons_kept_quiet_and_lets_you_reopen_it(
     js = (DASH / "mayank-app.js").read_text()
     assert "Kept quiet only by your own earlier reasons" in js and "by_your_reasons" in js
     assert "/reopen`" in js and "data-reopen-why" in js
+
+
+def test_the_record_shows_what_you_expected_and_lets_you_stop_with_an_outcome():
+    """Parity with the terminal: prediction and outcome in Mind, a late prediction marked after results, stop with
+    held or failed, and 'what would change your mind' in the decision form."""
+    js = (DASH / "mayank-app.js").read_text()
+    assert "What you expected" in js and "given before any result" in js and "/prediction`" in js
+    assert 'data-outcome="held"' in js and 'data-outcome="failed"' in js and "outcome: b.dataset.outcome" in js
+    assert "data-unless" in js and "...(unless ? { unless } : {})" in js
