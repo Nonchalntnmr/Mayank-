@@ -83,11 +83,20 @@ Ranked. Each item has a root cause, an acceptance criterion and its status.
    (`goals.py:836`).
    - Accept when: a test lists every path that calls a model or writes a file and shows each one goes through the
      egress and identity checks.
-   - Status: **open, narrower.**
-     - #265 runs the identity check on approved plans as well as goals: the files a plan wrote are scanned, and the
-       result carries a warning.
-     - The kernel and plain ask still have no identity check.
-     - The egress guard still covers memory items only.
+   - Status: **fixed** (#265 for plans, then #268).
+     - `tests/test_one_gate.py` lists the 10 calls of a model outside the adapters, each with what it sends and where
+       its checks are. Memory goes only through the egress guard, and the whole payload through the credential check
+       before the call. The experiments' harnesses and one fixed probe are named as such.
+     - The same test shows the four executors reach a model only through those calls. Nothing outside the adapters
+       makes a provider's client, and the phone line's memory goes through the guard. A new call fails until it is
+       listed.
+     - A model changes a file only with `write_file`, which only the queue carries out. Since #268 the queue runs the
+       identity check on every write: agent sessions in the terminal, on the page and through the API, goals and
+       plans. The kernel reaches the tool only by starting a goal; plain ask never does.
+     - The audit's wording was off. The kernel and plain ask write no file of their own; the unchecked writes were
+       agent sessions outside goals and plans.
+     - Still true: the guard decides about memory items. File contents a session reads pass the credential
+       tripwire and the workspace's provider grant, not the guard.
 5. **Model-written test code runs on the host by default, unconfined** (`sandbox.py`).
    - Accept when: runs are confined by default where Seatbelt or bubblewrap exists, receipts say "confined", and a
      test covers it.
@@ -135,6 +144,8 @@ Ranked. Each item has a root cause, an acceptance criterion and its status.
 
 | change | measured | PR |
 |---|---|---|
+| Every write gets the identity check; every model call and the write path are listed with their checks | 29 tests; with the queue's check taken out, 5 of them fail | #268 |
+| The iOS prototype reads the whole record | 18 Swift tests on macOS; not built for iOS (no Xcode) | #266 |
 | Approved plans get the identity check goals had | 5 tests: an identifier in a written file is reported by label, never by value; a clean file gives no warning; a failed check is said | #265 |
 | Code and docs drift is gated | the gate fails on `be11f68` (the `neural` extra) and on a planted orphan module | #264 |
 | The local page runs no third-party code (hands local, strict CSP) | Chromium: tracker loads under the policy, CDN refused | #262 |
@@ -178,8 +189,7 @@ fix. In summary:
 ### 9. Next highest-impact action
 
 1. **Recruit the pilot (owner).** It is the only path to item 1.
-2. **Engineering:** item 4, one gate for every path that calls a model or writes a file. #265 covered plans; the
-   kernel and plain ask remain. Then item 5, confinement by default.
+2. **Engineering:** item 5, confinement by default. Item 4 is fixed (#268).
 
 ## Production
 

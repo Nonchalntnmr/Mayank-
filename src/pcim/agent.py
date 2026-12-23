@@ -94,7 +94,8 @@ class AgentTurn:
     cost_usd: float | None  # the session's running total; None if any step was unpriced
     stop_reason: str | None = None
     usage: dict | None = None  # this turn's tokens
-    notices: list[str] = dataclasses.field(default_factory=list)  # for the person; never model text
+    notices: list[str] = dataclasses.field(default_factory=list)  # for the person; never model text (a path a model
+    #                                                                chose is shown printable only: identity_notice)
 
     def as_dict(self) -> dict:
         return dataclasses.asdict(self)
@@ -182,6 +183,9 @@ class _Withholder:
     def __init__(self, st: dict):
         self.vault = st.setdefault("withheld", [])
         self.found: list[tuple[str, str]] = []  # (source, kind) since the last flush
+        # writes since the last flush whose file holds the person's identifiers, or could not be checked
+        # (TaskQueue._identity_check); told to the person with the withheld credentials (_note_withheld)
+        self.identity: list[dict] = []
 
     @staticmethod
     def _label(e: dict) -> str:
@@ -228,6 +232,17 @@ def withheld_notice(kinds: list[str]) -> str:
     n = len(kinds)
     return (f"ALTER withheld {n} credential{'s' if n != 1 else ''} ({', '.join(dict.fromkeys(kinds))}) from the "
             "model; it saw a numbered placeholder, and the value stayed on this machine.")
+
+
+def identity_notice(x: dict) -> str:
+    """One line for the person about a file a model wrote (TaskQueue._identity_check): labels only, never a value.
+    The path is the model's choice, so it is shown with anything unprintable as "?"."""
+    path = "".join(c if c.isprintable() else "?" for c in x["path"])[:200] or "a file"
+    if x["labels"]:
+        return (f"WARNING: {path} now holds your personal identifiers ({', '.join(x['labels'])}): review it before "
+                "you commit or push.")
+    return (f"ALTER could not check {path} for your personal identifiers ({x['unchecked']}): review it before you "
+            "commit or push.")
 
 
 class Agent:
@@ -424,7 +439,7 @@ class Agent:
                 st["plan_scope"] = scope
             else:
                 st.pop("plan_scope", None)
-            st["turn_withheld"] = []
+            st["turn_withheld"], st["turn_identity"] = [], []
             w = _Withholder(st)
             self._complete_inflight(user_id, project_id, sid, st, w)
             if st["pending"]:
@@ -556,6 +571,14 @@ class Agent:
             body = json.dumps({"task_id": t.id, **res}, default=str)
             if reason:  # e.g. tests ran but failed
                 body = f"{reason}\n{body}"
+            found = (t.result or {}).get("identifiers") if t.tool == "write_file" else None
+            unchecked = (t.result or {}).get("identifiers_unchecked") if t.tool == "write_file" else None
+            if found or unchecked:  # the person is told in the transcript and the turn's notices (_note_withheld)
+                w.identity.append({"task": t.id, "path": t.args.get("path") or "", "labels": list(found or []),
+                                   "unchecked": unchecked})
+            if found:  # the model wrote them, so it is told, by label and never by value, so that it can take them out
+                body = (f"[CI: this file now holds the person's own identifiers ({', '.join(found)}). Unless they "
+                        f"asked for them there, take them out.]\n{body}")
             if len(body) > RESULT_CHARS:  # never pass a part off as the whole: say where it was cut
                 body = (body[:RESULT_CHARS - 200] + f"\n[CI: this result was cut at {RESULT_CHARS - 200} of {len(body)} "
                         "characters; it is incomplete. Ask for less, e.g. read_file with offset and limit.]")
@@ -706,13 +729,15 @@ class Agent:
         tasks = [self.queue.get(user_id, t).public() for t in touched]
         pending = list(st["pending"]["tasks"].values()) if st.get("pending") else []
         kinds = st.get("turn_withheld") or []
-        notices = [withheld_notice(kinds)] if kinds else []
+        notices = ([withheld_notice(kinds)] if kinds else []) + list(st.get("turn_identity") or [])
         return AgentTurn(sid, status, text, tasks, pending, None if st["cost_unknown"] else round(st["cost_usd"], 6),
                          stop_reason, usage, notices)
 
     def _note_withheld(self, user_id: str, project_id: str, sid: str, st: dict, w: _Withholder) -> None:
         """Record what `w` withheld since the last call: an audit event per source, with counts and kinds,
-        never a value; a line in the session's transcript; and the kinds for this turn's notice."""
+        never a value; a line in the session's transcript; and the kinds for this turn's notice. Then each file a
+        write left holding the person's identifiers (or unchecked): a transcript line and a notice, by label only. The
+        queue has already audited it (TaskQueue._identity_check)."""
         found, w.found = w.found, []
         for source in dict.fromkeys(s for s, _ in found):
             kinds = [k for s, k in found if s == source]
@@ -721,6 +746,11 @@ class Agent:
             st["display"].append({"role": "system", "at": utcnow().isoformat(),
                                   "text": f"{withheld_notice(kinds)} (in {source})"})
             st.setdefault("turn_withheld", []).extend(kinds)
+        identity, w.identity = w.identity, []
+        for x in identity:
+            line = identity_notice(x)
+            st["display"].append({"role": "system", "at": utcnow().isoformat(), "text": line})
+            st.setdefault("turn_identity", []).append(line)
 
     def resolve(self, user_id: str, task_id: str, approve: bool, reason: str = "") -> AgentTurn | dict:
         """Approve or deny a pending task; resume its session once the whole step is resolved."""
@@ -745,7 +775,7 @@ class Agent:
             if any(x.status not in TERMINAL and x.status != "succeeded" for x in tasks.values()):
                 self._save(user_id, t.project_id, t.session_id, st)
                 return self._turn(user_id, t.session_id, st, "awaiting_approval", "", [t.id])
-            st["turn_withheld"] = []
+            st["turn_withheld"], st["turn_identity"] = [], []
             w = _Withholder(st)
             results = dict(p["results"])
             results.update({tu: self._result_block(x, w) for tu, x in tasks.items()})

@@ -532,6 +532,8 @@ class TaskQueue:
                     result = self.executor.run(task_id, t.tool, t.args, spec)
                 if t.tool == "write_file" and (lineage := self.exposure(user_id, t)):
                     result["lineage"] = lineage  # the file now carries what its writer was shown (file_lineage)
+                if t.tool == "write_file":
+                    result.update(self._identity_check(user_id, t, spec))
             status, reason = "succeeded", None
             if t.tool == "run_tests" and (result.get("exit_code") != 0 or result.get("timed_out")):
                 reason = "tests timed out" if result.get("timed_out") else f"tests exited {result.get('exit_code')}"
@@ -551,6 +553,29 @@ class TaskQueue:
             self.audit.append(user_id, "task.finish", task=task_id, tool=t.tool, status=status, ms=round(ms, 1))
         if t.tool == "run_tests" and (stop := self._stop_path(task_id)) is not None:
             stop.unlink(missing_ok=True)                 # a stop request outlives no run
+
+    def _identity_check(self, user_id: str, t: Task, spec: dict) -> dict:
+        """This machine's personal identifiers in the file a write just changed (identity_guard: a model once copied
+        the owner's name into a test). The one check every write goes through, whichever path proposed it: agent
+        sessions in the terminal, on the page or through the API, goals and plans. By label, never by value, and
+        advisory: the write stands. {"identifiers": [labels]} on a hit, {"identifiers_unchecked": why} when the check
+        could not run (said, never passed quietly), {} for a clean file. Hits and failed checks are audited. It never
+        raises: the file has already changed, so nothing here may turn the write into a failure and lose its undo."""
+        try:
+            from .identity_guard import scan
+            hits = scan(spec["root"], [t.args.get("path") or ""])
+        except Exception as e:  # noqa: BLE001 - said, never silent, and the write's outcome stands
+            out, event, said = {"identifiers_unchecked": type(e).__name__}, "task.identity_unchecked", {"error": type(e).__name__}
+        else:
+            if not hits:
+                return {}
+            out, event, said = {"identifiers": hits[0]["labels"]}, "task.identifiers", {"labels": hits[0]["labels"]}
+        try:
+            self.audit.append(user_id, event, task=t.id, **said)
+        except Exception:  # noqa: BLE001 - the result still says it; the log says the audit entry is missing
+            log.exception("task %s: %s could not be written to the audit chain", t.id, event)
+            out["identity_unaudited"] = True
+        return out
 
     def _author(self, t: Task) -> dict:
         """Which provider and model proposed this task, from its session."""

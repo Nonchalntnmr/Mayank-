@@ -906,7 +906,7 @@ def _print_turn(turn) -> None:
     if d.get("pending"):
         print("  approve with: ci approve <task>   ·   refuse with: ci deny <task> \"why\"")
     for n in d.get("notices") or []:
-        print(n)
+        print(terminal_safe(n))   # a notice can name a file a model chose (agent.identity_notice)
 
 
 _CLAIMS_DONE = re.compile(r"\b(?:done|fixed|works|working now|complete[d]?|finished|all (?:the )?tests pass(?:ed)?|"
