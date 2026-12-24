@@ -1,0 +1,1452 @@
+{
+ "drawn": "2026-12-24T05:01:28.225Z",
+ "score": {
+  "retracted_alerted": "30/30",
+  "controls_alerted_retracted": "0/30",
+  "wrong_doi_accepted": "1/60",
+  "matched": "57/60",
+  "unmatched": "2/60"
+ },
+ "rows": [
+  {
+   "group": "retracted",
+   "doi": "10.1155/2022/9387484",
+   "ref": "[1] Z. Liu et al., \"Expression and Significance of D-Dimer and Fibrinogen in Hyperfibrinolysis of Elderly Patients with Bleeding after BPH Operation,\" Evidence-Based Complementary and Alternative Medicine, vol. 2022, pp. 1-5, 2022.",
+   "accepted": "10.1155/2022/9387484",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1155/2022/9387484",
+     "title": "Expression and Significance of D-Dimer and Fibrinogen in Hyperfibrinolysis of Elderly Patients with Bleeding after BPH O",
+     "refused": ""
+    },
+    {
+     "doi": "10.1155/2023/9860639",
+     "title": "Retracted: Expression and Significance of D‐Dimer and Fibrinogen in Hyperfibrinolysis of Elderly Patients with Bleeding ",
+     "refused": ""
+    },
+    {
+     "doi": "10.1155/2022/7479416",
+     "title": "Additional Acupuncture Confers a Favorable Long-Term Prognosis for Elderly Hypertensive Patients with Carotid Atheroscle",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.chemosphere.2022.136117",
+   "ref": "Wang, Z., Chu, Y., Chang, H., Xie, P., Zhang, C., & Li, F. (2022). Advanced insights on removal of antibiotics by microalgae-bacteria consortia: A state-of-the-art review and emerging prospects. Chemosphere, 307, 136117.",
+   "accepted": "10.1016/j.chemosphere.2022.136117",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.chemosphere.2022.136117",
+     "title": "RETRACTED: Advanced insights on removal of antibiotics by microalgae-bacteria consortia: A state-of-the-art review and e",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.chemosphere.2024.143865",
+     "title": "Retraction notice to “Advanced insights on removal of antibiotics by microalgae-bacteria consortia: A state-of-the-art r",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1016/j.biortech.2022.126892",
+     "title": "Insights into the microalgae-bacteria consortia treating swine wastewater: Symbiotic mechanism and resistance genes anal",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1007/s11082-023-06245-y",
+   "ref": "[3] S. Suneel et al., \"Quantum mesh neural network model in precise image diagnosing,\" Opt Quant Electron, vol. 56, no. 4, 2024.",
+   "accepted": "10.1007/s11082-023-06245-y",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1007/s11082-023-06245-y",
+     "title": "RETRACTED ARTICLE: Quantum mesh neural network model in precise image diagnosing",
+     "refused": ""
+    },
+    {
+     "doi": "10.1007/s11082-024-07797-3",
+     "title": "Retraction Note: Quantum mesh neural network model in precise image diagnosing",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1007/s11082-023-06203-8",
+     "title": "RETRACTED ARTICLE: Enhanced image diagnosing approach in medicine using quantum adaptive machine learning techniques",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1080/14767058.2018.1482871",
+   "ref": "Abbas, A. M., Abdelbadee, S. A., Alanwar, A., & Mostafa, S. (2018). Efficacy of ferrous bis -glycinate versus ferrous glycine sulfate in the treatment of iron deficiency anemia with pregnancy: a randomized double-blind clinical trial. The Journal of Maternal-Fetal &amp; Neonatal Medicine, 32(24), 4139-4145.",
+   "accepted": "10.1080/14767058.2018.1482871",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1080/14767058.2018.1482871",
+     "title": "RETRACTED ARTICLE: Efficacy of ferrous bis -glycinate versus ferrous glycine sulfate in the treatment of iron deficiency",
+     "refused": ""
+    },
+    {
+     "doi": "10.1080/14767058.2026.2649296",
+     "title": "Retraction Statement: ‘Efficacy of ferrous bis-glycinate versus ferrous glycine sulfate in the treatment of iron deficie",
+     "refused": "year"
+    },
+    {
+     "doi": "10.1080/14767058.2023.2235773",
+     "title": "RETRACTED ARTICLE: Lactoferrin versus ferrous sulphate for the treatment of iron deficiency anemia during pregnancy: a r",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1186/s11671-021-03477-3",
+   "ref": "[5] C. Tang, and J. Hu, \"HDAC1-Mediated MicroRNA-124-5p Regulates NPY to Affect Learning and Memory Abilities in Rats with Depression,\" Nanoscale Res Lett, vol. 16, no. 1, 2021.",
+   "accepted": "10.1186/s11671-021-03477-3",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1186/s11671-021-03477-3",
+     "title": "RETRACTED ARTICLE: HDAC1-Mediated MicroRNA-124-5p Regulates NPY to Affect Learning and Memory Abilities in Rats with Dep",
+     "refused": ""
+    },
+    {
+     "doi": "10.1186/s11671-023-03827-3",
+     "title": "Retraction Note: HDAC1-Mediated MicroRNA-124-5p Regulates NPY to Affect Learning and Memory Abilities in Rats with Depre",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1186/s11671-020-03449-z",
+     "title": "RETRACTED ARTICLE: SOX2 Regulates lncRNA CCAT1/MicroRNA-185-3p/FOXP3 Axis to Affect the Proliferation and Self-Renewal o",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1155/2022/3021320",
+   "ref": "Zhu, S., Niu, Y., Wang, J., Xu, D., & Li, Y. (2022). Artificial Intelligence Technology Combined with Ultrasound-Guided Needle Knife Interventional Treatment of PF: Improvement of Pain, Fascia Thickness, and Ankle-Foot Function in Patients. Computational and Mathematical Methods in Medicine, 2022, 1-9.",
+   "accepted": "10.1155/2022/3021320",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1155/2022/3021320",
+     "title": "Artificial Intelligence Technology Combined with Ultrasound-Guided Needle Knife Interventional Treatment of PF: Improvem",
+     "refused": ""
+    },
+    {
+     "doi": "10.1155/2023/9878603",
+     "title": "Retracted: Artificial Intelligence Technology Combined with Ultrasound‐Guided Needle Knife Interventional Treatment of P",
+     "refused": ""
+    },
+    {
+     "doi": "10.1155/2022/1944659",
+     "title": "Effect of Ultrasound-Guided Fascia Iliac Compartment Block on Serum NLRP3 and Inflammatory Factors in Patients with Femo",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1155/2022/4613088",
+   "ref": "[7] S. Wang, \"[Retracted] Green Financial Health Risk Early Monitoring of Commercial Banks Based on Neural Network Model in a Small Sample Environment,\" Journal of Environmental and Public Health, vol. 2022, no. 1, 2022.",
+   "accepted": "10.1155/2022/4613088",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1155/2022/4613088",
+     "title": "[Retracted] Green Financial Health Risk Early Monitoring of Commercial Banks Based on Neural Network Model in a Small Sa",
+     "refused": ""
+    },
+    {
+     "doi": "10.1155/2023/9870646",
+     "title": "Retracted: Green Financial Health Risk Early Monitoring of Commercial Banks Based on Neural Network Model in a Small Sam",
+     "refused": ""
+    },
+    {
+     "doi": "10.1155/2022/1768446",
+     "title": "[Retracted] General Industrial Environment and Health Design Software Using a Small Data‐Driven Neural Network Model",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1007/s10143-024-02400-5",
+   "ref": "Łajczak, P. M., Jurek, B., Jóźwik, K., & Nawrat, Z. (2024). Bridging the gap: robotic applications in cerebral aneurysms neurointerventions - a systematic review. Neurosurg Rev, 47(1).",
+   "accepted": "10.1007/s10143-024-02400-5",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1007/s10143-024-02400-5",
+     "title": "RETRACTED ARTICLE: Bridging the gap: robotic applications in cerebral aneurysms neurointerventions - a systematic review",
+     "refused": ""
+    },
+    {
+     "doi": "10.1007/s10143-026-04251-8",
+     "title": "Retraction Note: Bridging the gap: robotic applications in cerebral aneurysms neurointerventions - a systematic review",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1007/s10143-024-02649-w",
+     "title": "Letter to editor: future directions “Bridging the gap: robotic applications in cerebral aneurysms neurointerventions - a",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1063/1.5020333",
+   "ref": "[9] V. R. S. Kumar et al., \"A closed-form analytical model for predicting 3D boundary layer displacement thickness for the validation of viscous flow solvers,\" AIP Advances, vol. 8, no. 2, 2018.",
+   "accepted": "10.1063/1.5020333",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1063/1.5020333",
+     "title": "RETRACTED: A closed-form analytical model for predicting 3D boundary layer displacement thickness for the validation of ",
+     "refused": ""
+    },
+    {
+     "doi": "10.1063/5.0150017",
+     "title": "Erratum: “A closed-form analytical model for predicting 3D boundary layer displacement thickness for the validation of v",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1063/5.0236054",
+     "title": "Retraction: “A closed-form analytical model for predicting 3D boundary layer displacement thickness for the validation o",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1371/journal.pone.0162873",
+   "ref": "Zhou, Z., Hu, Z., Li, M., Zhu, F., Zhang, H., & Nie, J. (2016). QiShenYiQi Attenuates Renal Interstitial Fibrosis by Blocking the Activation of β-Catenin. PLoS ONE, 11(9), e0162873.",
+   "accepted": "10.1371/journal.pone.0162873",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1371/journal.pone.0162873",
+     "title": "QiShenYiQi Attenuates Renal Interstitial Fibrosis by Blocking the Activation of β-Catenin",
+     "refused": ""
+    },
+    {
+     "doi": "10.1371/journal.pone.0297842",
+     "title": "Retraction: QiShenYiQi Attenuates Renal Interstitial Fibrosis by Blocking the Activation of β-Catenin",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1159/000510943",
+     "title": "Nicotinamide Supplementation Attenuates Renal Interstitial Fibrosis via Boosting the Activity of Sirtuins",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.lfs.2022.120999",
+   "ref": "[11] H. E. Mohamad et al., \"Dulaglutide mitigates high dietary fructose-induced renal fibrosis in rats through suppressing epithelial-mesenchymal transition mediated by GSK-3β/TGF-β1/Smad3 signaling pathways,\" Life Sciences, vol. 309, pp. 120999, 2022.",
+   "accepted": "10.1016/j.lfs.2022.120999",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.lfs.2022.120999",
+     "title": "RETRACTED: Dulaglutide mitigates high dietary fructose-induced renal fibrosis in rats through suppressing epithelial-mes",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.lfs.2025.123372",
+     "title": "Retraction notice to “Dulaglutide mitigates high dietary fructose-induced renal fibrosis in rats through suppressing epi",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1186/s13020-022-00574-y",
+     "title": "Ginkgo biloba leaf extract mitigates cisplatin-induced chronic renal interstitial fibrosis by inhibiting the epithelial-",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.4103/0028-3886.355179",
+   "ref": "Ye, Y., Ding, J., Liu, S., Wen, G., Huang, S., & Wang, Q. (2022). A Transvenous Endovascular Approach in Straight Sinus has Minor Impacts on Chordae Willisii. Neurology India, 70(4), 1506-1511.",
+   "accepted": "10.4103/0028-3886.355179",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.4103/0028-3886.355179",
+     "title": "A Transvenous Endovascular Approach in Straight Sinus has Minor Impacts on Chordae Willisii",
+     "refused": ""
+    },
+    {
+     "doi": "10.4103/0028-3886.359300",
+     "title": "Retraction: A Transvenous Endovascular Approach in Straight Sinus has Minor Impacts on Chordae Willisii",
+     "refused": ""
+    },
+    {
+     "doi": "10.3389/fneur.2022.725703",
+     "title": "A Transvenous Endovascular Approach in Straight Sinus Has Minor Impacts on Chordae Willisii",
+     "refused": ""
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.3727/096504017x15021536183517",
+   "ref": "[13] Z. G. Chen et al., \"miR-26b Mimic Inhibits Glioma Proliferation In Vitro and In Vivo Suppressing COX-2 Expression,\" oncol res, vol. 27, no. 2, pp. 147-155, 2019.",
+   "accepted": "10.3727/096504017x15021536183517",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.3727/096504017x15021536183517",
+     "title": "miR-26b Mimic Inhibits Glioma Proliferation In Vitro and In Vivo Suppressing COX-2 Expression",
+     "refused": ""
+    },
+    {
+     "doi": "10.32604/or.2026.085239",
+     "title": "Retraction: miR-26b Mimic Inhibits Glioma Proliferation &lt;i&gt;In Vitro &lt;/i&gt;and &lt;i&gt;In Vivo &lt;/i&gt;Suppr",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.3727/096504018x15251282086836",
+     "title": "Overexpression of miR-1283 Inhibits Cell Proliferation and Invasion of Glioma Cells by Targeting ATF4",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.3892/etm.2019.7713",
+   "ref": "Wang, Q., & Zhu, W. (2019). MicroRNA‑873 inhibits the proliferation and invasion of endometrial cancer cells by directly targeting hepatoma‑derived growth factor. Exp Ther Med.",
+   "accepted": "10.3892/etm.2019.7713",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.3892/etm.2019.7713",
+     "title": "MicroRNA‑873 inhibits the proliferation and invasion of endometrial cancer cells by directly targeting hepatoma‑derived ",
+     "refused": ""
+    },
+    {
+     "doi": "10.3892/etm.2022.11475",
+     "title": "[Retracted] MicroRNA‑873 inhibits the proliferation and invasion of endometrial cancer cells by directly targeting hepat",
+     "refused": "year"
+    },
+    {
+     "doi": "10.32604/or.2026.094834",
+     "title": "Retraction: MicroRNA-511 Inhibits Cellular Proliferation and Invasion in Colorectal Cancer by Directly Targeting Hepatom",
+     "refused": "notice"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/icccnt61001.2024.10725480",
+   "ref": "[15] P. Srivastava, H. Kaushik, and K. L. Maney, \"Exploring the Possibilities of Benchmarking Deep Learning Algorithms for Natural Language Processing in Medical Applications,\" 2024 15th International Conference on Computing Communication and Networking Technologies (ICCCNT), pp. 1-6, 2024.",
+   "accepted": "10.1109/icccnt61001.2024.10725480",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1109/icccnt61001.2024.10725480",
+     "title": "Retracted: Exploring the Possibilities of Benchmarking Deep Learning Algorithms for Natural Language Processing in Medic",
+     "refused": ""
+    },
+    {
+     "doi": "10.1109/icccnt61001.2024.11422514",
+     "title": "Retraction Notice: Exploring the Possibilities of Benchmarking Deep Learning Algorithms for Natural Language Processing ",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1109/icccnt61001.2024.10725471",
+     "title": "Retracted: Designing and Evaluating a Comprehensive Benchmark for Deep Learning Algorithms in Medical Natural Language P",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1186/1742-2094-11-13",
+   "ref": "Briones, T. L., Woods, J., & Wadowska, M. (2014). Chronic neuroinflammation and cognitive impairment following transient global cerebral ischemia: role of fractalkine/CX3CR1 signaling. J Neuroinflammation, 11(1), 13.",
+   "accepted": "10.1186/1742-2094-11-13",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1186/1742-2094-11-13",
+     "title": "Chronic neuroinflammation and cognitive impairment following transient global cerebral ischemia: role of fractalkine/CX3",
+     "refused": ""
+    },
+    {
+     "doi": "10.1186/s12974-015-0442-1",
+     "title": "Retraction Note: Chronic neuroinflammation and cognitive impairment following transient global cerebral ischemia: role o",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1096/fasebj.28.1_supplement.877.1",
+     "title": "Chronic neuroinflammation and cognitive impairment following transient global cerebral ischemia: role of fractalkine/CX3",
+     "refused": ""
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.jand.2023.10.003",
+   "ref": "[17] P. P. Ray, \"Is ChatGPT Really Helpful for Nutrition and Dietetics?,\" Journal of the Academy of Nutrition and Dietetics, 2023.",
+   "accepted": "10.1016/j.jand.2023.10.003",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.jand.2023.10.003",
+     "title": "WITHDRAWN: Is ChatGPT Really Helpful for Nutrition and Dietetics?",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.jand.2023.08.138",
+     "title": "Academy of Nutrition and Dietetics Honorary Memberships, 2023",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/j.jand.2023.08.001",
+     "title": "ChatGPT and Future Artificial Intelligence Chatbots: What may be the Influence on Credentialed Nutrition and Dietetics P",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.jand.2023.08.001",
+   "ref": "Chatelan, A., Clerc, A., & Fonta, P. A. (2023). ChatGPT and Future Artificial Intelligence Chatbots: What may be the Influence on Credentialed Nutrition and Dietetics Practitioners?. Journal of the Academy of Nutrition and Dietetics, 123(11), 1525-1531.",
+   "accepted": "10.1016/j.jand.2023.08.001",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.jand.2023.08.001",
+     "title": "ChatGPT and Future Artificial Intelligence Chatbots: What may be the Influence on Credentialed Nutrition and Dietetics P",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.jand.2023.10.004",
+     "title": "Authors’ Response:",
+     "refused": "title too short"
+    },
+    {
+     "doi": "10.1016/j.jand.2022.10.021",
+     "title": "Retired Credentialed Practitioners Exhibit Lifelong Commitment to Competency",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/icacrs58579.2023.10404902",
+   "ref": "[19] R. Saranya et al., \"Automated Facial Emotion Detection using Arithmetic Optimization Algorithm with Deep Convolutional Neural Network for Autonomous Vehicle Drivers,\" 2023 2nd International Conference on Automation, Computing and Renewable Systems (ICACRS), pp. 823-828, 2023.",
+   "accepted": "10.1109/icacrs58579.2023.10404902",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1109/icacrs58579.2023.10404902",
+     "title": "Retracted: Automated Facial Emotion Detection using Arithmetic Optimization Algorithm with Deep Convolutional Neural Net",
+     "refused": ""
+    },
+    {
+     "doi": "10.1109/icacrs58579.2023.11752561",
+     "title": "Retraction Notice: Automated Facial Emotion Detection using Arithmetic Optimization Algorithm with Deep Convolutional Ne",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1109/icacrs58579.2023.10404771",
+     "title": "Deep Convolutional Neural Network Framework for Brain Tumor Classification using MRI Images",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/icct.2008.4716144",
+   "ref": "Liu Jingbao, Huang Kongyao, & Zhang Xueting (2008). Electronic system design of towed ocean bottom magnetometer. 2008 11th IEEE International Conference on Communication Technology, 603-606.",
+   "accepted": "10.1109/icct.2008.4716144",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1109/icct.2008.4716144",
+     "title": "Notice of Retraction: Electronic system design of towed ocean bottom magnetometer",
+     "refused": ""
+    },
+    {
+     "doi": "10.1109/oceans.2008.5151949",
+     "title": "Towed Ocean Bottom Magnetometer to measure geomagnetic vector based on AMR sensor and SINS",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1109/oceans.2008.5151943",
+     "title": "SINS initial alignment method using robust filtering for Towed Ocean Bottom Magnetometer",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/aimsec.2011.6011041",
+   "ref": "[21] N. Sumin, \"Ethical concerns on the value of students perception — Taking College English teaching as an example,\" 2011 2nd International Conference on Artificial Intelligence, Management Science and Electronic Commerce (AIMSEC), pp. 2090-2093, 2011.",
+   "accepted": "10.1109/aimsec.2011.6011041",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1109/aimsec.2011.6011041",
+     "title": "Notice of Retraction: Ethical concerns on the value of students perception — Taking College English teaching as an examp",
+     "refused": ""
+    },
+    {
+     "doi": "10.1109/aimsec.2011.6010504",
+     "title": "Notice of Retraction: A study on credit system management reform in college English teaching",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1109/aimsec19209.2011",
+     "title": "2011 2nd International Conference on Artificial Intelligence, Management Science and Electronic Commerce (AIMSEC)",
+     "refused": ""
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1155/2021/2116647",
+   "ref": "Mehbodniya, A., Suresh Kumar, A., Rane, K. P., Bhatia, K. K., & Singh, B. K. (2021). Smartphone-Based mHealth and Internet of Things for Diabetes Control and Self-Management. Journal of Healthcare Engineering, 2021, 1-10.",
+   "accepted": "10.1155/2021/2116647",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1155/2021/2116647",
+     "title": "Smartphone-Based mHealth and Internet of Things for Diabetes Control and Self-Management",
+     "refused": ""
+    },
+    {
+     "doi": "10.1155/2023/9802985",
+     "title": "Retracted: Smartphone‐Based mHealth and Internet of Things for Diabetes Control and Self‐Management",
+     "refused": "year"
+    },
+    {
+     "doi": "10.1155/2021/5570500",
+     "title": "Optimization of Remote Public Medical Emergency Management System with Low Delay Based on Internet of Things",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1155/2022/7989779",
+   "ref": "[23] F. Li, \"[Retracted] Analysis of Network Resources Integration of Political Thought Courses in Institution of Higher Learning Based on Collaborative Education Environment,\" Journal of Environmental and Public Health, vol. 2022, no. 1, 2022.",
+   "accepted": "10.1155/2022/7989779",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1155/2022/7989779",
+     "title": "[Retracted] Analysis of Network Resources Integration of Political Thought Courses in Institution of Higher Learning Bas",
+     "refused": ""
+    },
+    {
+     "doi": "10.1155/2023/9820265",
+     "title": "Retracted: Analysis of Network Resources Integration of Political Thought Courses in Institution of Higher Learning Base",
+     "refused": ""
+    },
+    {
+     "doi": "10.1155/2022/3794354",
+     "title": "[Retracted] Construction of Network Ideological and Political Management Platform in Institution of Higher Learning Base",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.intimp.2019.106156",
+   "ref": "Li, Y., Zhou, J., Zhang, O., Wu, X., Guan, X., & Xue, Y. (2020). Bone marrow mesenchymal stem cells-derived exosomal microRNA-185 represses ventricular remolding of mice with myocardial infarction by inhibiting SOCS2. International Immunopharmacology, 80, 106156.",
+   "accepted": "10.1016/j.intimp.2019.106156",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.intimp.2019.106156",
+     "title": "RETRACTED: Bone marrow mesenchymal stem cells-derived exosomal microRNA-185 represses ventricular remolding of mice with",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.intimp.2023.109871",
+     "title": "Retraction notice to “Bone marrow mesenchymal stem cells-derived exosomal microRNA-185represses ventricular remolding of",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1002/term.3268",
+     "title": "Exosomes derived from miR‐129‐5p modified bone marrow mesenchymal stem cells represses ventricular remolding of mice wit",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1007/s00500-021-06229-8",
+   "ref": "[25] A. Naik, and S. C. Satapathy, \"Past present future: a new human-based algorithm for stochastic optimization,\" Soft Comput, vol. 25, no. 20, pp. 12915-12976, 2021.",
+   "accepted": "10.1007/s00500-021-06229-8",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1007/s00500-021-06229-8",
+     "title": "RETRACTED ARTICLE: Past present future: a new human-based algorithm for stochastic optimization",
+     "refused": ""
+    },
+    {
+     "doi": "10.1007/s00500-024-10254-8",
+     "title": "Retraction Note: Past present future: a new human-based algorithm for stochastic optimization",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1007/s00500-021-06109-1",
+     "title": "A new hybrid multi-level cross-entropy-based moth-flame optimization algorithm",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.ijporl.2019.05.043",
+   "ref": "Huang, H., Xia, C., Hu, M., Ma, T., Zhu, Q., & Zhao, H. (2019). The role of laryngeal ultrasound in diagnosis of infant laryngomalacia. International Journal of Pediatric Otorhinolaryngology, 124, 111-115.",
+   "accepted": "10.1016/j.ijporl.2019.05.043",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.ijporl.2019.05.043",
+     "title": "RETRACTED: The role of laryngeal ultrasound in diagnosis of infant laryngomalacia",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.ijporl.2023.111524",
+     "title": "Retraction notice to “The role of laryngeal ultrasound in diagnosis of infant laryngomalacia” [Int. J. Pediatr. Otorhino",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1016/j.ijporl.2019.04.017",
+     "title": "The role of laryngeal ultrasound in the assessment of pediatric dysphonia and stridor",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.heliyon.2025.e42900",
+   "ref": "[27] M. Palakuru et al., \"Investigation of Rice Crop Phenology Using C Band SENTINEL-1 SAR Data: A Case Study in Chittoor, Andhra Pradesh,\" Heliyon, pp. e42900, 2025.",
+   "accepted": "10.1016/j.heliyon.2025.e42900",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.heliyon.2025.e42900",
+     "title": "WITHDRAWN: Investigation of Rice Crop Phenology Using C Band SENTINEL-1 SAR Data: A Case Study in Chittoor, Andhra Prade",
+     "refused": ""
+    },
+    {
+     "doi": "10.22271/09746315.2021.v17.i2.1445",
+     "title": "Paddy crop acreage assessment using Sentinel-1 (C-band) SAR data in Andhra Pradesh state, India",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.3390/rs14143254",
+     "title": "Rice Crop Monitoring Using Sentinel-1 SAR Data: A Case Study in Saku, Japan",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1007/s10142-023-01122-z",
+   "ref": "Zheng, X., Du, Y., Liu, M., & Wang, C. (2023). ITGA3 acts as a purity-independent biomarker of both immunotherapy and chemotherapy resistance in pancreatic cancer: bioinformatics and experimental analysis. Funct Integr Genomics, 23(2).",
+   "accepted": "10.1007/s10142-023-01122-z",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1007/s10142-023-01122-z",
+     "title": "RETRACTED ARTICLE: ITGA3 acts as a purity-independent biomarker of both immunotherapy and chemotherapy resistance in pan",
+     "refused": ""
+    },
+    {
+     "doi": "10.1007/s10142-024-01373-4",
+     "title": "Retraction Note: ITGA3 acts as a purity-independent biomarker of both immunotherapy and chemotherapy resistance in pancr",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1007/s10142-022-00954-5",
+     "title": "LNCAROD promotes the proliferation and migration of gastric cancer: a bioinformatics analysis and experimental validatio",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1088/1742-6596/1916/1/012113",
+   "ref": "[29] R. Vadivelu et al., \"Human Body Communication on Portable Biometric Authentication,\" J. Phys.: Conf. Ser., vol. 1916, no. 1, pp. 012113, 2021.",
+   "accepted": "10.1088/1742-6596/1916/1/012113",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1088/1742-6596/1916/1/012352",
+     "title": "Retraction: Human Body Communication on Portable Biometric Authentication (J. Phys.: Conf. Ser. 1916 012113)",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1088/1742-6596/1916/1/012113",
+     "title": "Human Body Communication on Portable Biometric Authentication",
+     "refused": ""
+    },
+    {
+     "doi": "10.1088/1742-6596/1916/1/012273",
+     "title": "Retraction: Biometric based Fingerprint Verification System for ATM machines (J. Phys.: Conf. Ser. 1916 012033)",
+     "refused": "notice"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/icdici66477.2025.11135216",
+   "ref": "Maheswari, S., Sandeep, M., Rajesh, M., Yamsani, N., Kanaparthi, S. K., & Yuvalatha, S. (2025). Deep Learning-Based Multimodal Diagnostic Framework for Vascular Cognitive Impairment. 2025 6th International Conference on Data Intelligence and Cognitive Informatics (ICDICI), 966-972.",
+   "accepted": "10.1109/icdici66477.2025.11135216",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1109/icdici66477.2025.11135216",
+     "title": "Retracted: Deep Learning-Based Multimodal Diagnostic Framework for Vascular Cognitive Impairment",
+     "refused": ""
+    },
+    {
+     "doi": "10.1109/icdici66477.2025.11752684",
+     "title": "Retraction Notice: Deep Learning-Based Multimodal Diagnostic Framework for Vascular Cognitive Impairment",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1109/icdici66477.2025.11135109",
+     "title": "Multimodal Sentimental Analysis of Text and Image-Based Product Reviews Using Deep Learning Framework",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.15372/ssmj20190510",
+   "ref": "[31] , \"CORRELATION BETWEEN CYTOKINE CONTENT IN LYMPH OF THORACIC LYMPH DUCT AND MESENTERIC LYMPH NODE STRUCTURAL TRANSFORMATIONS IN EXPERIMENTAL MAMMARY TUMOR AND CHEMOTHERAPY,\" SSMJ, no. 5, 2019.",
+   "accepted": "10.15372/ssmj20190510",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.15372/ssmj20190510",
+     "title": "CORRELATION BETWEEN CYTOKINE CONTENT IN LYMPH OF THORACIC LYMPH DUCT AND MESENTERIC LYMPH NODE STRUCTURAL TRANSFORMATION",
+     "refused": ""
+    },
+    {
+     "doi": "10.53347/rid-67026",
+     "title": "Internal mammary lymph node metastases",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.15372/ssmj20190509",
+     "title": "STRUCTURAL TRANSFORMATIONS TREATMENT OF EXPERIMENTAL mammary tumor",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1142/s2661341722300105",
+   "ref": "Chan, S. C. W., Kwan, I. Y. K., Shum, W. Z., Yeung, M. S. C., & Chung, H. Y. (2022). A Randomized Controlled Trial of Dose Reduction of Biologic Therapy in Axial Spondyloarthritis: Rationale and Protocol of an Open-Label Non-inferiority Study and a Review of Literature. Journal of Clinical Rheumatology and Immunology, 22(02), 48-53.",
+   "accepted": "10.1142/s2661341722300105",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1142/s2661341722300105",
+     "title": "A Randomized Controlled Trial of Dose Reduction of Biologic Therapy in Axial Spondyloarthritis: Rationale and Protocol o",
+     "refused": ""
+    },
+    {
+     "doi": "10.1142/s2661341722300099",
+     "title": "Rationale and the Protocol for the Rheumatoid Arthritis-Associated ILD: Screening and Evaluation in High-Risk Patients (",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1142/s2661341722300117",
+     "title": "Review Article on the Relationship between Spondyloarthritis and Osteoporosis",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1017/s0013091500028200",
+   "ref": "[33] D. Martin, \"C. T. J. Dodson and T. Poston Tensor geometry: the geometric viewpoint and its uses (Pitman, 1979), xiii + 598 pp. £24.00; paperback, £9.95.,\" Proceedings of the Edinburgh Mathematical Society, vol. 26, no. 1, pp. 118-118, 1983.",
+   "accepted": "10.1017/s0013091500028200",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1017/s0013091500028200",
+     "title": "C. T. J. Dodson and T. Poston Tensor geometry: the geometric viewpoint and its uses (Pitman, 1979), xiii + 598 pp. £24.0",
+     "refused": ""
+    },
+    {
+     "doi": "10.1017/s0013091500028194",
+     "title": "T. Frankel Gravitational Curvature: An Introduction to Einstein's Theory (Freeman, San Francisco, 1979) xviii + 172 pp. ",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1017/s0013091500004533",
+     "title": "C.-H. Sah, Hilbert's third problem: scissors congruence (Pitman, 1979), pp. 240, £9·95.",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1080/09614524.2025.2529705",
+   "ref": " (2025). Development in Practice Reviewer of the Year Prize. Development in Practice, 35(5), 877-877.",
+   "accepted": "10.1080/09614524.2025.2487349",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1080/09614524.2025.2529705",
+     "title": "Development in Practice Reviewer of the Year Prize",
+     "refused": "no author, short title"
+    },
+    {
+     "doi": "10.1080/09614524.2025.2487349",
+     "title": "Development in Practice Reviewer of the Year Prize 2025",
+     "refused": ""
+    },
+    {
+     "doi": "10.1080/09614524.2024.2381321",
+     "title": "Development in Practice Reviewer of the Year Prize",
+     "refused": "no author, short title"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1177/030631292022004004",
+   "ref": "[35] T. M. Porter, \"Quantification and the Accounting Ideal in Science,\" Soc Stud Sci, vol. 22, no. 4, pp. 633-651, 1992.",
+   "accepted": "10.1177/030631292022004004",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1177/030631292022004004",
+     "title": "Quantification and the Accounting Ideal in Science",
+     "refused": ""
+    },
+    {
+     "doi": "10.1177/030631292022004001",
+     "title": "Introduction",
+     "refused": "title too short"
+    },
+    {
+     "doi": "10.1177/030631296026003008",
+     "title": "Accounting Made Visible",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1002/anie.200605048",
+   "ref": "Sinha, A. K., Suzuki, K., Takahara, M., Azuma, H., Nonaka, T., & Fukumoto, K. (2007). Mesostructured Manganese Oxide/Gold Nanoparticle Composites for Extensive Air Purification. Angew Chem Int Ed, 46(16), 2891-2894.",
+   "accepted": "10.1002/anie.200605048",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1002/anie.200605048",
+     "title": "Mesostructured Manganese Oxide/Gold Nanoparticle Composites for Extensive Air Purification",
+     "refused": ""
+    },
+    {
+     "doi": "10.1002/ange.200605048",
+     "title": "Mesostructured Manganese Oxide/Gold Nanoparticle Composites for Extensive Air Purification",
+     "refused": ""
+    },
+    {
+     "doi": "10.1021/jp805211z",
+     "title": "Preparation and Characterization of Mesostructured γ-Manganese Oxide and Its Application to VOCs Elimination",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1542/peds.76.3.382",
+   "ref": "[37] P. F. Agran, D. E. Dunkle, and D. G. Winn, \"Motor Vehicle Accident Trauma and Restraint Usage Patterns in Children Less Than 4 Years of Age,\" Pediatrics, vol. 76, no. 3, pp. 382-386, 1985.",
+   "accepted": "10.1542/peds.76.3.382",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1542/peds.76.3.382",
+     "title": "Motor Vehicle Accident Trauma and Restraint Usage Patterns in Children Less Than 4 Years of Age",
+     "refused": ""
+    },
+    {
+     "doi": "10.1097/01241398-198601000-00085",
+     "title": "MOTOR VEHICLE ACCIDENT TRAUMA AND RESTRAINT USAGE PATTERNS IN CHILDREN LESS THAN 4 YEARS OF AGE",
+     "refused": ""
+    },
+    {
+     "doi": "10.1542/peds.88.4.776",
+     "title": "Pedestrian Injuries to Children Younger Than 5 Years of Age",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1308/rcsann.2008.351b",
+   "ref": " (2008). ERRATUM: Technical Tip. annals, 90(4), 351-351.",
+   "accepted": null,
+   "status": null,
+   "candidates": [
+    {
+     "doi": "10.1308/rcsann.2008.351b",
+     "title": "ERRATUM: Technical Tip",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1080/00034983.1996.11813062",
+     "title": "Erratum",
+     "refused": "title too short"
+    },
+    {
+     "doi": "10.1097/00000542-199901000-00081",
+     "title": "Erratum",
+     "refused": "title too short"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.31686/ijier.vol10.iss2.3668",
+   "ref": "[39] A. J. Fernandes, B. J. R. D. Melo, and L. K. D. S. Barreto, \"Pandemic impacts in Natal, one of the main tourist destinations in Brazil,\" Int J Innov Educ Res, vol. 10, no. 2, pp. 229-241, 2022.",
+   "accepted": "10.31686/ijier.vol10.iss2.3668",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.31686/ijier.vol10.iss2.3668",
+     "title": "Pandemic impacts in Natal, one of the main tourist destinations in Brazil",
+     "refused": ""
+    },
+    {
+     "doi": "10.31686/ijier.vol9.iss5.3102",
+     "title": "Smart City and Smart Tourist Destinations",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.31686/ijier.vol10.iss1.3604",
+     "title": "EDUCATIONAL SCENARIOS OF PUBLIC HIGHER EDUCATION IN BRAZIL DESIGNED BY THE COVID-19 PANDEMIC",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.4103/0970-2113.71959",
+   "ref": "Gupta, P., Verma, M., Agarwal, D., Kumar, S., & Atreja, A. (2010). A young non-immunocompromised woman with diffuse alveolar opacities. Lung India, 27(4), 236.",
+   "accepted": "10.4103/0970-2113.71959",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.4103/0970-2113.71959",
+     "title": "A young non-immunocompromised woman with diffuse alveolar opacities",
+     "refused": ""
+    },
+    {
+     "doi": "10.4103/0970-2113.44134",
+     "title": "Tuberculosis of spleen presenting with pyrexia of unknown origin in a non-immunocompromised woman",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.4103/0970-2113.110439",
+     "title": "Authors′ reply",
+     "refused": "title too short"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.ajic.2016.09.001",
+   "ref": "[41] C. R. Mantyh et al., \"Minimizing hair dispersal: Is this an opportunity for improvement in health care–acquired infection prevention?,\" American Journal of Infection Control, vol. 45, no. 3, pp. 308-310, 2017.",
+   "accepted": "10.1016/j.ajic.2016.09.001",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1016/j.ajic.2016.09.001",
+     "title": "Minimizing hair dispersal: Is this an opportunity for improvement in health care–acquired infection prevention?",
+     "refused": ""
+    },
+    {
+     "doi": "10.1093/ofid/ofv133.249",
+     "title": "Minimizing Hair Dispersal: Is This an Opportunity for Improvement in HAI Prevention?",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/j.ajic.2017.04.216",
+     "title": "Pets in Long-Term Care: Implications for Infection Prevention",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.jacc.2024.05.069",
+   "ref": "Khera, R., Aminorroaya, A., Dhingra, L. S., Thangaraj, P. M., Pedroso Camargos, A., & Bu, F. (2024). Comparative Effectiveness of Second-Line Antihyperglycemic Agents for Cardiovascular Outcomes. Journal of the American College of Cardiology, 84(10), 904-917.",
+   "accepted": "10.1016/j.jacc.2024.05.069",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1016/s0735-1097(25)01174-x",
+     "title": "SAFETY OUTCOMES BETWEEN SECOND-LINE OF ANTIHYPERGLYCEMIC AGENTS CLASSES IN OLDER ADULTS WITH TYPE 2 DIABETES: INSIGHTS F",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/j.jacc.2024.05.069",
+     "title": "Comparative Effectiveness of Second-Line Antihyperglycemic Agents for Cardiovascular Outcomes",
+     "refused": ""
+    },
+    {
+     "doi": "10.1161/circ.150.suppl_1.4118762",
+     "title": "Abstract 4118762: Large-scale multinational trends in the use of cardioprotective antihyperglycemic agents as first-line",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.ajog.2011.07.024",
+   "ref": "[43] T. C. Wright et al., \"The ATHENA human papillomavirus study: design, methods, and baseline results,\" American Journal of Obstetrics and Gynecology, vol. 206, no. 1, pp. 46.e1-46.e11, 2012.",
+   "accepted": "10.1016/j.ajog.2011.07.024",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1016/j.ajog.2011.07.024",
+     "title": "The ATHENA human papillomavirus study: design, methods, and baseline results",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.ajog.2012.11.020",
+     "title": "Comparison of cervical cancer screening strategies incorporating different combinations of cytology, HPV testing, and ge",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/j.ajog.2011.11.009",
+     "title": "Discussion: ‘Long-acting reversible contraception and repeat abortion’ by Rose et al",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1056/nejm197403142901146",
+   "ref": "Milunsky, A. (1974). Book ReviewAntenatal Diagnosis of Genetic Disease.. N Engl J Med, 290(11), 639-639.",
+   "accepted": "10.1056/nejm197403142901146",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1056/nejm197403142901146",
+     "title": "Book ReviewAntenatal Diagnosis of Genetic Disease.",
+     "refused": ""
+    },
+    {
+     "doi": "10.1056/nejm197403142901147",
+     "title": "Book ReviewGenetic Fix.",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1056/nejm197403142901145",
+     "title": "Book ReviewSchizophrenia and Genetics: A twin study vantage point.",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.15290/bsp.2022.27.02.07",
+   "ref": "[45] A. G. Kamińska, \"Profiles of Potential Unconstitutionality of Legislation Restricting Personal Freedom for the Containment of COVID-19 on the Example of the Italian Republic,\" Białostockie Studia Prawnicze, vol. 27, no. 2, pp. 125-145, 2022.",
+   "accepted": "10.15290/bsp.2022.27.02.07",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.15290/bsp.2022.27.02.07",
+     "title": "Profiles of Potential Unconstitutionality of Legislation Restricting Personal Freedom for the Containment of COVID-19 on",
+     "refused": ""
+    },
+    {
+     "doi": "10.15290/bsp.2022.27.02.05",
+     "title": "Political Rights during the COVID-19 Pandemic in the Slovak Republic",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.15290/bsp.2022.27.02.08",
+     "title": "Constitutionality of Restrictions on Freedom of Assembly during the COVID-19 Pandemic in Poland",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/s0304-3894(96)90022-9",
+   "ref": " (1996). Contents volume 48. Journal of Hazardous Materials, 48(1-3), 281-282.",
+   "accepted": null,
+   "status": null,
+   "candidates": [
+    {
+     "doi": "10.1016/s0304-3894(96)90022-9",
+     "title": "Contents volume 48",
+     "refused": "no author, short title"
+    },
+    {
+     "doi": "10.1016/s0304-3894(96)90020-5",
+     "title": "Author index volume 48",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/s0304-3894(96)90021-7",
+     "title": "Subject index volume 48",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1108/ijcthr-11-2016-0112",
+   "ref": "[47] J. G. Ona, and L. S. L. Solis, \"Challenges and opportunities for the development and promotion of Ibaloy crafts as tourism products,\" IJCTHR, vol. 11, no. 4, pp. 593-607, 2017.",
+   "accepted": "10.1108/ijcthr-11-2016-0112",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1108/ijcthr-11-2016-0112",
+     "title": "Challenges and opportunities for the development and promotion of Ibaloy crafts as tourism products",
+     "refused": ""
+    },
+    {
+     "doi": "10.4324/9781315776576-14",
+     "title": "Pilgrimage and tourism development in Saudi Arabia: Understanding the challenges and opportunities",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1108/ijcthr-03-2016-0032",
+     "title": "Intersectoral local development in Italy: the cultural, creative and tourism industries",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1021/es204657k",
+   "ref": "Zhou, X., Shu, L., Zhao, H., Guo, X., Wang, X., & Tao, S. (2012). Suspending Multi-Walled Carbon Nanotubes by Humic Acids from a Peat Soil. Environ. Sci. Technol., 46(7), 3891-3897.",
+   "accepted": "10.1021/es204657k",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1021/es204657k",
+     "title": "Suspending Multi-Walled Carbon Nanotubes by Humic Acids from a Peat Soil",
+     "refused": ""
+    },
+    {
+     "doi": "10.1021/es202258q",
+     "title": "Sorption of Peat Humic Acids to Multi-Walled Carbon Nanotubes",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1021/es300645m",
+     "title": "Dispersion State and Humic Acids Concentration-Dependent Sorption of Pyrene to Carbon Nanotubes",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1155/2023/1857596",
+   "ref": "[49] N. Irannejad, H. Shirouyehzad, and A. Shahin, \"Providing a Framework for Performance Evaluation of Organizations in Successfully Implementing TQM, Based on Knowledge Management Approach and Organizational Agility,\" Complexity, vol. 2023, pp. 1-24, 2023.",
+   "accepted": "10.1155/2023/1857596",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1155/2023/1857596",
+     "title": "Providing a Framework for Performance Evaluation of Organizations in Successfully Implementing TQM, Based on Knowledge M",
+     "refused": ""
+    },
+    {
+     "doi": "10.1155/2021/6654600",
+     "title": "A DEA-Based Decision Support Framework for Organizations’ Performance Evaluation considering TQM and Knowledge Managemen",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.2478/mdke-2023-0019",
+     "title": "A Bibliometric Analysis of a Four-Construct Framework: Innovation Management, Competitive Advantage, Agility and Organiz",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.ygyno.2021.10.013",
+   "ref": "Cerda, V., Scott, M., Rimel, B., & Kamrava, M. (2022). Oligoprogression on PARP maintenance in ovarian cancer, what's the story and where do we go?. Gynecologic Oncology, 164(1), 18-19.",
+   "accepted": "10.1016/j.ygyno.2021.10.013",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1016/j.ygyno.2021.10.013",
+     "title": "Oligoprogression on PARP maintenance in ovarian cancer, what's the story and where do we go?",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.ygyno.2021.10.014",
+     "title": "Cervical adenocarcinoma: Factors and outcomes in early-stage patients",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/j.ygyno.2021.10.034",
+     "title": "Pathways endometriosis associated ovarian cancer, a histological origin?",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1037/per0000270",
+   "ref": "[51] D. M. Falkenbach et al., \"From theoretical to empirical: Considering reflections of psychopathy across the thin blue line.,\" Personality Disorders: Theory, Research, and Treatment, vol. 9, no. 5, pp. 420-428, 2018.",
+   "accepted": "10.1037/per0000270",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1037/per0000270",
+     "title": "From theoretical to empirical: Considering reflections of psychopathy across the thin blue line.",
+     "refused": ""
+    },
+    {
+     "doi": "10.1037/per0000270.supp",
+     "title": "Supplemental Material for From Theoretical to Empirical: Considering Reflections of Psychopathy Across the Thin Blue Lin",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1037/per0000021",
+     "title": "Psychopathy variants: Empirical evidence supporting a subtyping model in a community sample.",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1111/1556-4029.13774",
+   "ref": "Prahlow, S. P., & Prahlow, J. A. (2018). Homicide in a Horse Barn?. Journal of Forensic Sciences, 63(6), 1899-1903.",
+   "accepted": "10.1111/1556-4029.13774",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1111/1556-4029.13774",
+     "title": "Homicide in a Horse Barn?",
+     "refused": ""
+    },
+    {
+     "doi": "10.1111/1556-4029.13848",
+     "title": "Commentary on: Prahlow SP, Prahlow JA. Homicide in a horse barn? J Forensic Sci https://doi.org/10.1111/1556-4029.13774.",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1111/1556-4029.13845",
+     "title": "Authors’ Response",
+     "refused": "title too short"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.36622/vstu.2023.13.89.007",
+   "ref": "[53] И. Лавриненко, \"I.Yu. Lavrinenko,\" НАУЧНЫЙ ЖУРНАЛ СОВРЕМЕННЫЕ ЛИНГВИСТИЧЕСКИЕ И МЕТОДИКО-ДИДАКТИЧЕСКИЕ ИССЛЕДОВАНИЯ, no. 3(59), pp. 87-102, 2023.",
+   "accepted": "10.36622/vstu.2023.13.89.007",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.36622/vstu.2023.13.89.007",
+     "title": "I.Yu. Lavrinenko",
+     "refused": ""
+    },
+    {
+     "doi": "10.36622/vstu.2023",
+     "title": "",
+     "refused": "title too short"
+    },
+    {
+     "doi": "10.36622/vstu.2023.issue",
+     "title": "",
+     "refused": "title too short"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.34256/ijceae2213",
+   "ref": "P.S, K., D, A., S, S., & T, I. (2022). Risk Assessment Methods of Low Back Pain among Masonry Apprentice. ijceae, 59-77.",
+   "accepted": "10.34256/ijceae2213",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.34256/ijceae2213",
+     "title": "Risk Assessment Methods of Low Back Pain among Masonry Apprentice",
+     "refused": ""
+    },
+    {
+     "doi": "10.54941/ahfe100473",
+     "title": "Assessment of Risk Factors of Low Back Pain Among Hospital Nurses",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/s0378-5122(97)81072-9",
+     "title": "F111 Is hormone replacement therapy a risk factor for low back pain among postmenopausal women?",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1300/j066v09n01_05",
+   "ref": "[55] B. A. Nash, \"Internationalizing the Business School—Responding to the Customer's Needs,\" Journal of Teaching in International Business, vol. 9, no. 1, pp. 73-85, 1997.",
+   "accepted": "10.1300/j066v09n01_05",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1300/j066v09n01_05",
+     "title": "Internationalizing the Business School—Responding to the Customer's Needs",
+     "refused": ""
+    },
+    {
+     "doi": "10.1300/j066v06n03_05",
+     "title": "Internationalizing the Business Curriculum",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1007/978-94-009-1475-9_7",
+     "title": "Teaching Business Ethics Through Meditation",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.cpcardiol.2022.101355",
+   "ref": "Iqbal, K., Haque, I. U., Shaikh, V. F., Rathore, S. S., Yasmin, F., & Iqbal, A. (2022). Mitral Valve Repair for Anterior/Bi-leaflet Versus Posterior Leaflet Degenerative Mitral Valve Disease: A Systematic Review and Meta-analysis. Current Problems in Cardiology, 47(12), 101355.",
+   "accepted": "10.1016/j.cpcardiol.2022.101355",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1016/j.cpcardiol.2022.101355",
+     "title": "Mitral Valve Repair for Anterior/Bi-leaflet Versus Posterior Leaflet Degenerative Mitral Valve Disease: A Systematic Rev",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.cpcardiol.2024.102821",
+     "title": "Letter to the Editor: Comparative efficacy and safety of mitral valve repair versus mitral valve replacement in rheumati",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/j.cpcardiol.2024.102530",
+     "title": "Comparative efficacy and safety of mitral valve repair versus mitral valve replacement in Rheumatic heart disease: A hig",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.3109/00016347909154921",
+   "ref": "[57] G. Cullberg, and B. Larsson, \"Some adverse effects of copper—iud,\" Acta Obstet Gynecol Scand, vol. 58, no. 1, pp. 87-89, 1979.",
+   "accepted": "10.3109/00016347909154921",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.3109/00016347909154921",
+     "title": "Some adverse effects of copper—iud",
+     "refused": ""
+    },
+    {
+     "doi": "10.3109/00016347909157797",
+     "title": "NAPROXEN AND INDOMETHACIN IN THE TREATMENT OF PRIMARY DYSMENORRHEA",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.3109/00016347509158752",
+     "title": "INCREASED FIBRINOLYTIC ACTIVITY IN THE ENDOMETRIUM OF PATIENTS USING COPPER‐IUD",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.55958/jcvd.v20i3.202",
+   "ref": "Shoukat, S., Majeed, I., & Ahmed, T. (2025). Effect of Hyperkalemia on Twave duration in hemodialysis patients. J Cardiovasc Dis, 20(3).",
+   "accepted": "10.55958/jcvd.v20i3.202",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.55958/jcvd.v20i3.202",
+     "title": "Effect of Hyperkalemia on Twave duration in hemodialysis patients",
+     "refused": ""
+    },
+    {
+     "doi": "10.54393/pjhs.v6i2.1561",
+     "title": "Effect of Hemodialysis on Intraocular Pressure (IOP) and Ocular Perfusion Pressure (OPP)",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.7759/cureus.10401",
+     "title": "Hyperkalemia Among Hospitalized Patients and Association Between Duration of Hyperkalemia and Outcomes",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1007/s42452-023-05459-9",
+   "ref": "[59] A. Esparza et al., \"Development of in vitro cardiovascular tissue models within capillary circuit microfluidic devices fabricated with 3D stereolithography printing,\" SN Appl. Sci., vol. 5, no. 9, 2023.",
+   "accepted": "10.1007/s42452-023-05459-9",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1007/s42452-023-05459-9",
+     "title": "Development of in vitro cardiovascular tissue models within capillary circuit microfluidic devices fabricated with 3D st",
+     "refused": ""
+    },
+    {
+     "doi": "10.21203/rs.3.rs-2667200/v1",
+     "title": "Development of in vitro cardiovascular tissue models within capillary circuit microfluidic devices fabricated with 3D St",
+     "refused": ""
+    },
+    {
+     "doi": "10.1021/acsami.4c10547.s001",
+     "title": "Multipath Projection Stereolithography for Three-Dimensional Printing Microfluidic Devices",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.29327/223013.5.1-3",
+   "ref": "Silva, M. D. G. D., Barros, B. S. D., & Gomes, A. O. T. (2021). TECNOLOGIA E LETRAMENTO, AS PREMISSAS PARA O ENSINO APRENDIZADO CONTEMPORÂNEO. Rev. Sist., 5(1), 79-94.",
+   "accepted": "10.29327/223013.5.1-3",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.29327/223013.5.1-3",
+     "title": "TECNOLOGIA E LETRAMENTO, AS PREMISSAS PARA O ENSINO APRENDIZADO CONTEMPORÂNEO",
+     "refused": ""
+    },
+    {
+     "doi": "10.29327/223013.5.2-2",
+     "title": "TECNOLOGIA E LETRAMENTO, AS PREMISSAS PARA O ENSINO APRENDIZADO CONTEMPORÂNEO",
+     "refused": ""
+    },
+    {
+     "doi": "10.47573/aya.5379.2.73.20",
+     "title": "Desenvolvimento do pensamento crítico na web: a tecnologia como forte aliada para o aprendizado",
+     "refused": "title not in the reference"
+    }
+   ]
+  }
+ ]
+}
