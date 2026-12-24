@@ -81,13 +81,13 @@ def home() -> Path:
     return Path(os.environ.get("PCIM_HOME", Path.home() / ".pcim")).expanduser()
 
 
-def usage() -> str:
+def usage(short: bool = False) -> str:
     """The help, under the credit line `mayank` has always opened with."""
     from .kernel.cli import credit
-    return f"MAYANK · created by {credit()}\n\n{__doc__}"
+    return f"MAYANK · created by {credit()}\n\n{SHORT_HELP if short else __doc__}"
 
 
-SHORT_HELP = """MAYANK: say what you want, in quotes.
+SHORT_HELP = """Say what you want, in quotes.
 
   mayank demo                                 see it work on made-up notes: no setup, nothing sent
   mayank "what is 18% tip on $84.50"          worked out on this computer, checked, free
@@ -1159,11 +1159,11 @@ def _main(argv: list[str]) -> int:
         piped = read_stdin()
         if piped:   # `echo "what is 2 + 2" | mayank`
             return cmd_request([piped.strip(), "--no-stdin"])
-        print(SHORT_HELP)
+        print(usage(short=True))
         return OK
     head = argv[0]
     if head in ("-h", "--help", "help"):
-        print(usage() if "--all" in argv[1:] else SHORT_HELP)
+        print(usage(short="--all" not in argv[1:]))
         return OK
     if head in ("-V", "--version", "version"):
         print(version())

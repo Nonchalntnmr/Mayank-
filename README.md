@@ -8,6 +8,7 @@ on, is checked against the hypothesis, and it alerts on a threat it finds no ans
 - **For:** researchers with notes in folders or an Obsidian vault (`.md`, `.txt`, `.pdf`) and a hypothesis
   they are working on.
 - **Not yet for:** shared lab use (one person, one computer), scanned PDFs (no OCR), people without a terminal.
+- **See it in two minutes** after installing, with nothing set up: `mayank demo` (made-up notes, a recorded real run).
 - **Try the demonstration first** (made-up data, read-only): https://mayank-site-orcin.vercel.app
 
 ## Quickstart for researchers (macOS or Linux, about 15 minutes)
