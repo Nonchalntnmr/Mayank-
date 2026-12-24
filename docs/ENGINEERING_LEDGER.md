@@ -159,7 +159,7 @@ Ranked. Each item has a root cause, an acceptance criterion and its status.
 
 | change | measured | PR |
 |---|---|---|
-| Sums not read whole are declined; something wanted becomes a plan; `mayank demo`; local models; goals keep failed work; privacy gaps closed | requests written blind: wrong sums 4 of 12 given → 0 of 13, wanted/asked 55/80 → 79/80; demo 3/3 live (docs/BENCHMARKS.md) | not yet a pull request |
+| Sums not read whole are declined; something wanted becomes a plan; `mayank demo`; local models; goals keep failed work; privacy gaps closed | requests written blind: wrong sums 4 of 12 given → 0 of 13, wanted/asked 55/80 → 79/80; demo 3/3 live (docs/BENCHMARKS.md) | #275 |
 | The public retraction check matches references without a DOI by title, and stops counting unknown DOIs as clean | pre-registered (TITLES_PROTOCOL.md, rules frozen first, tuned only on 2 separate draws): 99/100 retracted found, 0/100 controls alerted, 1/200 wrong match (Hindawi's "Retracted: …" notice; fixed after, not blind); a fake-Crossref journey in the release gates | #274 |
 | The public site's layout is checked at seven sizes before release | the new check fails main's build at 5 of 7 sizes (four layers on the welcome card on a phone) and passes with the fix; 32 journeys | #273 |
 | The iOS app redesigned, with an icon; Xcode's accessibility audit on every screen | 80 audit issues on the old design, 0 now (two exceptions, both the system's glass); the 8 UI tests pass unchanged | #272 |

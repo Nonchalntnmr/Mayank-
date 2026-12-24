@@ -1,6 +1,6 @@
 # Sprint, 2026-12-24
 
-Base: main `4b6a5f6`. Work is on a local branch; nothing was pushed, merged or deployed.
+Base: main `4b6a5f6`. Opened as pull request #275; the sprint itself merged and deployed nothing.
 
 | objective | accepted when | outcome |
 |---|---|---|

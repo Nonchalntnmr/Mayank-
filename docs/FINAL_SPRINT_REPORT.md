@@ -1,6 +1,6 @@
 # Sprint report, 2026-12-24
 
-Local branch `sprint/build-2026-12-24`, from main `4b6a5f6`. Nothing was pushed, merged or deployed.
+Branch `sprint/build-2026-12-24`, from main `4b6a5f6`; opened as pull request #275 after the sprint. The sprint merged and deployed nothing.
 
 ## 1. What materially improved
 

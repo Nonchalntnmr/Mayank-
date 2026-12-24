@@ -1,6 +1,6 @@
 # Handoff
 
-**State, 2026-12-24.** Branch `sprint/build-2026-12-24`, local only, from main `4b6a5f6`. Not pushed, merged or deployed.
+**State, 2026-12-24.** Branch `sprint/build-2026-12-24`, from main `4b6a5f6`, open as pull request #275. Not deployed.
 The public site still serves main.
 
 **First, in order**
