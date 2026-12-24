@@ -2497,8 +2497,14 @@ function camRender(hands, pinched) {
     const g = c.getContext("2d"); g.clearRect(0, 0, c.width, c.height);
     (hands || []).forEach((lm, h) => { g.fillStyle = pinched?.[h] ? "#86c9cf" : "#e6c29c"; lm.forEach(([x, y]) => g.fillRect(x * c.width - 1.5, y * c.height - 1.5, 3, 3)); });
   }
-  if (!hands) { R.clearHands(); STARK.hands = null; return; }
-  STARK.hands = hands; STARK.pinched = pinched;
+  STARK.hands = hands; STARK.pinched = pinched;   // drawn from the next frame on (placeHands)
+  if (!hands) R.clearHands();
+}
+// A hand is a place on the screen, so it is put into the field again on every drawn frame, after the view has moved for
+// that frame. Put there once, when the camera's picture came, it would stay behind in the field as the view turned.
+function placeHands() {
+  const { hands, pinched } = STARK;
+  if (!hands) return;
   if (STARK.on) { starkRender(hands, pinched); return; }
   // Calm: in the field, not a skeleton: one small luminous point per hand where the hand acts (the fingertip when it
   // points, between finger and thumb when it pinches, the palm when it holds), brighter while it holds.
@@ -2522,6 +2528,7 @@ function camRender(hands, pinched) {
   const bones = [], bc = [];
   R.setHands(new Float32Array(bones), new Float32Array(bc), new Float32Array(joints), new Float32Array(jc));
 }
+R.onEye = placeHands;
 
 // ---------------------------------------------------------------- Stark mode: your hands, in the field
 // With the camera on, your hands are in the field as light: every bone and joint of both hands, fingertips bright, a
