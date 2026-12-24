@@ -39,7 +39,7 @@ from .assist import DIRECTIVES, AssistPolicy
 from .embed import HASHING_NAME, Embedder, default_embedder_name, embedder_from_name
 from .feedback import reward_from_signals
 from .growth import ATTEMPT_LOG_MAX, BKT, independence_report, next_challenge
-from .intent import classify_task
+from .intent import classify_task, top_type
 from .learning import ContinualLearner
 from .memory import TemporalMemory, effective_confidence
 from .recall import compact as compact_context
@@ -549,7 +549,8 @@ class PersonalCI:
 
     def route(self, user_id: str, task: str, *, mode: str | None = None, pinned: str | None = None,
               project_vendors: set[str] | None = None, budget_tokens: int | None = None,
-              include_test_doubles: bool | None = None, min_tier: int | None = None) -> RoutePlan:
+              include_test_doubles: bool | None = None, min_tier: int | None = None, tools: bool = False,
+              sensitivity: Sensitivity = Sensitivity.PERSONAL) -> RoutePlan:
         """Which model would answer `task`, and why. No model is called."""
         allowed = self.authorized_vendors(user_id)
         if project_vendors is not None:
@@ -557,11 +558,10 @@ class PersonalCI:
         return route_plan(task, allowed_vendors=allowed, mode=mode, preference=self.get_routing_preference(user_id),
                           budget_tokens=budget_tokens or self.budget_tokens, pinned=pinned,
                           include_test_doubles=include_test_doubles, latency=self._latency(user_id), min_tier=min_tier,
-                          embedder=self.embedder)
+                          embedder=self.embedder, tools=tools, sensitivity=sensitivity)
 
     def resolve_mode(self, user_id: str, task: str, mode: str | None = None) -> "intelligence.ModeDecision":
-        probs = classify_task(task)
-        tt = max(probs, key=probs.get)
+        tt = top_type(classify_task(task))
         from . import twin_model  # twin_model hook: a default the person set or confirmed for this task type
         return intelligence.resolve(mode, self.get_intelligence_mode(user_id), tt,
                                     self._assist(user_id).growth_tasks, twin=twin_model.mode_for(self, user_id, tt))
@@ -569,7 +569,8 @@ class PersonalCI:
     def ask_routed(self, user_id: str, task: str, *, mode: str | None = None, pinned: str | None = None,
                    project_id: str | None = None, project_vendors: set[str] | None = None,
                    budget_tokens: int | None = None, include_test_doubles: bool | None = None,
-                   min_tier: int | None = None, typed_mode: bool = False, classify_as: str | None = None) -> AskResult:
+                   min_tier: int | None = None, typed_mode: bool = False, classify_as: str | None = None,
+                   sensitivity: Sensitivity = Sensitivity.PERSONAL) -> AskResult:
         """Resolve the mode, route, ask; on a provider failure try the next candidate. Each attempt
         re-runs context selection for its own vendor, so a fallback never sends what that vendor
         may not see. Raises RoutingError when routing refuses or every candidate fails."""
@@ -583,7 +584,8 @@ class PersonalCI:
         # follow-up is classified and routed as what was asked, not as the conversation around it
         md = self.resolve_mode(user_id, classify_as or task, mode)
         plan = self.route(user_id, classify_as or task, mode=md.mode, pinned=pinned, project_vendors=project_vendors,
-                          budget_tokens=budget_tokens, include_test_doubles=include_test_doubles, min_tier=min_tier)
+                          budget_tokens=budget_tokens, include_test_doubles=include_test_doubles, min_tier=min_tier,
+                          sensitivity=sensitivity)
         self.audit.append(user_id, "route.plan", chosen=plan.chosen.key if plan.chosen else None,
                           tier=plan.requirement.tier_name, mode=md.mode, refused=plan.refused is not None,
                           credentials_found=len(plan.requirement.credentials))
@@ -626,6 +628,8 @@ class PersonalCI:
                         shown("")
                     except Exception:  # noqa: BLE001 - a window that fails to draw must not stop the fallback
                         pass
+                if kind == "timeout":  # waiting it out once is enough: each further model would hang as long again
+                    dead[c.entry.provider] = f"{c.entry.provider} timed out"
                 if kind in PROVIDER_WIDE_KINDS:  # same key / login / config: its other models cannot do better
                     dead[c.entry.provider] = f"{c.entry.provider} has a {'credential problem' if cred else 'setup problem'}"
         creds = sorted({a["model"].split(":")[0] for a in attempts if a.get("credential_problem")})

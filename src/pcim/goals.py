@@ -429,10 +429,12 @@ class GoalRunner:
     def start(self, objective: str, provider: str | None = None, model: str | None = None,
               use_github: bool | None = None, use_vault: bool | None = None, **limits) -> Goal:
         from . import plan_exec as px
+        why: list[str] = []
         if provider is None:
             if not self.here.vendors - {"mock"}:  # never run a goal on the test double without being asked to
                 raise GoalError("no model may see this project yet: alter permissions provider claude-cli on")
-            provider, model = px._model(self.here.vendors - {"mock"}, None, None)
+            provider, model = px._model(self.here.vendors - {"mock"}, None, None, ci=self.ci, uid=self.uid,
+                                        task=objective, why=why)
         blocker = self._project_blocker(None)
         if blocker:
             raise GoalError(blocker)
@@ -444,7 +446,7 @@ class GoalRunner:
                                 vendor=vendor_of(provider))
         g = self.gs.create(self.uid, self.here.project_id, objective, **limits)
         g.payload.update(provider=provider, model=model, use_github=use_github, use_vault=use_vault,
-                         requested_at=requested_at)
+                         requested_at=requested_at, model_why=why[0] if why else None)
         self._set_context(g, brief)
         return g
 
@@ -707,6 +709,7 @@ class GoalRunner:
                 return self.agent.send(self.uid, g.project_id, text, g.payload["provider"], g.payload["model"],
                                        new_session=new_session, briefed=briefed)
             except ProviderError as e:  # a RuntimeError too: decide by the provider's own retryable flag
+                self._keep_session(g, e)
                 if not e.retryable or attempt == 2:
                     self._park(g, "paused", f"the model call failed ({'twice; ' if attempt == 2 else ''}"
                                             f"{type(e).__name__}: {str(e)[:120]}); resume to try again")
@@ -721,6 +724,7 @@ class GoalRunner:
                 self._finish(g, "failed", str(e)[:200])
                 return None
             except Exception as e:  # noqa: BLE001 - an unclassified failure: retry once, then park, never lose state
+                self._keep_session(g, e)
                 if attempt == 2:
                     self._park(g, "paused", f"the model call failed twice ({type(e).__name__}: {str(e)[:120]}); "
                                             "resume to try again")
@@ -728,6 +732,19 @@ class GoalRunner:
                 self.out(f"ALTER: the model call failed ({type(e).__name__}); retrying once.")
                 time.sleep(3)
         return None
+
+    def _keep_session(self, g: Goal, e: Exception) -> None:
+        """A turn that failed part way may already have changed files. Its session joins the goal's, so the verdict, the
+        identity check and the cost count what it did; before, the goal said "no file was changed"."""
+        sid = getattr(e, "session_id", None)
+        if sid is None:
+            return
+        if sid not in g.payload["sessions"]:
+            g.payload["sessions"].append(sid)
+        g.payload["session_costs"][sid] = e.session_cost_usd
+        if e.session_cost_usd is None:
+            g.payload["cost_unknown"] = True
+        self.gs.save(g)
 
     def _checkpoint(self, g: Goal, turn) -> None:
         if turn.session_id not in g.payload["sessions"]:

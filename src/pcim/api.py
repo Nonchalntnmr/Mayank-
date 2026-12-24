@@ -429,6 +429,10 @@ def create_app(ci: PersonalCI, *, run_service=None) -> FastAPI:
     def ask(body: AskIn, uid: str = Depends(user)):
         try:
             r = ci.ask(uid, body.task, body.provider, body.model, body.budget_tokens, body.assist_mode)
+        except ProviderError as e:   # the model's side failed, not the request: a client may try again
+            if e.kind in ("no_credentials", "config", "request"):
+                raise HTTPException(422, str(e))
+            raise HTTPException(429 if e.kind == "rate_limit" else 504 if e.kind == "timeout" else 503, str(e))
         except (ValueError, RuntimeError) as e:
             raise HTTPException(422, str(e))
         return {"interaction_id": r.interaction_id, "text": r.text, "receipt": r.receipt}

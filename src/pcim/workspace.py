@@ -323,11 +323,16 @@ class Workspace:
                 raise WorkspaceError("run_argv must be a non-empty list of strings")
             if run_argv[0] in ("sh", "bash", "zsh", "fish", "sudo", "su") or any(c in run_argv[0] for c in ";|&`$"):
                 raise WorkspaceError("run_argv must name a test runner directly, not a shell")
-        for old in self.active_auths(user_id, project_id, "workspace"):
+        before = self.active_auths(user_id, project_id, "workspace")
+        for old in before:
             self.revoke(user_id, old["id"], audit=False)
         spec = {"root": str(p), "run_argv": run_argv, "allow_write": bool(allow_write),
                 "run_timeout_s": int(run_timeout_s), "home_is_git_repo": _home_is_git_repo(),
                 "test_confinement": test_confinement}
+        # Autonomy was approved for the folder, command and confinement it was given for: a change of any of them ends it.
+        if any(o["spec"].get(k) != spec[k] for o in before[:1] for k in ("root", "run_argv", "allow_write", "test_confinement")):
+            for g in self.active_auths(user_id, project_id, "autonomous"):
+                self.revoke(user_id, g["id"])
         aid = self._insert_auth(user_id, project_id, "workspace", spec, None)
         self.audit.append(user_id, "workspace.authorize", project=project_id, auth=aid, write=bool(allow_write),
                           run=run_argv is not None, test_confinement=test_confinement)

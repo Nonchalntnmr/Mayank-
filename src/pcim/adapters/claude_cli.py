@@ -376,11 +376,20 @@ def parse_reply(raw: str) -> dict | None:
     return None
 
 
+def _env_timeout(default: float = 600.0) -> float:
+    """Seconds one CLI call may take: $PCIM_CLAUDE_TIMEOUT_S, or ten minutes (a long agent step can need them)."""
+    try:
+        v = float(os.environ.get("PCIM_CLAUDE_TIMEOUT_S", default))
+    except ValueError:
+        return default
+    return v if v > 0 else default
+
+
 class ClaudeCLIAdapter:
     provider = "claude-cli"
 
     def __init__(self, model: str = "opus", binary: str | None = None, workdir: str | Path | None = None,
-                 timeout: float = 600.0, max_budget_usd: float = 1.0, effort: str | None = None, runner=None,
+                 timeout: float | None = None, max_budget_usd: float = 1.0, effort: str | None = None, runner=None,
                  isolate_identity: bool = True, require_isolation: bool | None = None, popen=None):
         self.model = model
         self.binary = binary or os.environ.get("PCIM_CLAUDE_BIN", "claude")
@@ -388,7 +397,7 @@ class ClaudeCLIAdapter:
         # no workdir given: a fresh private directory outside $HOME, made on the first call
         self.workdir = Path(workdir) if workdir else None
         self._given_workdir = str(workdir) if workdir else None  # self.workdir is filled in on first use
-        self.timeout = timeout
+        self.timeout = timeout if timeout is not None else _env_timeout()
         self.max_budget_usd = max_budget_usd
         self.effort = effort
         self._run = runner or subprocess.run

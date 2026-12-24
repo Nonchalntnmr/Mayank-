@@ -193,6 +193,7 @@ def read_note(path) -> str | None:
 def toks(s): return [w for w in WORD.findall(s.lower()) if w not in STOP and len(w) > 1]
 
 def parse_fm(text):
+    text = text.lstrip("\ufeff").replace("\r\n", "\n")   # a note saved on Windows is as private as any other
     if not text.startswith("---\n"): return {}, text
     end = text.find("\n---", 4)
     if end < 0: return {}, text

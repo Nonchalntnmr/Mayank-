@@ -119,6 +119,17 @@ T = "Ileal-lymphoid-nodular hyperplasia, non-specific colitis, and pervasive dev
 
 
 @needs_node
+def test_only_what_names_a_paper_is_sent_for_a_lookup():
+    """A reference manager's export carries private notes and file paths; they stay on the page."""
+    bib = ('@article{k1, author = {Smith, A. and {van Dam}, B.}, title = "One {Big} result", year = 2001, '
+           'note = {my secret note, year = 1999}, file = {/Users/someone/x.pdf}, abstract = {private words}}')
+    ris = "TY  - JOUR AU  - Smith, A. TI  - One Big result PY  - 2001 N1  - my secret note AB  - private words L1  - /Users/someone/x.pdf ER  - "
+    a, b = node(f"console.log(JSON.stringify([C.cleanRef({json.dumps(bib)}), C.cleanRef({json.dumps(ris)})]))")
+    for got in (a, b):
+        assert "Smith, A." in got and "One Big result" in got and "2001" in got, got
+        assert not any(w in got for w in ("secret", "private", "/Users", "1999")), got
+
+
 def test_references_are_split_one_per_entry():
     texts = {
         "numbered": "[1] A. B, \"One,\" J, 2001.\n[2] C. D, \"Two\nwrapped,\" K, 2002.",
@@ -133,7 +144,7 @@ def test_references_are_split_one_per_entry():
     assert got["numbered"][1] == '[2] C. D, "Two wrapped," K, 2002.'
     clean = node(f"console.log(JSON.stringify([C.cleanRef({json.dumps(got['bibtex'][1])}), C.cleanRef({json.dumps(got['ris'][0])}), "
                  f"C.cleanRef('[12] A. B, \"T,\" https://x.org/y 2001')]))")
-    assert clean == ["Two,", "JOUR One", 'A. B, "T," 2001']
+    assert clean == ["Two", "One", 'A. B, "T," 2001']
 
 
 @needs_node

@@ -26,26 +26,47 @@ from __future__ import annotations
 
 import re
 
+# what stands before the request and says nothing about it: "ok so", "hey", "please"
+_LEAD = re.compile(r"^(?:(?:ok(?:ay)?|so|hey|hi|hello|please|pls|plz|well|right|also|and|um+|hmm+|mayank|alter|quick one)\b[\s,.:!-]*)+", re.I)
+# asked for politely, a request is still a request: "could you draft…?" wants a draft, not a yes
+_POLITE = re.compile(r"^(?:(?:can|could|would|will)\s+(?:you|u|we)|(?:any|is there any)\s+chance\s+(?:you|u)\s+(?:can|could))\s+"
+                     r"(?:(?:please|pls|plz|maybe|possibly|kindly|just|mind|quickly|help|and|me|us)\s+)*", re.I)
+_WANT = re.compile(r"^(?:i|we|im|i'm|we're|i'd|we'd|i've|we've)\s*(?:am\s+|are\s+|have\s+)?(?:(?:really|just|kinda|also|still|'d|'m|would|do)\s+)*"
+                   r"(?:want|wanna|need|gotta|got to|like|love|wish|hop(?:e|ing)|plan|intend|aim|tr(?:y|ying)|gonna|going to|looking|"
+                   r"thinking of|to)\b\s*(?:(?:you|to|for|some help|help)\s+)*", re.I)
+# wants to know, not to have done
+_KNOW = re.compile(r"^(?:be\s+)?(?:know(?:ing)?|understand(?:ing)?|see (?:if|why|how|what)|hear|explain(?:ing)?|tell(?:ing)?(?: me| us)?\b(?! a story)|"
+                   r"describ(?:e|ing)|defin(?:e|ing)|compar(?:e|ing)|summari[sz](?:e|ing)|list(?:ing)?|remind me (?:what|why|how|when|who|which)|"
+                   r"an? (?:explanation|opinion|overview|definition)|say|clarify|walk me through|show me (?:how|what|why)|"
+                   r"what|why|how|when|where|who|which|if|whether)\b", re.I)
 QUESTION_START = re.compile(
     r"^(what|why|how|when|where|who|whom|whose|which|is|are|was|were|am|do|does|did|can|could|should|would|will|"
     r"shall|may|might|has|have|had|explain|tell me|describe|define|compare|summari[sz]e|list)\b", re.I)
 AMBITION_START = re.compile(
-    r"^(i\s+(want|wanna|would like|'d like|need|wish|hope|plan|intend|am trying|'m trying|aim)|"
-    r"i'd\s+like|help me|let's|lets|we\s+(need|want|should)|my goal|the goal|goal:|"
-    r"(please\s+)?(build|make|create|write|draft|design|plan|start|launch|set up|setup|organi[sz]e|prepare|"
-    r"develop|ship|grow|get me|find me|research|study for|learn|teach me|turn|migrate|automate|redesign|fix|"
-    r"improve|publish|apply|raise|open|run|book|schedule|figure out))\b", re.I)
+    r"^(help me|help us|let's|lets|we\s+should|my goal|the goal|goal:|(?:give|get|find|make|write|build|draft|book) (?:me|us)|"
+    r"(build|make|create|write|draft|design|plan|start|launch|set up|setup|organi[sz]e|prepare|prep|develop|ship|grow|research|"
+    r"study for|learn|teach me|turn|migrate|automate|redesign|fix|improve|publish|apply|raise|open|run|book|schedule|figure out|"
+    r"review|translate|sort|cancel|renew|file|order|clean|tidy|update|convert|rename|remove|add|delete|refactor|install|deploy|"
+    r"buy|sell|email|send|text|call|find|track|arrange|rewrite|edit|proofread|generate|implement|put together|come up with|"
+    r"remind me to|sign me up|pay|reply|format|merge|combine|cut|reduce))\b", re.I)
 
 
 def is_ambition(text: str) -> tuple[bool, str]:
     """(True, why) when the sentence wants something done; (False, why) when it asks something."""
-    t = " ".join(str(text or "").split())
+    t = " ".join(str(text or "").replace("\u2019", "'").split())
     if not t:
         return False, "nothing was said"
+    t = _LEAD.sub("", t) or t
+    yes = True, "an ambition, not a question: MAYANK turns it into an objective first (nothing runs yet)"
+    asks = False, "a question: answered from your cited memory and notes"
+    for start in (_POLITE, _WANT):
+        m = start.match(t)
+        if m and t[m.end():].strip(" ?.!"):
+            return asks if _KNOW.match(t[m.end():]) else yes
     if t.endswith("?") or QUESTION_START.match(t):
-        return False, "a question: answered from your cited memory and notes"
-    if AMBITION_START.match(t):
-        return True, "an ambition, not a question: MAYANK turns it into an objective first (nothing runs yet)"
+        return asks
+    if AMBITION_START.match(t) and not re.match(r"^(?:help|give|get|find) (?:me|us) (?:to )?(?:understand|see|know|out what|out why)\b", t, re.I):
+        return yes
     return False, "read as a question (say what you want, or start with /plan, to make it an objective)"
 
 

@@ -1266,7 +1266,10 @@ def citations(ci, uid: str, ws=None) -> dict[str, list[dict]]:
         if where not in out[doi]:
             out[doi].append(where)
 
+    from .types import Sensitivity
     for i in ci.memory.current(uid, utcnow()):
+        if i.sensitivity.rank > Sensitivity.PERSONAL.rank:
+            continue   # what stays here stays here: a DOI in it is not looked up either
         for d in R.extract_dois(i.content):
             add(d, {"note": i.id, "source": i.source, "text": i.content[:200]})
     if ws is not None:

@@ -57,6 +57,13 @@ def classify_task(text: str, temperature: float = 0.7) -> dict[str, float]:
     return {k: v / tot for k, v in exps.items()}
 
 
+def top_type(probs: dict[str, float]) -> str:
+    """The task type the words point to, or "general" when none did. Every type then scores the same, and taking the
+    largest named "code": a person who asked to learn code by doing got that treatment for a wedding."""
+    best = max(probs, key=probs.get)
+    return "general" if max(probs.values()) - min(probs.values()) < 1e-12 else best
+
+
 def entropy(p: dict[str, float]) -> float:
     return -sum(v * math.log(v) for v in p.values() if v > 0)
 

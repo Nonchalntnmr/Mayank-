@@ -824,7 +824,8 @@ class AskError(RuntimeError):
         self.code = code
 
 
-def ask_result(ci, uid, here, q: str, attach: str | None = None, attach_label: str = "stdin") -> dict:
+def ask_result(ci, uid, here, q: str, attach: str | None = None, attach_label: str = "stdin",
+               on_device: bool = False) -> dict:
     """One question answered from cited context (one model call, no tools): `alter ask`, and `mayank ask`.
 
     `attach` is text the person handed in (piped to `mayank ask`): it joins the context as one sourced piece, so it is
@@ -836,6 +837,9 @@ def ask_result(ci, uid, here, q: str, attach: str | None = None, attach_label: s
     ws = Workspace(ci)
     # who may answer: routing offers only these; vault sections go in only for vendors on the vault's list
     may = ci.authorized_vendors(uid)
+    if on_device:   # what is gathered is gathered for a model here, and only one here may answer
+        from .sovereignty.credentials import LOCAL_VENDORS
+        may &= LOCAL_VENDORS
     if here is not None:
         may &= set(ws.provider_vendors(uid, here.project_id))
         brief = thirdeye.gather(ci, uid, here, q, history=60, vendors=may)
@@ -856,7 +860,8 @@ def ask_result(ci, uid, here, q: str, attach: str | None = None, attach_label: s
     try:  # with vault sections in it, only the vault's vendors may answer (safety audit E2)
         r = ci.ask_routed(uid, ASK.format(context=brief.for_model(), q=q),
                           project_id=here.project_id if here else None,
-                          project_vendors=set(brief.vault_to) if brief.vault_to is not None else None)
+                          project_vendors=set(brief.vault_to) if brief.vault_to is not None else None,
+                          sensitivity=Sensitivity.SENSITIVE if on_device else Sensitivity.PERSONAL)
     except RoutingError as e:
         raise AskError(f"Not answered: {e}", 4) from None
     ci.audit.append(uid, "alter.ask", project=here.project_id if here else None, pieces=len(brief.evidence),
@@ -995,7 +1000,7 @@ def research_add(ci, uid: str, paths: list[str]) -> dict:
             pdfs += 1
             long_pdfs += bool(rd["cut"])
         else:
-            text = data.decode("utf-8", errors="replace")
+            text = data.decode("utf-8", errors="replace").replace("\r\n", "\n").replace("\r", "\n")
             if f.suffix.lower() in (".md", ".markdown"):        # the vault's rules, wherever the note comes from
                 from . import vault as _vault
                 if _vault.is_private(_vault.parse_fm(text.lstrip("\ufeff"))[0]):
@@ -1064,7 +1069,14 @@ def research_scan(paths: list[str], get=None, progress=None) -> dict:
                     bad(rd["problem"])
                     continue
             else:
-                dois = R.extract_dois(f.read_bytes().decode("utf-8", errors="replace"))
+                text = f.read_bytes().decode("utf-8", errors="replace").replace("\r\n", "\n").replace("\r", "\n")
+                if f.suffix.lower() in (".md", ".markdown"):   # a private note's DOIs do not leave either
+                    from . import vault as _vault
+                    if _vault.is_private(_vault.parse_fm(text.lstrip("\ufeff"))[0]):
+                        out["private"] = out.get("private", 0) + 1
+                        continue
+                    text, _ = _vault.drop_private_sections(text)
+                dois = R.extract_dois(text)
         except OSError:
             bad("could not be opened")
             continue
@@ -1227,7 +1239,9 @@ def _print_threat(it: dict) -> None:
 
 
 def _all_clear(rep: dict) -> str:
-    """No strong threat, said only about the notes that were judged."""
+    """No strong threat, said only about the notes that were judged; when none was read, that is what is said."""
+    if rep.get("considered") == 0:
+        return "Nothing was tested: no note was read, so this says nothing about your hypothesis."
     return ("Nothing in the notes it could judge threatens it strongly." if rep.get("unjudged")
             else "Nothing in your notes threatens it strongly.")
 
@@ -1578,7 +1592,7 @@ def _research(argv: list[str]) -> int:
         for problem, n in r["no_text"].items():
             print(f"{n} PDF(s) left out: {why.get(problem, problem)}.")
         if r["other_kinds"]:
-            kinds = ", ".join(f"{k} ×{n}" for k, n in sorted(r["other_kinds"].items(), key=lambda kv: -kv[1])[:8])
+            kinds = ", ".join(f"{terminal_safe(k)} ×{n}" for k, n in sorted(r["other_kinds"].items(), key=lambda kv: -kv[1])[:8])
             print(f"Not read (only .md, .markdown, .txt and .pdf are): {kinds}.")
         if r["long_pdfs"]:
             print(f"{r['long_pdfs']} long PDF(s): only their first {pdftext.MAX_PASSAGES} passages were kept.")

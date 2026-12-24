@@ -385,6 +385,8 @@ def _run_job(k, j: dict, stop=None) -> tuple[str, str]:
         r = k.run(j["text"], mode=j["mode"], allow_models=j["cloud"], authorized=j["yes"],
                   files_root=Path(j["files"]) if j["files"] else None, workers=j["workers"], check=j["check"], run_id=j["run"],
                   stop=stop)
+        if r["status"] == "failed":   # not "done": it can be queued again with `mayank queue retry`
+            return "failed", "no model answered" if r.get("no_model") else "failed"
         return ("cancelled" if r["status"] == "cancelled" else "done"), r["status"]
     except Exception as e:
         import traceback

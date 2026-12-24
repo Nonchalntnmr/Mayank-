@@ -5014,13 +5014,13 @@ function renderBreaks(rep, opts = {}) {
   const html = `${closest}<span class="caps">${opts.recorded ? "a recorded test" : "testing your hypothesis"}</span><h3>${esc(rep.hypothesis)}</h3>${head}`
     + (rep.assumptions.length ? `<details class="rests"><summary>it rests on ${rep.assumptions.length} assumptions</summary><ol>${rep.assumptions.map(a => `<li><span class="on">${esc(a.id)}</span> ${esc(a.text)}</li>`).join("")}</ol></details>` : "")
     + unknownBlock(rep) + uncoveredBlock(rep)
-    + `<h4>${main.length ? (groups ? `${main.length} argument${main.length === 1 ? "" : "s"} could break it` : `${main.length} thing${main.length === 1 ? "" : "s"} could break it`) : (rep.unjudged || []).length ? "Nothing in the records it could judge threatens it strongly" : "Nothing in your notes threatens it strongly"}</h4>`
+    + `<h4>${main.length ? (groups ? `${main.length} argument${main.length === 1 ? "" : "s"} could break it` : `${main.length} thing${main.length === 1 ? "" : "s"} could break it`) : rep.considered === 0 ? "Nothing was tested: no record was read, so this says nothing about your hypothesis" : (rep.unjudged || []).length ? "Nothing in the records it could judge threatens it strongly" : "Nothing in your notes threatens it strongly"}</h4>`
     + `<ol class="threats">${main.map(row).join("")}</ol>`
     + (more.length ? `<details><summary>${groups ? `show all: ${more.length} more, weaker or repeating an argument above` : `${more.length} weaker, worth a look`}</summary><ol class="threats">${more.map(row).join("")}</ol></details>` : "")
     + (answered.length ? `<details><summary>${answered.length} your notes already answer</summary><ol class="threats">${answered.map(it => breakRow(it, order.indexOf(it))).join("")}</ol></details>` : "")
     + (rep.notes === 0 && !opts.recorded ? `<p class="rec">No record could go to ${esc(rep.provider || "the model")}: ${rep.withheld ? "none has consent for it yet (alter permissions provider claude-cli on)" : "there are none yet"}.</p>` : "");
   const replay = opts.recorded && opts.recorded.watch ? `<div class="acts"><button id="breaks-replay">see it keep watching</button><small class="rec">On your computer, MAYANK keeps a hypothesis under watch and checks each new note as it arrives. This replays a watch recorded on these made-up notes.</small><ol class="threats" id="watch-play"></ol></div>` : "";
-  breaksPanel(html + replay + (!opts.recorded && !STATIC ? `<div class="acts"><button id="breaks-watch">keep watching this hypothesis</button><small class="rec">Every record you add from now on is checked against it, with the same model, and you are told when one could break it.</small></div>` : ""));
+  breaksPanel(html + replay + (!opts.recorded && !STATIC && rep.considered !== 0 ? `<div class="acts"><button id="breaks-watch">keep watching this hypothesis</button><small class="rec">Every record you add from now on is checked against it, with the same model, and you are told when one could break it.</small></div>` : ""));
   const rb = $("#breaks-replay");
   if (rb) rb.onclick = () => playWatch(opts.recorded.watch, rb);
   const wb = $("#breaks-watch");

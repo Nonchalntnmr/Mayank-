@@ -52,6 +52,7 @@ MODEL_CALLS = {
     "planner.py:plan_queries": ("the request alone", [("planner.py:plan_queries", SAFE)]),
     "you.py:write_check": ("a skill's name alone", [("you.py:write_check", SAFE)]),
     "mesh.py:bench_cloud": ("a fixed probe, nothing of the person's", []),
+    "terminal.py:_use_local": ("a fixed probe to a server on this computer, nothing of the person's", []),
     "observatory/e1.py:main.call": (EXPERIMENT, []),
     "observatory/e2.py:main.call.once": (EXPERIMENT, []),
     "observatory/e2.py:main.grade.once": (EXPERIMENT, []),
