@@ -159,7 +159,11 @@ final class MayankAppUITests: XCTestCase {
         let view = app.textViews.matching(p).firstMatch
         let e = field.waitForExistence(timeout: 3) ? field : view
         XCTAssertTrue(e.waitForExistence(timeout: 3), "no field for \"\(placeholder)\"", file: file, line: line)
-        e.tap()
+        // A tap can land before the field takes focus: tap again until the keyboard is up.
+        for _ in 0..<3 {
+            e.tap()
+            if app.keyboards.firstMatch.waitForExistence(timeout: 2) { break }
+        }
         e.typeText(text)
     }
 

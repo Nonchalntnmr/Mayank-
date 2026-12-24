@@ -18,11 +18,30 @@ Foundation and SwiftUI only; no third-party dependencies. Synthetic data only.
   quiet only by your own earlier reasons; objection detail; provenance sheet; decide sheet with "what would change
   your mind"), Authority (connection, what leaves the phone, drafts, snapshot import),
   Capture (text note; voice and camera listed as not built yet).
-- `MayankAppUITests/`: 8 UI tests that drive the app on an iPhone simulator (below).
+- `MayankApp/Assets.xcassets`: the app icon and the copper accent colour.
+- `MayankAppUITests/`: 8 UI tests that drive the app on an iPhone simulator, and Xcode's accessibility audit on
+  every screen (below).
 - `project.yml`: XcodeGen spec (bundle id placeholder `com.example.mayank`, iOS 17, iPhone only). The generated
   `MayankApp.xcodeproj` is not committed.
 - `scripts/check-ios.sh`: builds and tests everything with Xcode, in one command.
+- `scripts/make-icon.swift`: draws the app icon (it reproduces the committed PNG byte for byte).
 - `scripts/typecheck-app.sh`: for a machine without Xcode only: a macOS type-check of the app sources, not a build.
+
+## Design
+
+The app uses the web page's visual language (`src/pcim/dashboard/mayank.html`), set in `MayankApp/Theme.swift`:
+- **Colours:** a warm near-black (`#050403`), ivory ink at three strengths, hairlines, copper for what to act on,
+  cyan for what is settled or checkable, gold and coral for corrected and reopened.
+- **Type:** large titles, statements (hypotheses, objections) set large, small tracked capitals for section labels.
+- **Components:** cards with a hairline, filled pills for states and counts, a three-bar strength meter, timelines for
+  decisions and wording, number tiles, a copper button for the one thing to do on a screen, hairline capsules for
+  everything else.
+- **What the person reads:** dates as dates ("23 Dec, 4:29 AM"), never raw stamps. Identifiers and the passage's
+  fingerprint sit in the provenance sheet, read out by what they are.
+- **Where the data came from:** a slim "Sample data · read-only, nothing sent" pill under the title on every
+  screen.
+- **The icon:** a copper ring left open at the top right, a cyan dot arriving at the opening (a note coming in), and
+  an ivory point at the centre (the hypothesis).
 
 ## Security model
 
@@ -30,7 +49,7 @@ Foundation and SwiftUI only; no third-party dependencies. Synthetic data only.
 - **Live connection is disabled in this version.** There is no secure pairing (per-device token over TLS) yet, and
   exposing the local API to the network is forbidden. `ConnectionState` has no live case, so the UI cannot reach one.
   The Authority tab says why.
-- Two data sources: bundled sample data (a "Sample data" banner on every screen), or a snapshot file you export on
+- Two data sources: bundled sample data (a "Sample data" label on every screen), or a snapshot file you export on
   your Mac and send to the phone yourself (`{"contract":"mayank/1","records":[...]}` or a single record). Imports are
   read-only and labelled "Imported snapshot from <date>".
 - Actions on the phone (confirm, correct, drop, add an assumption; decide an objection, with what would change your
@@ -62,7 +81,7 @@ good, run `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`. CI 
   shows the sample on all four tabs.
 - **8 UI tests** (`MayankAppUITests`) drive it. Each starts with no drafts: the tests launch the app with
   `-ui-testing`, which puts drafts in a new temporary file.
-  - Every tab shows the sample-data banner and says nothing is sent; the live connection is off; no drafts.
+  - Every tab shows the sample-data label and says nothing is sent; the live connection is off; no drafts.
   - Now lists the open objection and not the resolved one.
   - Provenance opens with the passage's hash and the assumption attacked, and Done closes it.
   - One tap on Confirm keeps exactly one draft (Confirm, Correct and Drop share a row, and in a list one tap can
@@ -79,6 +98,21 @@ The first run found two bugs, both fixed:
 
 Also changed: provenance rows use the panel colour like every other list (it was set where it reached no row), and
 Capture no longer says voice and camera need a device build, since they are not built at all.
+
+**Accessibility.** `MayankAppAccessibilityTests` runs Xcode's accessibility audit (contrast, Dynamic Type, clipped
+text, hit regions, element descriptions, traits) on every screen: the four tabs, the record at four scroll positions,
+the objection, provenance and the decision sheet. It found 80 issues on the first design and finds none on this one.
+What it took:
+- the page's palette, with text colours chosen against their backgrounds, and filled pills instead of outlined tags;
+- text styles everywhere, so every word grows with the person's text size and wraps instead of clipping;
+- dates as dates, and identifiers and fingerprints read out by what they are;
+- non-interactive rows read as one element each.
+
+The audit allows two exceptions, both the system's own glass: navigation-bar buttons (they cap their text size and
+offer the Large Content Viewer instead, and the audit cannot read contrast through glass), and content while it passes
+under a bar or the sample-data row (another scroll position audits it in view). The test waits for a scroll to settle
+and checks contrast before Dynamic Type: the Dynamic Type check redraws the screen at its largest size, which moves a
+scrolled list, and a contrast check after it samples the wrong places.
 
 Known: an error from a refused draft is shared by every screen until the next draft is kept, so it can show on a tab
 other than the one where it happened. The two keyboard tests log "Invalid frame dimension (negative or non-finite)"
@@ -129,5 +163,5 @@ These need the owner's Apple developer account. None of them has happened.
 
 - Live connection and secure pairing (per-device token over TLS), so no sending of drafts.
 - Voice and camera capture. Push notifications. Any reasoning on the phone.
-- App icon, launch screen assets, accessibility audit, iPad layout.
+- Launch screen assets, and an iPad layout.
 - A signed build, so it has not run on a phone (above).

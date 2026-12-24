@@ -158,6 +158,7 @@ Ranked. Each item has a root cause, an acceptance criterion and its status.
 
 | change | measured | PR |
 |---|---|---|
+| The iOS app redesigned, with an icon; Xcode's accessibility audit on every screen | 80 audit issues on the old design, 0 now (two exceptions, both the system's glass); the 8 UI tests pass unchanged | #272 |
 | Heuristic scores no longer read as probabilities (item 6) | 7 tests; with the old wording put back, 3 fail | #271 |
 | The iOS app built with Xcode and run on an iPhone simulator | 18 package tests on the simulator; 8 UI tests drive the app; an unsigned arm64 build; 2 bugs found and fixed (the capture test failed before its fix) | #270 |
 | Every write gets the identity check; every model call and the write path are listed with their checks | 29 tests; with the queue's check taken out, 5 of them fail | #268 |
