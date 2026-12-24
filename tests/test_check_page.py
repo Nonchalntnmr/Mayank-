@@ -81,6 +81,8 @@ def test_the_build_ships_the_page_and_lets_it_reach_only_crossref(tmp_path):
     assert "@@" not in page and '<script src="/static/check.js" defer></script>' in page
     assert (out / "static" / "check.js").read_text() == JS.read_text()
     assert "99 of 100" in page and "0 of 100" in page and "experiments/retractions/RESULTS.md" in page
+    assert "TITLES_RESULTS.md" in page and "matched by title" in page.lower()
+    assert '/static/check-og.jpg">' in page and (out / "static" / "check-og.jpg").read_bytes() == (SITE / "check-og.jpg").read_bytes()
     assert "Nothing is sent to this site" in page
     csp = next(h["value"] for h in json.loads((out / "vercel.json").read_text())["headers"][0]["headers"]
                if h["key"] == "Content-Security-Policy")
@@ -90,7 +92,103 @@ def test_the_build_ships_the_page_and_lets_it_reach_only_crossref(tmp_path):
 
 def test_the_only_network_call_is_to_crossref_without_credentials():
     js = JS.read_text()
-    assert js.count("fetch(") == 2 and js.count('credentials: "omit"') == 2 and js.count('referrerPolicy: "no-referrer"') == 2
+    # every request goes through get(), with one set of options: no credentials, no referrer
+    assert "fetch(" not in js and js.count("fetch") == 1 and "f = f || fetch;" in js
+    assert js.count("f(url, OPTS)") == 2 and js.count('credentials: "omit"') == 1 and js.count('referrerPolicy: "no-referrer"') == 1
+    assert js.count("get(") == 3                                   # the helper, the DOI batches, the title search
     assert 'const API = "https://api.crossref.org/works"' in js
     for word in ("localStorage", "sessionStorage", "document.cookie", "XMLHttpRequest", "sendBeacon", "mailto"):
         assert word not in js
+
+
+# ---------------------------------------------------------------- references without a DOI
+def item(title, family=None, year=None, updated=()):
+    it = {"DOI": "10.9/" + str(abs(hash((title, family, year))) % 10**6), "title": [title]}
+    if family:
+        it["author"] = [{"family": family, "given": "A"}]
+    if year:
+        it["issued"] = {"date-parts": [[year]]}
+    if updated:
+        it["updated-by"] = [notice(t, "publisher", "10.1/n", (2010, 2, 6)) for t in updated]
+    return it
+
+
+WAKEFIELD = ('[1] A. J. Wakefield et al., "Ileal-lymphoid-nodular hyperplasia, non-specific colitis, and pervasive '
+             'developmental disorder in children," Lancet, vol. 351, pp. 637-641, 1998.')
+T = "Ileal-lymphoid-nodular hyperplasia, non-specific colitis, and pervasive developmental disorder in children"
+
+
+@needs_node
+def test_references_are_split_one_per_entry():
+    texts = {
+        "numbered": "[1] A. B, \"One,\" J, 2001.\n[2] C. D, \"Two\nwrapped,\" K, 2002.",
+        "dotted": "1. Smith A. One. J. 2001.\n2. Jones B. Two. K. 2002.",
+        "paragraphs": "Smith, A. (2001). One.\nJournal.\n\nJones, B. (2002). Two.",
+        "lines": "Smith A. One. 2001\nJones B. Two. 2002",
+        "bibtex": "@article{a, title={One}, year={2001}}\n@book{b,\n title = {Two},\n}",
+        "ris": "TY  - JOUR\nTI  - One\nER  - \nTY  - JOUR\nTI  - Two\nER  - ",
+    }
+    got = node(f"console.log(JSON.stringify(Object.fromEntries(Object.entries({json.dumps(texts)}).map(([k, t]) => [k, C.splitRefs(t)]))))")
+    assert [len(v) for v in got.values()] == [2, 2, 2, 2, 2, 2], got
+    assert got["numbered"][1] == '[2] C. D, "Two wrapped," K, 2002.'
+    clean = node(f"console.log(JSON.stringify([C.cleanRef({json.dumps(got['bibtex'][1])}), C.cleanRef({json.dumps(got['ris'][0])}), "
+                 f"C.cleanRef('[12] A. B, \"T,\" https://x.org/y 2001')]))")
+    assert clean == ["Two,", "JOUR One", 'A. B, "T," 2001']
+
+
+@needs_node
+def test_only_references_without_a_doi_are_looked_up():
+    refs = [WAKEFIELD, "Smith A. Title. 2001. doi:10.1/x", "Reviews.", "[3] ibid."]
+    assert node(f"console.log(JSON.stringify({json.dumps(refs)}.map(C.looksLikeRef)))") == [True, False, False, False]
+
+
+@needs_node
+def test_the_match_rules_on_real_crossref_shapes():
+    cases = [
+        # Wakefield: the paper (renamed RETRACTED:) passes; a 1998 letter with the same title by another author and
+        # the Lancet's retraction notice do not
+        (WAKEFIELD, item("RETRACTED: " + T, "Wakefield", 1998, ["retraction"]), ""),
+        (WAKEFIELD, item(T, "Sabra", 1998), "first author"),
+        (WAKEFIELD, item("Retraction—" + T, None, 2010), "notice"),
+        (WAKEFIELD, item("RETRACTED: " + T, "Wakefield", 2005, ["retraction"]), "year"),
+        # a short title must be in the reference as written: "Deep learning" yes, "Deep learning for AI" no
+        ('Y. LeCun, Y. Bengio, and G. Hinton, "Deep learning," Nature, vol. 521, 2015.', item("Deep learning", "LeCun", 2015), "title too short"),
+        ('Y. LeCun, Y. Bengio, and G. Hinton, "Deep learning," Nature, vol. 521, 2015.', item("Deep learning for AI", "Bengio", 2021), "title not in the reference"),
+        ('A. Smith, "Deep learning for medical image analysis of the retina," J, 2019.', item("Deep learning for medical image analysis of the retina", "Smith", 2019), ""),
+        ('A. Smith, "Deep learning for medical image analysis of the retina," J, 2019.', item("Deep learning for medical image analysis", "Smith", 2019), ""),  # a known limit: same author, year and a title that is the start of the cited one
+        # IEEE renames the retracted paper itself "Notice of Retraction: …": it passes; a notice without one of its own does not
+        ('B. Bian, "Quality characterization and impact assessment of urban runoff in a medium size city," 2011.',
+         item("Notice of Retraction: Quality characterization and impact assessment of urban runoff in a medium size city", "Bian", 2011, ["retraction"]), ""),
+        ('B. Bian, "Quality characterization and impact assessment of urban runoff in a medium size city," 2011.',
+         item("Notice of Retraction: Quality characterization and impact assessment of urban runoff in a medium size city", "Bian", 2011), "notice"),
+        # an authorless record needs its title word for word
+        ("(2025). Development in Practice Reviewer of the Year Prize. Development in Practice, 35(5).",
+         item("Development in Practice Reviewer of the Year Prize 2025", None, 2025), "no author, title not in the reference as written"),
+        ("A. Ng, \"A study of cats,\" 2020.", item("Correction to: A study of cats and dogs in towns", "Ng", 2020), "notice"),
+        # the blind run's one miss: Hindawi titles its retraction notice like a renamed paper, "Retracted: …", with
+        # no notice of its own; the paper itself is "[Retracted] …" and carries one
+        ('[83] N. Kumar et al., "Development of novel bio-mulberry-reinforced polyacrylonitrile (PAN) fibre organic brake friction composite materials," Bioinorg Chem Appl, 2022.',
+         item("Retracted: Development of Novel Bio-mulberry-Reinforced Polyacrylonitrile (PAN) Fibre Organic Brake Friction Composite Materials", None, 2023), "notice"),
+        ('[83] N. Kumar et al., "Development of novel bio-mulberry-reinforced polyacrylonitrile (PAN) fibre organic brake friction composite materials," Bioinorg Chem Appl, 2022.',
+         item("[Retracted] Development of Novel Bio‐mulberry‐Reinforced Polyacrylonitrile (PAN) Fibre Organic Brake Friction Composite Materials", "Kumar", 2022, ["retraction"]), ""),
+    ]
+    got = node(f"console.log(JSON.stringify({json.dumps([[r, i] for r, i, _ in cases])}.map(([r, i]) => C.refuse(r, i))))")
+    assert got == [want for _, _, want in cases]
+    # matchRef takes the first candidate that passes, skipping the letter and the notice
+    order = [item(T, "Sabra", 1998), item("Retraction—" + T, None, 2010), item("RETRACTED: " + T, "Wakefield", 1998, ["retraction"])]
+    assert node(f"console.log(JSON.stringify(C.matchRef({json.dumps(WAKEFIELD)}, {json.dumps(order)}).DOI))") == order[2]["DOI"]
+
+
+@needs_node
+def test_a_doi_crossref_does_not_return_is_reported_not_counted_clean():
+    got = node('console.log(JSON.stringify(C.missingDois(["10.1/a", "10.48550/arxiv.1706.03762", "10.1/b"], [{DOI: "10.1/A"}, {DOI: "10.1/b"}])))')
+    assert got == ["10.48550/arxiv.1706.03762"]
+
+
+@needs_node
+def test_the_copied_summary_names_every_finding_and_the_matching():
+    papers = [{"doi": "10.1016/x", "by": "title", "v": R._verdict(ITEMS[0])}]
+    text = node(f"console.log(JSON.stringify(C.summaryText({{checked: 3, total: 5, papers: {json.dumps(papers)}}}, 'https://site/check.html')))")
+    assert text.splitlines()[0] == "Checked for retractions with Crossref and Retraction Watch: https://site/check.html"
+    assert "3 of 5 references checked: 1 retracted, 0 under an expression of concern, 0 corrected; 2 not checked." in text
+    assert "[matched by title]" in text and "https://doi.org/10.1038/nature13598" in text

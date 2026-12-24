@@ -4,6 +4,7 @@
 //   node titles.cjs sample    format the 200 papers of sample.json as references without DOIs (titles-sample.json),
 //                             frozen and committed before `measure` runs
 //   node titles.cjs measure   run the matcher on titles-sample.json against the live Crossref, once (titles-results.json)
+//   node titles.cjs measure --after-fix   the same, not blind, after the fix for the blind run's miss
 // Crossref's public pool: one request a second, one at a time. Needs node 18+ (fetch).
 "use strict";
 const fs = require("fs"), path = require("path");
@@ -105,8 +106,8 @@ async function build(groups) {
   } else if (cmd === "measure") {
     const { set } = JSON.parse(fs.readFileSync(path.join(HERE, "titles-sample.json")));
     const t0 = Date.now(), rows = await runSet(set.filter(x => x.ref));
-    const s = score(rows);
-    fs.writeFileSync(path.join(HERE, "titles-results.json"), JSON.stringify({ measured: new Date().toISOString(), seconds: Math.round((Date.now() - t0) / 1000), score: s, rows }, null, 1) + "\n");
+    const s = score(rows), name = process.argv[3] === "--after-fix" ? "titles-results-after-fix.json" : "titles-results.json";
+    fs.writeFileSync(path.join(HERE, name), JSON.stringify({ measured: new Date().toISOString(), seconds: Math.round((Date.now() - t0) / 1000), score: s, rows }, null, 1) + "\n");
     console.log(JSON.stringify(s));
   } else {
     console.error("usage: node titles.cjs dev | sample | measure"); process.exit(2);

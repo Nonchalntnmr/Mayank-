@@ -91,7 +91,7 @@
   function cleanRef(ref) {
     let s = String(ref || "");
     if (/^\s*@\w+\s*[{(]/.test(s)) s = s.replace(/^\s*@\w+\s*[{(][^,]*,/, " ").replace(/\b[a-z]+\s*=\s*/gi, " ");
-    s = s.replace(/(?:^|\s)[A-Z][A-Z0-9] {2}- /g, " ");                       // RIS tags
+    if (/^\s*TY\s{1,2}-\s/.test(s)) s = s.replace(/(?:^|\s)[A-Z][A-Z0-9]\s{1,2}-\s/g, " ");   // RIS tags
     s = s.replace(/^\s*(?:\[\d{1,4}\]|\d{1,4}[.)])\s*/, "").replace(/https?:\/\/\S+/g, " ").replace(/[{}]/g, "");
     return s.replace(/\s+/g, " ").trim().slice(0, 400);
   }
@@ -103,7 +103,8 @@
   const words = s => String(s || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
     .replace(/<[^>]+>/g, "").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   // The paper itself, renamed by its publisher ("RETRACTED: …"; IEEE: "Notice of Retraction: …", same DOI).
-  const RENAMED = /^\s*(?:(?:retracted|withdrawn)(?:\s+article)?\s*[:\-–—.]|notice\s+of\s+retraction\b\s*[:\-–—.]?)\s*/i;
+  // Hindawi titles its notices the same way ("Retracted: …"), so a renamed title counts only with a notice of its own.
+  const RENAMED = /^\s*(?:\[\s*(?:retracted|withdrawn)\s*\]|(?:retracted|withdrawn)(?:\s+article)?\s*[:\-–—.]|notice\s+of\s+retraction\b\s*[:\-–—.]?)\s*/i;
   const NOTICE = /^\s*(?:notice\s+of\s+(?:retraction|concern)|(?:retraction|correction|erratum|corrigendum|withdrawal|expression\s+of\s+concern)(?:\s+(?:note|notice))?(?:\s+(?:to|for|on|of))?\s*[:\-–—.]|(?:retraction|correction|erratum)\s+(?:note|notice)\s+(?:to|for)\b)/i;
 
   function candidateYear(item) {
@@ -125,8 +126,8 @@
   // Why a candidate is refused, or "" when it is accepted.
   function refuse(ref, item) {
     const raw = String(((item.title || [""])[0]) || "");
-    // a notice has no notice of its own; a paper renamed "Notice of Retraction" is updated by one
-    if (NOTICE.test(raw) && !(item["updated-by"] || []).some(u => STATUS[String(u.type || "").toLowerCase()])) return "notice";
+    // a notice has no notice of its own; a paper renamed "RETRACTED:" or "Notice of Retraction" is updated by one
+    if ((NOTICE.test(raw) || RENAMED.test(raw)) && !(item["updated-by"] || []).some(u => STATUS[String(u.type || "").toLowerCase()])) return "notice";
     const title = words(raw.replace(RENAMED, "")), sig = title.filter(w => !STOP.has(w));
     if (sig.length < 3) return "title too short";
     const rw = words(ref), have = new Set(rw);
