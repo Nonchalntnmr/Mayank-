@@ -1,0 +1,1006 @@
+{
+ "made": "2026-12-24T05:05:44.092Z",
+ "from": "sample.json",
+ "set": [
+  {
+   "group": "retracted",
+   "doi": "10.1002/jcp.28071",
+   "ref": "[1] Y. Jin et al., \"Impaired Th17 cell proliferation and decreased pro‐inflammatory cytokine production in CXCR3/CXCR4 double‐deficient mice of vulvovaginal candidiasis,\" Journal Cellular Physiology, vol. 234, no. 8, pp. 13894-13905, 2019."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1007/s00500-024-09695-y",
+   "ref": "Rajalakshmi, A., & Sridhar, S. S. (2024). Classification of yoga, meditation, combined yoga–meditation EEG signals using L-SVM, KNN, and MLP classifiers. Soft Comput, 28(5), 4607-4619."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1007/s10143-024-02987-9",
+   "ref": "[3] H. Chellapandian, and S. Jeyachandran, \"Comment on - “The impact of the COVID-19 pandemic on global neurosurgical education: a systematic review”,\" Neurosurg Rev, vol. 47, no. 1, 2024."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1007/s10616-021-00472-5",
+   "ref": "Lu, H., Wang, H., Sun, P., Wang, J., Li, S., & Xu, T. (2021). MiR-522-3p inhibits proliferation and activation by regulating the expression of SLC31A1 in T cells. Cytotechnology, 73(3), 483-496."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1007/s10973-009-0384-x",
+   "ref": "[5] G. Rezaei Behbehani et al., \"Thermodynamic study on the interaction of cyanide ion and jack bean urease at different temperatures,\" J Therm Anal Calorim, vol. 100, no. 3, pp. 1079-1083, 2009."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1007/s11042-024-18841-5",
+   "ref": "Lal, M., & Neduncheliyan, S. (2024). Conversational artificial intelligence development in healthcare. Multimed Tools Appl, 83(35), 81997-82018."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1007/s11244-021-01456-7",
+   "ref": "[7] P. H. Boushehri et al., \"Synthesis and Application of Double-Shelled CuCo2O4 Hollow Sphere Catalyst for Chemical Fixation of CO2,\" Top Catal, vol. 67, no. 19-20, pp. 1407-1407, 2021."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1007/s11276-021-02658-3",
+   "ref": "Bei, L., Zhang, L., & Huang, K. (2021). A novel microstrip array circular polarized antenna based on t-type power divider. Wireless Netw, 32(2), 1499-1499."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1007/s11277-021-08932-z",
+   "ref": "[9] Z. J. Liu et al., \"COVID-19 crisis impact on the stability between parties in crowdfunding and crowdsourcing,\" Wireless Pers Commun, vol. 122, no. 1, pp. 915-930, 2021."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1007/s12517-021-06714-2",
+   "ref": "Wang, N., & Ai, F. (2021). Coordination mechanism of marine ecological protection and its impact on Island tourism resources development. Arab J Geosci, 14(6)."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1007/s12517-021-07214-z",
+   "ref": "[11] Z. Li, \"Mountain environment detection and power transformer fault diagnosis based on edge computing,\" Arab J Geosci, vol. 14, no. 11, 2021."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1007/s40544-015-0072-8",
+   "ref": "Belhocine, A., Duzgun, M., Ghazaly, N. M., & Abdullah, O. I. (2015). Structural and contact analysis of a three-dimensional disc-pad model with and without thermal effects. Friction, 10(7), 1136-1136."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/b978-0-12-803365-4.00023-3",
+   "ref": "[13] C. Gopala Rao, \"Design of Small-Capacity Cold Storages,\" Engineering for Storage of Fruits and Vegetables, pp. 389-425, 2015."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/b978-0-12-803365-4.00037-3",
+   "ref": "Gopala Rao, C. (2015). Gases and Vapor Applied to MA Processing Operations. Engineering for Storage of Fruits and Vegetables, 649-660."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.anifeedsci.2025.116560",
+   "ref": "[15] Y. Ma et al., \"Effects of Bacillus licheniformis supplementation on growth performance, intestinal health and oxidative stress in weaning transition male dairy calves,\" Animal Feed Science and Technology, vol. 330, pp. 116560, 2025."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.annonc.2025.08.1380",
+   "ref": "Zhang, P., Li, J., Yang, J., Chen, K., Song, L., & Zheng, F. (2025). 807P Efficacy and safety of HBM4003: An anti-CTLA-4 antibody, combined with tislelizumab in MSS metastatic colorectal cancer: A multicenter, phase II study. Annals of Oncology, 36, S1654."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.annonc.2025.08.3457",
+   "ref": "[17] F. Haque et al., \"2845P Primary thromboprophylaxis (PTP) in advanced pancreatic ductal adenocarcinoma (aPDAC) undergoing systemic anticancer treatment (SACT): A cancer-centre cohort study on clinical practice and outcomes,\" Annals of Oncology, vol. 36, pp. S1654, 2025."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.arabjc.2021.103253",
+   "ref": "Wang, F. S., Zhou, Q., Hu, B., Liang, J. P., & Zou, Y. E. (2021). Two Co(II) coordination polymers: Magnetic properties and treatment activity on cochlear ischemia reperfusion injury (CIRI) by reducing the inflammatory response. Arabian Journal of Chemistry, 14(8), 103253."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.avsg.2021.08.031",
+   "ref": "[19] P. Salamin et al., \"Predictive Factors of Surgical Complications in the First Year Following Kidney Transplantation,\" Annals of Vascular Surgery, vol. 83, pp. 142-151, 2022."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.biopha.2017.09.074",
+   "ref": "Lin, Y., Cheng, K., Wang, T., Xie, Q., Chen, M., & Chen, Q. (2017). miR-217 inhibits proliferation, migration, and invasion via targeting AKT3 in thyroid cancer. Biomedicine &amp; Pharmacotherapy, 95, 1718-1724."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.eswa.2015.08.014",
+   "ref": "[21] A. Viejo, and D. Sánchez, \"REMOVED: Enforcing transparent access to private content in social networks by means of automatic sanitization,\" Expert Systems with Applications, vol. 42, no. 23, pp. 9366-9378, 2015."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.exer.2025.110247",
+   "ref": "Ning, Y., Kuang, L., Huang, T., Lv, J., & Yan, X. (2025). Retinal Phenotypes and Single-cell Sequencing Analysis of Ush2a Knockout Mice. Experimental Eye Research, 110247."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.giec.2006.03.005",
+   "ref": "[23] N. Krauss, and D. Schuppan, \"Monitoring Nonresponsive Patients Who Have Celiac Disease,\" Gastrointestinal Endoscopy Clinics of North America, vol. 16, no. 2, pp. 317-327, 2006."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.heliyon.2021.e05930",
+   "ref": "Essam, M. A., Shash, A. Y., Megahed, H., & El-Kashif, E. (2021). Effect of section thickness on microstructure and mechanical properties of compacted graphite iron for diesel engine applications. Heliyon, 7(1), e05930."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.heliyon.2023.e15838",
+   "ref": "[25] M. Mudhafar et al., \"Preparation and characterization of FsHA/FsCol beads: Cell attachment and cytotoxicity studies,\" Heliyon, vol. 9, no. 5, pp. e15838, 2023."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.heliyon.2024.e25532",
+   "ref": "Diriba, D., Karuppannan, S., Takele, T., & Husein, M. (2024). Delineation of groundwater potential zonation using geoinformatics and AHP techniques with remote sensing data. Heliyon, 10(3), e25532."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.heliyon.2024.e40635",
+   "ref": "[27] Y. Zou, and N. Ma, \"Analyzing the influence of financial technology and environmental taxation on energy transformation in BRI nations,\" Heliyon, vol. 10, no. 24, pp. e40635, 2024."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.ijgc.2025.101828",
+   "ref": "Hemida, R., Barakat, R., Nabil, H., Hasan, M., Helal, A., & Ragab, A. (2025). Cervical cancer elimination in low-resource countries: low-cost strategy. International Journal of Gynecological Cancer, 35(9), 101828."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.ijhydene.2022.04.105",
+   "ref": "[29] Y. Cao et al., \"Economic examination and multi-objective optimization of integrating a novel geothermal-driven combined cooling and power (CCP) system using a bi-evaporator cycle with a low-temperature electrolyzer,\" International Journal of Hydrogen Energy, vol. 47, no. 46, pp. 19955-19976, 2022."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.jphotobiol.2014.09.010",
+   "ref": "Kumari, P., Chandran, P., & Khan, S. S. (2014). Synthesis and characterization of silver sulfide nanoparticles for photocatalytic and antimicrobial applications. Journal of Photochemistry and Photobiology B: Biology, 141, 235-240."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.lwt.2013.07.015",
+   "ref": "[31] T. Dey, \"Cellulosic oleogel as trans-fat substitute: Viscoelastic and structural properties,\" LWT - Food Science and Technology, 2013."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.matpr.2020.10.781",
+   "ref": "Sar, A., & Misra, S. N. (2020). An empirical study to examine the components of technology-enabled distance education affecting students’ perception. Materials Today: Proceedings."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.matpr.2020.12.1055",
+   "ref": "[33] N. Siddharthan, and B. Balasubramanian, \"Performance analysis of fuzzy logic controlled triple lift configured zeta converter cascaded with inverter fed PMBLDC drive,\" Materials Today: Proceedings, 2021."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.matpr.2022.05.592",
+   "ref": "Jaiswal, S., Dixit, P., & Jaiswal, D. (2022). Effect of energetic ions irradiation on deposited gallium oxide thin film on n-Si (1 0 0) substrate. Materials Today: Proceedings, 66, 519-522."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.micpro.2020.103691",
+   "ref": "[35] Z. Xie, X. Ji, and J. Han, \"Design of hospital IoT smart system and nucleoside drugs for treatment of hepatitis and liver cirrhosis,\" Microprocessors and Microsystems, vol. 81, pp. 103691, 2021."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.neuroscience.2010.05.051",
+   "ref": "Wan, L., Xia, R., & Ding, W. (2010). Electrical stimulation enhanced remyelination of injured sciatic nerves by increasing neurotrophins. Neuroscience, 169(3), 1029-1038."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.ptsp.2020.04.021",
+   "ref": "[37] S. F. Chaves et al., \"Instrument assisted soft tissue mobilization decreases pain intensity and fatigue perception after long-distance ironman triathlon,\" Physical Therapy in Sport, vol. 45, pp. e5, 2020."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.revmed.2017.01.014",
+   "ref": "Vallet, H., Riou, B., & Boddaert, J. (2017). Réanimation du sujet âgé : revue de la littérature et point de vue du gériatre. La Revue de Médecine Interne, 38(11), 760-765."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.rinp.2022.105512",
+   "ref": "[39] F. L. Xia et al., \"A reduction technique to solve the generalized nonlinear dispersive mK(m,n) equation with new local derivative,\" Results in Physics, vol. 38, pp. 105512, 2022."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.scitotenv.2022.160575",
+   "ref": "Kamaraj, C., Ragavendran, C., Manimaran, K., Sarvesh, S., Islam, A. R. M. T., & Malafaia, G. (2023). Green synthesis of silver nanoparticles from Cassia Auriculata: Targeting antibacterial, antioxidant activity, and evaluation of their possible effects on saltwater microcrustacean, Artemia Nauplii (non-target organism). Science of The Total Environment, 861, 160575."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.surfcoat.2018.02.104",
+   "ref": "[41] J. Caicedo, O. Zambrano, and Y. Aguilar, \"Tribological study of the TiCN/TiNbNC system: From laboratory results to real industrial application,\" Surface and Coatings Technology, vol. 342, pp. 146-158, 2018."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.triboint.2016.06.024",
+   "ref": "Li, S. X., Zhao, P. C., Su, Y. S., & Yu, S. R. (2016). Investigation of the root cause of subsurface damage in wind turbine gearbox bearings. Tribology International, 102, 546-554."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.ultsonch.2009.12.011",
+   "ref": "[43] T. J. Mason, \"The First International Summit of Noninvasive Ultrasound Treatment, Chongqing, China, October 22nd to 23rd 2009,\" Ultrasonics Sonochemistry, 2009."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.urology.2022.08.031",
+   "ref": "Herr, H. (2022). Neoadjuvant Chemotherapy and Bladder-Sparing Surgery for Muscle-Invasive Bladder Cancer: Ten-year Outcomes. Urology."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1021/acsami.7b17109",
+   "ref": "[45] L. Zhou et al., \"Branched Glycerol-Based Copolymer with Ultrahigh p65 siRNA Delivery Efficiency for Enhanced Cancer Therapy,\" ACS Appl. Mater. Interfaces, vol. 10, no. 5, pp. 4471-4480, 2018."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1038/s41598-021-87523-1",
+   "ref": "Saha, P., Mukherjee, D., Singh, P. K., Ahmadian, A., Ferrara, M., & Sarkar, R. (2021). GraphCovidNet: A graph neural network based model for detecting COVID-19 from CT scans and X-rays of chest. Sci Rep, 11(1)."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1038/s41598-024-65834-3",
+   "ref": "[47] S. Ahmad et al., \"Salt stress amelioration and nutrient strengthening in spinach (Spinacia oleracea L.) via biochar amendment and zinc fortification: seed priming versus foliar application,\" Sci Rep, vol. 14, no. 1, 2024."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1038/srep38555",
+   "ref": "Namazi, H., & Kulish, V. V. (2016). Fractal Based Analysis of the Influence of Odorants on Heart Activity. Sci Rep, 6(1)."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1074/jbc.m805483200",
+   "ref": "[49] N. Li et al., \"Ca2+/Calmodulin-dependent Protein Kinase II Promotes Cell Cycle Progression by Directly Activating MEK1 and Subsequently Modulating p27 Phosphorylation,\" Journal of Biological Chemistry, vol. 284, no. 5, pp. 3021-3027, 2009."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1080/01932691.2013.834263",
+   "ref": "Ghasemi, O., Ghadimi, M. R., & Ghasemi, V. (2014). Adsorption and Inhibition Effect of Benzaldehyde Schiff Bases on Mild Steel Corrosion in 1 M HCl Medium. Journal of Dispersion Science and Technology, 35(8), 1143-1154."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1080/15384101.2019.1648958",
+   "ref": "[51] H. Zhu et al., \"Long noncoding RNA H19 regulates HIF-1α/AXL signaling through inhibiting miR-20b-5p in endometrial cancer,\" Cell Cycle, vol. 18, no. 19, pp. 2454-2464, 2019."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1088/1742-6596/1114/1/012054",
+   "ref": "Sihombing, R. A. H., Telaumbanua, F., Manurung, H., Hartono, H., Abdullah, D., & Erliana, C. I. (2018). Variation Ignition Timing Against Environmentally Friendly Gas Exhaust Emissions on 7K Gasoline Engine and Its Dissemination Using Website. J. Phys.: Conf. Ser., 1114, 012054."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1088/1742-6596/1578/1/012147",
+   "ref": "[53] R. Hu, and Y. Zhou, \"Study on the Application of Gangue Mixture in Road Engineering Based on Computer Technology,\" J. Phys.: Conf. Ser., vol. 1578, no. 1, pp. 012147, 2020."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1088/1757-899x/590/1/012033",
+   "ref": "Karthikeyan, S., Venkata Suhas Reddy, K., Venkata Bypu Reddy, K., & Ravi, T. (2019). Secure and Trustable Routing in Wireless Sensor Networks Using Active Detection Routing Protocol. IOP Conf. Ser.: Mater. Sci. Eng., 590(1), 012033."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/appeec.2010.5449514",
+   "ref": "[55] J. Huang et al., \"Energy Harvesting in Substations for Wireless Sensors and a New Arc Converter Structure,\" 2010 Asia-Pacific Power and Energy Engineering Conference, pp. 1-4, 2010."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/delcon54057.2022.9753275",
+   "ref": "Kushagra, Kumar, R., & Jain, S. (2022). Recent Advances in Machine Learning for Diagnosis of Lung Disease: A Broad View. 2022 IEEE Delhi Section Conference (DELCON), 1-9."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/esci63694.2025.10988310",
+   "ref": "[57] M. Joshi et al., \"Building AI-Driven Frameworks for Real-Time Threat Detection and Mitigation in IoT Networks,\" 2025 International Conference on Emerging Smart Computing and Informatics (ESCI), pp. 1-6, 2025."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/icams.2010.5553190",
+   "ref": "Lei Wang, GuangZhong Li, & Wentao Shi (2010). Comprehensive evaluation of operating performance of iron and steel listed companies by factor analysis method. 2010 IEEE International Conference on Advanced Management Science(ICAMS 2010), 504-507."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/icbbe.2011.5780974",
+   "ref": "[59] D. Jiang et al., \"Experiment Study on the Oxidation Treatment of EDTA-CU Wastewater by Na2FeO4 Synchronous,\" 2011 5th International Conference on Bioinformatics and Biomedical Engineering, pp. 1-4, 2011."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/icbbe.2011.5781084",
+   "ref": "Zhang, Y. Z., Han, Y., Xiong, X. Y., Zhou, W., & Zhang, L. (2011). Parameter Testing on Pulsed Discharge Reactor for Water Treatment. 2011 5th International Conference on Bioinformatics and Biomedical Engineering, 1-4."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/icccnt61001.2024.10725788",
+   "ref": "[61] N. Thangarasu et al., \"Semantic Segmentation for Image Understanding,\" 2024 15th International Conference on Computing Communication and Networking Technologies (ICCCNT), pp. 1-6, 2024."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/iccsit.2009.5234562",
+   "ref": "Haining, T., Juanjuan, X., & Zhao Bian (2009). Research on index system of dynamic customer segmentation ------based on the case study of China Telecom. 2009 2nd IEEE International Conference on Computer Science and Information Technology, 197-201."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/iccsit.2010.5563959",
+   "ref": "[63] Mo Yufeng, and Lin Qingxia, \"A mobile public information system based on subsumption architecture,\" 2010 3rd International Conference on Computer Science and Information Technology, pp. 331-334, 2010."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/icebeg.2011.5881579",
+   "ref": "Lan, R. J. (2011). Research on supply chain incentive contract with asymmetric information and moral hazard. 2011 International Conference on E-Business and E-Government (ICEE), 1-5."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/icebeg.2011.5881930",
+   "ref": "[65] Y. Yu-fan, and L. Nanhong, \"Entrepreneur spokesman' charitable behaviors, consumer's moral identity and buying intention,\" 2011 International Conference on E-Business and E-Government (ICEE), pp. 1-4, 2011."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/icebeg.2011.5882608",
+   "ref": "Wang, Y. (2011). Income fluctuation, risk coping strategy and poverty trap: An empirical study from northeast Sichuan province. 2011 International Conference on E-Business and E-Government (ICEE), 1-4."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/icocwc60930.2024.10470898",
+   "ref": "[67] N. Sahal, M. R, and A. Raizada, \"Deployment Strategies for Wireless Sensor Networks Using Math Modeling Techniques,\" 2024 International Conference on Optimization Computing and Wireless Communication (ICOCWC), pp. 1-7, 2024."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/icpsitiags59213.2023.10527566",
+   "ref": "Tamboli, A., Bordoloi, D., & Yadav, P. (2023). Hybrid Graph Convolutional Network for Semi-Supervised Retinal Image Classification. 2023 IEEE International Conference on Paradigm Shift in Information Technologies with Innovative Applications in Global Scenario (ICPSITIAGS), 237-242."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/icsmartgrid66138.2025.11071825",
+   "ref": "[69] R. A. Kumar et al., \"Reinforcement Learning for Autonomous Control in Renewable Microgrids,\" 2025 13th International Conference on Smart Grid (icSmartGrid), pp. 503-509, 2025."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/peam.2011.6134954",
+   "ref": "Luo Ning-zhao, & Zhang, X. F. (2011). Shore power grounding resistance calculation. 2011 IEEE Power Engineering and Automation Conference, 335-338."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/qr2mse.2013.6625878",
+   "ref": "[71] F. Lu, and Q. Xie, \"Discussion on the profession training of equipment maintenance support management,\" 2013 International Conference on Quality, Reliability, Risk, Maintenance, and Safety Engineering (QR2MSE), pp. 1583-1587, 2013."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/rcsm67767.2025.11507263",
+   "ref": "Bandaru, S., V, B., Ahammed, S. R., Deepak Veeravalli, S., J, P., & Vajravelu, A. (2025). Integration of IoT-Enabled Wearable Devices for Continuous Remote Healthcare Monitoring. 2025 IEEE 1st International Conference on Recent Trends in Computing and Smart Mobility (RCSM), 1-6."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1111/nana.12813",
+   "ref": "[73] , \"Retraction: Zhao, Xiaoyu (2022). “Chinese nationalism during the COVID‐19 pandemic: Conciliatory and confrontational discourses”. Nations and Nationalism. https://doi.org/10.1111/nana.12813,\" Nations and Nationalism, vol. 30, no. 2, pp. 376-376, 2022."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1145/3465631.3465866",
+   "ref": "Zhang, X. (2021). Retracted on February 24, 2022 : SVR-ARMA Stock Price Prediction Model Based on Wavelet Noise Reduction. The Sixth International Conference on Information Management and Technology, 1-4."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1145/3465631.3465943",
+   "ref": "[75] Y. He, \"Retracted on February 24, 2022 : On the Teaching Reform of Probability Theory and Mathematical Statistics Based on \"Internet Plus\",\" The Sixth International Conference on Information Management and Technology, pp. 1-4, 2021."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1155/2019/5189819",
+   "ref": "Zheng, G. H., Shan, Q., Mu, J. J., Wang, Y. J., Zhang, Z. F., & Fan, S. H. (2019). Purple Sweet Potato Color Attenuates Kidney Damage by Blocking VEGFR2/ROS/NLRP3 Signaling in High-Fat Diet-Treated Mice. Oxidative Medicine and Cellular Longevity, 2019, 1-16."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1155/2022/1540774",
+   "ref": "[77] C. Liu et al., \"A Novel NCSTN Mutation in a Three-Generation Chinese Family with Hidradenitis Suppurative,\" Journal of Healthcare Engineering, vol. 2022, pp. 1-8, 2022."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1155/2022/1548155",
+   "ref": "Sun, C., Wang, P., Gao, T., & Chi, J. (2022). CCL18 Knockdown Suppresses Cell Growth and Migration in Thyroid Cancer. Journal of Healthcare Engineering, 2022, 1-8."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1155/2022/1830497",
+   "ref": "[79] V. Mohanakurup et al., \"5G Cognitive Radio Networks Using Reliable Hybrid Deep Learning Based on Spectrum Sensing,\" Wireless Communications and Mobile Computing, vol. 2022, no. 1, 2022."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1155/2022/2937056",
+   "ref": "Luo, X., Zhang, J., Cai, G., Wu, Y., & Ma, K. (2022). Finite Element Analysis of Femoral-Acetabular Impingement (FAI) Based on Three-Dimensional Reconstruction. Journal of Healthcare Engineering, 2022, 1-13."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1155/2022/3281039",
+   "ref": "[81] X. Fu et al., \"[Retracted] Regulation of Quality of Life and Immune Function in Patients with Thyroid Cancer Treated by Deep Learning Technology,\" Contrast Media &amp; Molecular Imaging, vol. 2022, no. 1, 2022."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1155/2022/5833491",
+   "ref": "Wang, M., Cheng, H., Wei, J., Zhang, K., Cadasse, D., & Qin, Q. (2022). [Retracted] High‐Temperature‐Resistant, Clean, and Environmental‐Friendly Fracturing Fluid System and Performance Evaluation of Tight Sandstone. Journal of Environmental and Public Health, 2022(1)."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1155/2022/6426763",
+   "ref": "[83] N. Kumar et al., \"[Retracted] Development of Novel Bio‐mulberry‐Reinforced Polyacrylonitrile (PAN) Fibre Organic Brake Friction Composite Materials,\" Bioinorganic Chemistry and Applications, vol. 2022, no. 1, 2022."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1155/2022/8018962",
+   "ref": "Li, M., & Luzi, C. Z. (2022). Influence of Ideological and Political Integration of Curriculum Based on Deep Learning on the Teaching Design of Sports Aerobics. Mathematical Problems in Engineering, 2022, 1-9."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1155/2022/8338137",
+   "ref": "[85] X. Wang, J. Wang, and M. Yu, \"Immune Subtype Profiling and Establishment of Prognostic Immune-Related lncRNA Pairs in Human Ovarian Cancer,\" Computational and Mathematical Methods in Medicine, vol. 2022, pp. 1-26, 2022."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1155/2022/9911905",
+   "ref": "Gong, R., Ge, N., & Li, J. (2022). Real-Time Detection of Body Nutrition in Sports Training Based on Cloud Computing and Somatosensory Network. Computational Intelligence and Neuroscience, 2022, 1-11."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1155/2023/1271606",
+   "ref": "[87] S. Du, Y. Hao, and Y. Jiao, \"[Retracted] Effect of the Holistic Nursing Model of Responsibility System on the Mental State of Elderly Patients with Limb Fractures Fixed by Splints in the Emergency Department,\" Journal of Healthcare Engineering, vol. 2023, no. 1, 2023."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1159/000492260",
+   "ref": "Liu, X., Yu, Y., Zhang, J., Lu, C., Wang, L., & Liu, P. (2018). HDAC1 Silencing in Ovarian Cancer Enhances the Chemotherapy Response. Cell Physiol Biochem, 48(4), 1505-1518."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1186/s12885-019-5700-7",
+   "ref": "[89] C. C. Liu et al., \"Sigma-2 receptor/TMEM97 agonist PB221 as an alternative drug for brain tumor,\" BMC Cancer, vol. 19, no. 1, 2019."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1186/s12906-020-2873-1",
+   "ref": "Hao, L., Liu, M. W., Gu, S. T., Huang, X., Deng, H., & Wang, X. (2020). Sedum sarmentosum Bunge extract ameliorates lipopolysaccharide- and D-galactosamine-induced acute liver injury by attenuating the hedgehog signaling pathway via regulation of miR-124 expression. BMC Complement Med Ther, 20(1)."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1371/journal.pgen.1000680",
+   "ref": "[91] Y. L. Lin et al., \"p63 and p73 Transcriptionally Regulate Genes Involved in DNA Repair,\" PLoS Genet, vol. 5, no. 10, pp. e1000680, 2009."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1371/journal.pone.0232433",
+   "ref": "Cheng, C., Zhou, H., Chai, X., Li, Y., Wang, D., & Ji, Y. (2020). Adoption of image surface parameters under moving edge computing in the construction of mountain fire warning method. PLoS ONE, 15(5), e0232433."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.14569/ijacsa.2016.070658",
+   "ref": "[93] F. N. Zghoul, \"An Extension of the Bisection Theorem to Symmetrical Circuits with Cross-Coupling,\" IJACSA, vol. 7, no. 6, 2016."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.2147/ijn.s116010",
+   "ref": "Xu, M. X., Wang, M., & Yang, W. W. (2017). Gold-quercetin nanoparticles prevent metabolic endotoxemia-induced kidney injury by regulating TLR4/NF-kB signaling and Nrf2 pathway in high fat diet fed mice. IJN, Volume 12, 327-345."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.2147/ott.s182290",
+   "ref": "[95] J. Wu et al., \"Long noncoding RNA UCA1 promotes the proliferation, invasion, and migration of nasopharyngeal carcinoma cells via modulation of miR-145,\" OTT, vol. Volume 11, pp. 7483-7492, 2018."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.2147/ott.s278582",
+   "ref": "Luo, X., Yue, M., Li, C., Sun, D., & Wang, L. (2020). &lt;p&gt;Long Non-Coding RNA LINC00239 Functions as a Competitive Endogenous RNA by Sponging microRNA-484 and Enhancing KLF12 Expression to Promote the Oncogenicity of Colorectal Cancer&lt;/p&gt;. OTT, Volume 13, 12067-12081."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.2741/4740",
+   "ref": "[97] J. Yuan, \"Sophocarpine inhibits the growth of gastric cancer cells via autophagy and apoptosis,\" Front Biosci, vol. 24, no. 4, pp. 616-627, 2019."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.3389/fenrg.2023.1273947",
+   "ref": "Cui, L., & Liao, J. (2023). Intelligent power grid energy supply forecasting and economic operation management using the snake optimizer algorithm with Bigur-attention model. Front. Energy Res., 11."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.3892/etm.2020.8760",
+   "ref": "[99] L. Zhou et al., \"Cognitive improvements and reduction in amyloid plaque deposition by saikosaponin D treatment in a murine model of Alzheimer's disease,\" Exp Ther Med, vol. 20, no. 2, pp. 1082-1090, 2020."
+  },
+  {
+   "group": "retracted",
+   "doi": "10.4028/www.scientific.net/amm.52-54.482",
+   "ref": "Kang, J., & Guan, L. N. (2011). Tool Wear Intelligence Measure in Cutting Process Based on HMM. AMM, 52-54, 482-487."
+  },
+  {
+   "group": "control",
+   "doi": "10.1002/aqc.3691",
+   "ref": "[101] M. J. Hill, P. J. Wood, and K. L. Mathers, \"Taxonomic and functional macroinvertebrate diversity of high‐altitude ponds in the Macun Cirque, Switzerland,\" Aquatic Conservation, vol. 31, no. 11, pp. 3201-3214, 2021."
+  },
+  {
+   "group": "control",
+   "doi": "10.1002/bjs.1800600916",
+   "ref": "Thomas, P. A., & Earlam, R. J. (1973). The gastro-oesophageal junction before and after operations for duodenal ulcer. Journal of British Surgery, 60(9), 717-719."
+  },
+  {
+   "group": "control",
+   "doi": "10.1002/chin.199749045",
+   "ref": "[103] V. V. BARDIN, \"ChemInform Abstract: Reaction of Polyfluoroaromatic Compounds with Electrophilic Agents in the Presence of Tris(dialkylamino)phosphines. Part 8. Replacement of Fluorine by Hydrogen in Polyfluoroaromatic Compounds.,\" ChemInform, vol. 28, no. 49, 1997."
+  },
+  {
+   "group": "control",
+   "doi": "10.1002/j.1538-9235.2001.tb03450.x",
+   "ref": "Koevary, S. (2001). INSULIN ACCUMULATES IN THE RAT RETINA AFTER TOPICAL APPLICATION.. OVS, 78(S12), 126-126."
+  },
+  {
+   "group": "control",
+   "doi": "10.1002/lary.30687",
+   "ref": "[105] D. A. Heuveling, and H. F. Mahieu, \"Endoscopic CO2 Laser Resection Using the Inversion Technique in 22 Combined Laryngoceles,\" The Laryngoscope, vol. 133, no. 10, pp. 2742-2746, 2023."
+  },
+  {
+   "group": "control",
+   "doi": "10.1002/pssc.200390099",
+   "ref": "Androulidaki, M., Pelekanos, N., Dimakis, E., Kalaitzakis, F., Aperathitis, E., & Bellet‐Amalric, F. (2002). Optical Properties of InAlGaN Heterostructures Grown by RF‐MBE. phys. stat. sol. (c)(1), 504-507."
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/00404-0399(50)1093w-",
+   "ref": "[107] C. Mukai, \"A Highly Diastereoselective Construction of Optically Active Bicyclo[3.3.0]octenone Derivatives from L-Ascorbic Acid via Pauson-Khand Reaction,\" Tetrahedron Letters, vol. 36, no. 32, pp. 5761-5764, 1995."
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/0043-1648(72)90166-4",
+   "ref": " (1972). Effect of a high traction fluid on skidding in a high speed roller bearing. Wear, 19(3), 360."
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/0167-7322(85)80014-3",
+   "ref": "[109] L. Sesé, \"A molecular quantum mechanics approach to evaluate molecular properties in liquid phase using statistical mechanics,\" Journal of Molecular Liquids, vol. 30, no. 3, pp. 185-208, 1985."
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/0262-8856(95)99717-f",
+   "ref": "Ayache, N. (1995). Medical computer vision, virtual reality and robotics. Image and Vision Computing, 13(4), 295-313."
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/0300-9432(74)90098-3",
+   "ref": "[111] Z. El-Darawy, and Z. Mobarak, \"Chromatographic identification of salicylic acid derivatives using polyamide thin-layer slides, ion-exchange and ordinary cellulose paper,\" Forensic Science, vol. 4, pp. 171-176, 1974."
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/0892-8967(95)00036-t",
+   "ref": "Miller, W. L. (1995). Rigid gas permeable surface defects associated with an isolated case of vascularized limbal keratitis. International Contact Lens Clinic, 22(9-10), 209-212."
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.bpj.2020.11.2072",
+   "ref": "[113] M. Kierzek et al., \"Simultaneous Recording of Multiple Signaling Events by Frequency- and Spectrally-Tuned Multiplexing of Fluorescent Probes,\" Biophysical Journal, vol. 120, no. 3, pp. 329a, 2021."
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.egypro.2013.07.019",
+   "ref": "Kendouci, M. A., Kharroubi, B., Khelfaoui, R., Bendida, A., Dennai, B., & Maazouzi, A. (2013). Simulation of Water Filtration in Porous Zone Based on Darcy's Law. Energy Procedia, 36, 163-168."
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.hlc.2016.06.605",
+   "ref": "[115] K. Lam et al., \"Contemporary Fractional Flow Reserve (FFR) Utilisation in a Large Australian Tertiary Centre,\" Heart, Lung and Circulation, vol. 25, pp. S260, 2016."
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.irfa.2004.10.004",
+   "ref": "Cowan, A. M., & Joutz, F. L. (2006). An unobserved component model of asset pricing across financial markets. International Review of Financial Analysis, 15(1), 86-107."
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.jbiotec.2010.08.187",
+   "ref": "[117] M. Scandola, M. Focarete, and R. Gross, \"Biocatalysis provides polymers with a broad range of solid-state properties,\" Journal of Biotechnology, vol. 150, pp. 72-72, 2010."
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.jcot.2026.103536",
+   "ref": "Shah, M. T., Shah, S. K., & Ahmed, M. M. (2026). Initial assessment of suspected cervical spine fracture in the emergency department: A contemporary narrative review. Journal of Clinical Orthopaedics and Trauma, 80, 103536."
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.jfo.2018.02.016",
+   "ref": "[119] Z. Bettich, O. Lezrek, and L. Cherkaoui, \"Luxation du cristallin en chambre antérieure,\" Journal Français d'Ophtalmologie, vol. 41, no. 10, pp. 1003-1004, 2018."
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.jobab.2022.05.004",
+   "ref": "Tian, F., & Xu, X. (2022). Dynamical mechanical behaviors of rubber-filled wood fiber composites with urea formaldehyde resin. Journal of Bioresources and Bioproducts, 7(4), 320-327."
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.polymdegradstab.2018.10.006",
+   "ref": "[121] B. A. Howell, and W. Sun, \"Biobased flame retardants from tartaric acid and derivatives,\" Polymer Degradation and Stability, vol. 157, pp. 199-211, 2018."
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.repc.2023.03.001",
+   "ref": "Oliveira, C., Brito, J., Rodrigues, T., Santiago, H., Ricardo, D., & Cardoso, P. (2023). Intravascular imaging modalities in coronary intervention: Insights from 3D-printed phantom coronary models. Revista Portuguesa de Cardiologia, 42(7), 629-639."
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.thromres.2015.05.033",
+   "ref": "[123] P. Eksteen et al., \"The association of clot lysis time with total obesity is partly independent from the association of PAI-1 with central obesity in African adults,\" Thrombosis Research, vol. 136, no. 2, pp. 415-421, 2015."
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.toxlet.2015.08.642",
+   "ref": "Bastos, V., Ferreira de Oliveira, J., Duarte, I., Santos, C., & Oliveira, H. (2015). Cytotoxicity of citrate and PEG coated AgNPs in human liver cells. Toxicology Letters, 238(2), S216-S217."
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/s0003-4967(24)41201-6",
+   "ref": "[125] , \"Table of Contents,\" Annals of the Rheumatic Diseases, vol. 33, no. 3, pp. i, 1974."
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/s0090-3019(00)00229-9",
+   "ref": "Mummaneni, P. V., & Rosenberg, W. S. (2000). Spinal chondrosarcoma following adenocarcinoma of the breast: case report. Surgical Neurology, 53(6), 580-582."
+  },
+  {
+   "group": "control",
+   "doi": "10.1017/jfm.2025.10705",
+   "ref": "[127] S. J. Ji et al., \"Hydrodynamics of an actively heaving flexible foil under an incident surface wave,\" J. Fluid Mech., vol. 1021, 2025."
+  },
+  {
+   "group": "control",
+   "doi": "10.1021/cen-v039n029.p041",
+   "ref": " (1961). GOVERNMENT. Chem. Eng. News Archive, 39(29), 41."
+  },
+  {
+   "group": "control",
+   "doi": "10.1029/tr031i001p00018",
+   "ref": "[129] , \"Aurora spectra showing broad hydrogen lines,\" Eos Trans. AGU, vol. 31, no. 1, pp. 18-20, 1950."
+  },
+  {
+   "group": "control",
+   "doi": "10.1038/nphoton.2014.305",
+   "ref": "Pile, D. (2014). Numerical solution. Nature Photon, 9(1), 5-6."
+  },
+  {
+   "group": "control",
+   "doi": "10.1039/p19810002717",
+   "ref": "[131] A. P. Dantanarayana et al., \"Structures of four new oxygenated lupanes from Pleurostylia opposita(Celastraceae),\" J. Chem. Soc., Perkin Trans. 1, pp. 2717, 1981."
+  },
+  {
+   "group": "control",
+   "doi": "10.1055/s-0038-1628596",
+   "ref": " (2009). Literatur zum Artikel Straube A., Haag, G.. Nervenheilkunde, 28(03), 146-146."
+  },
+  {
+   "group": "control",
+   "doi": "10.1080/00034983.1991.11812526",
+   "ref": "[133] A. M. Jordan, and P. A. Langley, \"The Tsetse Research Laboratory,\" Annals of Tropical Medicine &amp; Parasitology, vol. 85, no. 1, pp. 11-20, 1991."
+  },
+  {
+   "group": "control",
+   "doi": "10.1080/01596306.2025.2455221",
+   "ref": " (2025). Correction. Discourse: Studies in the Cultural Politics of Education, 46(5), 701-701."
+  },
+  {
+   "group": "control",
+   "doi": "10.1080/01947648209513362",
+   "ref": "[135] E. A. O'Neil, \"A lawyer looks at abortion,\" Journal of Legal Medicine, vol. 3, no. 3, pp. 483-489, 1982."
+  },
+  {
+   "group": "control",
+   "doi": "10.1080/09515070.2014.908272",
+   "ref": "DeLong, L. B., & Kahn, J. H. (2014). Shameful secrets and shame-prone dispositions: How outcome expectations mediate the relation between shame and disclosure. Counselling Psychology Quarterly, 27(3), 290-307."
+  },
+  {
+   "group": "control",
+   "doi": "10.1080/16549716.2018.1477493",
+   "ref": "[137] T. Prasanna et al., \"Catastrophic costs of tuberculosis care: a mixed methods study from Puducherry, India,\" Global Health Action, vol. 11, no. 1, pp. 1477493, 2018."
+  },
+  {
+   "group": "control",
+   "doi": "10.1080/19434472.2021.1874041",
+   "ref": "Candilis, P. J., Cleary, S. D., Dhumad, S., Dyer, A. R., & Khalifa, N. (2021). Classifying terrorism: a latent class analysis of primary source socio-political and psychological data. Behavioral Sciences of Terrorism and Political Aggression, 15(1), 64-81."
+  },
+  {
+   "group": "control",
+   "doi": "10.1080/20426445.2021.1961493",
+   "ref": "[139] G. Sawyer, \"In this Issue,\" International Wood Products Journal, vol. 12, no. 3, pp. 145-146, 2021."
+  },
+  {
+   "group": "control",
+   "doi": "10.1093/arbint/aiae020",
+   "ref": "Radicati di Brozolo, L. G., & Ponzano, F. (2024). How to assess the res judicata effects of international arbitral awards: giving concreteness to an autonomous approach. Arbitration International, 40(4), 409-444."
+  },
+  {
+   "group": "control",
+   "doi": "10.1093/occmed/kql142",
+   "ref": "[141] D. Haldane, \"Occderm: http://www.occderm.asn.au,\" Occupational Medicine, vol. 57, no. 2, pp. 159-159, 2006."
+  },
+  {
+   "group": "control",
+   "doi": "10.1097/00000637-199203000-00003",
+   "ref": "Lewis, C. M., Eurman, G. H., & Mineo, R. M. (1992). A Simple Preoperative Method of Screening for Alcoholism. Annals of Plastic Surgery, 28(3), 207-209."
+  },
+  {
+   "group": "control",
+   "doi": "10.1103/physreva.38.2037",
+   "ref": "[143] A. Costa et al., \"Bifurcations in a three-mode model of the Navier-Stokes equation,\" Phys. Rev. A, vol. 38, no. 4, pp. 2037-2043, 1988."
+  },
+  {
+   "group": "control",
+   "doi": "10.1103/physrevfocus.8.27",
+   "ref": "Bradley, D. (2001). Bonding Bucky-Onions. Focus, 8."
+  },
+  {
+   "group": "control",
+   "doi": "10.1103/physrevlett.83.5034",
+   "ref": "[145] H. Kim, S. A. Hambir, and D. D. Dlott, \"Ultrafast Dynamics of Shock Waves in Polymers and Proteins: The Energy Landscape,\" Phys. Rev. Lett., vol. 83, no. 24, pp. 5034-5037, 1999."
+  },
+  {
+   "group": "control",
+   "doi": "10.1111/cod.14185",
+   "ref": "Silverberg, J. I., Patel, N., Warshaw, E. M., Maibach, H. I., Belsito, D. V., & DeKoven, J. G. (2022). Patch testing with cobalt in children and adolescents: North American contact dermatitis group experience, 2001–2018. Contact Dermatitis, 87(5), 420-429."
+  },
+  {
+   "group": "control",
+   "doi": "10.1111/j.1348-0421.1998.tb02311.x",
+   "ref": "[147] B. Zöllner et al., \"Transient Dissociation between Infectious HIV‐1 Titer and Viral RNA during the Early Phase of AZT Treatment,\" Microbiology and Immunology, vol. 42, no. 6, pp. 471-473, 1998."
+  },
+  {
+   "group": "control",
+   "doi": "10.1111/j.1540-5931.2009.00684_4.x",
+   "ref": "Housel, R. (2009). Nancy Drew and Her Sister Sleuths: Essays on the Fiction of Girl Detectives. The J of Popular Culture, 42(2), 369-371."
+  },
+  {
+   "group": "control",
+   "doi": "10.1111/nph.70941",
+   "ref": "[149] D. Huang et al., \"S ‐nitrosylation of GSNOR and LCD facilitates cadmium‐induced programmed cell death in tomato seedlings,\" New Phytologist, vol. 250, no. 1, pp. 298-314, 2026."
+  },
+  {
+   "group": "control",
+   "doi": "10.1126/science.152.3725.1076",
+   "ref": "Stacy, B. D., & Thorburn, G. D. (1966). Chromium-51 Ethylenediaminetetraacetate for Estimation of Glomerular Filtration Rate. Science, 152(3725), 1076-1077."
+  },
+  {
+   "group": "control",
+   "doi": "10.1136/ijgc-2023-igcs.427",
+   "ref": "[151] J. Pariyar et al., \"EP378/#519 Cervical cancer prevention program in Nepal: a comprehensive ‘train the trainer’ approach,\" International Journal of Gynecological Cancer, vol. 33, pp. A229, 2023."
+  },
+  {
+   "group": "control",
+   "doi": "10.1149/ma2011-01/12/686",
+   "ref": "Uhlenbruck, S., Nédélec, R., Sebold, D., Buchkremer, H. P., & Stöver, D. (2011). Electrode and Electrolyte Layers for Solid Oxide Fuel Cells Applied by Physical Vapor Deposition (PVD). Meet. Abstr., MA2011-01(12), 686-686."
+  },
+  {
+   "group": "control",
+   "doi": "10.1152/jappl.1995.79.4.1271",
+   "ref": "[153] C. M. De Castro et al., \"Modulation by dexamethasone of phospholipase A2 activities in endotoxemic guinea pigs,\" Journal of Applied Physiology, vol. 79, no. 4, pp. 1271-1277, 1995."
+  },
+  {
+   "group": "control",
+   "doi": "10.1152/jn.1976.39.5.925",
+   "ref": "Crago, P. E., Houk, J. C., & Hasan, Z. (1976). Regulatory actions of human stretch reflex. Journal of Neurophysiology, 39(5), 925-935."
+  },
+  {
+   "group": "control",
+   "doi": "10.1158/1538-7445.ovarian25-ia022",
+   "ref": "[155] N. Johnson, \"Abstract IA022: BRCA mutations and protein products in cancer,\" Cancer Research, vol. 85, no. 18_Supplement, pp. IA022-IA022, 2025."
+  },
+  {
+   "group": "control",
+   "doi": "10.1158/2326-6074.tumimm14-b41",
+   "ref": "Heo, J. H., Kim, H. Y., Park, K. C., Hong, S. J., Cho, K. S., & Han, K. S. (2015). Abstract B41: Expression of programmed cell death ligand 1/2 and BCG immunotherapy in bladder cancer. Cancer Immunology Research, 3(10_Supplement), B41-B41."
+  },
+  {
+   "group": "control",
+   "doi": "10.1159/000064967",
+   "ref": "[157] W. Nielsen et al., \"Exercise-Induced ST Depression as a Prognostic Indicator of Cardiac Morbidity in Thrombolytic-Treated Post-Myocardial Infarction Patients with Silent Ischemia,\" Heart Drug, vol. 2, no. 3, pp. 110-116, 2002."
+  },
+  {
+   "group": "control",
+   "doi": "10.1163/156853701753254422",
+   "ref": " (2001). Book Reviews. J Cogn Cult, 1(3), 283-288."
+  },
+  {
+   "group": "control",
+   "doi": "10.1177/0734016815585603",
+   "ref": "[159] M. Dearey, \"Book Review: Masculinities in the criminological field: Control, vulnerability and risk-taking,\" Criminal Justice Review, vol. 40, no. 4, pp. 525-527, 2015."
+  },
+  {
+   "group": "control",
+   "doi": "10.12732/ijpam.v89i2.11",
+   "ref": "Sroysang, B. (2013). ON THE DIOPHANTINE EQUATION $47^x + 49^y = z^2$. Int. J. of Pure and Appl. Math., 89(2)."
+  },
+  {
+   "group": "control",
+   "doi": "10.1364/ol.549238",
+   "ref": "[161] Y. Morova, I. Sımsek, and A. Sennaroglu, \"Continuous-wave 2.3-µm Tm 3+ :Lu 2 O 3 ceramic laser with ultrabroad tunability between 1845 nm and 2328 nm,\" Opt. Lett., vol. 50, no. 4, pp. 1220, 2025."
+  },
+  {
+   "group": "control",
+   "doi": "10.1386/safm_00103_7",
+   "ref": " (2025). Corrigendum. Studies in South Asian Film &amp; Media, 17(1), 132-132."
+  },
+  {
+   "group": "control",
+   "doi": "10.14710/jpk.10.1.57-67",
+   "ref": "[163] P. J. Naretta, and O. R. Manullang, \"ANALISIS PENYEDIAAN LAYANAN MRT JAKARTA YANG BERKESEHATAN,\" JPK, vol. 10, no. 1, pp. 57-67, 2022."
+  },
+  {
+   "group": "control",
+   "doi": "10.14740/jcgo420e",
+   "ref": "Habibi, M., Radouani, M. A., Serhier, Z., Doukkali, L., Abkari, A., & Mrabet, M. (2016). Driving Women’s Breastfeeding and the Introduction of Complementary Feeding in the Region of Casablanca (Morocco). J Clin Gynecol Obstet, 5(4), 121-128."
+  },
+  {
+   "group": "control",
+   "doi": "10.14789/pjmj.13.505",
+   "ref": "[165] , \"痔核,\" Juntendo Medical Journal, vol. 13, no. 4, pp. 505-507, 1968."
+  },
+  {
+   "group": "control",
+   "doi": "10.1524/hzhz.1961.193.jg.xiv",
+   "ref": " (1961). Abkürzungen der Zeitschriftentitel in den Anzeigen und Nachrichten. Historische Zeitschrift, 193(1), XIV-XVI."
+  },
+  {
+   "group": "control",
+   "doi": "10.15581/020.5.35081",
+   "ref": "[167] V. Vargas-Llopis et al., \"Estudio de patologías de materiales cerámicos de revestimiento en viviendas,\" RE, vol. 5, pp. 17-18, 1970."
+  },
+  {
+   "group": "control",
+   "doi": "10.1590/s0104-12902009000500037",
+   "ref": "Calçada, L. M., Ribeiro, P. P. R., & Santos, J. D. S. (2009). Impacto das atividades preventivas de vacinação diante do surto de doenças exantemáticas, Brasil - 2006 e 2007. Saude soc., 18(suppl 1), 82-82."
+  },
+  {
+   "group": "control",
+   "doi": "10.17102/bjrd.rub.14.2.005",
+   "ref": "[169] R. Klitgaard, \"Generative Artificial Intelligence and Universities,\" bjrd, vol. 14, no. 2, 2025."
+  },
+  {
+   "group": "control",
+   "doi": "10.17656/jzsb.10316",
+   "ref": "University of Sulaimani, & محى الدين, د. ق. (2000). الدولة الأمنية دراسة تحليلية لماهية تطور السلطة في البلدان النامية 1991 - 2010. JZSB, 13(5), 93-130."
+  },
+  {
+   "group": "control",
+   "doi": "10.17947/kfa..69.201609.008",
+   "ref": "[171] 한상언, \"A study on Park Hak’s Life and film activities,\" filmstudies, vol. null, no. 69, pp. 227-252, 2016."
+  },
+  {
+   "group": "control",
+   "doi": "10.21315/mjms2021.28.2.2",
+   "ref": "Bujang, M. A. (2021). A Step-by-Step Process on Sample Size Determination for Medical Research. MJMS, 28(2), 15-27."
+  },
+  {
+   "group": "control",
+   "doi": "10.21474/ijar01/13997",
+   "ref": "[173] Department of Oncology and Nuclear Medicine, Faculty of Medicine, Ain Shams University. et al., \"FAILURE MODE AND EFFECT ANALYSIS FOR THREE DIMENSIONAL RADIOTHERAPY AT AIN SHAMS UNIVERSITY HOSPITAL,\" IJAR, vol. 9, no. 12, pp. 971-983, 2021."
+  },
+  {
+   "group": "control",
+   "doi": "10.2169/internalmedicine.4767-24",
+   "ref": "Mitsutake, A., Matsukawa, T., Hino, R., Fujino, G., Sakai, Y., & Mitsui, J. (2025). Clinical and Genetic Analyses of SPG7 in Japanese Patients with Undiagnosed Ataxia. Intern. Med., 64(15), 2290-2294."
+  },
+  {
+   "group": "control",
+   "doi": "10.2222/jsv.47.77",
+   "ref": "[175] T. Yamashita, S. Yamano, and K. Fujinaga, \"Induction and suppression of apoptosis by adenovirus genes.,\" Uirusu, vol. 47, no. 1, pp. 77-87, 1997."
+  },
+  {
+   "group": "control",
+   "doi": "10.2307/2259014",
+   "ref": "Walker, T. G., & van Steenis, C. G. G. J. (1974). The Mountain Flora of Java.. The Journal of Ecology, 62(2), 666."
+  },
+  {
+   "group": "control",
+   "doi": "10.2307/313586",
+   "ref": "[177] L. E. Cannon, and B. Q. Morgan, \"Ilse Leskien, Schuld and Other Stories,\" The Modern Language Journal, vol. 1, no. 3, pp. 113, 1916."
+  },
+  {
+   "group": "control",
+   "doi": "10.23671/vnc.2018.67.15196",
+   "ref": "ГУТИЕВА, Э., & САТЦАЕВ, Э. (2018). ETYMOLOGICAL APPROACH TO THE OSSETIAN LEXEME БÆХ / BÆH. Известия СОИГСИ(28(67))."
+  },
+  {
+   "group": "control",
+   "doi": "10.23877/ms.ts.25.002",
+   "ref": "[179] A. Sukhikh et al., \"Regeneration process of heat pump, operating on mixture coolant. Numerical and physical researches of efficiency,\" Mod. Sci. Res. Ids. Rslt. Technol., vol. 7, no. 1, pp. 12-21, 2016."
+  },
+  {
+   "group": "control",
+   "doi": "10.2458/jcrae.4953",
+   "ref": "Edwards, D. C. (2019). Coloring in the Space. Journal of Cultural Research in Art Education, 36(2)."
+  },
+  {
+   "group": "control",
+   "doi": "10.2472/jsms.64.141",
+   "ref": "[181] R. MATSUZAKI, \"Technique of Numerical Simulation for Composite Materials,\" J. Soc. Mat. Sci., Japan, vol. 64, no. 2, pp. 141-146, 2015."
+  },
+  {
+   "group": "control",
+   "doi": "10.2495/eq-v8-n1-60-72",
+   "ref": "Malakouti, S. M. (2023). Prediction of wind speed and power with lightgbm and grid search: Case study based on SCADA system in Turkey. Int. J. EQ, 8(1), 60-72."
+  },
+  {
+   "group": "control",
+   "doi": "10.26754/ojs_artigrama/artigrama.2019348212",
+   "ref": "[183] A. Hernández Martínez, and J. C. Lozano López, \"Los “patrimonios incómodos”, a debate en el foro Clave de bóveda,\" Artigrama, no. 34, pp. 513-517, 2019."
+  },
+  {
+   "group": "control",
+   "doi": "10.32838/2663-6069/2019.2-2/23",
+   "ref": "International University of Economics and Humanities academician Stepan Demianchuk, & Nazarets, V. M. (2019). TYPES OF INTRATEXTUAL ADDRESSEE IN THE TEXTS OF UKRAINIAN ADRESSED LYRICS OF THE 19TH – 20TH CENTURIES. Scientific notes of Taurida National V.I. Vernadsky University, series Philology. Social Communications, 30(69)(2), 117-121."
+  },
+  {
+   "group": "control",
+   "doi": "10.3390/ijtpp8040053",
+   "ref": "[185] O. Sjögren et al., \"Fan Stage Design and Performance Optimization for Low Specific Thrust Turbofans,\" IJTPP, vol. 8, no. 4, pp. 53, 2023."
+  },
+  {
+   "group": "control",
+   "doi": "10.3390/ma15155414",
+   "ref": "Yuan, J., Luo, L., Zheng, Y., Yu, S., Shi, J., & Wang, J. (2022). Analysis of The Working Performance of Large Curvature Prestressed Concrete Box Girder Bridges. Materials, 15(15), 5414."
+  },
+  {
+   "group": "control",
+   "doi": "10.3406/pfa.1989.2174",
+   "ref": "[187] B. Charlot, \"L’ethnographie de l’école dans les travaux britanniques,\" pfa, vol. 18, no. 1, pp. 87-106, 1989."
+  },
+  {
+   "group": "control",
+   "doi": "10.35794/jmbi.v10i2.49523",
+   "ref": "Herlina, Firmansyah, R., Harjanto, A. P., & Hartono, R. (2023). ANALYSIS OF THE READINESS FOR CHANGES IN THE FINANCIAL SYSTEM OF PUBLIC SERVICE AGENCY STATE UNIVERSITY (BLU) BECOME PTN LEGAL ENTITY (PTNBH) (STUDY AT UNIVERSITAS NEGERI SEMARANG. JMBI UNSRAT, 10(2), 1472-1485."
+  },
+  {
+   "group": "control",
+   "doi": "10.35940/ijeat.e9765.069520",
+   "ref": "[189] Associate Professor, Drainage Research Institute (DRI), National Water Research Center, Delta Barrages, Cairo Egypt. et al., \"Application of Remote Sensing and Geo Statistical Analysis for Soil Salinity Monitoring in Tina Plain Area of Egypt,\" IJEAT, vol. 9, no. 5, pp. 851-859, 2020."
+  },
+  {
+   "group": "control",
+   "doi": "10.36912/mpad.2020.102",
+   "ref": "El-Husseini, D. M. (2020). Cognitive and Behavioral Treatment of Addiction: Programs and Efficiency. mpad, Egypt Institute Journal vol.5(17), 265-297."
+  },
+  {
+   "group": "control",
+   "doi": "10.3724/sp.j.1006.2018.00463",
+   "ref": "[191] Z. PENG et al., \"Protoplast Isolation and Fusion Induced by PEG with Leaves and Roots of Tea Plant (Camellia sinensis L. O. Kuntze),\" Acta Agronom Sin, vol. 44, no. 3, pp. 463-470, 2017."
+  },
+  {
+   "group": "control",
+   "doi": "10.3998/15499139.0003.146",
+   "ref": "Analco, C. (2012). The Journey of Poetry. Deaf Studies Digital Journal, 3(0)."
+  },
+  {
+   "group": "control",
+   "doi": "10.4049/jimmunol.119.4.1316",
+   "ref": "[193] M. A. Arnaout et al., \"Complement Activation in Semisolid Media: Insolubilization of Alternative Pathway Convertases in Agar Gels with C3 Nephritic Factor-Containing Sera,\" The Journal of Immunology, vol. 119, no. 4, pp. 1316-1320, 1977."
+  },
+  {
+   "group": "control",
+   "doi": "10.4055/jkoa.2017.52.3.264",
+   "ref": "Ahn, Y. J., Im, S. H., Yang, B. K., Yi, S. R., Lee, Y. H., & Kwon, J. (2017). Locating Femoral Insertion of Superficial Medial Collateral Ligament and Posterior Oblique Ligament Using Adjacent Structures: Magnetic Resonance Imaging Study. J Korean Orthop Assoc, 52(3), 264."
+  },
+  {
+   "group": "control",
+   "doi": "10.47080/jumerita.v2i02.2255",
+   "ref": "[195] R. I. Nabella, \"PENGARUH MOTIVASI TERHADAP KINERJA KARYAWAN YANG DIMEDIASI OLEH KEPUASAN KERJA,\" jumerita, vol. 2, no. 02, pp. 215-226, 2022."
+  },
+  {
+   "group": "control",
+   "doi": "10.51979/kssls.2012.12.50.339",
+   "ref": "Choi, Y. J., & Kim, H. R. (2012). The IPA on the Taekwondo Gymnasium Selection Attributes of Taekwondo Trainees` Parents. KSSLS, 50, 339-352."
+  },
+  {
+   "group": "control",
+   "doi": "10.52058/2786-6300-2023-3(9)-50-62",
+   "ref": "[197] К. Краус, Н. Краус, and О. Манжура, \"СТРАТЕГІЧНІ ОРІЄНТИРИ ІННОВАЦІЙНОГО РОЗВИТКУ ТА УПРАВЛІНСЬКІ РІШЕННЯ В ЕНЕРГЕТИЧНІЙ ГАЛУЗІ УКРАЇНИ,\" АПСН, no. 3(9), 2023."
+  },
+  {
+   "group": "control",
+   "doi": "10.5897/ajbm2015.7840",
+   "ref": "Eliasu, I., Abdul Razak, A., & Jatuat, W. (2016). State of academic facilities and its influence on teachers job stress in Tamale polytechnic. Afr. J. Bus. Manage., 10(2), 24-31."
+  },
+  {
+   "group": "control",
+   "doi": "10.5962/p.411482",
+   "ref": "[199] E. Miętkiewski, \"Od Redakcji,\" Szczecińskie Roczniki Naukowe, vol. 1, no. 1, pp. 7-8, 1986."
+  },
+  {
+   "group": "control",
+   "doi": "10.7202/1078697ar",
+   "ref": "Jérôme, L. (2020). Éditorial. Recherches amérindiennes au Québec, 50(1), 3."
+  }
+ ]
+}
