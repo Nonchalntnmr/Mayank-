@@ -19,27 +19,53 @@ struct RootView: View {
 struct NowView: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
-        List {
+        Page {
             if model.inbox.isEmpty {
-                Text("Nothing open. No objection is waiting for you.").foregroundStyle(Theme.dim)
-            }
-            ForEach(model.inbox) { item in
-                NavigationLink {
-                    ObjectionDetailView(watchID: item.watchID, objectionID: item.objection.id)
-                } label: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Tag(text: item.objection.strength.raw, color: Theme.strength(item.objection.strength))
-                            if item.objection.state == .reopened { Tag(text: "reopened", color: Theme.cyan) }
-                        }
-                        Text(item.objection.text)
-                        Text(item.hypothesis).font(.footnote).foregroundStyle(Theme.dim)
-                    }
+                VStack(spacing: 10) {
+                    Image(systemName: "checkmark.seal").font(.largeTitle).foregroundStyle(Theme.cyan)
+                        .accessibilityHidden(true)
+                    Statement("Nothing open.")
+                    Note("No objection is waiting for you.")
                 }
-                .listRowBackground(Theme.panel)
+                .frame(maxWidth: .infinity).padding(.vertical, 48)
+            } else {
+                Eyebrow(model.inbox.count == 1 ? "1 objection waiting for you" :
+                        "\(model.inbox.count) objections waiting, strongest first")
+                    .padding(.top, 2)
+                ForEach(model.inbox) { item in
+                    NavigationLink {
+                        ObjectionDetailView(watchID: item.watchID, objectionID: item.objection.id)
+                    } label: {
+                        ObjectionCard(objection: item.objection, hypothesis: item.hypothesis)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
         }
-        .navigationTitle("Now").inlineTitle()
+        .navigationTitle("Now").largeTitle()
         .chrome()
+    }
+}
+
+/// One objection in a list: how strong, what it says, what it threatens.
+struct ObjectionCard: View {
+    let objection: Objection
+    var hypothesis: String?
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                StrengthMeter(strength: objection.strength)
+                if objection.state != .open { Tag(text: objection.state.raw, color: Theme.state(objection.state)) }
+                Spacer()
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink3)
+                    .accessibilityHidden(true)
+            }
+            Statement(objection.text)
+            if let h = hypothesis {
+                Label(h, systemImage: "arrow.turn.down.right").font(.subheadline).foregroundStyle(Theme.ink2)
+            }
+        }
+        .card()
+        .contentShape(Rectangle())
     }
 }

@@ -24,6 +24,9 @@ targets:
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_CFBundleDisplayName: MAYANK
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        # MayankApp/Assets.xcassets: the icon (drawn by scripts/make-icon.swift) and the copper accent.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         # iPhone only: the screens were laid out and tested on a phone. An iPad build would also have to
         # support every orientation (Xcode warns otherwise), and its layout is untested.
         TARGETED_DEVICE_FAMILY: "1"
