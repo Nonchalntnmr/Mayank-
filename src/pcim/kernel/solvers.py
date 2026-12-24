@@ -167,12 +167,28 @@ def percent(text: str) -> Solution | None:
         p, base = num(m.group(1)), num(m.group(2))
         v = base * (1 - p / 100)
         return Solution("percent", v, fmt(v), "x * (1 - p/100)", data={"p": p, "base": base, "op": "down"})
+    m = re.search(rf"\$\s?({NUM})\D{{1,20}}\b({NUM})\s*%\s*(?:off|discount)\b", t)
+    if m and not re.search(r"\bsav(?:e|es|ed|ing|ings)\b|how much (?:is|was) the discount", t):   # what is paid, not what is saved
+        base, p = num(m.group(1)), num(m.group(2))
+        v = base * (1 - p / 100)
+        return Solution("percent", v, fmt(v), "x * (1 - p/100)", data={"p": p, "base": base, "op": "down"})
+    m = re.search(rf"\bfrom\s*\$?({NUM})\s*to\s*\$?({NUM})(?!\s*%)", t)
+    if m and num(m.group(1)) > 0 and re.search(r"what\s*%|%\s*(?:increase|decrease|change|rise|drop|fall|growth)", t) and not re.search(rf"{NUM}\s*%", t):
+        a, b = num(m.group(1)), num(m.group(2))
+        v = (b - a) / a * 100
+        word = "increase" if v > 0 else "decrease" if v < 0 else "change"
+        return Solution("percent", v, f"{fmt(abs(v))}% {word}", "(b - a) / a * 100", unit="%", data={"a": a, "b": b, "op": "change"})
+    m = re.search(rf"\b(?:bill|meal|dinner|lunch)\b\D{{0,15}}({NUM})\D{{1,20}}\btip\D{{0,5}}({NUM})\s*%", t)
+    if m and "total" in t:
+        base, p = num(m.group(1)), num(m.group(2))
+        v = base * (1 + p / 100)
+        return Solution("percent", v, fmt(v), "x * (1 + p/100)", data={"p": p, "base": base, "op": "up"})
     m = re.search(rf"what\s*%\s*of\s*\$?({NUM})\s*is\s*\$?({NUM})", t)
     if m and num(m.group(1)):
         a, b = num(m.group(2)), num(m.group(1))
         v = a / b * 100
         return Solution("percent", v, fmt(v) + "%", "a / b * 100", unit="%", data={"a": a, "b": b, "op": "share"})
-    m = re.search(rf"({NUM})\s*%\s*(?:of|tip on)\s*\$?({NUM})", t)
+    m = re.search(rf"({NUM})\s*%\s*(?:of|tip on)\s*\$?({NUM})", t) or re.search(rf"\btip\b\W*({NUM})\s*%\s*on\s*\$?({NUM})", t)
     if m:
         p, base = num(m.group(1)), num(m.group(2))
         v = p / 100 * base
@@ -205,7 +221,11 @@ _UNITS = {   # name -> (dimension, factor to the base unit)
     "s": ("time", 1), "sec": ("time", 1), "second": ("time", 1), "seconds": ("time", 1), "min": ("time", 60),
     "minute": ("time", 60), "minutes": ("time", 60), "h": ("time", 3600), "hr": ("time", 3600), "hour": ("time", 3600),
     "hours": ("time", 3600), "day": ("time", 86400), "days": ("time", 86400), "week": ("time", 604800), "weeks": ("time", 604800),
+    "kph": ("speed", 1 / 3.6), "mph": ("speed", 0.44704), "mps": ("speed", 1),
 }
+_SPELLED = [(r"\bkilomet(?:er|re)s?\s+(?:per|an)\s+hour\b|\bkm/h(?:r)?\b|\bkmh\b", "kph"), (r"\bmiles?\s+(?:per|an)\s+hour\b|\bmi/h\b", "mph"),
+            (r"\bmet(?:er|re)s?\s+(?:per|a)\s+second\b|\bm/s\b(?!\s*(?:\^|\*\*|²|2\b))", "mps"), (r"metre(s?)\b", r"meter\1")]
+_SHOWN = {"kph": "km/h", "mps": "m/s"}
 _TEMPS = {"c": "C", "celsius": "C", "f": "F", "fahrenheit": "F", "k": "K", "kelvin": "K"}
 
 
@@ -216,6 +236,8 @@ def _temp(v: float, a: str, b: str) -> float:
 
 def units(text: str) -> Solution | None:
     t = text.lower().replace("°", " ")
+    for pat, rep in _SPELLED:
+        t = re.sub(pat, rep, t)
     m = re.search(rf"({NUM})\s*([a-z]+)\s+(?:to|in|into|as)\s+([a-z]+)", t)
     if m:
         v, a, b = num(m.group(1)), m.group(2), m.group(3)
@@ -224,12 +246,14 @@ def units(text: str) -> Solution | None:
         if not m:
             return None
         v, a, b = num(m.group(2)), m.group(3), m.group(1)
+    if re.match(r"\s*(?:per\b|/|\^|\*\*|²|³|squared\b|cubed\b)", t[m.end():]):
+        return None   # a rate or an area: "to miles per gallon" is not "to miles"
     if a in _TEMPS and b in _TEMPS:
         r = _temp(v, _TEMPS[a], _TEMPS[b])
         return Solution("units", r, f"{fmt(r, 4)} {_TEMPS[b]}", "temperature scales", unit=_TEMPS[b], data={"v": v, "a": _TEMPS[a], "b": _TEMPS[b], "temp": True})
     if a in _UNITS and b in _UNITS and _UNITS[a][0] == _UNITS[b][0]:
         r = v * _UNITS[a][1] / _UNITS[b][1]
-        return Solution("units", r, f"{fmt(r, 6)} {b}", f"x * ({a} in base) / ({b} in base)", unit=b, data={"v": v, "a": a, "b": b})
+        return Solution("units", r, f"{fmt(r, 6)} {_SHOWN.get(b, b)}", f"x * ({a} in base) / ({b} in base)", unit=_SHOWN.get(b, b), data={"v": v, "a": a, "b": b})
     return None
 
 
@@ -267,7 +291,7 @@ def finance(text: str) -> Solution | None:
         n = next((v for k, v in per.items() if k in t), 1)
         A = P * (1 + r / n) ** (n * yrs)
         return Solution("finance", A, f"{A:,.2f}", "A = P (1 + r/n)^(n t)", data={"P": P, "r": r, "n": n, "t": yrs, "op": "compound"})
-    m = re.search(rf"(?:payment|repayment|installment).*?({NUM})\s*(?:dollars)?\s*(?:loan|mortgage).*?at\s*({NUM})\s*%.*?(?:over|for)\s*({NUM})\s*years?", t)
+    m = re.search(rf"(?:payment|repayment|installment).*?({NUM})\s*(?:dollars?|car|home|student|personal|auto)?\s*(?:loan|mortgage).*?at\s*({NUM})\s*%.*?(?:over|for)\s*({NUM})\s*years?", t)
     if m:
         L, r, yrs = num(m.group(1)), num(m.group(2)) / 100 / 12, num(m.group(3))
         k = int(round(yrs * 12))
@@ -375,6 +399,10 @@ def physics(text: str) -> Solution | None:
         e = mass * 9.81 * h
         return Solution("physics", e, f"{fmt(e)} J", "E = m g h, g = 9.81 m/s^2", unit="J", data={"m": mass, "h": h, "op": "pe"})
     m = re.search(rf"(?:average speed|speed).*?({NUM})\s*(km|miles|m)\b.*?({NUM})\s*(hours?|h|minutes?|s|seconds?)", t)
+    if not m and re.search(r"\bspeed\b", t):   # "drove 270 miles in 4.5 hours, what was my speed"
+        m = re.search(rf"({NUM})\s*(km|miles)\s+in\s+({NUM})\s*(hours?|h|minutes?)\b", t)
+        if m and not re.search({"km": r"km/h|kph|speed\W*$", "miles": r"mph|speed\W*$"}[m.group(2)], t):
+            m = None   # asked for in some other unit
     if m:
         d, du, tt, tu = num(m.group(1)), m.group(2), num(m.group(3)), m.group(4)
         hours = tt if tu.startswith("h") else tt / 60 if tu.startswith("min") else tt / 3600
@@ -596,6 +624,8 @@ def check(s: Solution, tol: float = 1e-6) -> tuple[bool, str]:
             if d["op"] in ("up", "down"):
                 back = s.value / (1 + (1 if d["op"] == "up" else -1) * d["p"] / 100)
                 return close(back, d["base"]), "inverted the change"
+            if d["op"] == "change":
+                return close(d["a"] * (1 + s.value / 100), d["b"]), "applied the change to the first number again"
             return close(s.value / 100 * d["b"], d["a"]), "inverted: share * b = a"
         if s.kind == "units":
             if d.get("temp"):

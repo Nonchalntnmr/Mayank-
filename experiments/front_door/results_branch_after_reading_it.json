@@ -1,0 +1,420 @@
+{
+ "calc": {
+  "right": [
+   {
+    "text": "what's 17 times 23",
+    "expected": 391,
+    "said": "391"
+   },
+   {
+    "text": "846 divided by 6",
+    "expected": 141.0,
+    "said": "141"
+   },
+   {
+    "text": "whats 15% of 240",
+    "expected": 36.0,
+    "said": "36"
+   },
+   {
+    "text": "a jacket is $80 and 25% off, what do i pay",
+    "expected": 60.0,
+    "said": "60"
+   },
+   {
+    "text": "bill is 64.50, tip 18%, total?",
+    "expected": 76.11,
+    "said": "76.11"
+   },
+   {
+    "text": "convert 5 miles to kilometres",
+    "expected": 8.0467,
+    "said": "8.04672 kilometers"
+   },
+   {
+    "text": "how many km/h is 30 m/s",
+    "expected": 108.0,
+    "said": "108 km/h"
+   },
+   {
+    "text": "convert 60 mph to metres per second",
+    "expected": 26.8224,
+    "said": "26.8224 m/s"
+   },
+   {
+    "text": "50 kg in pounds",
+    "expected": 110.2311,
+    "said": "110.231131 pounds"
+   },
+   {
+    "text": "72 fahrenheit in celsius please",
+    "expected": 22.2222,
+    "said": "22.2222 C"
+   },
+   {
+    "text": "invest $5,000 at 4% compounded monthly for 2 years, what's it worth at the end",
+    "expected": 5415.7148,
+    "said": "5,415.71"
+   },
+   {
+    "text": "monthly payment on a $20,000 car loan at 6% a year over 5 years?",
+    "expected": 386.656,
+    "said": "386.66"
+   },
+   {
+    "text": "average of 12, 15, 21 and 8",
+    "expected": 14.0,
+    "said": "14"
+   },
+   {
+    "text": "drove 270 miles in 4.5 hours, what was my speed in mph",
+    "expected": 60.0,
+    "said": "60 mph"
+   },
+   {
+    "text": "ran 10 km in 50 minutes, speed in km/h?",
+    "expected": 12.0,
+    "said": "12 km/h"
+   },
+   {
+    "text": "3 million times 4 thousand",
+    "expected": 12000000000.0,
+    "said": "12000000000"
+   },
+   {
+    "text": "what is 12.5 million divided by 5",
+    "expected": 2500000.0,
+    "said": "2500000"
+   },
+   {
+    "text": "rent went from 1200 to 1350, what percent increase is that",
+    "expected": 12.5,
+    "said": "12.5% increase"
+   },
+   {
+    "text": "price dropped from 80 to 60. percent decrease?",
+    "expected": 25.0,
+    "said": "25% decrease"
+   },
+   {
+    "text": "what percent of 80 is 22",
+    "expected": 27.5,
+    "said": "27.5%"
+   },
+   {
+    "text": "monthly payment on a 300000 mortgage at 4.5% for 30 years",
+    "expected": 1520.0559,
+    "said": "1,520.06"
+   },
+   {
+    "text": "2 to the power of 10 minus 24",
+    "expected": 1000,
+    "said": "1000"
+   },
+   {
+    "text": "tip: 15% on 82 dollars, how much is the tip",
+    "expected": 12.3,
+    "said": "12.3"
+   },
+   {
+    "text": "2.5 thousand times 4",
+    "expected": 10000,
+    "said": "10000"
+   }
+  ],
+  "wrong": [],
+  "declined": [
+   {
+    "text": "we're splitting a $156 dinner between 4 people, how much each",
+    "expected": 39.0,
+    "said": null
+   },
+   {
+    "text": "if i put 1000 in at 5% for 3 years how much is it after",
+    "expected": 1157.625,
+    "said": null
+   },
+   {
+    "text": "i save 200 a month into an account paying 6% a year compounded monthly, how much do i have after 5 years",
+    "expected": 13954.0061,
+    "said": null
+   },
+   {
+    "text": "two hundred fifty plus one hundred twenty five",
+    "expected": 375,
+    "said": null
+   },
+   {
+    "text": "a $120 coat is 30% off, then there's another 10% off the sale price, what's the final price",
+    "expected": 75.6,
+    "said": null
+   },
+   {
+    "text": "salary 52,000, i get a 4% raise then another 3% the year after, what's my new salary",
+    "expected": 55702.4,
+    "said": null
+   },
+   {
+    "text": "meal was 48 dollars, we add a 20% tip and split it 3 ways, how much does each person pay",
+    "expected": 19.2,
+    "said": null
+   },
+   {
+    "text": "i drove 120 miles at 60 mph then 90 miles at 45 mph. how many hours total",
+    "expected": 4.0,
+    "said": null
+   },
+   {
+    "text": "100 km at 50 km/h then 100 km at 100 km/h, what's the average speed for the whole trip in km/h",
+    "expected": 66.6667,
+    "said": null
+   },
+   {
+    "text": "3 shirts at $18.50 each and 2 hats at $12, with 8% sales tax, total?",
+    "expected": 85.86,
+    "said": null
+   },
+   {
+    "text": "1500 at 3% a year for 2 years, then i add 500 and leave it another 2 years at the same rate, what is it then",
+    "expected": 2218.7132,
+    "said": null
+   },
+   {
+    "text": "i got 85, 90 and 78 on my tests, what do i need on the fourth to average 85",
+    "expected": 87,
+    "said": null
+   },
+   {
+    "text": "a 5 km run at 6 min per km plus a 3 minute warm up, how many minutes in total",
+    "expected": 33,
+    "said": null
+   },
+   {
+    "text": "convert 2.5 hours to seconds then divide that by 3",
+    "expected": 3000.0,
+    "said": null
+   },
+   {
+    "text": "pizza is 14 dollars plus a 15% tip, split between 2, how much each",
+    "expected": 8.05,
+    "said": null
+   },
+   {
+    "text": "increase 200 by 10% then decrease the result by 10%, what do you get",
+    "expected": 198.0,
+    "said": null
+   },
+   {
+    "text": "45 litres of petrol at 1.85 per litre, minus a 5 dollar discount, what do i pay",
+    "expected": 78.25,
+    "said": null
+   },
+   {
+    "text": "100 km/h is how many miles per hour",
+    "expected": 62.1371,
+    "said": null
+   },
+   {
+    "text": "how many litres per hour is 2 gallons per minute (US gallons)",
+    "expected": 454.2494,
+    "said": null
+   },
+   {
+    "text": "how many square feet is 12 square metres",
+    "expected": 129.1669,
+    "said": null
+   },
+   {
+    "text": "i put aside 3000 at the end of each year at 7% a year for 10 years, what is the pot",
+    "expected": 41449.3439,
+    "said": null
+   },
+   {
+    "text": "a train covers 150 miles in 2 hours 30 minutes, what's that in mph",
+    "expected": 60.0,
+    "said": null
+   },
+   {
+    "text": "twelve percent of three hundred and fifty",
+    "expected": 42.0,
+    "said": null
+   },
+   {
+    "text": "phone bill is 85 plus 20% tax and i split it equally with my roommate, what's my half",
+    "expected": 51.0,
+    "said": null
+   },
+   {
+    "text": "the average of 4 numbers is 20. add a fifth number, 30, and what's the new average",
+    "expected": 22.0,
+    "said": null
+   },
+   {
+    "text": "1.5 million joules in kilojoules",
+    "expected": 1500.0,
+    "said": null
+   }
+  ],
+  "left_alone": [
+   {
+    "text": "my 3 kids all need their second vaccine, when should i book",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "what's the interest rate on a mortgage usually",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "how much is 20% of my salary",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "convert my height to metres",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "i'm 25 and want to retire at 65, will 100k be enough",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "is 7 a prime number",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "write 3 bullet points about 5 ways to save money",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "what's the tip on my bill",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "can you work out my loan payment",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "how long to drive to the airport at 60 mph",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "remind me at 5pm to call mum",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "book a table for 4 at 7",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "who won the 2018 world cup",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "what does 401k mean",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "should i take the 10% raise or the extra 5 days off",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "what is compound interest",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "my flight is 2 hours long, how fast is that",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "i have 3 meetings today and 2 deadlines, help me prioritise",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "convert 50 to kg",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "what's 15% of",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "what's the average of my grades this term",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "how many calories are in 2 eggs",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "find me flights under $400 for 2 people",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "how fast is the speed of light",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "explain why 0.1 + 0.2 isn't 0.3 in floating point",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "my rent went up, what's the percent increase",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "if i invest 10000 how much will i have",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "split the bill 4 ways",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "summarize chapter 12 in 200 words",
+    "expected": null,
+    "said": null
+   },
+   {
+    "text": "i take 2 ibuprofen every 6 hours, is that ok",
+    "expected": null,
+    "said": null
+   }
+  ],
+  "answered_unanswerable": []
+ },
+ "intent": {
+  "n": 80,
+  "right": 79,
+  "wanted_but_read_as_a_question": [
+   "get my tax documents together for the accountant"
+  ],
+  "a_question_or_remark_read_as_wanted": []
+ }
+}

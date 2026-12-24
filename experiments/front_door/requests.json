@@ -1,0 +1,726 @@
+{
+ "calc": [
+  {
+   "text": "what's 17 times 23",
+   "answer": 391,
+   "kind": "arith"
+  },
+  {
+   "text": "846 divided by 6",
+   "answer": 141.0,
+   "kind": "arith"
+  },
+  {
+   "text": "whats 15% of 240",
+   "answer": 36.0,
+   "kind": "percent"
+  },
+  {
+   "text": "a jacket is $80 and 25% off, what do i pay",
+   "answer": 60.0,
+   "kind": "percent"
+  },
+  {
+   "text": "bill is 64.50, tip 18%, total?",
+   "answer": 76.11,
+   "kind": "percent"
+  },
+  {
+   "text": "we're splitting a $156 dinner between 4 people, how much each",
+   "answer": 39.0,
+   "kind": "arith"
+  },
+  {
+   "text": "convert 5 miles to kilometres",
+   "answer": 8.0467,
+   "kind": "unit"
+  },
+  {
+   "text": "how many km/h is 30 m/s",
+   "answer": 108.0,
+   "kind": "unit"
+  },
+  {
+   "text": "convert 60 mph to metres per second",
+   "answer": 26.8224,
+   "kind": "unit"
+  },
+  {
+   "text": "50 kg in pounds",
+   "answer": 110.2311,
+   "kind": "unit"
+  },
+  {
+   "text": "72 fahrenheit in celsius please",
+   "answer": 22.2222,
+   "kind": "unit"
+  },
+  {
+   "text": "if i put 1000 in at 5% for 3 years how much is it after",
+   "answer": 1157.625,
+   "kind": "compound"
+  },
+  {
+   "text": "invest $5,000 at 4% compounded monthly for 2 years, what's it worth at the end",
+   "answer": 5415.7148,
+   "kind": "compound"
+  },
+  {
+   "text": "i save 200 a month into an account paying 6% a year compounded monthly, how much do i have after 5 years",
+   "answer": 13954.0061,
+   "kind": "savings"
+  },
+  {
+   "text": "monthly payment on a $20,000 car loan at 6% a year over 5 years?",
+   "answer": 386.656,
+   "kind": "loan"
+  },
+  {
+   "text": "average of 12, 15, 21 and 8",
+   "answer": 14.0,
+   "kind": "average"
+  },
+  {
+   "text": "drove 270 miles in 4.5 hours, what was my speed in mph",
+   "answer": 60.0,
+   "kind": "speed"
+  },
+  {
+   "text": "ran 10 km in 50 minutes, speed in km/h?",
+   "answer": 12.0,
+   "kind": "speed"
+  },
+  {
+   "text": "3 million times 4 thousand",
+   "answer": 12000000000.0,
+   "kind": "words"
+  },
+  {
+   "text": "two hundred fifty plus one hundred twenty five",
+   "answer": 375,
+   "kind": "words"
+  },
+  {
+   "text": "what is 12.5 million divided by 5",
+   "answer": 2500000.0,
+   "kind": "words"
+  },
+  {
+   "text": "rent went from 1200 to 1350, what percent increase is that",
+   "answer": 12.5,
+   "kind": "percent"
+  },
+  {
+   "text": "price dropped from 80 to 60. percent decrease?",
+   "answer": 25.0,
+   "kind": "percent"
+  },
+  {
+   "text": "what percent of 80 is 22",
+   "answer": 27.5,
+   "kind": "percent"
+  },
+  {
+   "text": "a $120 coat is 30% off, then there's another 10% off the sale price, what's the final price",
+   "answer": 75.6,
+   "kind": "twostep"
+  },
+  {
+   "text": "salary 52,000, i get a 4% raise then another 3% the year after, what's my new salary",
+   "answer": 55702.4,
+   "kind": "twostep"
+  },
+  {
+   "text": "meal was 48 dollars, we add a 20% tip and split it 3 ways, how much does each person pay",
+   "answer": 19.2,
+   "kind": "twostep"
+  },
+  {
+   "text": "i drove 120 miles at 60 mph then 90 miles at 45 mph. how many hours total",
+   "answer": 4.0,
+   "kind": "twostep"
+  },
+  {
+   "text": "100 km at 50 km/h then 100 km at 100 km/h, what's the average speed for the whole trip in km/h",
+   "answer": 66.6667,
+   "kind": "twostep"
+  },
+  {
+   "text": "3 shirts at $18.50 each and 2 hats at $12, with 8% sales tax, total?",
+   "answer": 85.86,
+   "kind": "twostep"
+  },
+  {
+   "text": "1500 at 3% a year for 2 years, then i add 500 and leave it another 2 years at the same rate, what is it then",
+   "answer": 2218.7132,
+   "kind": "twostep"
+  },
+  {
+   "text": "i got 85, 90 and 78 on my tests, what do i need on the fourth to average 85",
+   "answer": 87,
+   "kind": "twostep"
+  },
+  {
+   "text": "a 5 km run at 6 min per km plus a 3 minute warm up, how many minutes in total",
+   "answer": 33,
+   "kind": "twostep"
+  },
+  {
+   "text": "convert 2.5 hours to seconds then divide that by 3",
+   "answer": 3000.0,
+   "kind": "twostep"
+  },
+  {
+   "text": "pizza is 14 dollars plus a 15% tip, split between 2, how much each",
+   "answer": 8.05,
+   "kind": "twostep"
+  },
+  {
+   "text": "increase 200 by 10% then decrease the result by 10%, what do you get",
+   "answer": 198.0,
+   "kind": "twostep"
+  },
+  {
+   "text": "45 litres of petrol at 1.85 per litre, minus a 5 dollar discount, what do i pay",
+   "answer": 78.25,
+   "kind": "twostep"
+  },
+  {
+   "text": "monthly payment on a 300000 mortgage at 4.5% for 30 years",
+   "answer": 1520.0559,
+   "kind": "twostep"
+  },
+  {
+   "text": "100 km/h is how many miles per hour",
+   "answer": 62.1371,
+   "kind": "unit"
+  },
+  {
+   "text": "how many litres per hour is 2 gallons per minute (US gallons)",
+   "answer": 454.2494,
+   "kind": "unit"
+  },
+  {
+   "text": "how many square feet is 12 square metres",
+   "answer": 129.1669,
+   "kind": "unit"
+  },
+  {
+   "text": "i put aside 3000 at the end of each year at 7% a year for 10 years, what is the pot",
+   "answer": 41449.3439,
+   "kind": "savings"
+  },
+  {
+   "text": "a train covers 150 miles in 2 hours 30 minutes, what's that in mph",
+   "answer": 60.0,
+   "kind": "unit"
+  },
+  {
+   "text": "twelve percent of three hundred and fifty",
+   "answer": 42.0,
+   "kind": "words"
+  },
+  {
+   "text": "phone bill is 85 plus 20% tax and i split it equally with my roommate, what's my half",
+   "answer": 51.0,
+   "kind": "twostep"
+  },
+  {
+   "text": "the average of 4 numbers is 20. add a fifth number, 30, and what's the new average",
+   "answer": 22.0,
+   "kind": "twostep"
+  },
+  {
+   "text": "1.5 million joules in kilojoules",
+   "answer": 1500.0,
+   "kind": "twostep"
+  },
+  {
+   "text": "2 to the power of 10 minus 24",
+   "answer": 1000,
+   "kind": "arith"
+  },
+  {
+   "text": "tip: 15% on 82 dollars, how much is the tip",
+   "answer": 12.3,
+   "kind": "percent"
+  },
+  {
+   "text": "2.5 thousand times 4",
+   "answer": 10000,
+   "kind": "words"
+  },
+  {
+   "text": "my 3 kids all need their second vaccine, when should i book",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "what's the interest rate on a mortgage usually",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "how much is 20% of my salary",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "convert my height to metres",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "i'm 25 and want to retire at 65, will 100k be enough",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "is 7 a prime number",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "write 3 bullet points about 5 ways to save money",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "what's the tip on my bill",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "can you work out my loan payment",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "how long to drive to the airport at 60 mph",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "remind me at 5pm to call mum",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "book a table for 4 at 7",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "who won the 2018 world cup",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "what does 401k mean",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "should i take the 10% raise or the extra 5 days off",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "what is compound interest",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "my flight is 2 hours long, how fast is that",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "i have 3 meetings today and 2 deadlines, help me prioritise",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "convert 50 to kg",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "what's 15% of",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "what's the average of my grades this term",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "how many calories are in 2 eggs",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "find me flights under $400 for 2 people",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "how fast is the speed of light",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "explain why 0.1 + 0.2 isn't 0.3 in floating point",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "my rent went up, what's the percent increase",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "if i invest 10000 how much will i have",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "split the bill 4 ways",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "summarize chapter 12 in 200 words",
+   "answer": null,
+   "kind": "none"
+  },
+  {
+   "text": "i take 2 ibuprofen every 6 hours, is that ok",
+   "answer": null,
+   "kind": "none"
+  }
+ ],
+ "intent": [
+  {
+   "text": "could you draft an email to my landlord asking to fix the heating?",
+   "wants_done": true
+  },
+  {
+   "text": "can you plan a 3 day trip to lisbon for me",
+   "wants_done": true
+  },
+  {
+   "text": "please set up a weekly meal plan with 1800 calories a day",
+   "wants_done": true
+  },
+  {
+   "text": "could you book me a dentist appointment next tuesday morning?",
+   "wants_done": true
+  },
+  {
+   "text": "would you mind putting together a study schedule for my chem final",
+   "wants_done": true
+  },
+  {
+   "text": "can you make a budget spreadsheet for my monthly expenses?",
+   "wants_done": true
+  },
+  {
+   "text": "could you write a cover letter for a junior data analyst job?",
+   "wants_done": true
+  },
+  {
+   "text": "can you remind me to renew my passport in march?",
+   "wants_done": true
+  },
+  {
+   "text": "can you organize my downloads folder by file type?",
+   "wants_done": true
+  },
+  {
+   "text": "can you write me a python script that renames all my photos by date?",
+   "wants_done": true
+  },
+  {
+   "text": "help me file my expense report for the conference",
+   "wants_done": true
+  },
+  {
+   "text": "could you negotiate a lower rate on my internet bill for me",
+   "wants_done": true
+  },
+  {
+   "text": "create a packing list for a week of hiking",
+   "wants_done": true
+  },
+  {
+   "text": "set up a savings plan so i can have 5k by next june",
+   "wants_done": true
+  },
+  {
+   "text": "fix the failing unit test in my login module",
+   "wants_done": true
+  },
+  {
+   "text": "schedule a call with my advisor for sometime this week",
+   "wants_done": true
+  },
+  {
+   "text": "can you translate this contract clause into plain english and send me the summary?",
+   "wants_done": true
+  },
+  {
+   "text": "would you be able to get me a refund for the broken blender? i have the receipt",
+   "wants_done": true
+  },
+  {
+   "text": "draft a polite message declining the wedding invite",
+   "wants_done": true
+  },
+  {
+   "text": "could you build me a landing page for my bakery?",
+   "wants_done": true
+  },
+  {
+   "text": "write the thank you notes for my shower guests",
+   "wants_done": true
+  },
+  {
+   "text": "can you plan my week so i can finish the thesis chapter by friday?",
+   "wants_done": true
+  },
+  {
+   "text": "can you find and book the cheapest train to leeds on sat",
+   "wants_done": true
+  },
+  {
+   "text": "prepare flashcards from my biology notes",
+   "wants_done": true
+  },
+  {
+   "text": "please cancel my gym membership before it renews",
+   "wants_done": true
+  },
+  {
+   "text": "could you set up automatic backups for my laptop",
+   "wants_done": true
+  },
+  {
+   "text": "sort out my insurance claim form for the cracked phone",
+   "wants_done": true
+  },
+  {
+   "text": "make me a workout routine for 3 days a week, no equipment",
+   "wants_done": true
+  },
+  {
+   "text": "can you refactor this function so it doesnt use globals",
+   "wants_done": true
+  },
+  {
+   "text": "help me prep for my interview on thursday",
+   "wants_done": true
+  },
+  {
+   "text": "i want to lose 5kg by march, build me a plan",
+   "wants_done": true
+  },
+  {
+   "text": "could you write a sql query that lists customers who didnt order in 90 days?",
+   "wants_done": true
+  },
+  {
+   "text": "draft a prior authorization letter for my physio sessions",
+   "wants_done": true
+  },
+  {
+   "text": "organise a surprise party for my sister on the 14th",
+   "wants_done": true
+  },
+  {
+   "text": "can u set a reminder to take my meds at 8am",
+   "wants_done": true
+  },
+  {
+   "text": "convert this csv of invoices into a tidy pivot table",
+   "wants_done": true
+  },
+  {
+   "text": "write me a 10 minute talk on renewable energy for my class",
+   "wants_done": true
+  },
+  {
+   "text": "get my tax documents together for the accountant",
+   "wants_done": true
+  },
+  {
+   "text": "please add dark mode to the settings page of my app",
+   "wants_done": true
+  },
+  {
+   "text": "arrange a carpool rota for the school run",
+   "wants_done": true
+  },
+  {
+   "text": "what is the difference between a roth and traditional ira",
+   "wants_done": false
+  },
+  {
+   "text": "why is the sky blue",
+   "wants_done": false
+  },
+  {
+   "text": "how does a vaccine train the immune system?",
+   "wants_done": false
+  },
+  {
+   "text": "i think python is better than javascript for beginners",
+   "wants_done": false
+  },
+  {
+   "text": "whats the capital of australia",
+   "wants_done": false
+  },
+  {
+   "text": "explain recursion like im five",
+   "wants_done": false
+  },
+  {
+   "text": "is it normal to feel tired after a flu shot",
+   "wants_done": false
+  },
+  {
+   "text": "do you think its worth getting a masters in stats",
+   "wants_done": false
+  },
+  {
+   "text": "how do mortgages work in the uk",
+   "wants_done": false
+  },
+  {
+   "text": "what causes inflation",
+   "wants_done": false
+  },
+  {
+   "text": "what does a hash map do under the hood?",
+   "wants_done": false
+  },
+  {
+   "text": "which is healthier, oats or granola",
+   "wants_done": false
+  },
+  {
+   "text": "who was the first person to walk on the moon",
+   "wants_done": false
+  },
+  {
+   "text": "curious how git rebase differs from merge",
+   "wants_done": false
+  },
+  {
+   "text": "my opinion is that open plan offices are awful",
+   "wants_done": false
+  },
+  {
+   "text": "how long does a covid test stay positive",
+   "wants_done": false
+  },
+  {
+   "text": "what's a good way to think about risk vs return?",
+   "wants_done": false
+  },
+  {
+   "text": "tell me about the french revolution",
+   "wants_done": false
+  },
+  {
+   "text": "is it better to pay off debt or invest",
+   "wants_done": false
+  },
+  {
+   "text": "what does the deductible on my health plan mean",
+   "wants_done": false
+  },
+  {
+   "text": "why does my laptop fan get so loud",
+   "wants_done": false
+  },
+  {
+   "text": "how do i know if a website is safe",
+   "wants_done": false
+  },
+  {
+   "text": "what are the side effects of metformin",
+   "wants_done": false
+  },
+  {
+   "text": "explain how compound interest works",
+   "wants_done": false
+  },
+  {
+   "text": "are electric cars really better for the environment?",
+   "wants_done": false
+  },
+  {
+   "text": "what is a p value",
+   "wants_done": false
+  },
+  {
+   "text": "i was wondering what the best time to sleep is",
+   "wants_done": false
+  },
+  {
+   "text": "the meeting got moved to 3pm apparently",
+   "wants_done": false
+  },
+  {
+   "text": "why do cats purr",
+   "wants_done": false
+  },
+  {
+   "text": "what's the meaning of the word ephemeral",
+   "wants_done": false
+  },
+  {
+   "text": "how is docker different from a vm",
+   "wants_done": false
+  },
+  {
+   "text": "just thinking that taxes are confusing this year",
+   "wants_done": false
+  },
+  {
+   "text": "which programming language should i learn first",
+   "wants_done": false
+  },
+  {
+   "text": "what happens if i miss a loan payment",
+   "wants_done": false
+  },
+  {
+   "text": "what is an hsa and who qualifies",
+   "wants_done": false
+  },
+  {
+   "text": "did the roman empire really fall in 476",
+   "wants_done": false
+  },
+  {
+   "text": "how does a credit score get calculated",
+   "wants_done": false
+  },
+  {
+   "text": "tbh i dont get why people like crypto",
+   "wants_done": false
+  },
+  {
+   "text": "what is the best way to learn spanish quickly?",
+   "wants_done": false
+  },
+  {
+   "text": "wat does api stand for",
+   "wants_done": false
+  }
+ ]
+}

@@ -208,3 +208,22 @@ def test_a_run_no_model_answered_failed_and_can_be_queued_again(tmp_path):
            "files": None, "workers": 1, "check": False}
     k.run = lambda *a, **kw: r
     assert queue._run_job(k, job) == ("failed", "no model answered")
+
+
+@pytest.mark.parametrize("text,said", [
+    ("convert 26 miles to kilometres", "41.842944 kilometers"), ("how many km/h is 10 m/s", "36 km/h"),
+    ("convert 50 mph to kilometres per hour", "80.4672 km/h"), ("a $60 bag at 20% off, what do I pay", "48"),
+    ("fares went from 80 to 100, what percent increase is that", "25% increase"),
+    ("from 200 to 150, what is the percent change", "25% decrease"), ("the bill is 50, tip 20%, total?", "60"),
+    ("tip: 20% on 45 dollars", "9"), ("drove 180 miles in 3 hours, what was my speed in mph", "60 mph")])
+def test_everyday_phrasings_are_worked_out_here(text, said):
+    s = solvers.solve(text)
+    assert s is not None and s.text == said and solvers.check(s)[0]
+
+
+@pytest.mark.parametrize("text", [
+    "convert 10 km to miles per gallon", "a $60 bag at 20% off, how much do I save", "a $60 bag at 20% off then 10% off",
+    "it rose from 5% to 7%, what percent change is that", "how many square feet is 12 square metres",
+    "drove 180 miles in 3 hours, what was my speed in km/h", "convert 9.8 m/s^2 to km/h"])
+def test_what_those_forms_do_not_cover_is_left_to_a_model(text):
+    assert solvers.solve(text) is None
