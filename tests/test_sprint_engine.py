@@ -227,3 +227,11 @@ def test_everyday_phrasings_are_worked_out_here(text, said):
     "drove 180 miles in 3 hours, what was my speed in km/h", "convert 9.8 m/s^2 to km/h"])
 def test_what_those_forms_do_not_cover_is_left_to_a_model(text):
     assert solvers.solve(text) is None
+
+
+@pytest.mark.parametrize("text,kind", [
+    ("compare postgres and mysql", "research"), ("what is the largest planet", "general"), ("debugging the parser", "code"),
+    ("writing a poem", "writing"), ("the plans we made", "planning"), ("a wedding for ninety people", "general")])
+def test_a_task_word_is_a_word_not_the_start_of_another(text, kind):
+    from pcim.intent import classify_task, top_type
+    assert top_type(classify_task(text)) == kind

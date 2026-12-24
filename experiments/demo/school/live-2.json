@@ -1,0 +1,45 @@
+{
+ "hypothesis": "Starting school an hour later raised our students' grades",
+ "model": "haiku",
+ "considered": 7,
+ "notes": 7,
+ "calls": 5,
+ "cost_usd": 0.007138,
+ "found": [
+  {
+   "text": "Called Eastfield, the school across town. They kept the 7:30 bell. Their average grade rose from 70 to 73 over the same two terms.",
+   "why": "The comparison school kept its 7:30 bell and still rose 3 points against the switching school's 4, so most of the gain looks like a shared trend rather than the start time.",
+   "strength": "strong"
+  },
+  {
+   "text": "Staff meeting, September: from this term, students may retake any test once and keep the better mark. This applies to every class.",
+   "why": "Retakes that keep the better mark were introduced in every class this term, which likely overlaps the grade rise and inflates averages independent of learning.",
+   "strength": "strong"
+  }
+ ],
+ "assumptions": [
+  "The causal direction runs from start time to grades. Schools that moved their start time were not already on an upward trajectory, and higher-performing or better-resourced schools did not adopt later starts because they were already improving.",
+  "Grades are a valid proxy for learning and stayed comparable over the period. Grading standards, teacher leniency, assignment difficulty, late-work policies and grade-inflation practices did not shift at the same time as the schedule change.",
+  "The effect found in these students applies to the other places, ages, districts and home situations the hypothesis implies. Commute length, bus routing, family work schedules and baseline sleep habits in this community are typical enough for the result to transfer.",
+  "The students in the post-change grade data are the same population as in the pre-change data. Transfers, dropouts, students who were absent or excluded from grading, and families who moved children to other schools to avoid the new bell time did not systematically change who appears in the records.",
+  "The design can isolate the start-time change. There is a credible comparison (a pre/post baseline or a non-switching comparison school), the change was not bundled with new staff, curriculum, testing calendars or class scheduling, and the sample is large enough that the observed grade difference is ",
+  "No other factor changed alongside the start time. Cohort composition, teacher assignments, enrollment shifts, local economic conditions, pandemic-recovery effects and bus or after-school program changes are assumed not to explain the grade movement.",
+  "No rival reading of the same results fits as well. Regression to the mean after an unusually bad prior year, a pre-existing upward trend, or teachers changing effort or grading because of the switch could produce the same pattern without start time being the cause.",
+  "The grade gain replicates across classes, subjects, years and grade levels, and is not driven by one cohort, one subject, one teacher or one unusually good year. The result is stable under reasonable alternative analyses and is not just the product of selective reporting of favorable comparisons.",
+  "The proposed mechanism actually operates. Later starts must lengthen students' sleep, which requires that they did not simply shift bedtimes later by the same amount. Extra sleep must then improve attention and learning, and this benefit must outweigh any losses from shorter afternoons for homework,"
+ ],
+ "unchecked": [
+  "Grades are a valid proxy for learning and stayed comparable over the period. Grading standards, teacher leniency, assignment difficulty, late-work policies and grade-inflation practices did not shift at the same time as the schedule change.",
+  "The effect found in these students applies to the other places, ages, districts and home situations the hypothesis implies. Commute length, bus routing, family work schedules and baseline sleep habits in this community are typical enough for the result to transfer.",
+  "The students in the post-change grade data are the same population as in the pre-change data. Transfers, dropouts, students who were absent or excluded from grading, and families who moved children to other schools to avoid the new bell time did not systematically change who appears in the records.",
+  "The grade gain replicates across classes, subjects, years and grade levels, and is not driven by one cohort, one subject, one teacher or one unusually good year. The result is stable under reasonable alternative analyses and is not just the product of selective reporting of favorable comparisons."
+ ],
+ "checked": 1,
+ "alerts": [
+  {
+   "text": "Registrar's list: 38 students left at the end of last term, most of them from the lowest grade band. The after-term average does not include them.",
+   "why": "The 38 students who left were mostly from the lowest grade band and are excluded from the after-term average, so the 71-to-75 rise may reflect who remained rather than a real improvement.",
+   "strength": "strong"
+  }
+ ]
+}

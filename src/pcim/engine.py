@@ -361,7 +361,7 @@ class PersonalCI:
                     "tokens": int(cs.tokens[j]), "score": round(float(sel.scores[j]), 4)} for j in range(len(cs))]
         explain.sort(key=lambda e: (not e["selected"], -e["score"]))
         return ContextSelection(
-            pitem=pitem, probs=probs, task_type=max(probs, key=probs.get), chosen=chosen, sel=sel, policy=pol,
+            pitem=pitem, probs=probs, task_type=top_type(probs), chosen=chosen, sel=sel, policy=pol,
             decision=decision, n_candidates=len(cs),
             profile=[pitem(i) for i in chosen if trusted(i)], memories=[pitem(i) for i in chosen if not trusted(i)],
             explain=explain, out_of_scope=len(everything) - len(current), queries=queries,

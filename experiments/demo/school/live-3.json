@@ -1,0 +1,46 @@
+{
+ "hypothesis": "Starting school an hour later raised our students' grades",
+ "model": "haiku",
+ "considered": 7,
+ "notes": 7,
+ "calls": 5,
+ "cost_usd": 0.006445,
+ "found": [
+  {
+   "text": "Called Eastfield, the school across town. They kept the 7:30 bell. Their average grade rose from 70 to 73 over the same two terms.",
+   "why": "Eastfield, which kept its 7:30 bell, rose 3 points over the same period, so most of the gain may come from a common cause rather than the schedule change.",
+   "strength": "strong"
+  },
+  {
+   "text": "Staff meeting, September: from this term, students may retake any test once and keep the better mark. This applies to every class.",
+   "why": "The new unlimited retake policy started in the same term and changes how grades are produced, so grades before and after are not comparable.",
+   "strength": "strong"
+  }
+ ],
+ "assumptions": [
+  "The causal direction is correct: the later start time caused the grade change, rather than grades, attendance, or teacher behavior changing for other reasons and the schedule change merely coinciding with them, or stronger students/schools being more likely to adopt later starts.",
+  "The grade measure captures learning rather than something else. Grades may reflect grading policy changes, teacher leniency, curve adjustments, assignment difficulty, or attendance and homework completion, so a rise in grades may not mean students learned more.",
+  "Any before-and-after comparison is calibrated: the grading scale, assessment format, difficulty of tests, and grade-recording practices stayed constant across the start-time change, so grades from different years are comparable.",
+  "The effect generalizes to the population and conditions the hypothesis covers. It holds for all grade levels, subjects, and student types at this school, and it would transfer to other schools with different demographics, transport arrangements, bus schedules, and family routines, and to future coho",
+  "The students who were measured are representative. No students dropped out, transferred, were held back, or were excluded from grade records in a way correlated with the schedule change, and students who moved to the new schedule (or were exempted from it) do not differ systematically from those who",
+  "The design can isolate the start-time effect. Nothing else changed in the same window, such as teacher turnover, curriculum revisions, new policies, testing reforms, pandemic-era effects, or a cohort with different prior achievement, so the before-and-after difference is attributable to the schedule",
+  "No confounds or alternative explanations account for the change. Sleep, attendance, and tardiness changes are the mechanism, not family income shifts, changes in commute or after-school jobs, changes in extracurricular load, regression to the mean after an unusually poor prior year, or seasonal and ",
+  "A rival reading of the results is ruled out: the grade gain could reflect students sleeping more without the schedule causing it, or the same data could show that the improvement is within normal year-to-year variation, or that the gain comes from a few subjects or classes rather than a school-wide ",
+  "The supporting result replicates: the improvement is statistically reliable and not driven by a single year, a single cohort, or a small number of students, and a comparison group or prior-years trend confirms the pattern would not have occurred without the change.",
+  "The domain mechanism operates as needed: later starts actually increase total sleep duration and alertness for adolescents, that extra sleep translates into better attention and retention during first-period classes, and the gain outweighs any costs such as later dismissal reducing after-school stud"
+ ],
+ "unchecked": [
+  "The grade measure captures learning rather than something else. Grades may reflect grading policy changes, teacher leniency, curve adjustments, assignment difficulty, or attendance and homework completion, so a rise in grades may not mean students learned more.",
+  "Any before-and-after comparison is calibrated: the grading scale, assessment format, difficulty of tests, and grade-recording practices stayed constant across the start-time change, so grades from different years are comparable.",
+  "The effect generalizes to the population and conditions the hypothesis covers. It holds for all grade levels, subjects, and student types at this school, and it would transfer to other schools with different demographics, transport arrangements, bus schedules, and family routines, and to future coho",
+  "The students who were measured are representative. No students dropped out, transferred, were held back, or were excluded from grade records in a way correlated with the schedule change, and students who moved to the new schedule (or were exempted from it) do not differ systematically from those who"
+ ],
+ "checked": 1,
+ "alerts": [
+  {
+   "text": "Registrar's list: 38 students left at the end of last term, most of them from the lowest grade band. The after-term average does not include them.",
+   "why": "Excluding 38 mostly low-band students from the after-term average would inflate the 71-to-75 rise that the hypothesis relies on, so the measured gain may reflect who was counted rather than the later bell.",
+   "strength": "strong"
+  }
+ ]
+}

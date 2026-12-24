@@ -373,9 +373,10 @@ body:not(.depth-architect) #perfline, body:not(.depth-architect) #inspector > .n
   color: var(--ink3); pointer-events: none; white-space: nowrap; text-shadow: 0 0 10px #000; }
 
 /* ---- demonstration labelling: stays prominent in demo and static mode ---- */
-#demo { position: fixed; left: 50%; top: 24px; transform: translateX(-50%); padding: 7px 16px; border-radius: 999px;
+#demo { position: fixed; left: 50%; top: 60px; transform: translateX(-50%); padding: 7px 16px; border-radius: 999px;
   border: 1px solid rgba(214, 147, 95, 0.55); color: var(--copper); font-size: var(--t-label); font-weight: 500; letter-spacing: .18em;
   text-transform: uppercase; display: none; background: rgba(15, 13, 12, 0.7); white-space: nowrap; }
+body.static #demo { top: 24px; }   /* the public snapshot has no section buttons beside it at this height */
 #demo.private { pointer-events: auto; color: #e8f1ea; border-color: rgba(127, 200, 160, .55); background: rgba(20, 40, 30, .72); }
 #demo.private button { margin-left: 6px; padding: 1px 9px; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit;
   background: none; border: 1px solid rgba(127, 200, 160, .55); border-radius: 999px; cursor: pointer; }

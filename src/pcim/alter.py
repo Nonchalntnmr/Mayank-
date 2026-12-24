@@ -354,6 +354,7 @@ def cmd_setup(argv: list[str]) -> int:
     if not here_ok:
         steps.append('cd <a project folder> && alter init --tests "<its test command>"')
     steps.append('alter "what should we do next?"     in a project folder: a goal; elsewhere: a question')
+    steps.append('alter research start ~/notes --hypothesis "…"   what in your notes could break an idea; it asks first')
     steps.append("alter config list                    vault, github, memory, autonomy mode")
     if ready and iso != "verified" and "claude-cli" in providers:
         steps.append(f"{shlex.quote(sys.executable)} -m pcim.adapters.cli_probe --trials 4 --record   "
@@ -612,6 +613,8 @@ def start_goal(ci, uid, here, objective: str, *, background: bool = False, limit
     if not quiet:
         print(f"ALTER: goal {g.id} · context: {c['remembered']} remembered, {c['sourced']} sourced"
               + (f" · not included: {'; '.join(c['withheld'])}" if c["withheld"] else ""))
+        if g.payload.get("model_why"):
+            print(terminal_safe(f"ALTER: {g.payload['provider']}:{g.payload['model']} · {g.payload['model_why']}"))
     ask_prediction(ci, uid, g, quiet=quiet)
     if background:
         pid = G.spawn_worker(ci, g.id, here.root, g.payload["window_s"])

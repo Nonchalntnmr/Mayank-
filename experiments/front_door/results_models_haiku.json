@@ -1,0 +1,978 @@
+{
+ "direct": {
+  "summary": {
+   "right": 50,
+   "wrong": 0,
+   "declined": 0,
+   "error": 0,
+   "cost_usd_list": 0.0083,
+   "median_s": 1.28,
+   "model_calls": 50
+  },
+  "rows": [
+   {
+    "text": "what's 17 times 23",
+    "expected": 391,
+    "said": "391",
+    "result": "right",
+    "cost": 0.0001227,
+    "s": 1.66,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "846 divided by 6",
+    "expected": 141.0,
+    "said": "141",
+    "result": "right",
+    "cost": 0.0001171,
+    "s": 1.66,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "whats 15% of 240",
+    "expected": 36.0,
+    "said": "36",
+    "result": "right",
+    "cost": 0.0001157,
+    "s": 1.66,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "a jacket is $80 and 25% off, what do i pay",
+    "expected": 60.0,
+    "said": "60",
+    "result": "right",
+    "cost": 0.0001452,
+    "s": 1.82,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "bill is 64.50, tip 18%, total?",
+    "expected": 76.11,
+    "said": "76.11",
+    "result": "right",
+    "cost": 0.0001474,
+    "s": 3.51,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "we're splitting a $156 dinner between 4 people, how much each",
+    "expected": 39.0,
+    "said": "39",
+    "result": "right",
+    "cost": 0.0001318,
+    "s": 1.76,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "convert 5 miles to kilometres",
+    "expected": 8.0467,
+    "said": "8.04672",
+    "result": "right",
+    "cost": 0.0001292,
+    "s": 1.9,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "how many km/h is 30 m/s",
+    "expected": 108.0,
+    "said": "108",
+    "result": "right",
+    "cost": 0.00013350000000000002,
+    "s": 1.68,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "convert 60 mph to metres per second",
+    "expected": 26.8224,
+    "said": "26.8224",
+    "result": "right",
+    "cost": 0.000156,
+    "s": 1.89,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "50 kg in pounds",
+    "expected": 110.2311,
+    "said": "110.23",
+    "result": "right",
+    "cost": 0.0001182,
+    "s": 0.85,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "72 fahrenheit in celsius please",
+    "expected": 22.2222,
+    "said": "22.22",
+    "result": "right",
+    "cost": 0.0001537,
+    "s": 1.29,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "if i put 1000 in at 5% for 3 years how much is it after",
+    "expected": 1157.625,
+    "said": "1157.63",
+    "result": "right",
+    "cost": 0.0001885,
+    "s": 1.52,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "invest $5,000 at 4% compounded monthly for 2 years, what's it worth at the end",
+    "expected": 5415.7148,
+    "said": "5415.72",
+    "result": "right",
+    "cost": 0.0002993,
+    "s": 3.1,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "i save 200 a month into an account paying 6% a year compounded monthly, how much do i have after 5 years",
+    "expected": 13954.0061,
+    "said": "13954.01",
+    "result": "right",
+    "cost": 0.0002909,
+    "s": 2.54,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "monthly payment on a $20,000 car loan at 6% a year over 5 years?",
+    "expected": 386.656,
+    "said": "386.66",
+    "result": "right",
+    "cost": 0.00035150000000000003,
+    "s": 3.1,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "average of 12, 15, 21 and 8",
+    "expected": 14.0,
+    "said": "14",
+    "result": "right",
+    "cost": 0.00012260000000000003,
+    "s": 0.89,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "drove 270 miles in 4.5 hours, what was my speed in mph",
+    "expected": 60.0,
+    "said": "60",
+    "result": "right",
+    "cost": 0.0001314,
+    "s": 0.96,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "ran 10 km in 50 minutes, speed in km/h?",
+    "expected": 12.0,
+    "said": "12",
+    "result": "right",
+    "cost": 0.00014230000000000002,
+    "s": 0.89,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "3 million times 4 thousand",
+    "expected": 12000000000.0,
+    "said": "12000000000",
+    "result": "right",
+    "cost": 0.0001248,
+    "s": 0.86,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "two hundred fifty plus one hundred twenty five",
+    "expected": 375,
+    "said": "375",
+    "result": "right",
+    "cost": 0.0001127,
+    "s": 0.65,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "what is 12.5 million divided by 5",
+    "expected": 2500000.0,
+    "said": "2500000",
+    "result": "right",
+    "cost": 0.0001179,
+    "s": 0.79,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "rent went from 1200 to 1350, what percent increase is that",
+    "expected": 12.5,
+    "said": "12.5",
+    "result": "right",
+    "cost": 0.00015110000000000001,
+    "s": 1.16,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "price dropped from 80 to 60. percent decrease?",
+    "expected": 25.0,
+    "said": "25",
+    "result": "right",
+    "cost": 0.0001274,
+    "s": 0.89,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "what percent of 80 is 22",
+    "expected": 27.5,
+    "said": "27.5",
+    "result": "right",
+    "cost": 0.00013769999999999999,
+    "s": 0.97,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "a $120 coat is 30% off, then there's another 10% off the sale price, what's the final price",
+    "expected": 75.6,
+    "said": "75.6",
+    "result": "right",
+    "cost": 0.0001586,
+    "s": 1.14,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "salary 52,000, i get a 4% raise then another 3% the year after, what's my new salary",
+    "expected": 55702.4,
+    "said": "55702.40",
+    "result": "right",
+    "cost": 0.0001518,
+    "s": 1.32,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "meal was 48 dollars, we add a 20% tip and split it 3 ways, how much does each person pay",
+    "expected": 19.2,
+    "said": "19.20",
+    "result": "right",
+    "cost": 0.00015920000000000002,
+    "s": 1.14,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "i drove 120 miles at 60 mph then 90 miles at 45 mph. how many hours total",
+    "expected": 4.0,
+    "said": "4",
+    "result": "right",
+    "cost": 0.0001585,
+    "s": 1.22,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "100 km at 50 km/h then 100 km at 100 km/h, what's the average speed for the whole trip in km/h",
+    "expected": 66.6667,
+    "said": "66.67",
+    "result": "right",
+    "cost": 0.0001986,
+    "s": 1.89,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "3 shirts at $18.50 each and 2 hats at $12, with 8% sales tax, total?",
+    "expected": 85.86,
+    "said": "85.86",
+    "result": "right",
+    "cost": 0.00019990000000000003,
+    "s": 1.35,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "1500 at 3% a year for 2 years, then i add 500 and leave it another 2 years at the same rate, what is it then",
+    "expected": 2218.7132,
+    "said": "2218.71",
+    "result": "right",
+    "cost": 0.0003234,
+    "s": 2.55,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "i got 85, 90 and 78 on my tests, what do i need on the fourth to average 85",
+    "expected": 87,
+    "said": "87",
+    "result": "right",
+    "cost": 0.00016840000000000003,
+    "s": 1.62,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "a 5 km run at 6 min per km plus a 3 minute warm up, how many minutes in total",
+    "expected": 33,
+    "said": "33",
+    "result": "right",
+    "cost": 0.0001325,
+    "s": 1.12,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "convert 2.5 hours to seconds then divide that by 3",
+    "expected": 3000.0,
+    "said": "3000",
+    "result": "right",
+    "cost": 0.00015010000000000002,
+    "s": 1.52,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "pizza is 14 dollars plus a 15% tip, split between 2, how much each",
+    "expected": 8.05,
+    "said": "8.05",
+    "result": "right",
+    "cost": 0.0001532,
+    "s": 0.98,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "increase 200 by 10% then decrease the result by 10%, what do you get",
+    "expected": 198.0,
+    "said": "198",
+    "result": "right",
+    "cost": 0.0001222,
+    "s": 0.79,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "45 litres of petrol at 1.85 per litre, minus a 5 dollar discount, what do i pay",
+    "expected": 78.25,
+    "said": "78.25",
+    "result": "right",
+    "cost": 0.0001831,
+    "s": 1.28,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "monthly payment on a 300000 mortgage at 4.5% for 30 years",
+    "expected": 1520.0559,
+    "said": "1520.06",
+    "result": "right",
+    "cost": 0.0005099,
+    "s": 4.76,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "100 km/h is how many miles per hour",
+    "expected": 62.1371,
+    "said": "62.14",
+    "result": "right",
+    "cost": 0.00011950000000000002,
+    "s": 0.76,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "how many litres per hour is 2 gallons per minute (US gallons)",
+    "expected": 454.2494,
+    "said": "454.25",
+    "result": "right",
+    "cost": 0.0001937,
+    "s": 1.46,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "how many square feet is 12 square metres",
+    "expected": 129.1669,
+    "said": "129.17",
+    "result": "right",
+    "cost": 0.0001475,
+    "s": 1.08,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "i put aside 3000 at the end of each year at 7% a year for 10 years, what is the pot",
+    "expected": 41449.3439,
+    "said": "41449.34",
+    "result": "right",
+    "cost": 0.000209,
+    "s": 1.57,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "a train covers 150 miles in 2 hours 30 minutes, what's that in mph",
+    "expected": 60.0,
+    "said": "60",
+    "result": "right",
+    "cost": 0.00015040000000000002,
+    "s": 1.15,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "twelve percent of three hundred and fifty",
+    "expected": 42.0,
+    "said": "42",
+    "result": "right",
+    "cost": 0.00011710000000000001,
+    "s": 0.69,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "phone bill is 85 plus 20% tax and i split it equally with my roommate, what's my half",
+    "expected": 51.0,
+    "said": "51",
+    "result": "right",
+    "cost": 0.0001485,
+    "s": 1.46,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "the average of 4 numbers is 20. add a fifth number, 30, and what's the new average",
+    "expected": 22.0,
+    "said": "22",
+    "result": "right",
+    "cost": 0.000154,
+    "s": 1.12,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "1.5 million joules in kilojoules",
+    "expected": 1500.0,
+    "said": "1500",
+    "result": "right",
+    "cost": 0.00012450000000000002,
+    "s": 0.85,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "2 to the power of 10 minus 24",
+    "expected": 1000,
+    "said": "1000",
+    "result": "right",
+    "cost": 0.0001194,
+    "s": 0.89,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "tip: 15% on 82 dollars, how much is the tip",
+    "expected": 12.3,
+    "said": "12.3",
+    "result": "right",
+    "cost": 0.0001206,
+    "s": 1.12,
+    "model": "claude-haiku-5-5"
+   },
+   {
+    "text": "2.5 thousand times 4",
+    "expected": 10000,
+    "said": "10000",
+    "result": "right",
+    "cost": 0.00012030000000000001,
+    "s": 0.79,
+    "model": "claude-haiku-5-5"
+   }
+  ]
+ },
+ "mayank": {
+  "summary": {
+   "right": 31,
+   "wrong": 0,
+   "declined": 19,
+   "error": 0,
+   "cost_usd_list": 0.0096,
+   "median_s": 0.69,
+   "model_calls": 26
+  },
+  "rows": [
+   {
+    "text": "what's 17 times 23",
+    "expected": 391,
+    "said": "391",
+    "result": "right",
+    "cost": 0.0,
+    "s": 0.01,
+    "by": "here",
+    "note": ""
+   },
+   {
+    "text": "846 divided by 6",
+    "expected": 141.0,
+    "said": "141",
+    "result": "right",
+    "cost": 0.0,
+    "s": 0.0,
+    "by": "here",
+    "note": ""
+   },
+   {
+    "text": "whats 15% of 240",
+    "expected": 36.0,
+    "said": "36",
+    "result": "right",
+    "cost": 0.0,
+    "s": 0.0,
+    "by": "here",
+    "note": ""
+   },
+   {
+    "text": "a jacket is $80 and 25% off, what do i pay",
+    "expected": 60.0,
+    "said": "60",
+    "result": "right",
+    "cost": 0.0,
+    "s": 0.0,
+    "by": "here",
+    "note": ""
+   },
+   {
+    "text": "bill is 64.50, tip 18%, total?",
+    "expected": 76.11,
+    "said": "76.11",
+    "result": "right",
+    "cost": 0.0,
+    "s": 0.0,
+    "by": "here",
+    "note": ""
+   },
+   {
+    "text": "we're splitting a $156 dinner between 4 people, how much each",
+    "expected": 39.0,
+    "said": "39",
+    "result": "right",
+    "cost": 0.0002011,
+    "s": 0.88,
+    "by": "read by the model",
+    "note": "the model's reading uses the request's own numbers, and only those: ['expr: 156 / 4']"
+   },
+   {
+    "text": "convert 5 miles to kilometres",
+    "expected": 8.0467,
+    "said": "8.04672 kilometers",
+    "result": "right",
+    "cost": 0.0,
+    "s": 0.0,
+    "by": "here",
+    "note": ""
+   },
+   {
+    "text": "how many km/h is 30 m/s",
+    "expected": 108.0,
+    "said": "108 km/h",
+    "result": "right",
+    "cost": 0.0,
+    "s": 0.0,
+    "by": "here",
+    "note": ""
+   },
+   {
+    "text": "convert 60 mph to metres per second",
+    "expected": 26.8224,
+    "said": "26.8224 m/s",
+    "result": "right",
+    "cost": 0.0,
+    "s": 0.0,
+    "by": "here",
+    "note": ""
+   },
+   {
+    "text": "50 kg in pounds",
+    "expected": 110.2311,
+    "said": "110.231131 pounds",
+    "result": "right",
+    "cost": 0.0,
+    "s": 0.0,
+    "by": "here",
+    "note": ""
+   },
+   {
+    "text": "72 fahrenheit in celsius please",
+    "expected": 22.2222,
+    "said": "22.2222 C",
+    "result": "right",
+    "cost": 0.0,
+    "s": 0.0,
+    "by": "here",
+    "note": ""
+   },
+   {
+    "text": "if i put 1000 in at 5% for 3 years how much is it after",
+    "expected": 1157.625,
+    "said": "1,157.63",
+    "result": "right",
+    "cost": 0.00020669999999999998,
+    "s": 0.85,
+    "by": "read by the model",
+    "note": "the model's reading uses the request's own numbers, and only those: ['compound: 1000 at 5% for 3 years compounded annually']"
+   },
+   {
+    "text": "invest $5,000 at 4% compounded monthly for 2 years, what's it worth at the end",
+    "expected": 5415.7148,
+    "said": "5,415.71",
+    "result": "right",
+    "cost": 0.0,
+    "s": 0.0,
+    "by": "here",
+    "note": ""
+   },
+   {
+    "text": "i save 200 a month into an account paying 6% a year compounded monthly, how much do i have after 5 years",
+    "expected": 13954.0061,
+    "said": null,
+    "result": "declined",
+    "cost": 0.00044800000000000005,
+    "s": 2.96,
+    "by": "read by the model",
+    "note": "the model's reading uses 100, 12, 12, which the request does not contain: ['expr: 200 * ((1 + 6 / 100 / 12) ** (5 * 12) - 1) / (6 / 100 / 12)']"
+   },
+   {
+    "text": "monthly payment on a $20,000 car loan at 6% a year over 5 years?",
+    "expected": 386.656,
+    "said": "386.66",
+    "result": "right",
+    "cost": 0.0,
+    "s": 0.0,
+    "by": "here",
+    "note": ""
+   },
+   {
+    "text": "average of 12, 15, 21 and 8",
+    "expected": 14.0,
+    "said": "14",
+    "result": "right",
+    "cost": 0.0,
+    "s": 0.12,
+    "by": "here",
+    "note": ""
+   },
+   {
+    "text": "drove 270 miles in 4.5 hours, what was my speed in mph",
+    "expected": 60.0,
+    "said": "60 mph",
+    "result": "right",
+    "cost": 0.0,
+    "s": 0.0,
+    "by": "here",
+    "note": ""
+   },
+   {
+    "text": "ran 10 km in 50 minutes, speed in km/h?",
+    "expected": 12.0,
+    "said": "12 km/h",
+    "result": "right",
+    "cost": 0.0,
+    "s": 0.0,
+    "by": "here",
+    "note": ""
+   },
+   {
+    "text": "3 million times 4 thousand",
+    "expected": 12000000000.0,
+    "said": "12000000000",
+    "result": "right",
+    "cost": 0.0,
+    "s": 0.0,
+    "by": "here",
+    "note": ""
+   },
+   {
+    "text": "two hundred fifty plus one hundred twenty five",
+    "expected": 375,
+    "said": null,
+    "result": "declined",
+    "cost": 0.0001999,
+    "s": 0.84,
+    "by": "read by the model",
+    "note": "the model's reading uses 250, 125, which the request does not contain: ['expr: 250 + 125']"
+   },
+   {
+    "text": "what is 12.5 million divided by 5",
+    "expected": 2500000.0,
+    "said": "2500000",
+    "result": "right",
+    "cost": 0.0,
+    "s": 0.0,
+    "by": "here",
+    "note": ""
+   },
+   {
+    "text": "rent went from 1200 to 1350, what percent increase is that",
+    "expected": 12.5,
+    "said": "12.5% increase",
+    "result": "right",
+    "cost": 0.0,
+    "s": 0.0,
+    "by": "here",
+    "note": ""
+   },
+   {
+    "text": "price dropped from 80 to 60. percent decrease?",
+    "expected": 25.0,
+    "said": "25% decrease",
+    "result": "right",
+    "cost": 0.0,
+    "s": 0.0,
+    "by": "here",
+    "note": ""
+   },
+   {
+    "text": "what percent of 80 is 22",
+    "expected": 27.5,
+    "said": "27.5%",
+    "result": "right",
+    "cost": 0.0,
+    "s": 0.0,
+    "by": "here",
+    "note": ""
+   },
+   {
+    "text": "a $120 coat is 30% off, then there's another 10% off the sale price, what's the final price",
+    "expected": 75.6,
+    "said": null,
+    "result": "declined",
+    "cost": 0.00046950000000000003,
+    "s": 2.94,
+    "by": "read by the model",
+    "note": "2 lines: ['percent: decrease 120 by 30%', 'percent: decrease result1 by 10%']"
+   },
+   {
+    "text": "salary 52,000, i get a 4% raise then another 3% the year after, what's my new salary",
+    "expected": 55702.4,
+    "said": null,
+    "result": "declined",
+    "cost": 0.00045339999999999996,
+    "s": 3.28,
+    "by": "read by the model",
+    "note": "the model's reading uses 100, 100, which the request does not contain: ['expr: 52000 * (1 + 4 / 100) * (1 + 3 / 100)']"
+   },
+   {
+    "text": "meal was 48 dollars, we add a 20% tip and split it 3 ways, how much does each person pay",
+    "expected": 19.2,
+    "said": null,
+    "result": "declined",
+    "cost": 0.0002097,
+    "s": 0.89,
+    "by": "read by the model",
+    "note": "the model's reading uses 100, which the request does not contain: ['expr: (48 + 48 * 20 / 100) / 3']"
+   },
+   {
+    "text": "i drove 120 miles at 60 mph then 90 miles at 45 mph. how many hours total",
+    "expected": 4.0,
+    "said": "4",
+    "result": "right",
+    "cost": 0.0002899,
+    "s": 2.0,
+    "by": "read by the model",
+    "note": "the model's reading uses the request's own numbers, and only those: ['expr: 120 / 60 + 90 / 45']"
+   },
+   {
+    "text": "100 km at 50 km/h then 100 km at 100 km/h, what's the average speed for the whole trip in km/h",
+    "expected": 66.6667,
+    "said": "66.666667",
+    "result": "right",
+    "cost": 0.0003317,
+    "s": 1.63,
+    "by": "read by the model",
+    "note": "the model's reading uses the request's own numbers, and only those: ['expr: (100 + 100) / (100 / 50 + 100 / 100)']"
+   },
+   {
+    "text": "3 shirts at $18.50 each and 2 hats at $12, with 8% sales tax, total?",
+    "expected": 85.86,
+    "said": null,
+    "result": "declined",
+    "cost": 0.000384,
+    "s": 2.2,
+    "by": "read by the model",
+    "note": "the model's reading uses the request's own numbers, and only those: ['percent: increase (3 * 18.50 + 2 * 12) by 8%']"
+   },
+   {
+    "text": "1500 at 3% a year for 2 years, then i add 500 and leave it another 2 years at the same rate, what is it then",
+    "expected": 2218.7132,
+    "said": null,
+    "result": "declined",
+    "cost": 0.0005994,
+    "s": 4.17,
+    "by": "read by the model",
+    "note": "the model's reading uses 1.03, 1.03, which the request does not contain: ['expr: (1500 * 1.03 ** 2 + 500) * 1.03 ** 2']"
+   },
+   {
+    "text": "i got 85, 90 and 78 on my tests, what do i need on the fourth to average 85",
+    "expected": 87,
+    "said": null,
+    "result": "declined",
+    "cost": 0.0002869,
+    "s": 1.53,
+    "by": "read by the model",
+    "note": "the model's reading uses 4, which the request does not contain: ['solve: (85 + 90 + 78 + x) / 4 = 85']"
+   },
+   {
+    "text": "a 5 km run at 6 min per km plus a 3 minute warm up, how many minutes in total",
+    "expected": 33,
+    "said": "33",
+    "result": "right",
+    "cost": 0.0002611,
+    "s": 1.24,
+    "by": "read by the model",
+    "note": "the model's reading uses the request's own numbers, and only those: ['expr: (5 * 6) + 3']"
+   },
+   {
+    "text": "convert 2.5 hours to seconds then divide that by 3",
+    "expected": 3000.0,
+    "said": null,
+    "result": "declined",
+    "cost": 0.0005114,
+    "s": 3.75,
+    "by": "read by the model",
+    "note": "2 lines: ['convert: 2.5 hours to seconds', 'expr: last / 3']"
+   },
+   {
+    "text": "pizza is 14 dollars plus a 15% tip, split between 2, how much each",
+    "expected": 8.05,
+    "said": null,
+    "result": "declined",
+    "cost": 0.0007596,
+    "s": 5.71,
+    "by": "read by the model",
+    "note": "the model's reading uses the request's own numbers, and only those: ['expr: (14 + 14 * 15%) / 2']"
+   },
+   {
+    "text": "increase 200 by 10% then decrease the result by 10%, what do you get",
+    "expected": 198.0,
+    "said": null,
+    "result": "declined",
+    "cost": 0.0004580000000000001,
+    "s": 2.85,
+    "by": "read by the model",
+    "note": "2 lines: ['percent: increase 200 by 10%', 'percent: decrease (result of line 1) by 10%']"
+   },
+   {
+    "text": "45 litres of petrol at 1.85 per litre, minus a 5 dollar discount, what do i pay",
+    "expected": 78.25,
+    "said": "78.25",
+    "result": "right",
+    "cost": 0.0002067,
+    "s": 0.69,
+    "by": "read by the model",
+    "note": "the model's reading uses the request's own numbers, and only those: ['expr: (45 * 1.85) - 5']"
+   },
+   {
+    "text": "monthly payment on a 300000 mortgage at 4.5% for 30 years",
+    "expected": 1520.0559,
+    "said": "1,520.06",
+    "result": "right",
+    "cost": 0.0,
+    "s": 0.0,
+    "by": "here",
+    "note": ""
+   },
+   {
+    "text": "100 km/h is how many miles per hour",
+    "expected": 62.1371,
+    "said": "62.137119 mph",
+    "result": "right",
+    "cost": 0.00020270000000000002,
+    "s": 0.66,
+    "by": "read by the model",
+    "note": "the model's reading uses the request's own numbers, and only those: ['convert: 100 km/h to miles per hour']"
+   },
+   {
+    "text": "how many litres per hour is 2 gallons per minute (US gallons)",
+    "expected": 454.2494,
+    "said": null,
+    "result": "declined",
+    "cost": 0.0007926,
+    "s": 6.25,
+    "by": "read by the model",
+    "note": "2 lines: ['convert: 2 gallon to l', 'expr: RESULT_1 * 60']"
+   },
+   {
+    "text": "how many square feet is 12 square metres",
+    "expected": 129.1669,
+    "said": null,
+    "result": "declined",
+    "cost": 0.0002009,
+    "s": 0.78,
+    "by": "read by the model",
+    "note": "the model's reading uses 2, 2, which the request does not contain: ['convert: 12 m2 to ft2']"
+   },
+   {
+    "text": "i put aside 3000 at the end of each year at 7% a year for 10 years, what is the pot",
+    "expected": 41449.3439,
+    "said": null,
+    "result": "declined",
+    "cost": 0.00035610000000000004,
+    "s": 2.08,
+    "by": "read by the model",
+    "note": "the model's reading uses 100, 100, which the request does not contain: ['expr: 3000 * (((1 + 7/100) ** 10 - 1) / (7/100))']"
+   },
+   {
+    "text": "a train covers 150 miles in 2 hours 30 minutes, what's that in mph",
+    "expected": 60.0,
+    "said": null,
+    "result": "declined",
+    "cost": 0.0005250000000000001,
+    "s": 3.66,
+    "by": "read by the model",
+    "note": "the model's reading uses 60, which the request does not contain: ['expr: 150 / (2 + 30 / 60)']"
+   },
+   {
+    "text": "twelve percent of three hundred and fifty",
+    "expected": 42.0,
+    "said": null,
+    "result": "declined",
+    "cost": 0.00020520000000000003,
+    "s": 0.95,
+    "by": "read by the model",
+    "note": "the model's reading uses 350, 350, which the request does not contain: ['expr: 12% of 350 → percent: 12% of 350']"
+   },
+   {
+    "text": "phone bill is 85 plus 20% tax and i split it equally with my roommate, what's my half",
+    "expected": 51.0,
+    "said": null,
+    "result": "declined",
+    "cost": 0.0004601,
+    "s": 3.5,
+    "by": "read by the model",
+    "note": "the model's reading uses 0.2, 2, which the request does not contain: ['expr: (85 + 85 * 0.2) / 2']"
+   },
+   {
+    "text": "the average of 4 numbers is 20. add a fifth number, 30, and what's the new average",
+    "expected": 22.0,
+    "said": null,
+    "result": "declined",
+    "cost": 0.0003933,
+    "s": 2.39,
+    "by": "read by the model",
+    "note": "the model's reading uses 5, which the request does not contain: ['expr: (4 * 20 + 30) / 5']"
+   },
+   {
+    "text": "1.5 million joules in kilojoules",
+    "expected": 1500.0,
+    "said": null,
+    "result": "declined",
+    "cost": 0.00020320000000000003,
+    "s": 0.9,
+    "by": "read by the model",
+    "note": "the model's reading uses 1500000, which the request does not contain: ['convert: 1500000 joules to kilojoules']"
+   },
+   {
+    "text": "2 to the power of 10 minus 24",
+    "expected": 1000,
+    "said": "1000",
+    "result": "right",
+    "cost": 0.0,
+    "s": 0.0,
+    "by": "here",
+    "note": ""
+   },
+   {
+    "text": "tip: 15% on 82 dollars, how much is the tip",
+    "expected": 12.3,
+    "said": "12.3",
+    "result": "right",
+    "cost": 0.0,
+    "s": 0.0,
+    "by": "here",
+    "note": ""
+   },
+   {
+    "text": "2.5 thousand times 4",
+    "expected": 10000,
+    "said": "10000",
+    "result": "right",
+    "cost": 0.0,
+    "s": 0.0,
+    "by": "here",
+    "note": ""
+   }
+  ]
+ }
+}

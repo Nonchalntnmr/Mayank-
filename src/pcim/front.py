@@ -15,6 +15,7 @@
     mayank execute "objective"      an ALTER goal in this project folder: durable, resumable, writes need your approval
     mayank analyze [PATH] ["focus"] a read-only goal: what is weak in the project at PATH, nothing changed
     mayank research ...             your notes against a hypothesis: test, watch, papers, retractions (alter research)
+    mayank demo [--live]            what it does, on made-up notes: a recorded run, or a real one with your Claude login
     mayank memo FOLDER "question"   a verified research memo over your own documents: every number traced to a line,
                                     every calculation done twice by code, every claim tagged, no recommendation
     mayank amplify "idea"           amplify mode: your own thinking first, then where it holds and where it does not
@@ -69,7 +70,7 @@ ALTER = {"init", "setup", "goals", "goal", "say", "pause", "approve", "deny", "u
 CI = {"models", "weekly", "skills", "scorecard", "challenge", "route", "twin", "mesh", "audit", "halt", "outcome",
       "practice", "mode", "prefer"}
 FRONT = {"ask", "run", "plan", "execute", "analyze", "amplify", "learn", "doctor", "history", "resume", "cancel", "config",
-         "update", "restart", "logs", "help", "version", "voice", "call", "tasks", "devices", "cockpit", "discover", "you", "memo"}
+         "update", "restart", "logs", "help", "version", "voice", "call", "tasks", "devices", "cockpit", "discover", "you", "memo", "demo"}
 COMMANDS = KERNEL | ALTER | CI | FRONT
 RESEARCH = {"add", "allow", "rate", "report", "retractions", "digest", "test", "watch", "check", "watches", "papers"}
 KERNEL_GOOD = {"verified", "corroborated", "tested", "checked", "grounded", "thought", "answered, unchecked"}
@@ -88,6 +89,7 @@ def usage() -> str:
 
 SHORT_HELP = """MAYANK: say what you want, in quotes.
 
+  mayank demo                                 see it work on made-up notes: no setup, nothing sent
   mayank "what is 18% tip on $84.50"          worked out on this computer, checked, free
   mayank "I want to run a 10k in May"         a plan you can read first; nothing runs
   mayank ask "what did I decide about X?"     answered from your own notes and memory
@@ -1210,6 +1212,9 @@ def _main(argv: list[str]) -> int:
                 return USAGE
             return P.call_me(rest[1:])
         return {"voice": P.voice, "tasks": P.tasks, "devices": P.devices}[head](rest)
+    if head == "demo":
+        from . import demo
+        return demo.main(rest)
     if head == "memo":
         from .invest.cli import main as memo_main   # lazy: the verified research memo (pcim/invest)
         return memo_main(rest)
@@ -1229,7 +1234,7 @@ def _main(argv: list[str]) -> int:
         return _ci(argv)
     if any(c.isspace() for c in head.strip()):   # `mayank "what you want" [--json]`: a quoted request has a space inside
         return cmd_request(argv)
-    near = difflib.get_close_matches(head, sorted(COMMANDS), n=1)
+    near = difflib.get_close_matches(head, sorted(COMMANDS), n=1) if len(argv) == 1 else []   # several words are a request without its quotes
     hint = f" Did you mean `mayank {near[0]}`?" if near else ""
     words = " ".join(a for a in argv if not a.startswith("-"))
     print(f"mayank: {head!r} is not a command.{hint} A request goes in quotes: mayank \"{words}\" "
