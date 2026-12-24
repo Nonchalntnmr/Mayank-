@@ -1,0 +1,4813 @@
+{
+ "measured": "2026-12-24T05:20:00.920Z",
+ "seconds": 853,
+ "score": {
+  "retracted_alerted": "99/100",
+  "controls_alerted_retracted": "0/100",
+  "wrong_doi_accepted": "1/200",
+  "matched": "187/200",
+  "unmatched": "12/200"
+ },
+ "rows": [
+  {
+   "group": "retracted",
+   "doi": "10.1002/jcp.28071",
+   "ref": "[1] Y. Jin et al., \"Impaired Th17 cell proliferation and decreased pro‐inflammatory cytokine production in CXCR3/CXCR4 double‐deficient mice of vulvovaginal candidiasis,\" Journal Cellular Physiology, vol. 234, no. 8, pp. 13894-13905, 2019.",
+   "accepted": "10.1002/jcp.28071",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1002/jcp.28071",
+     "title": "Retracted : Impaired Th17 cell proliferation and decreased pro‐inflammatory cytokine production in CXCR3/CXCR4 double‐de",
+     "refused": ""
+    },
+    {
+     "doi": "10.33594/000000430",
+     "title": "Expression of Concern for: Inhibition of CXCR4 by MicroRNA-1192 Reduces the Activation of Th17 Cells and Expression of I",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1159/000494475",
+     "title": "Inhibition of CXCR4 by MicroRNA-1192 Reduces the Activation of Th17 Cells and Expression of Inflammation Factors in a Mo",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1007/s00500-024-09695-y",
+   "ref": "Rajalakshmi, A., & Sridhar, S. S. (2024). Classification of yoga, meditation, combined yoga–meditation EEG signals using L-SVM, KNN, and MLP classifiers. Soft Comput, 28(5), 4607-4619.",
+   "accepted": "10.1007/s00500-024-09695-y",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1007/s00500-024-09695-y",
+     "title": "RETRACTED ARTICLE: Classification of yoga, meditation, combined yoga–meditation EEG signals using L-SVM, KNN, and MLP cl",
+     "refused": ""
+    },
+    {
+     "doi": "10.1007/s00500-026-11287-x",
+     "title": "Retraction Note: Classification of yoga, meditation, combined yoga–meditation EEG signals using L-SVM, KNN, and MLP clas",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1109/icnwc60771.2024.10537463",
+     "title": "Comparison Between Yoga And Non Yoga Eeg Signal Analysis",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1007/s10143-024-02987-9",
+   "ref": "[3] H. Chellapandian, and S. Jeyachandran, \"Comment on - “The impact of the COVID-19 pandemic on global neurosurgical education: a systematic review”,\" Neurosurg Rev, vol. 47, no. 1, 2024.",
+   "accepted": "10.1007/s10143-024-02987-9",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1007/s10143-024-02987-9",
+     "title": "RETRACTED ARTICLE: Comment on - “The impact of the COVID-19 pandemic on global neurosurgical education: a systematic rev",
+     "refused": ""
+    },
+    {
+     "doi": "10.1007/s10143-025-03280-z",
+     "title": "Retraction Note: Comment on - “The impact of the COVID-19 pandemic on global neurosurgical education: a systematic revie",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1007/s10143-024-02984-y",
+     "title": "RETRACTED ARTICLE: Comment on - \"Simulation training approaches in intracranial aneurysm surgery—a systematic review\"",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1007/s10616-021-00472-5",
+   "ref": "Lu, H., Wang, H., Sun, P., Wang, J., Li, S., & Xu, T. (2021). MiR-522-3p inhibits proliferation and activation by regulating the expression of SLC31A1 in T cells. Cytotechnology, 73(3), 483-496.",
+   "accepted": "10.1007/s10616-021-00472-5",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1007/s10616-021-00472-5",
+     "title": "RETRACTED ARTICLE: MiR-522-3p inhibits proliferation and activation by regulating the expression of SLC31A1 in T cells",
+     "refused": ""
+    },
+    {
+     "doi": "10.1007/s10616-024-00658-7",
+     "title": "Retraction Note: MiR-522-3p inhibits proliferation and activation by regulating the expression of SLC31A1 in T cells",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1007/s10616-021-00463-6",
+     "title": "LncRNA ARAP1-AS1 aggravates the malignant phenotypes of ovarian cancer cells through sponging miR-4735-3p to enhance PLA",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1007/s10973-009-0384-x",
+   "ref": "[5] G. Rezaei Behbehani et al., \"Thermodynamic study on the interaction of cyanide ion and jack bean urease at different temperatures,\" J Therm Anal Calorim, vol. 100, no. 3, pp. 1079-1083, 2009.",
+   "accepted": "10.1007/s10973-009-0384-x",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1007/s10973-009-0384-x",
+     "title": "RETRACTED ARTICLE: Thermodynamic study on the interaction of cyanide ion and jack bean urease at different temperatures",
+     "refused": ""
+    },
+    {
+     "doi": "10.1007/s10973-014-4120-9",
+     "title": "Retraction Note to: Thermodynamic study on the interaction of cyanide ion and jack bean urease at different temperatures",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1007/s10973-010-0842-5",
+     "title": "Application of the extended solvation model for thermodynamic study of copper ion binding to Jack bean urease",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1007/s11042-024-18841-5",
+   "ref": "Lal, M., & Neduncheliyan, S. (2024). Conversational artificial intelligence development in healthcare. Multimed Tools Appl, 83(35), 81997-82018.",
+   "accepted": "10.1007/s11042-024-18841-5",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1007/s11042-024-18841-5",
+     "title": "RETRACTED ARTICLE: Conversational artificial intelligence development in healthcare",
+     "refused": ""
+    },
+    {
+     "doi": "10.1007/s11042-026-21566-2",
+     "title": "Retraction Note: Conversational artificial intelligence development in healthcare",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1007/s11042-024-18364-z",
+     "title": "Enhanced V-Net approach for the emotion recognition and sentiment analysis in the healthcare data",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1007/s11244-021-01456-7",
+   "ref": "[7] P. H. Boushehri et al., \"Synthesis and Application of Double-Shelled CuCo2O4 Hollow Sphere Catalyst for Chemical Fixation of CO2,\" Top Catal, vol. 67, no. 19-20, pp. 1407-1407, 2021.",
+   "accepted": "10.1007/s11244-021-01456-7",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1007/s11244-021-01456-7",
+     "title": "RETRACTED ARTICLE: Synthesis and Application of Double-Shelled CuCo2O4 Hollow Sphere Catalyst for Chemical Fixation of C",
+     "refused": ""
+    },
+    {
+     "doi": "10.1007/s11244-021-01464-7",
+     "title": "Tetra-Shelled Cr1.3Fe0.7O3 Hollow Sphere as an Efficient Catalyst for the CO2 Fixation Reaction Under Mild and Solvent-F",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/j.jtice.2020.09.021",
+     "title": "Synthesis and application of nanoporous triple-shelled CuAl2O4 hollow sphere catalyst for atmospheric chemical fixation ",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1007/s11276-021-02658-3",
+   "ref": "Bei, L., Zhang, L., & Huang, K. (2021). A novel microstrip array circular polarized antenna based on t-type power divider. Wireless Netw, 32(2), 1499-1499.",
+   "accepted": "10.1007/s11276-021-02658-3",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1007/s11276-021-02658-3",
+     "title": "RETRACTED ARTICLE: A novel microstrip array circular polarized antenna based on t-type power divider",
+     "refused": ""
+    },
+    {
+     "doi": "10.1109/wispnet.2016.7566326",
+     "title": "Circular polarized microstrip patch array antenna for wireless LAN applications",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1186/s13638-016-0533-4",
+     "title": "A novel artificial bee colony algorithm for radar polyphase code and antenna array designs",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1007/s11277-021-08932-z",
+   "ref": "[9] Z. J. Liu et al., \"COVID-19 crisis impact on the stability between parties in crowdfunding and crowdsourcing,\" Wireless Pers Commun, vol. 122, no. 1, pp. 915-930, 2021.",
+   "accepted": "10.1007/s11277-021-08932-z",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1007/s11277-021-08932-z",
+     "title": "RETRACTED ARTICLE: COVID-19 crisis impact on the stability between parties in crowdfunding and crowdsourcing",
+     "refused": ""
+    },
+    {
+     "doi": "10.1007/s11277-026-12174-2",
+     "title": "Retraction Note: COVID-19 Crisis Impact on the Stability Between Parties in Crowdfunding and Crowdsourcing",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.4018/jgim.297905",
+     "title": "Assessing Stability in the Relationship Between Parties in Crowdfunding and Crowdsourcing Projects During the COVID-19 C",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1007/s12517-021-06714-2",
+   "ref": "Wang, N., & Ai, F. (2021). Coordination mechanism of marine ecological protection and its impact on Island tourism resources development. Arab J Geosci, 14(6).",
+   "accepted": "10.1007/s12517-021-06714-2",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1007/s12517-021-06714-2",
+     "title": "RETRACTED ARTICLE: Coordination mechanism of marine ecological protection and its impact on Island tourism resources dev",
+     "refused": ""
+    },
+    {
+     "doi": "10.1007/s12517-021-09328-w",
+     "title": "Retraction Note to: Coordination mechanism of marine ecological protection and its impact on Island tourism resources de",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1007/s12517-021-07210-3",
+     "title": "RETRACTED ARTICLE: Application of GIS real-time monitoring system in the ecological impact of marine tourism industry de",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1007/s12517-021-07214-z",
+   "ref": "[11] Z. Li, \"Mountain environment detection and power transformer fault diagnosis based on edge computing,\" Arab J Geosci, vol. 14, no. 11, 2021.",
+   "accepted": "10.1007/s12517-021-07214-z",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1007/s12517-021-07214-z",
+     "title": "RETRACTED ARTICLE: Mountain environment detection and power transformer fault diagnosis based on edge computing",
+     "refused": ""
+    },
+    {
+     "doi": "10.1007/s12517-021-09050-7",
+     "title": "Retraction Note: Mountain environment detection and power transformer fault diagnosis based on edge computing",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1007/s12517-021-08897-0",
+     "title": "Retraction Note: Mountain soil loss and human motion image detection based on cloud computing and machine learning",
+     "refused": "notice"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1007/s40544-015-0072-8",
+   "ref": "Belhocine, A., Duzgun, M., Ghazaly, N. M., & Abdullah, O. I. (2015). Structural and contact analysis of a three-dimensional disc-pad model with and without thermal effects. Friction, 10(7), 1136-1136.",
+   "accepted": "10.1007/s40544-015-0072-8",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1007/s40544-015-0072-8",
+     "title": "RETRACTED ARTICLE: Structural and contact analysis of a three-dimensional disc-pad model with and without thermal effect",
+     "refused": ""
+    },
+    {
+     "doi": "10.2298/tsci141130072b",
+     "title": "Numerical investigation of a three-dimensional disc-pad model with and without thermal effects",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1080/01495739.2019.1683482",
+     "title": "A thermomechanical model for the analysis of disc brake using the finite element method in frictional contact",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/b978-0-12-803365-4.00023-3",
+   "ref": "[13] C. Gopala Rao, \"Design of Small-Capacity Cold Storages,\" Engineering for Storage of Fruits and Vegetables, pp. 389-425, 2015.",
+   "accepted": "10.1016/b978-0-12-803365-4.00023-3",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/b978-0-12-803365-4.00023-3",
+     "title": "WITHDRAWN: Design of Small-Capacity Cold Storages",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/b978-0-12-803365-4.00027-0",
+     "title": "WITHDRAWN: Operation, Maintenance, and Energy Conservation in Cold Storages",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/b978-0-12-803365-4.00010-5",
+     "title": "WITHDRAWN: Handling and Cold Storage of Vegetables",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/b978-0-12-803365-4.00037-3",
+   "ref": "Gopala Rao, C. (2015). Gases and Vapor Applied to MA Processing Operations. Engineering for Storage of Fruits and Vegetables, 649-660.",
+   "accepted": "10.1016/b978-0-12-803365-4.00037-3",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/b978-0-12-803365-4.00037-3",
+     "title": "WITHDRAWN: Gases and Vapor Applied to MA Processing Operations",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/b978-0-12-803365-4.00022-1",
+     "title": "WITHDRAWN: Thermal and Vapor Insulation Materials",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/b978-0-12-803365-4.00021-x",
+     "title": "WITHDRAWN: Heat and Water Vapor Transfer in Cold Storage",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.anifeedsci.2025.116560",
+   "ref": "[15] Y. Ma et al., \"Effects of Bacillus licheniformis supplementation on growth performance, intestinal health and oxidative stress in weaning transition male dairy calves,\" Animal Feed Science and Technology, vol. 330, pp. 116560, 2025.",
+   "accepted": "10.1016/j.anifeedsci.2025.116560",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.anifeedsci.2025.116560",
+     "title": "RETRACTED: Effects of Bacillus licheniformis supplementation on growth performance, intestinal health and oxidative stre",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.anifeedsci.2025.116368",
+     "title": "Impact of Bacillus Licheniformis supplementation on growth performance, health status, and oxidative stress in male dair",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/j.anifeedsci.2020.114779",
+     "title": "Supplementation with Schizochytrium sp. enhances growth performance and antioxidant capability of dairy calves before we",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.annonc.2025.08.1380",
+   "ref": "Zhang, P., Li, J., Yang, J., Chen, K., Song, L., & Zheng, F. (2025). 807P Efficacy and safety of HBM4003: An anti-CTLA-4 antibody, combined with tislelizumab in MSS metastatic colorectal cancer: A multicenter, phase II study. Annals of Oncology, 36, S1654.",
+   "accepted": "10.1016/j.annonc.2025.08.1380",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.annonc.2025.08.1380",
+     "title": "WITHDRAWN: 807P Efficacy and safety of HBM4003: An anti-CTLA-4 antibody, combined with tislelizumab in MSS metastatic co",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.eclinm.2025.103249",
+     "title": "Efficacy and safety of HBM4003 combined with toripalimab in refractory neuroendocrine neoplasms: a multicenter, phase II",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/j.annonc.2025.08.1404",
+     "title": "831P Cadonilimab combined with FOLFOXIRI and bevacizumab as first-line treatment for microsatellite stable/proficient mi",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.annonc.2025.08.3457",
+   "ref": "[17] F. Haque et al., \"2845P Primary thromboprophylaxis (PTP) in advanced pancreatic ductal adenocarcinoma (aPDAC) undergoing systemic anticancer treatment (SACT): A cancer-centre cohort study on clinical practice and outcomes,\" Annals of Oncology, vol. 36, pp. S1654, 2025.",
+   "accepted": "10.1016/j.annonc.2025.08.3457",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.annonc.2025.08.3457",
+     "title": "WITHDRAWN: 2845P Primary thromboprophylaxis (PTP) in advanced pancreatic ductal adenocarcinoma (aPDAC) undergoing system",
+     "refused": ""
+    },
+    {
+     "doi": "10.21203/rs.3.rs-16436/v2",
+     "title": "Increased dose primary thromboprophylaxis in ambulatory patients with advanced pancreatic ductal adenocarcinoma, a singl",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.21203/rs.3.rs-16436/v1",
+     "title": "Increased dose primary thromboprophylaxis in ambulatory patients with advanced pancreatic ductal adenocarcinoma, a singl",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.arabjc.2021.103253",
+   "ref": "Wang, F. S., Zhou, Q., Hu, B., Liang, J. P., & Zou, Y. E. (2021). Two Co(II) coordination polymers: Magnetic properties and treatment activity on cochlear ischemia reperfusion injury (CIRI) by reducing the inflammatory response. Arabian Journal of Chemistry, 14(8), 103253.",
+   "accepted": "10.1016/j.arabjc.2021.103253",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.arabjc.2021.103253",
+     "title": "RETRACTED: Two Co(II) coordination polymers: Magnetic properties and treatment activity on cochlear ischemia reperfusion",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.arabjc.2023.104848",
+     "title": "Retraction notice to “Two Co(II) coordination polymers: Magnetic properties and treatment activity on cochlear ischemia ",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1080/24701556.2020.1769660",
+     "title": "RETRACTED ARTICLE: Cu(II)-based coordination polymers: structural determination and protective effect on myocardial isch",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.avsg.2021.08.031",
+   "ref": "[19] P. Salamin et al., \"Predictive Factors of Surgical Complications in the First Year Following Kidney Transplantation,\" Annals of Vascular Surgery, vol. 83, pp. 142-151, 2022.",
+   "accepted": "10.1016/j.avsg.2021.08.031",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.avsg.2021.08.031",
+     "title": "RETRACTED: Predictive Factors of Surgical Complications in the First Year Following Kidney Transplantation",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.avsg.2024.08.001",
+     "title": "Retraction Notice to “Predictive Factors of Surgical Complications in the First Year Following Kidney Transplantation” [",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1016/s0890-5096(06)60707-3",
+     "title": "Neurologic complications following carotid artery surgery: pathophysiology and predictive factors",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.biopha.2017.09.074",
+   "ref": "Lin, Y., Cheng, K., Wang, T., Xie, Q., Chen, M., & Chen, Q. (2017). miR-217 inhibits proliferation, migration, and invasion via targeting AKT3 in thyroid cancer. Biomedicine &amp; Pharmacotherapy, 95, 1718-1724.",
+   "accepted": "10.1016/j.biopha.2017.09.074",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.biopha.2017.09.074",
+     "title": "RETRACTED: miR-217 inhibits proliferation, migration, and invasion via targeting AKT3 in thyroid cancer",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.biopha.2024.116187",
+     "title": "Retraction notice to “miR-217 inhibits proliferation, migration, and invasion via targeting AKT3 in thyroid cancer” [Bio",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1016/j.biopha.2017.01.063",
+     "title": "MiR-650 inhibits proliferation, migration and invasion of rheumatoid arthritis synovial fibroblasts by targeting AKT2",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.eswa.2015.08.014",
+   "ref": "[21] A. Viejo, and D. Sánchez, \"REMOVED: Enforcing transparent access to private content in social networks by means of automatic sanitization,\" Expert Systems with Applications, vol. 42, no. 23, pp. 9366-9378, 2015.",
+   "accepted": "10.1016/j.eswa.2015.08.014",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.eswa.2015.08.014",
+     "title": "REMOVED: Enforcing transparent access to private content in social networks by means of automatic sanitization",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.eswa.2016.06.026",
+     "title": "Enforcing transparent access to private content in social networks by means of automatic sanitization",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.eswa.2016.07.025",
+     "title": "Removal notice to “Enforcing Transparent Access to Private Content in Social Networks by Means of Automatic Sanitization",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.exer.2025.110247",
+   "ref": "Ning, Y., Kuang, L., Huang, T., Lv, J., & Yan, X. (2025). Retinal Phenotypes and Single-cell Sequencing Analysis of Ush2a Knockout Mice. Experimental Eye Research, 110247.",
+   "accepted": "10.1016/j.exer.2025.110247",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.exer.2025.110247",
+     "title": "WITHDRAWN: Retinal Phenotypes and Single-cell Sequencing Analysis of Ush2a Knockout Mice",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.exer.2025.110417",
+     "title": "Single-cell RNA sequencing in the study of human retinal organoids",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/j.exer.2020.108061",
+     "title": "CXCR5/NRF2 double knockout mice develop retinal degeneration phenotype at early adult age",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.giec.2006.03.005",
+   "ref": "[23] N. Krauss, and D. Schuppan, \"Monitoring Nonresponsive Patients Who Have Celiac Disease,\" Gastrointestinal Endoscopy Clinics of North America, vol. 16, no. 2, pp. 317-327, 2006.",
+   "accepted": "10.1016/j.giec.2006.03.005",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.giec.2006.03.005",
+     "title": "RETRACTED: Monitoring Nonresponsive Patients Who Have Celiac Disease",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.giec.2006.07.001",
+     "title": "Monitoring Nonresponsive Patients Who Have Celiac Disease",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.giec.2006.06.001",
+     "title": "Monitoring Non-responsive Patients with Celiac Disease",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.heliyon.2021.e05930",
+   "ref": "Essam, M. A., Shash, A. Y., Megahed, H., & El-Kashif, E. (2021). Effect of section thickness on microstructure and mechanical properties of compacted graphite iron for diesel engine applications. Heliyon, 7(1), e05930.",
+   "accepted": "10.1016/j.heliyon.2021.e05930",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.heliyon.2021.e05930",
+     "title": "RETRACTED: Effect of section thickness on microstructure and mechanical properties of compacted graphite iron for diesel",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.heliyon.2025.e44129",
+     "title": "Retraction notice to \"Effect of section thickness on microstructure and mechanical properties of compacted graphite iron",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1016/j.jmrt.2018.07.021",
+     "title": "Effect of holding time, thickness and heat treatment on microstructure and mechanical properties of compacted graphite c",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.heliyon.2023.e15838",
+   "ref": "[25] M. Mudhafar et al., \"Preparation and characterization of FsHA/FsCol beads: Cell attachment and cytotoxicity studies,\" Heliyon, vol. 9, no. 5, pp. e15838, 2023.",
+   "accepted": "10.1016/j.heliyon.2023.e15838",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.heliyon.2023.e15838",
+     "title": "RETRACTED: Preparation and characterization of FsHA/FsCol beads: Cell attachment and cytotoxicity studies",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.heliyon.2025.e43623",
+     "title": "Retraction notice to \"Preparation and characterization of FsHA/FsCol beads: Cell attachment and cytotoxicity studies\" [H",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1016/j.heliyon.2023.e17468",
+     "title": "Antibacterial and antioxidant activities of curcumin/Zn metal complex with its chemical characterization and spectroscop",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.heliyon.2024.e25532",
+   "ref": "Diriba, D., Karuppannan, S., Takele, T., & Husein, M. (2024). Delineation of groundwater potential zonation using geoinformatics and AHP techniques with remote sensing data. Heliyon, 10(3), e25532.",
+   "accepted": "10.1016/j.heliyon.2024.e25532",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.heliyon.2024.e25532",
+     "title": "RETRACTED: Delineation of groundwater potential zonation using geoinformatics and AHP techniques with remote sensing dat",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.heliyon.2025.e44487",
+     "title": "Retraction notice to \"Delineation of groundwater potential zonation using geoinformatics and AHP techniques with remote ",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1080/19475705.2024.2361813",
+     "title": "Flood hazard analysis and risk assessment using remote sensing, GIS, and AHP techniques: a case study of the Gidabo Wate",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.heliyon.2024.e40635",
+   "ref": "[27] Y. Zou, and N. Ma, \"Analyzing the influence of financial technology and environmental taxation on energy transformation in BRI nations,\" Heliyon, vol. 10, no. 24, pp. e40635, 2024.",
+   "accepted": "10.1016/j.heliyon.2024.e40635",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.heliyon.2024.e40635",
+     "title": "RETRACTED: Analyzing the influence of financial technology and environmental taxation on energy transformation in BRI na",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.heliyon.2025.e44151",
+     "title": "Retraction notice to \"Analyzing the influence of financial technology and environmental taxation on energy transformatio",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.32479/ijeep.15955",
+     "title": "Decoding the Environmental Synergy in BRI Nations: Analyzing the Influence of Renewable Energy Adoption, Financial Evolu",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.ijgc.2025.101828",
+   "ref": "Hemida, R., Barakat, R., Nabil, H., Hasan, M., Helal, A., & Ragab, A. (2025). Cervical cancer elimination in low-resource countries: low-cost strategy. International Journal of Gynecological Cancer, 35(9), 101828.",
+   "accepted": "10.1016/j.ijgc.2025.101828",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.ijgc.2025.101828",
+     "title": "RETRACTED: Cervical cancer elimination in low-resource countries: low-cost strategy",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.ijgc.2026.104540",
+     "title": "Retraction notice to “Cervical cancer elimination in low-resource countries: low-cost strategy” [International Journal o",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1136/ijgc-2023-esgo.725",
+     "title": "#232 A roadmap to eliminate cervical cancer in Egypt and other low-resource settings: mansoura initiative",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.ijhydene.2022.04.105",
+   "ref": "[29] Y. Cao et al., \"Economic examination and multi-objective optimization of integrating a novel geothermal-driven combined cooling and power (CCP) system using a bi-evaporator cycle with a low-temperature electrolyzer,\" International Journal of Hydrogen Energy, vol. 47, no. 46, pp. 19955-19976, 2022.",
+   "accepted": "10.1016/j.ijhydene.2022.04.105",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.ijhydene.2026.156456",
+     "title": "Retraction notice to “Economic examination and multi-objective optimization of integrating a novel geothermal-driven com",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1016/j.ijhydene.2022.04.105",
+     "title": "RETRACTED: Economic examination and multi-objective optimization of integrating a novel geothermal-driven combined cooli",
+     "refused": ""
+    },
+    {
+     "doi": "10.1186/s40517-024-00293-7",
+     "title": "Exergoeconomic evaluation and multi-objective optimization of a novel geothermal-driven zero-emission system for cooling",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.jphotobiol.2014.09.010",
+   "ref": "Kumari, P., Chandran, P., & Khan, S. S. (2014). Synthesis and characterization of silver sulfide nanoparticles for photocatalytic and antimicrobial applications. Journal of Photochemistry and Photobiology B: Biology, 141, 235-240.",
+   "accepted": "10.1016/j.jphotobiol.2014.09.010",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.jphotobiol.2014.09.010",
+     "title": "RETRACTED: Synthesis and characterization of silver sulfide nanoparticles for photocatalytic and antimicrobial applicati",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.jphotobiol.2017.01.001",
+     "title": "Retraction notice to “Synthesis and characterization of silver sulfide nanoparticles for photocatalytic and antimicrobia",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1016/j.jphotobiol.2014.05.013",
+     "title": "Effect of humic acid on photocatalytic activity of ZnO nanoparticles",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.lwt.2013.07.015",
+   "ref": "[31] T. Dey, \"Cellulosic oleogel as trans-fat substitute: Viscoelastic and structural properties,\" LWT - Food Science and Technology, 2013.",
+   "accepted": "10.1016/j.lwt.2013.07.015",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.lwt.2013.07.015",
+     "title": "WITHDRAWN: Cellulosic oleogel as trans-fat substitute: Viscoelastic and structural properties",
+     "refused": ""
+    },
+    {
+     "doi": "10.1080/10942912.2011.631246",
+     "title": "Viscoelastic and Structural Properties of Cellulosic Oleogels",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/j.lwt.2025.118743",
+     "title": "Development and characterization of food-grade oleogel-in-hydrogel bigels as an animal fat substitute",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.matpr.2020.10.781",
+   "ref": "Sar, A., & Misra, S. N. (2020). An empirical study to examine the components of technology-enabled distance education affecting students’ perception. Materials Today: Proceedings.",
+   "accepted": "10.1016/j.matpr.2020.10.781",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.matpr.2020.10.781",
+     "title": "WITHDRAWN: An empirical study to examine the components of technology-enabled distance education affecting students’ per",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.matpr.2020.10.507",
+     "title": "WITHDRAWN: A study on policies and implementation of information and communication technology (ICT) in educational syste",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/j.matpr.2021.04.080",
+     "title": "An empirical study to examine the student activity analysis components of technology using an extended multi-labeled gra",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.matpr.2020.12.1055",
+   "ref": "[33] N. Siddharthan, and B. Balasubramanian, \"Performance analysis of fuzzy logic controlled triple lift configured zeta converter cascaded with inverter fed PMBLDC drive,\" Materials Today: Proceedings, 2021.",
+   "accepted": "10.1016/j.matpr.2020.12.1055",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.matpr.2020.12.1055",
+     "title": "WITHDRAWN: Performance analysis of fuzzy logic controlled triple lift configured zeta converter cascaded with inverter f",
+     "refused": ""
+    },
+    {
+     "doi": "10.37896/jxu14.7/079",
+     "title": "Performance Analysis of Zeta Converter System Cascaded with Re-lift –Triple Lift",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1109/ectidamtncon51128.2021.9425714",
+     "title": "Performance and Analysis of PI and Fuzzy Controlled Zeta Converter Fed in PMBLDC Motor Drive",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.matpr.2022.05.592",
+   "ref": "Jaiswal, S., Dixit, P., & Jaiswal, D. (2022). Effect of energetic ions irradiation on deposited gallium oxide thin film on n-Si (1 0 0) substrate. Materials Today: Proceedings, 66, 519-522.",
+   "accepted": "10.1016/j.matpr.2022.05.592",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.matpr.2022.05.592",
+     "title": "RETRACTED: Effect of energetic ions irradiation on deposited gallium oxide thin film on n-Si (1 0 0) substrate",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.matpr.2023.02.056",
+     "title": "Effect of 120 MeV Ag9+ irradiation on Ga2O3 thin film deposited on quartz and GaN substrate",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1021/acs.jpcc.0c07800.s001",
+     "title": "Substrate-Dependent Growth Behavior of Atomic-Layer-Deposited Zinc Oxide and Zinc Tin Oxide Thin Films for Thin-Film Tra",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.micpro.2020.103691",
+   "ref": "[35] Z. Xie, X. Ji, and J. Han, \"Design of hospital IoT smart system and nucleoside drugs for treatment of hepatitis and liver cirrhosis,\" Microprocessors and Microsystems, vol. 81, pp. 103691, 2021.",
+   "accepted": "10.1016/j.micpro.2020.103691",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.micpro.2020.103691",
+     "title": "RETRACTED: Design of hospital IoT smart system and nucleoside drugs for treatment of hepatitis and liver cirrhosis",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.micpro.2020.103717",
+     "title": "RETRACTED: Design of hospital embedded system and the treatment of cervical spondylopathy",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/j.micpro.2020.103662",
+     "title": "RETRACTED: Design of hospital IoT system and drug intervention in patients with acute myocardial infarction",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.neuroscience.2010.05.051",
+   "ref": "Wan, L., Xia, R., & Ding, W. (2010). Electrical stimulation enhanced remyelination of injured sciatic nerves by increasing neurotrophins. Neuroscience, 169(3), 1029-1038.",
+   "accepted": "10.1016/j.neuroscience.2010.05.051",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.neuroscience.2010.05.051",
+     "title": "RETRACTED: Electrical stimulation enhanced remyelination of injured sciatic nerves by increasing neurotrophins",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.neuroscience.2011.03.031",
+     "title": "Retraction notice to “Electrical stimulation enhanced remyelination of injured sciatic nerves by increasing neurotrophin",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1002/jnr.22426",
+     "title": "Short‐term low‐frequency electrical stimulation enhanced remyelination of injured peripheral nerves by inducing the prom",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.ptsp.2020.04.021",
+   "ref": "[37] S. F. Chaves et al., \"Instrument assisted soft tissue mobilization decreases pain intensity and fatigue perception after long-distance ironman triathlon,\" Physical Therapy in Sport, vol. 45, pp. e5, 2020.",
+   "accepted": "10.1016/j.ptsp.2020.04.021",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.ptsp.2020.04.021",
+     "title": "WITHDRAWN: Instrument assisted soft tissue mobilization decreases pain intensity and fatigue perception after long-dista",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.ptsp.2017.11.022",
+     "title": "Instrument assisted soft tissue mobilization decreases pain intensity and fatigue perception after long-distance ironman",
+     "refused": "year"
+    },
+    {
+     "doi": "10.1016/j.jphys.2016.02.009",
+     "title": "Massage therapy decreases pain and perceived fatigue after long-distance Ironman triathlon: a randomised trial",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.revmed.2017.01.014",
+   "ref": "Vallet, H., Riou, B., & Boddaert, J. (2017). Réanimation du sujet âgé : revue de la littérature et point de vue du gériatre. La Revue de Médecine Interne, 38(11), 760-765.",
+   "accepted": "10.1016/j.revmed.2017.01.014",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.revmed.2017.01.014",
+     "title": "Réanimation du sujet âgé : revue de la littérature et point de vue du gériatre",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.jeurea.2017.10.007",
+     "title": "RETRACTED: Réanimation du sujet âgé : revue de la littérature et point de vue du gériatre",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.jeurea.2018.12.001",
+     "title": "Notice de retrait de l’article « Réanimation du sujet âgé : revue de la littérature et point de vue du gériatre » [J. Eu",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.rinp.2022.105512",
+   "ref": "[39] F. L. Xia et al., \"A reduction technique to solve the generalized nonlinear dispersive mK(m,n) equation with new local derivative,\" Results in Physics, vol. 38, pp. 105512, 2022.",
+   "accepted": "10.1016/j.rinp.2022.105512",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.rinp.2022.105512",
+     "title": "RETRACTED: A reduction technique to solve the generalized nonlinear dispersive mK(m,n) equation with new local derivativ",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.rinp.2026.108784",
+     "title": "Retraction notice to “A reduction technique to solve the generalized nonlinear dispersive mK(m,n) equation with new loca",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1016/j.rinp.2016.11.004",
+     "title": "Stability analysis of the soliton solutions for the generalized quintic derivative nonlinear Schrödinger equation",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.scitotenv.2022.160575",
+   "ref": "Kamaraj, C., Ragavendran, C., Manimaran, K., Sarvesh, S., Islam, A. R. M. T., & Malafaia, G. (2023). Green synthesis of silver nanoparticles from Cassia Auriculata: Targeting antibacterial, antioxidant activity, and evaluation of their possible effects on saltwater microcrustacean, Artemia Nauplii (non-target organism). Science of The Total Environment, 861, 160575.",
+   "accepted": "10.1016/j.scitotenv.2022.160575",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.scitotenv.2022.160575",
+     "title": "RETRACTED: Green synthesis of silver nanoparticles from Cassia Auriculata: Targeting antibacterial, antioxidant activity",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.scitotenv.2024.177726",
+     "title": "Retraction notice to “Green synthesis of silver nanoparticles from Cassia Auriculata: Targeting antibacterial, antioxida",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.2139/ssrn.4243485",
+     "title": "Green Synthesis of Silver Nanoparticles from Cassia Auriculata: Targeting Antibacterial, Antioxidant Activity, and Evalu",
+     "refused": ""
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.surfcoat.2018.02.104",
+   "ref": "[41] J. Caicedo, O. Zambrano, and Y. Aguilar, \"Tribological study of the TiCN/TiNbNC system: From laboratory results to real industrial application,\" Surface and Coatings Technology, vol. 342, pp. 146-158, 2018.",
+   "accepted": "10.1016/j.surfcoat.2018.02.104",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.surfcoat.2018.02.104",
+     "title": "RETRACTED: Tribological study of the TiCN/TiNbNC system: From laboratory results to real industrial application",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.surfcoat.2018.06.077",
+     "title": "Retraction notice to Tribological study of the TiCN/TiNbNC system: From laboratory results to real industrial applicatio",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1016/s0257-8972(02)00651-5",
+     "title": "Properties and performance of commercial TiCN coatings. Part 2: tribological performance",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.triboint.2016.06.024",
+   "ref": "Li, S. X., Zhao, P. C., Su, Y. S., & Yu, S. R. (2016). Investigation of the root cause of subsurface damage in wind turbine gearbox bearings. Tribology International, 102, 546-554.",
+   "accepted": "10.1016/j.triboint.2016.06.024",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.triboint.2016.06.024",
+     "title": "RETRACTED: Investigation of the root cause of subsurface damage in wind turbine gearbox bearings",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.triboint.2016.08.014",
+     "title": "Retraction notice to \"Investigation of the root cause of subsurface damage in wind turbine gearbox bearings\" Tribol Int ",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1088/1742-6596/1106/1/012029",
+     "title": "Microscopic investigation of subsurface initiated damage of wind turbine gearbox bearings",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.ultsonch.2009.12.011",
+   "ref": "[43] T. J. Mason, \"The First International Summit of Noninvasive Ultrasound Treatment, Chongqing, China, October 22nd to 23rd 2009,\" Ultrasonics Sonochemistry, 2009.",
+   "accepted": "10.1016/j.ultsonch.2009.12.011",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.ultsonch.2009.12.011",
+     "title": "WITHDRAWN: The First International Summit of Noninvasive Ultrasound Treatment, Chongqing, China, October 22nd to 23rd 20",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.ultsonch.2009.12.010",
+     "title": "The First International Summit of Noninvasive Ultrasound Treatment, Chongqing, China, October 22nd to 23rd 2009",
+     "refused": "year"
+    },
+    {
+     "doi": "10.1016/s1350-4177(01)00117-1",
+     "title": "Report on First International Workshop on the Application of High-Intensity Focused Ultrasound in Medicine. Chongqing, P",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1016/j.urology.2022.08.031",
+   "ref": "Herr, H. (2022). Neoadjuvant Chemotherapy and Bladder-Sparing Surgery for Muscle-Invasive Bladder Cancer: Ten-year Outcomes. Urology.",
+   "accepted": "10.1016/j.urology.2022.08.031",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1016/j.urology.2022.08.031",
+     "title": "WITHDRAWN: Neoadjuvant Chemotherapy and Bladder-Sparing Surgery for Muscle-Invasive Bladder Cancer: Ten-year Outcomes",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/s0022-5347(01)62010-x",
+     "title": "Neoadjuvant Chemotherapy and Bladder-Sparing Surgery for Invasive Bladder Cancer: Ten-Year Outcome",
+     "refused": "year"
+    },
+    {
+     "doi": "10.1097/00005392-199902000-00115",
+     "title": "Neoadjuvant Chemotherapy and Bladder-Sparing Surgery for Invasive Bladder Cancer",
+     "refused": "year"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1021/acsami.7b17109",
+   "ref": "[45] L. Zhou et al., \"Branched Glycerol-Based Copolymer with Ultrahigh p65 siRNA Delivery Efficiency for Enhanced Cancer Therapy,\" ACS Appl. Mater. Interfaces, vol. 10, no. 5, pp. 4471-4480, 2018.",
+   "accepted": "10.1021/acsami.7b17109",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1021/acsami.7b17109",
+     "title": "Branched Glycerol-Based Copolymer with Ultrahigh p65 siRNA Delivery Efficiency for Enhanced Cancer Therapy",
+     "refused": ""
+    },
+    {
+     "doi": "10.1021/acsami.7b17109.s001",
+     "title": "Branched Glycerol-Based Copolymer with Ultrahigh p65 siRNA Delivery Efficiency for Enhanced Cancer Therapy",
+     "refused": ""
+    },
+    {
+     "doi": "10.1021/acsami.1c23370",
+     "title": "Retraction of “Branched Glycerol-Based Copolymer with Ultrahigh p65 siRNA Delivery Efficiency for Enhanced Cancer Therap",
+     "refused": "year"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1038/s41598-021-87523-1",
+   "ref": "Saha, P., Mukherjee, D., Singh, P. K., Ahmadian, A., Ferrara, M., & Sarkar, R. (2021). GraphCovidNet: A graph neural network based model for detecting COVID-19 from CT scans and X-rays of chest. Sci Rep, 11(1).",
+   "accepted": "10.1038/s41598-021-87523-1",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1038/s41598-021-02469-8",
+     "title": "Retraction Note: GraphCovidNet: A graph neural network based model for detecting COVID-19 from CT scans and X-rays of ch",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1038/s41598-021-87523-1",
+     "title": "RETRACTED ARTICLE: GraphCovidNet: A graph neural network based model for detecting COVID-19 from CT scans and X-rays of ",
+     "refused": ""
+    },
+    {
+     "doi": "10.1038/s41598-021-93658-y",
+     "title": "Fuzzy rank-based fusion of CNN models using Gompertz function for screening COVID-19 CT-scans",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1038/s41598-024-65834-3",
+   "ref": "[47] S. Ahmad et al., \"Salt stress amelioration and nutrient strengthening in spinach (Spinacia oleracea L.) via biochar amendment and zinc fortification: seed priming versus foliar application,\" Sci Rep, vol. 14, no. 1, 2024.",
+   "accepted": "10.1038/s41598-024-65834-3",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1038/s41598-024-65834-3",
+     "title": "RETRACTED ARTICLE: Salt stress amelioration and nutrient strengthening in spinach (Spinacia oleracea L.) via biochar ame",
+     "refused": ""
+    },
+    {
+     "doi": "10.1038/s41598-024-69014-1",
+     "title": "Author Correction: Salt stress amelioration and nutrient strengthening in spinach (Spinacia oleracea L.) via biochar ame",
+     "refused": ""
+    },
+    {
+     "doi": "10.1038/s41598-026-43112-8",
+     "title": "Retraction Note: Salt stress amelioration and nutrient strengthening in spinach (Spinacia oleracea L.) via biochar amend",
+     "refused": "notice"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1038/srep38555",
+   "ref": "Namazi, H., & Kulish, V. V. (2016). Fractal Based Analysis of the Influence of Odorants on Heart Activity. Sci Rep, 6(1).",
+   "accepted": "10.1038/srep38555",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1038/srep38555",
+     "title": "Fractal Based Analysis of the Influence of Odorants on Heart Activity",
+     "refused": ""
+    },
+    {
+     "doi": "10.1038/srep46981",
+     "title": "Retraction Note: Fractal Based Analysis of the Influence of Odorants on Heart Activity",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1038/srep26948",
+     "title": "The Analysis of the Influence of Odorant’s Complexity on Fractal Dynamics of Human Respiration",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1074/jbc.m805483200",
+   "ref": "[49] N. Li et al., \"Ca2+/Calmodulin-dependent Protein Kinase II Promotes Cell Cycle Progression by Directly Activating MEK1 and Subsequently Modulating p27 Phosphorylation,\" Journal of Biological Chemistry, vol. 284, no. 5, pp. 3021-3027, 2009.",
+   "accepted": "10.1074/jbc.m805483200",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1074/jbc.m805483200",
+     "title": "Ca2+/Calmodulin-dependent Protein Kinase II Promotes Cell Cycle Progression by Directly Activating MEK1 and Subsequently",
+     "refused": ""
+    },
+    {
+     "doi": "10.1074/jbc.ec120.014566",
+     "title": "Expression of Concern: Ca2+/calmodulin-dependent protein kinase II promotes cell cycle progression by directly activatin",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1016/j.jbc.2021.100766",
+     "title": "Withdrawal: Ca2+/calmodulin-dependent protein kinase II promotes cell cycle progression by directly activating MEK1 and ",
+     "refused": "notice"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1080/01932691.2013.834263",
+   "ref": "Ghasemi, O., Ghadimi, M. R., & Ghasemi, V. (2014). Adsorption and Inhibition Effect of Benzaldehyde Schiff Bases on Mild Steel Corrosion in 1 M HCl Medium. Journal of Dispersion Science and Technology, 35(8), 1143-1154.",
+   "accepted": "10.1080/01932691.2013.834263",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1080/01932691.2013.834263",
+     "title": "RETRACTED: Adsorption and Inhibition Effect of Benzaldehyde Schiff Bases on Mild Steel Corrosion in 1 M HCl Medium",
+     "refused": ""
+    },
+    {
+     "doi": "10.1080/01932691.2014.896218",
+     "title": "Inhibition Effect of Benzaldehyde Schiff Bases on Mild Steel Corrosion in Hydrochloric Acid: Electrochemical and Surface",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1080/01932691.2013.807740",
+     "title": "RETRACTED: Inhibition Effect of Hydroxybenzaldehyde Schiff Bases on the Corrosion of Mild Steel in Hydrochloric Acid Sol",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1080/15384101.2019.1648958",
+   "ref": "[51] H. Zhu et al., \"Long noncoding RNA H19 regulates HIF-1α/AXL signaling through inhibiting miR-20b-5p in endometrial cancer,\" Cell Cycle, vol. 18, no. 19, pp. 2454-2464, 2019.",
+   "accepted": "10.1080/15384101.2019.1648958",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1080/15384101.2019.1648958",
+     "title": "RETRACTED ARTICLE: Long noncoding RNA H19 regulates HIF-1α/AXL signaling through inhibiting miR-20b-5p in endometrial ca",
+     "refused": ""
+    },
+    {
+     "doi": "10.1080/15384101.2021.1971875",
+     "title": "Statement of Retraction: Long noncoding RNA H19 regulates HIF-1α/AXL signaling through inhibiting miR-20b-5p in endometr",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/j.gene.2018.10.059",
+     "title": "Long noncoding RNA HOTAIR regulates autophagy via the miR-20b-5p/ATG7 axis in hepatic ischemia/reperfusion injury",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1088/1742-6596/1114/1/012054",
+   "ref": "Sihombing, R. A. H., Telaumbanua, F., Manurung, H., Hartono, H., Abdullah, D., & Erliana, C. I. (2018). Variation Ignition Timing Against Environmentally Friendly Gas Exhaust Emissions on 7K Gasoline Engine and Its Dissemination Using Website. J. Phys.: Conf. Ser., 1114, 012054.",
+   "accepted": "10.1088/1742-6596/1114/1/012054",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1088/1742-6596/1114/1/012054",
+     "title": "Variation Ignition Timing Against Environmentally Friendly Gas Exhaust Emissions on 7K Gasoline Engine and Its Dissemina",
+     "refused": ""
+    },
+    {
+     "doi": "10.1088/1742-6596/1114/1/012150",
+     "title": "Retraction: Variation Ignition Timing Against Environmentally Friendly Gas Exhaust Emissions on 7K Gasoline Engine and I",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1088/1742-6596/1114/1/012165",
+     "title": "Retraction: Effect of Types and Gap on Spark Plugs on Exhaust Emissions on the 110CC Double Wheel Vehicles and Its Disse",
+     "refused": "notice"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1088/1742-6596/1578/1/012147",
+   "ref": "[53] R. Hu, and Y. Zhou, \"Study on the Application of Gangue Mixture in Road Engineering Based on Computer Technology,\" J. Phys.: Conf. Ser., vol. 1578, no. 1, pp. 012147, 2020.",
+   "accepted": "10.1088/1742-6596/1578/1/012147",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1088/1742-6596/1578/1/012147",
+     "title": "RETRACTED: Study on the Application of Gangue Mixture in Road Engineering Based on Computer Technology",
+     "refused": ""
+    },
+    {
+     "doi": "10.1088/1742-6596/1578/1/012264",
+     "title": "Retraction: Study on the Application of Gangue Mixture in Road Engineering Based on Computer Technology (J. Phys.: Conf.",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1088/1742-6596/1578/1/012148",
+     "title": "Study on Microcosmic Action Mechanism and Road Performance of Coal Gangue Powder Asphalt Mortar Depending on Computer",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1088/1757-899x/590/1/012033",
+   "ref": "Karthikeyan, S., Venkata Suhas Reddy, K., Venkata Bypu Reddy, K., & Ravi, T. (2019). Secure and Trustable Routing in Wireless Sensor Networks Using Active Detection Routing Protocol. IOP Conf. Ser.: Mater. Sci. Eng., 590(1), 012033.",
+   "accepted": "10.1088/1757-899x/590/1/012033",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1088/1757-899x/590/1/012033",
+     "title": "RETRACTED: Secure and Trustable Routing in Wireless Sensor Networks Using Active Detection Routing Protocol",
+     "refused": ""
+    },
+    {
+     "doi": "10.1088/1757-899x/590/1/012071",
+     "title": "Retraction: Secure and Trustable Routing in Wireless Sensor Networks Using Active Detection Routing Protocol ( IOP Conf.",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1088/1757-899x/242/1/012092",
+     "title": "Design and Analysis of Secure Routing Protocol for Wireless Sensor Networks",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/appeec.2010.5449514",
+   "ref": "[55] J. Huang et al., \"Energy Harvesting in Substations for Wireless Sensors and a New Arc Converter Structure,\" 2010 Asia-Pacific Power and Energy Engineering Conference, pp. 1-4, 2010.",
+   "accepted": "10.1109/appeec.2010.5449514",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1109/appeec.2010.5449514",
+     "title": "Notice of Retraction: Energy Harvesting in Substations for Wireless Sensors and a New Arc Converter Structure",
+     "refused": ""
+    },
+    {
+     "doi": "10.1109/appeec.2010.5449237",
+     "title": "New Technologies of Modular Multilevel Converter for VSC-HVDC Application",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1109/appeec.2010.5449415",
+     "title": "Analysis of the Conducted Interfering Mechanism within SVC-based substations",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/delcon54057.2022.9753275",
+   "ref": "Kushagra, Kumar, R., & Jain, S. (2022). Recent Advances in Machine Learning for Diagnosis of Lung Disease: A Broad View. 2022 IEEE Delhi Section Conference (DELCON), 1-9.",
+   "accepted": "10.1109/delcon54057.2022.9753275",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1109/delcon54057.2022.9753275",
+     "title": "Retracted: Recent Advances in Machine Learning for Diagnosis of Lung Disease: A Broad View",
+     "refused": ""
+    },
+    {
+     "doi": "10.1109/delcon54057.2022.10703377",
+     "title": "Retraction Notice: Recent Advances in Machine Learning for Diagnosis of Lung Disease: A Broad View",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1109/delcon54057.2022.9752810",
+     "title": "Recent Advances in Phase Locked Loops for Grid Connected Systems: A Review",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/esci63694.2025.10988310",
+   "ref": "[57] M. Joshi et al., \"Building AI-Driven Frameworks for Real-Time Threat Detection and Mitigation in IoT Networks,\" 2025 International Conference on Emerging Smart Computing and Informatics (ESCI), pp. 1-6, 2025.",
+   "accepted": "10.1109/esci63694.2025.10988310",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1109/esci63694.2025.11734179",
+     "title": "Retraction Notice: Building AI-Driven Frameworks for Real-Time Threat Detection and Mitigation in IoT Networks",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1109/esci63694.2025.10988310",
+     "title": "Retracted: Building AI-Driven Frameworks for Real-Time Threat Detection and Mitigation in IoT Networks",
+     "refused": ""
+    },
+    {
+     "doi": "10.1109/esci63694.2025.10987977",
+     "title": "AI Driven Rat Detection for Warehouse",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/icams.2010.5553190",
+   "ref": "Lei Wang, GuangZhong Li, & Wentao Shi (2010). Comprehensive evaluation of operating performance of iron and steel listed companies by factor analysis method. 2010 IEEE International Conference on Advanced Management Science(ICAMS 2010), 504-507.",
+   "accepted": "10.1109/icams.2010.5553190",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1109/icams.2010.5553190",
+     "title": "Notice of Retraction: Comprehensive evaluation of operating performance of iron and steel listed companies by factor ana",
+     "refused": ""
+    },
+    {
+     "doi": "10.1109/icams.2010.5553219",
+     "title": "Notice of Retraction: Empirical Analysis on Sustainable growth of listed companies",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1109/icams.2010.5553226",
+     "title": "Notice of Retraction: The Relationship between Chinese Listed Companies' Ownership Structure and Corporate Performance",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/icbbe.2011.5780974",
+   "ref": "[59] D. Jiang et al., \"Experiment Study on the Oxidation Treatment of EDTA-CU Wastewater by Na2FeO4 Synchronous,\" 2011 5th International Conference on Bioinformatics and Biomedical Engineering, pp. 1-4, 2011.",
+   "accepted": "10.1109/icbbe.2011.5780974",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1109/icbbe.2011.5780974",
+     "title": "Notice of Retraction: Experiment Study on the Oxidation Treatment of EDTA-CU Wastewater by Na2FeO4 Synchronous",
+     "refused": ""
+    },
+    {
+     "doi": "10.1109/icbbe.2011.5781001",
+     "title": "Notice of Retraction: Study on Advanced Treatment Process for Drilling Wastewater by Fenton Oxidation",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1109/icbbe.2011.5781128",
+     "title": "Notice of Retraction: A Research of Papermaking Wastewater Treatment Using Heterogeneous Electrocatalytic Oxidation in F",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/icbbe.2011.5781084",
+   "ref": "Zhang, Y. Z., Han, Y., Xiong, X. Y., Zhou, W., & Zhang, L. (2011). Parameter Testing on Pulsed Discharge Reactor for Water Treatment. 2011 5th International Conference on Bioinformatics and Biomedical Engineering, 1-4.",
+   "accepted": "10.1109/icbbe.2011.5781084",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1109/icbbe.2011.5781084",
+     "title": "Notice of Retraction: Parameter Testing on Pulsed Discharge Reactor for Water Treatment",
+     "refused": ""
+    },
+    {
+     "doi": "10.1109/icbbe.2011.5781093",
+     "title": "Notice of Retraction: Application of Activated Carbon Fiber in Pulsed Discharge Reactor",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1109/icbbe.2011.5780905",
+     "title": "Notice of Retraction: Assessment of Drinking Water Quality of Nanchang in 2009",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/icccnt61001.2024.10725788",
+   "ref": "[61] N. Thangarasu et al., \"Semantic Segmentation for Image Understanding,\" 2024 15th International Conference on Computing Communication and Networking Technologies (ICCCNT), pp. 1-6, 2024.",
+   "accepted": "10.1109/icccnt61001.2024.10725788",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1109/icccnt61001.2024.10725788",
+     "title": "Retracted: Semantic Segmentation for Image Understanding",
+     "refused": ""
+    },
+    {
+     "doi": "10.1109/icccnt61001.2024.11422474",
+     "title": "Retraction Notice: Semantic Segmentation for Image Understanding",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1109/icccnt61001.2024.10726114",
+     "title": "Image Segmentation Techniques: Applications, Opportunities and Challenges",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/iccsit.2009.5234562",
+   "ref": "Haining, T., Juanjuan, X., & Zhao Bian (2009). Research on index system of dynamic customer segmentation ------based on the case study of China Telecom. 2009 2nd IEEE International Conference on Computer Science and Information Technology, 197-201.",
+   "accepted": "10.1109/iccsit.2009.5234562",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1109/iccsit.2009.5234562",
+     "title": "Notice of Retraction: Research on index system of dynamic customer segmentation ------based on the case study of China T",
+     "refused": ""
+    },
+    {
+     "doi": "10.1109/icime.2009.82",
+     "title": "Research on Index System of Dynamic Customer Segmentation Based on the Case Study of China Telecom",
+     "refused": "first author"
+    },
+    {
+     "doi": "10.1109/iccsit.2009.5234939",
+     "title": "Supply chain System based on Grid Workflow",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/iccsit.2010.5563959",
+   "ref": "[63] Mo Yufeng, and Lin Qingxia, \"A mobile public information system based on subsumption architecture,\" 2010 3rd International Conference on Computer Science and Information Technology, pp. 331-334, 2010.",
+   "accepted": "10.1109/iccsit.2010.5563959",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1109/iccsit.2010.5563959",
+     "title": "Notice of Retraction: A mobile public information system based on subsumption architecture",
+     "refused": ""
+    },
+    {
+     "doi": "10.1109/icime.2010.5478219",
+     "title": "A self-service banking system based on subsumption architecture",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1109/iccet.2010.5486122",
+     "title": "Notice of Retraction: A mortgage assessment system based on subsumption architecture",
+     "refused": "notice"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/icebeg.2011.5881579",
+   "ref": "Lan, R. J. (2011). Research on supply chain incentive contract with asymmetric information and moral hazard. 2011 International Conference on E-Business and E-Government (ICEE), 1-5.",
+   "accepted": "10.1109/icebeg.2011.5881579",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1109/icebeg.2011.5881579",
+     "title": "Notice of Retraction: Research on supply chain incentive contract with asymmetric information and moral hazard",
+     "refused": ""
+    },
+    {
+     "doi": "10.1109/icebeg.2011.5886937",
+     "title": "Notice of Retraction: Study on supply chain coordination of sharing contract under asymmetric information",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1109/icebeg.2011.5881809",
+     "title": "Moral hazard analysis of adverse supply chain based uncertain recycle quality",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/icebeg.2011.5881930",
+   "ref": "[65] Y. Yu-fan, and L. Nanhong, \"Entrepreneur spokesman' charitable behaviors, consumer's moral identity and buying intention,\" 2011 International Conference on E-Business and E-Government (ICEE), pp. 1-4, 2011.",
+   "accepted": "10.1109/icebeg.2011.5881930",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1109/icebeg.2011.5881930",
+     "title": "Notice of Retraction: Entrepreneur spokesman' charitable behaviors, consumer's moral identity and buying intention",
+     "refused": ""
+    },
+    {
+     "doi": "10.1109/icebeg.2011.5882275",
+     "title": "Notice of Retraction: University-entrepreneur trust and sustainable small business enterprise",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1109/icebeg.2011.5881864",
+     "title": "The impact of virtual community trust influence over consumer participation in online group-buying",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/icebeg.2011.5882608",
+   "ref": "Wang, Y. (2011). Income fluctuation, risk coping strategy and poverty trap: An empirical study from northeast Sichuan province. 2011 International Conference on E-Business and E-Government (ICEE), 1-4.",
+   "accepted": "10.1109/icebeg.2011.5882608",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1109/icebeg.2011.5882608",
+     "title": "Notice of Retraction: Income fluctuation, risk coping strategy and poverty trap: An empirical study from northeast Sichu",
+     "refused": ""
+    },
+    {
+     "doi": "10.1109/icebeg.2011.5882123",
+     "title": "Empirical analyses of the relationship between financial education expenditure and poverty population &amp;#x2014; Taken",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1109/icebeg.2011.5882270",
+     "title": "Notice of Retraction: Thought on low-carbon urbanization strategy in Sichuan province",
+     "refused": "notice"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/icocwc60930.2024.10470898",
+   "ref": "[67] N. Sahal, M. R, and A. Raizada, \"Deployment Strategies for Wireless Sensor Networks Using Math Modeling Techniques,\" 2024 International Conference on Optimization Computing and Wireless Communication (ICOCWC), pp. 1-7, 2024.",
+   "accepted": "10.1109/icocwc60930.2024.10470898",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1109/icocwc60930.2024.10470898",
+     "title": "Retracted: Deployment Strategies for Wireless Sensor Networks Using Math Modeling Techniques",
+     "refused": ""
+    },
+    {
+     "doi": "10.1109/icocwc60930.2024.11149567",
+     "title": "Retraction Notice: Deployment Strategies for Wireless Sensor Networks Using Math Modeling Techniques",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1109/icocwc60930.2024.10470722",
+     "title": "Retracted: Generating Synthetic Text using Generative Adversarial Networks",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/icpsitiags59213.2023.10527566",
+   "ref": "Tamboli, A., Bordoloi, D., & Yadav, P. (2023). Hybrid Graph Convolutional Network for Semi-Supervised Retinal Image Classification. 2023 IEEE International Conference on Paradigm Shift in Information Technologies with Innovative Applications in Global Scenario (ICPSITIAGS), 237-242.",
+   "accepted": "10.1109/icpsitiags59213.2023.10527566",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1109/icpsitiags59213.2023.10527566",
+     "title": "Retracted: Hybrid Graph Convolutional Network for Semi-Supervised Retinal Image Classification",
+     "refused": ""
+    },
+    {
+     "doi": "10.1109/icpsitiags59213.2023.11753105",
+     "title": "Retraction Notice: Hybrid Graph Convolutional Network for Semi-Supervised Retinal Image Classification",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1109/icpsitiags59213.2023.10527561",
+     "title": "2023 IEEE International Conference on Paradigm Shift in Information Technologies with Innovative Applications in Global ",
+     "refused": ""
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/icsmartgrid66138.2025.11071825",
+   "ref": "[69] R. A. Kumar et al., \"Reinforcement Learning for Autonomous Control in Renewable Microgrids,\" 2025 13th International Conference on Smart Grid (icSmartGrid), pp. 503-509, 2025.",
+   "accepted": "10.1109/icsmartgrid66138.2025.11071825",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1109/icsmartgrid66138.2025.11071825",
+     "title": "Retracted: Reinforcement Learning for Autonomous Control in Renewable Microgrids",
+     "refused": ""
+    },
+    {
+     "doi": "10.1109/icsmartgrid66138.2025.11752093",
+     "title": "Retraction Notice: Reinforcement Learning for Autonomous Control in Renewable Microgrids",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1109/icsmartgrid66138.2025.11071783",
+     "title": "Secondary Frequency Regulation in Islanded Microgrids",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/peam.2011.6134954",
+   "ref": "Luo Ning-zhao, & Zhang, X. F. (2011). Shore power grounding resistance calculation. 2011 IEEE Power Engineering and Automation Conference, 335-338.",
+   "accepted": "10.1109/peam.2011.6134954",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1109/peam.2011.6134954",
+     "title": "Notice of Retraction Shore power grounding resistance calculation",
+     "refused": ""
+    },
+    {
+     "doi": "10.1109/peam.2011.6135090",
+     "title": "Notice of Retraction Design discharge equipment for cold ironing power cable",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1109/peam.2011.6135075",
+     "title": "Novel shunt hybrid active power filter using predictive method",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/qr2mse.2013.6625878",
+   "ref": "[71] F. Lu, and Q. Xie, \"Discussion on the profession training of equipment maintenance support management,\" 2013 International Conference on Quality, Reliability, Risk, Maintenance, and Safety Engineering (QR2MSE), pp. 1583-1587, 2013.",
+   "accepted": "10.1109/qr2mse.2013.6625878",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1109/qr2mse.2013.6625878",
+     "title": "Notice of Retraction Discussion on the profession training of equipment maintenance support management",
+     "refused": ""
+    },
+    {
+     "doi": "10.1109/qr2mse.2013.6625831",
+     "title": "Notice of Retraction Research on force construction of high-tech equipment maintenance support",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1109/qr2mse.2013.6625883",
+     "title": "Notice of Retraction Equipment quality management methods discussion",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1109/rcsm67767.2025.11507263",
+   "ref": "Bandaru, S., V, B., Ahammed, S. R., Deepak Veeravalli, S., J, P., & Vajravelu, A. (2025). Integration of IoT-Enabled Wearable Devices for Continuous Remote Healthcare Monitoring. 2025 IEEE 1st International Conference on Recent Trends in Computing and Smart Mobility (RCSM), 1-6.",
+   "accepted": "10.1109/rcsm67767.2025.11507263",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1109/rcsm67767.2025.11507263",
+     "title": "Retracted: Integration of IoT-Enabled Wearable Devices for Continuous Remote Healthcare Monitoring",
+     "refused": ""
+    },
+    {
+     "doi": "10.1109/rcsm67767.2025.11752290",
+     "title": "Retraction Notice: Integration of IoT-Enabled Wearable Devices for Continuous Remote Healthcare Monitoring",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1109/rcsm67767.2025.11507842",
+     "title": "Pillarguard Iot- Enabled Structural Health Monitoring System",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1111/nana.12813",
+   "ref": "[73] , \"Retraction: Zhao, Xiaoyu (2022). “Chinese nationalism during the COVID‐19 pandemic: Conciliatory and confrontational discourses”. Nations and Nationalism. https://doi.org/10.1111/nana.12813,\" Nations and Nationalism, vol. 30, no. 2, pp. 376-376, 2022.",
+   "accepted": "10.1111/nana.12813",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1111/nana.12813",
+     "title": "Retraction: Zhao, Xiaoyu (2022). “Chinese nationalism during the COVID‐19 pandemic: Conciliatory and confrontational dis",
+     "refused": ""
+    },
+    {
+     "doi": "10.1111/nana.12828",
+     "title": "Socialising Chinese nationalism: Education and media",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1111/nana.12684",
+     "title": "Artificial intelligence and the future of nationalism",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1145/3465631.3465866",
+   "ref": "Zhang, X. (2021). Retracted on February 24, 2022 : SVR-ARMA Stock Price Prediction Model Based on Wavelet Noise Reduction. The Sixth International Conference on Information Management and Technology, 1-4.",
+   "accepted": "10.1145/3465631.3465866",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1145/3465631.3465866",
+     "title": "Retracted on February 24, 2022 : SVR-ARMA Stock Price Prediction Model Based on Wavelet Noise Reduction",
+     "refused": ""
+    },
+    {
+     "doi": "10.1145/3465631.3465867",
+     "title": "Retracted on February 24, 2022 : Analysis and Discussion of Stock Data Based on Arima-Grach Model Take Dabinong as an Ex",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1145/3465631.3465954",
+     "title": "Retracted on February 24, 2022 : The Innovation Model and Practice of English Teaching Based on Information Technology",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1145/3465631.3465943",
+   "ref": "[75] Y. He, \"Retracted on February 24, 2022 : On the Teaching Reform of Probability Theory and Mathematical Statistics Based on \"Internet Plus\",\" The Sixth International Conference on Information Management and Technology, pp. 1-4, 2021.",
+   "accepted": "10.1145/3465631.3465943",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1145/3465631.3465943",
+     "title": "Retracted on February 24, 2022 : On the Teaching Reform of Probability Theory and Mathematical Statistics Based on \"Inte",
+     "refused": ""
+    },
+    {
+     "doi": "10.1145/3465631.3465908",
+     "title": "Retracted on February 24, 2022 : The Reform of Ideological and Political Education in Universities under the Internet Pl",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1145/3465631.3465909",
+     "title": "Retracted on February 24, 2022 : Teaching of Ideological and Political Reality Based on VR Technology",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1155/2019/5189819",
+   "ref": "Zheng, G. H., Shan, Q., Mu, J. J., Wang, Y. J., Zhang, Z. F., & Fan, S. H. (2019). Purple Sweet Potato Color Attenuates Kidney Damage by Blocking VEGFR2/ROS/NLRP3 Signaling in High-Fat Diet-Treated Mice. Oxidative Medicine and Cellular Longevity, 2019, 1-16.",
+   "accepted": "10.1155/2019/5189819",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1155/2023/9850954",
+     "title": "Retracted: Purple Sweet Potato Color Attenuates Kidney Damage by Blocking VEGFR2/ROS/NLRP3 Signaling in High-Fat Diet-Tr",
+     "refused": "year"
+    },
+    {
+     "doi": "10.1155/2019/5189819",
+     "title": "Purple Sweet Potato Color Attenuates Kidney Damage by Blocking VEGFR2/ROS/NLRP3 Signaling in High-Fat Diet-Treated Mice",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.fct.2014.04.033",
+     "title": "Purple sweet potato color ameliorates kidney damage via inhibiting oxidative stress mediated NLRP3 inflammasome activati",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1155/2022/1540774",
+   "ref": "[77] C. Liu et al., \"A Novel NCSTN Mutation in a Three-Generation Chinese Family with Hidradenitis Suppurative,\" Journal of Healthcare Engineering, vol. 2022, pp. 1-8, 2022.",
+   "accepted": "10.1155/2022/1540774",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1155/2022/1540774",
+     "title": "A Novel NCSTN Mutation in a Three-Generation Chinese Family with Hidradenitis Suppurative",
+     "refused": ""
+    },
+    {
+     "doi": "10.1155/2023/9801943",
+     "title": "Retracted: A Novel NCSTN Mutation in a Three‐Generation Chinese Family with Hidradenitis Suppurative",
+     "refused": ""
+    },
+    {
+     "doi": "10.1111/j.1365-2133.2012.11174.x",
+     "title": "A novel splice site mutation in NCSTN underlies a Japanese family with hidradenitis suppurativa",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1155/2022/1548155",
+   "ref": "Sun, C., Wang, P., Gao, T., & Chi, J. (2022). CCL18 Knockdown Suppresses Cell Growth and Migration in Thyroid Cancer. Journal of Healthcare Engineering, 2022, 1-8.",
+   "accepted": "10.1155/2022/1548155",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1155/2022/1548155",
+     "title": "CCL18 Knockdown Suppresses Cell Growth and Migration in Thyroid Cancer",
+     "refused": ""
+    },
+    {
+     "doi": "10.1155/2023/9848237",
+     "title": "Retracted: CCL18 Knockdown Suppresses Cell Growth and Migration in Thyroid Cancer",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.tice.2022.101869",
+     "title": "MTHFD1L knockdown diminished cells growth in papillary thyroid cancer",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1155/2022/1830497",
+   "ref": "[79] V. Mohanakurup et al., \"5G Cognitive Radio Networks Using Reliable Hybrid Deep Learning Based on Spectrum Sensing,\" Wireless Communications and Mobile Computing, vol. 2022, no. 1, 2022.",
+   "accepted": "10.1155/2022/1830497",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1155/2022/1830497",
+     "title": "5G Cognitive Radio Networks Using Reliable Hybrid Deep Learning Based on Spectrum Sensing",
+     "refused": ""
+    },
+    {
+     "doi": "10.1155/wcm/9783716",
+     "title": "RETRACTION: 5G Cognitive Radio Networks Using Reliable Hybrid Deep Learning Based on Spectrum Sensing",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1155/2018/5906097",
+     "title": "Reliable Machine Learning Based Spectrum Sensing in Cognitive Radio Networks",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1155/2022/2937056",
+   "ref": "Luo, X., Zhang, J., Cai, G., Wu, Y., & Ma, K. (2022). Finite Element Analysis of Femoral-Acetabular Impingement (FAI) Based on Three-Dimensional Reconstruction. Journal of Healthcare Engineering, 2022, 1-13.",
+   "accepted": "10.1155/2022/2937056",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1155/2022/2937056",
+     "title": "Finite Element Analysis of Femoral-Acetabular Impingement (FAI) Based on Three-Dimensional Reconstruction",
+     "refused": ""
+    },
+    {
+     "doi": "10.1155/2023/9836713",
+     "title": "Retracted: Finite Element Analysis of Femoral‐Acetabular Impingement (FAI) Based on Three‐Dimensional Reconstruction",
+     "refused": ""
+    },
+    {
+     "doi": "10.1186/s13018-024-04777-x",
+     "title": "Comparison of the biomechanical properties of grafts in three anterior cruciate ligament reconstruction techniques based",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1155/2022/3281039",
+   "ref": "[81] X. Fu et al., \"[Retracted] Regulation of Quality of Life and Immune Function in Patients with Thyroid Cancer Treated by Deep Learning Technology,\" Contrast Media &amp; Molecular Imaging, vol. 2022, no. 1, 2022.",
+   "accepted": "10.1155/2022/3281039",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1155/2022/3281039",
+     "title": "[Retracted] Regulation of Quality of Life and Immune Function in Patients with Thyroid Cancer Treated by Deep Learning T",
+     "refused": ""
+    },
+    {
+     "doi": "10.1155/2023/9850404",
+     "title": "Retracted: Regulation of Quality of Life and Immune Function in Patients with Thyroid Cancer Treated by Deep Learning Te",
+     "refused": ""
+    },
+    {
+     "doi": "10.1155/2022/4519982",
+     "title": "[Retracted] MRI Diagnosis and Pathological Examination of Axillary Lymph Node Metastasis in Breast Cancer Patients",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1155/2022/5833491",
+   "ref": "Wang, M., Cheng, H., Wei, J., Zhang, K., Cadasse, D., & Qin, Q. (2022). [Retracted] High‐Temperature‐Resistant, Clean, and Environmental‐Friendly Fracturing Fluid System and Performance Evaluation of Tight Sandstone. Journal of Environmental and Public Health, 2022(1).",
+   "accepted": "10.1155/2022/5833491",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1155/2022/5833491",
+     "title": "[Retracted] High‐Temperature‐Resistant, Clean, and Environmental‐Friendly Fracturing Fluid System and Performance Evalua",
+     "refused": ""
+    },
+    {
+     "doi": "10.1155/2023/9848042",
+     "title": "Retracted: High-Temperature-Resistant, Clean, and Environmental-Friendly Fracturing Fluid System and Performance Evaluat",
+     "refused": ""
+    },
+    {
+     "doi": "10.1021/acsapm.6c02597.s001",
+     "title": "Development and Performance Evaluation of the Nanoparticle-Enhanced Seawater-Based High-Temperature-Resistant Guar Gum F",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1155/2022/6426763",
+   "ref": "[83] N. Kumar et al., \"[Retracted] Development of Novel Bio‐mulberry‐Reinforced Polyacrylonitrile (PAN) Fibre Organic Brake Friction Composite Materials,\" Bioinorganic Chemistry and Applications, vol. 2022, no. 1, 2022.",
+   "accepted": "10.1155/2023/9897138",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1155/2023/9897138",
+     "title": "Retracted: Development of Novel Bio-mulberry-Reinforced Polyacrylonitrile (PAN) Fibre Organic Brake Friction Composite M",
+     "refused": ""
+    },
+    {
+     "doi": "10.1155/2022/6426763",
+     "title": "[Retracted] Development of Novel Bio‐mulberry‐Reinforced Polyacrylonitrile (PAN) Fibre Organic Brake Friction Composite ",
+     "refused": ""
+    },
+    {
+     "doi": "10.1155/2022/7773185",
+     "title": "[Retracted] Evaluation of MWCNT Particles‐Reinforced Magnesium Composite for Mechanical and Catalytic Applications",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1155/2022/8018962",
+   "ref": "Li, M., & Luzi, C. Z. (2022). Influence of Ideological and Political Integration of Curriculum Based on Deep Learning on the Teaching Design of Sports Aerobics. Mathematical Problems in Engineering, 2022, 1-9.",
+   "accepted": "10.1155/2022/8018962",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1155/2022/8018962",
+     "title": "Influence of Ideological and Political Integration of Curriculum Based on Deep Learning on the Teaching Design of Sports",
+     "refused": ""
+    },
+    {
+     "doi": "10.1155/2023/9879413",
+     "title": "Retracted: Influence of Ideological and Political Integration of Curriculum Based on Deep Learning on the Teaching Desig",
+     "refused": ""
+    },
+    {
+     "doi": "10.1155/2022/6927596",
+     "title": "Scenario-Based Teaching Design of International Trade Practice Based on Deep Learning",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1155/2022/8338137",
+   "ref": "[85] X. Wang, J. Wang, and M. Yu, \"Immune Subtype Profiling and Establishment of Prognostic Immune-Related lncRNA Pairs in Human Ovarian Cancer,\" Computational and Mathematical Methods in Medicine, vol. 2022, pp. 1-26, 2022.",
+   "accepted": "10.1155/2022/8338137",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1155/2022/8338137",
+     "title": "Immune Subtype Profiling and Establishment of Prognostic Immune-Related lncRNA Pairs in Human Ovarian Cancer",
+     "refused": ""
+    },
+    {
+     "doi": "10.1155/2023/9758427",
+     "title": "Retracted: Immune Subtype Profiling and Establishment of Prognostic Immune‐Related lncRNA Pairs in Human Ovarian Cancer",
+     "refused": ""
+    },
+    {
+     "doi": "10.1155/2022/9493115",
+     "title": "Comprehensive Multiomic Analysis Identified TUBA1C as a Potential Prognostic Biological Marker of Immune-Related Therapy",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1155/2022/9911905",
+   "ref": "Gong, R., Ge, N., & Li, J. (2022). Real-Time Detection of Body Nutrition in Sports Training Based on Cloud Computing and Somatosensory Network. Computational Intelligence and Neuroscience, 2022, 1-11.",
+   "accepted": "10.1155/2022/9911905",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1155/2022/9911905",
+     "title": "Real-Time Detection of Body Nutrition in Sports Training Based on Cloud Computing and Somatosensory Network",
+     "refused": ""
+    },
+    {
+     "doi": "10.1155/2023/9784817",
+     "title": "Retracted: Real‐Time Detection of Body Nutrition in Sports Training Based on Cloud Computing and Somatosensory Network",
+     "refused": ""
+    },
+    {
+     "doi": "10.1155/2022/7423411",
+     "title": "Cloud Computing Image Processing Application in Athlete Training High-Resolution Image Detection",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1155/2023/1271606",
+   "ref": "[87] S. Du, Y. Hao, and Y. Jiao, \"[Retracted] Effect of the Holistic Nursing Model of Responsibility System on the Mental State of Elderly Patients with Limb Fractures Fixed by Splints in the Emergency Department,\" Journal of Healthcare Engineering, vol. 2023, no. 1, 2023.",
+   "accepted": "10.1155/2023/1271606",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1155/2023/1271606",
+     "title": "[Retracted] Effect of the Holistic Nursing Model of Responsibility System on the Mental State of Elderly Patients with L",
+     "refused": ""
+    },
+    {
+     "doi": "10.1155/2023/9798461",
+     "title": "Retracted: Effect of the Holistic Nursing Model of Responsibility System on the Mental State of Elderly Patients with Li",
+     "refused": ""
+    },
+    {
+     "doi": "10.1155/2023/9875341",
+     "title": "Retracted: Application of Intelligent Nursing Information System in Emergency Nursing Management",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1159/000492260",
+   "ref": "Liu, X., Yu, Y., Zhang, J., Lu, C., Wang, L., & Liu, P. (2018). HDAC1 Silencing in Ovarian Cancer Enhances the Chemotherapy Response. Cell Physiol Biochem, 48(4), 1505-1518.",
+   "accepted": "10.1159/000492260",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1159/000492260",
+     "title": "HDAC1 Silencing in Ovarian Cancer Enhances the Chemotherapy Response",
+     "refused": ""
+    },
+    {
+     "doi": "10.33594/000000698",
+     "title": "Retraction for HDAC1 Silencing in Ovarian Cancer Enhances the Chemotherapy Response",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1139/bcb-2018-0031",
+     "title": "miRNA-34a decreases ovarian cancer cell proliferation and chemoresistance by targeting HDAC1",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1186/s12885-019-5700-7",
+   "ref": "[89] C. C. Liu et al., \"Sigma-2 receptor/TMEM97 agonist PB221 as an alternative drug for brain tumor,\" BMC Cancer, vol. 19, no. 1, 2019.",
+   "accepted": "10.1186/s12885-019-5700-7",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1186/s12885-019-5700-7",
+     "title": "RETRACTED ARTICLE: Sigma-2 receptor/TMEM97 agonist PB221 as an alternative drug for brain tumor",
+     "refused": ""
+    },
+    {
+     "doi": "10.1186/s12885-026-16727-3",
+     "title": "Retraction Note: Sigma-2 receptor/TMEM97 agonist PB221 as an alternative drug for brain tumor",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.3390/cancers15235691",
+     "title": "TMEM97/Sigma 2 Receptor Increases Estrogen Receptor α Activity in Promoting Breast Cancer Cell Growth",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1186/s12906-020-2873-1",
+   "ref": "Hao, L., Liu, M. W., Gu, S. T., Huang, X., Deng, H., & Wang, X. (2020). Sedum sarmentosum Bunge extract ameliorates lipopolysaccharide- and D-galactosamine-induced acute liver injury by attenuating the hedgehog signaling pathway via regulation of miR-124 expression. BMC Complement Med Ther, 20(1).",
+   "accepted": "10.1186/s12906-020-2873-1",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1186/s12906-020-2873-1",
+     "title": "RETRACTED ARTICLE: Sedum sarmentosum Bunge extract ameliorates lipopolysaccharide- and D-galactosamine-induced acute liv",
+     "refused": ""
+    },
+    {
+     "doi": "10.1186/s12906-022-03796-7",
+     "title": "Retraction Note: Sedum sarmentosum Bunge extract ameliorates lipopolysaccharide- and D-galactosamine-induced acute liver",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.3892/mmr.2022.12658",
+     "title": "[Corrigendum] Anti‑fibrotic effect of Sedum sarmentosum Bunge extract in kidneys via the hedgehog signaling pathway",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1371/journal.pgen.1000680",
+   "ref": "[91] Y. L. Lin et al., \"p63 and p73 Transcriptionally Regulate Genes Involved in DNA Repair,\" PLoS Genet, vol. 5, no. 10, pp. e1000680, 2009.",
+   "accepted": "10.1371/journal.pgen.1000680",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1371/journal.pgen.1000680",
+     "title": "p63 and p73 Transcriptionally Regulate Genes Involved in DNA Repair",
+     "refused": ""
+    },
+    {
+     "doi": "10.1371/journal.pgen.1010699",
+     "title": "Retraction: p63 and p73 Transcriptionally Regulate Genes Involved in DNA Repair",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1371/journal.pgen.1011921",
+     "title": "Retraction: DNA Damage, Homology-Directed Repair, and DNA Methylation",
+     "refused": "notice"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.1371/journal.pone.0232433",
+   "ref": "Cheng, C., Zhou, H., Chai, X., Li, Y., Wang, D., & Ji, Y. (2020). Adoption of image surface parameters under moving edge computing in the construction of mountain fire warning method. PLoS ONE, 15(5), e0232433.",
+   "accepted": "10.1371/journal.pone.0232433",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.1371/journal.pone.0232433",
+     "title": "Adoption of image surface parameters under moving edge computing in the construction of mountain fire warning method",
+     "refused": ""
+    },
+    {
+     "doi": "10.1371/journal.pone.0319599",
+     "title": "Retraction: Adoption of image surface parameters under moving edge computing in the construction of mountain fire warnin",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1371/journal.pone.0239166",
+     "title": "Fire risk assessment of high-rise buildings under construction based on unascertained measure theory",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.14569/ijacsa.2016.070658",
+   "ref": "[93] F. N. Zghoul, \"An Extension of the Bisection Theorem to Symmetrical Circuits with Cross-Coupling,\" IJACSA, vol. 7, no. 6, 2016.",
+   "accepted": "10.14569/ijacsa.2016.070658",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.14569/ijacsa.2016.070658",
+     "title": "RETRACTED: An Extension of the Bisection Theorem to Symmetrical Circuits with Cross-Coupling",
+     "refused": ""
+    },
+    {
+     "doi": "10.14569/ijacsa.2016.070658.retraction",
+     "title": "Retraction: An Extension of the Bisection Theorem to Symmetrical Circuits with Cross-Coupling",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.1080/00207217.2016.1138543",
+     "title": "Gain and offset analysis of comparator using the bisection theorem and a balanced method",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.2147/ijn.s116010",
+   "ref": "Xu, M. X., Wang, M., & Yang, W. W. (2017). Gold-quercetin nanoparticles prevent metabolic endotoxemia-induced kidney injury by regulating TLR4/NF-kB signaling and Nrf2 pathway in high fat diet fed mice. IJN, Volume 12, 327-345.",
+   "accepted": "10.2147/ijn.s116010",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.2147/ijn.s116010",
+     "title": "Gold-quercetin nanoparticles prevent metabolic endotoxemia-induced kidney injury by regulating TLR4/NF-kB signaling and ",
+     "refused": ""
+    },
+    {
+     "doi": "10.2147/ijn.s212318",
+     "title": "&lt;p&gt;Gold-quercetin nanoparticles prevent metabolic endotoxemia-induced kidney injury by regulating TLR4/NF-&amp;kap",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/j.fbio.2022.102288",
+     "title": "Torularhodin bilosomes attenuate high-fat diet-induced chronic kidney disease in mice by regulating the TLR4/NF-κB pathw",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.2147/ott.s182290",
+   "ref": "[95] J. Wu et al., \"Long noncoding RNA UCA1 promotes the proliferation, invasion, and migration of nasopharyngeal carcinoma cells via modulation of miR-145,\" OTT, vol. Volume 11, pp. 7483-7492, 2018.",
+   "accepted": "10.2147/ott.s182290",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.2147/ott.s182290",
+     "title": "Long noncoding RNA UCA1 promotes the proliferation, invasion, and migration of nasopharyngeal carcinoma cells via modula",
+     "refused": ""
+    },
+    {
+     "doi": "10.2147/ott.s438002",
+     "title": "Long Noncoding RNA UCA1 Promotes the Proliferation, Invasion, and Migration of Nasopharyngeal Carcinoma Cells via Modula",
+     "refused": "year"
+    },
+    {
+     "doi": "10.2147/ott.s144103",
+     "title": "Novel long noncoding RNA GACAT3 promotes colorectal cancer cell proliferation, invasion, and migration through miR-149",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.2147/ott.s278582",
+   "ref": "Luo, X., Yue, M., Li, C., Sun, D., & Wang, L. (2020). &lt;p&gt;Long Non-Coding RNA LINC00239 Functions as a Competitive Endogenous RNA by Sponging microRNA-484 and Enhancing KLF12 Expression to Promote the Oncogenicity of Colorectal Cancer&lt;/p&gt;. OTT, Volume 13, 12067-12081.",
+   "accepted": "10.2147/ott.s278582",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.2147/ott.s278582",
+     "title": "&lt;p&gt;Long Non-Coding RNA LINC00239 Functions as a Competitive Endogenous RNA by Sponging microRNA-484 and Enhancing ",
+     "refused": ""
+    },
+    {
+     "doi": "10.2147/ott.s384679",
+     "title": "Long Non-Coding RNA LINC00239 Functions as a Competitive Endogenous RNA by Sponging microRNA-484 and Enhancing KLF12 Exp",
+     "refused": "year"
+    },
+    {
+     "doi": "10.2147/ott.s344574",
+     "title": "Long Non-Coding RNA LINC00239 Functions as a Competitive Endogenous RNA by Sponging microRNA-484 and Enhancing KLF12 Exp",
+     "refused": ""
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.2741/4740",
+   "ref": "[97] J. Yuan, \"Sophocarpine inhibits the growth of gastric cancer cells via autophagy and apoptosis,\" Front Biosci, vol. 24, no. 4, pp. 616-627, 2019.",
+   "accepted": "10.2741/4740",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.2741/4740",
+     "title": "Sophocarpine inhibits the growth of gastric cancer cells via autophagy and apoptosis",
+     "refused": ""
+    },
+    {
+     "doi": "10.31083/j.fbl2911399",
+     "title": "Retraction: Huang Y, et al. Sophocarpine inhibits the growth of gastric cancer cells via autophagy and apoptosis. Fronti",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.31083/j.fbl2903117",
+     "title": "YTHDF1 Promotes Proliferation and Inhibits Apoptosis of Gastric Cancer Cells via Upregulating TCF7 mRNA Translation",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.3389/fenrg.2023.1273947",
+   "ref": "Cui, L., & Liao, J. (2023). Intelligent power grid energy supply forecasting and economic operation management using the snake optimizer algorithm with Bigur-attention model. Front. Energy Res., 11.",
+   "accepted": "10.3389/fenrg.2023.1273947",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.3389/fenrg.2023.1273947",
+     "title": "RETRACTED: Intelligent power grid energy supply forecasting and economic operation management using the snake optimizer ",
+     "refused": ""
+    },
+    {
+     "doi": "10.3389/fenrg.2025.1555033",
+     "title": "Retraction: Intelligent power grid energy supply forecasting and economic operation management using the snake optimizer",
+     "refused": "notice"
+    },
+    {
+     "doi": "10.3389/fenrg.2023.1239542",
+     "title": "RETRACTED: Application of VMD–SSA–BiLSTM algorithm to smart grid financial market time series forecasting and sustainabl",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.3892/etm.2020.8760",
+   "ref": "[99] L. Zhou et al., \"Cognitive improvements and reduction in amyloid plaque deposition by saikosaponin D treatment in a murine model of Alzheimer's disease,\" Exp Ther Med, vol. 20, no. 2, pp. 1082-1090, 2020.",
+   "accepted": "10.3892/etm.2020.8760",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.3892/etm.2020.8760",
+     "title": "Cognitive improvements and reduction in amyloid plaque deposition by saikosaponin D treatment in a murine model of Alzhe",
+     "refused": ""
+    },
+    {
+     "doi": "10.3892/etm.2024.12676",
+     "title": "[Retracted] Cognitive improvements and reduction in amyloid plaque deposition by saikosaponin D treatment in a murine mo",
+     "refused": "year"
+    },
+    {
+     "doi": "10.1021/acsptsci.0c00073.s001",
+     "title": "Compound AD16 Reduces Amyloid Plaque Deposition and Modifies Microglia in a Transgenic Mouse Model of Alzheimers Disease",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "retracted",
+   "doi": "10.4028/www.scientific.net/amm.52-54.482",
+   "ref": "Kang, J., & Guan, L. N. (2011). Tool Wear Intelligence Measure in Cutting Process Based on HMM. AMM, 52-54, 482-487.",
+   "accepted": "10.4028/www.scientific.net/amm.52-54.482",
+   "status": "retracted",
+   "candidates": [
+    {
+     "doi": "10.4028/www.scientific.net/amm.52-54.482",
+     "title": "RETRACTED: Tool Wear Intelligence Measure in Cutting Process Based on HMM",
+     "refused": ""
+    },
+    {
+     "doi": "10.1109/ical.2009.5262708",
+     "title": "Tool wear intelligence measure in cutting process based on HMM",
+     "refused": "year"
+    },
+    {
+     "doi": "10.1109/iciii.2010.132",
+     "title": "Hybrid SVM/HMM Method for Tool Wear Intelligence Measure in Cutting Process",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1002/aqc.3691",
+   "ref": "[101] M. J. Hill, P. J. Wood, and K. L. Mathers, \"Taxonomic and functional macroinvertebrate diversity of high‐altitude ponds in the Macun Cirque, Switzerland,\" Aquatic Conservation, vol. 31, no. 11, pp. 3201-3214, 2021.",
+   "accepted": "10.1002/aqc.3691",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1002/aqc.3691",
+     "title": "Taxonomic and functional macroinvertebrate diversity of high‐altitude ponds in the Macun Cirque, Switzerland",
+     "refused": ""
+    },
+    {
+     "doi": "10.1007/s10531-025-03238-z",
+     "title": "Patagonian deglaciation: aquatic macroinvertebrate biodiversity in proglacial and paraglacial ponds",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1007/978-90-481-9088-1_4",
+     "title": "Macroinvertebrate assemblages in 25 high alpine ponds of the Swiss National Park (Cirque of Macun) and relation to envir",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1002/bjs.1800600916",
+   "ref": "Thomas, P. A., & Earlam, R. J. (1973). The gastro-oesophageal junction before and after operations for duodenal ulcer. Journal of British Surgery, 60(9), 717-719.",
+   "accepted": "10.1002/bjs.1800600916",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1002/bjs.1800600916",
+     "title": "The gastro-oesophageal junction before and after operations for duodenal ulcer",
+     "refused": ""
+    },
+    {
+     "doi": "10.1002/bjs.1800721010",
+     "title": "Gastro-oesophageal reflux and oesophagitis before and after vagotomy for duodenal ulcer",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1136/bmj.4.5737.714",
+     "title": "Production of Epigastric Pain in Duodenal Ulcer by Lower Oesophageal Acid Perfusion",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1002/chin.199749045",
+   "ref": "[103] V. V. BARDIN, \"ChemInform Abstract: Reaction of Polyfluoroaromatic Compounds with Electrophilic Agents in the Presence of Tris(dialkylamino)phosphines. Part 8. Replacement of Fluorine by Hydrogen in Polyfluoroaromatic Compounds.,\" ChemInform, vol. 28, no. 49, 1997.",
+   "accepted": "10.1002/chin.199749045",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1002/chin.199749045",
+     "title": "ChemInform Abstract: Reaction of Polyfluoroaromatic Compounds with Electrophilic Agents in the Presence of Tris(dialkyla",
+     "refused": ""
+    },
+    {
+     "doi": "10.1002/chin.199739061",
+     "title": "ChemInform Abstract: Reaction of Polyfluoroaromatic Compounds with Electrophilic Agents in the Presence of Tris(dialkyla",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1002/chin.199739064",
+     "title": "ChemInform Abstract: Reaction of Polyfluoroaromatic Compounds with Electrophilic Agents in the Presence of Tris(dialkyla",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1002/j.1538-9235.2001.tb03450.x",
+   "ref": "Koevary, S. (2001). INSULIN ACCUMULATES IN THE RAT RETINA AFTER TOPICAL APPLICATION.. OVS, 78(S12), 126-126.",
+   "accepted": "10.1002/j.1538-9235.2001.tb03450.x",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1002/j.1538-9235.2001.tb03450.x",
+     "title": "INSULIN ACCUMULATES IN THE RAT RETINA AFTER TOPICAL APPLICATION.",
+     "refused": ""
+    },
+    {
+     "doi": "10.1097/00006324-200112001-00190",
+     "title": "INSULIN ACCUMULATES IN THE RAT RETINA AFTER TOPICAL APPLICATION.",
+     "refused": ""
+    },
+    {
+     "doi": "10.1002/j.1538-9235.2001.tb03701.x",
+     "title": "INSULIN LEVELS ARE ELEVATED IN THE CSF OF NORMAL RATS FOLLOWING TOPICAL INSULIN APPLICATION.",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1002/lary.30687",
+   "ref": "[105] D. A. Heuveling, and H. F. Mahieu, \"Endoscopic CO2 Laser Resection Using the Inversion Technique in 22 Combined Laryngoceles,\" The Laryngoscope, vol. 133, no. 10, pp. 2742-2746, 2023.",
+   "accepted": "10.1002/lary.30687",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1002/lary.30687",
+     "title": "Endoscopic CO2 Laser Resection Using the Inversion Technique in 22 Combined Laryngoceles",
+     "refused": ""
+    },
+    {
+     "doi": "10.1002/lary.30565",
+     "title": "Fiberoptic Endoscopic Evaluation of Swallowing in the Breastfeeding Infant",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1002/ibd.20497",
+     "title": "Endoscopic resection of adenoma-like mass in chronic ulcerative colitis using a combined endoscopic mucosal resection an",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1002/pssc.200390099",
+   "ref": "Androulidaki, M., Pelekanos, N., Dimakis, E., Kalaitzakis, F., Aperathitis, E., & Bellet‐Amalric, F. (2002). Optical Properties of InAlGaN Heterostructures Grown by RF‐MBE. phys. stat. sol. (c)(1), 504-507.",
+   "accepted": "10.1002/pssc.200390099",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1002/pssc.200390099",
+     "title": "Optical Properties of InAlGaN Heterostructures Grown by RF‐MBE",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/s0022-0248(02)02275-3",
+     "title": "Plasma-assisted MBE growth of quaternary InAlGaN quantum well heterostructures with room temperature luminescence",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1109/sim.2002.1242726",
+     "title": "High quality quaternary InAlGaN alloys grown by plasma-assisted molecular beam epitaxy",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/00404-0399(50)1093w-",
+   "ref": "[107] C. Mukai, \"A Highly Diastereoselective Construction of Optically Active Bicyclo[3.3.0]octenone Derivatives from L-Ascorbic Acid via Pauson-Khand Reaction,\" Tetrahedron Letters, vol. 36, no. 32, pp. 5761-5764, 1995.",
+   "accepted": "10.1016/00404-0399(50)1093w-",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1016/00404-0399(50)1093w-",
+     "title": "A Highly Diastereoselective Construction of Optically Active Bicyclo[3.3.0]octenone Derivatives from L-Ascorbic Acid via",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/0040-4039(95)01093-w",
+     "title": "A highly diastereoselective construction of optically active bicyclo[3.3.0]octenone derivatives from L-ascorbic acid via",
+     "refused": ""
+    },
+    {
+     "doi": "10.1002/chin.199547110",
+     "title": "ChemInform Abstract: A Highly Diastereoselective Construction of Optically Active Bicyclo(3. 3.0)octenone Derivatives fr",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/0043-1648(72)90166-4",
+   "ref": " (1972). Effect of a high traction fluid on skidding in a high speed roller bearing. Wear, 19(3), 360.",
+   "accepted": "10.1016/0043-1648(72)90166-4",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1016/0043-1648(72)90166-4",
+     "title": "Effect of a high traction fluid on skidding in a high speed roller bearing",
+     "refused": ""
+    },
+    {
+     "doi": "10.1115/1.3451498",
+     "title": "Effect of a High Traction Fluid on Skidding in a High Speed Roller Bearing",
+     "refused": "first author"
+    },
+    {
+     "doi": "10.1016/0043-1648(72)90163-9",
+     "title": "Development of grease-lubricated tapered roller bearings for high-speed rail transportation",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/0167-7322(85)80014-3",
+   "ref": "[109] L. Sesé, \"A molecular quantum mechanics approach to evaluate molecular properties in liquid phase using statistical mechanics,\" Journal of Molecular Liquids, vol. 30, no. 3, pp. 185-208, 1985.",
+   "accepted": "10.1016/0167-7322(85)80014-3",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1016/0167-7322(85)80014-3",
+     "title": "A molecular quantum mechanics approach to evaluate molecular properties in liquid phase using statistical mechanics",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/0167-7322(88)80051-5",
+     "title": "Theoretical studies on liquid phase: Molecular properties of pure liquids. Application to carbon tetrachloride",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/0167-7322(85)80015-5",
+     "title": "Some remarks on symmetry in molecular liquids",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/0262-8856(95)99717-f",
+   "ref": "Ayache, N. (1995). Medical computer vision, virtual reality and robotics. Image and Vision Computing, 13(4), 295-313.",
+   "accepted": "10.1016/0262-8856(95)99717-f",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1016/0262-8856(95)99717-f",
+     "title": "Medical computer vision, virtual reality and robotics",
+     "refused": ""
+    },
+    {
+     "doi": "10.5244/c.9.2",
+     "title": "Medical Computer Vision, Virtual Reality and Robotics: Promising Research Tracks",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1007/bfb0034926",
+     "title": "Computer Vision, Virtual Reality and Robotics in Medicine",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/0300-9432(74)90098-3",
+   "ref": "[111] Z. El-Darawy, and Z. Mobarak, \"Chromatographic identification of salicylic acid derivatives using polyamide thin-layer slides, ion-exchange and ordinary cellulose paper,\" Forensic Science, vol. 4, pp. 171-176, 1974.",
+   "accepted": "10.1016/0300-9432(74)90098-3",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1016/0300-9432(74)90098-3",
+     "title": "Chromatographic identification of salicylic acid derivatives using polyamide thin-layer slides, ion-exchange and ordinar",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/s0015-7368(71)70649-5",
+     "title": "A Search for Uncorrelated Thin Layer Chromatographic Systems for the Identification of Basic Drugs",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/0300-9432(74)90097-1",
+     "title": "Some chromatographic aspects of hashish analysis",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/0892-8967(95)00036-t",
+   "ref": "Miller, W. L. (1995). Rigid gas permeable surface defects associated with an isolated case of vascularized limbal keratitis. International Contact Lens Clinic, 22(9-10), 209-212.",
+   "accepted": "10.1016/0892-8967(95)00036-t",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1016/0892-8967(95)00036-t",
+     "title": "Rigid gas permeable surface defects associated with an isolated case of vascularized limbal keratitis",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/0892-8967(89)90033-3",
+     "title": "Vascularized limbal keratitis",
+     "refused": "year"
+    },
+    {
+     "doi": "10.1016/0892-8967(95)00073-4",
+     "title": "Lens hygiene and care system contamination of asymptomatic rigid gas permeable lens wearers",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.bpj.2020.11.2072",
+   "ref": "[113] M. Kierzek et al., \"Simultaneous Recording of Multiple Signaling Events by Frequency- and Spectrally-Tuned Multiplexing of Fluorescent Probes,\" Biophysical Journal, vol. 120, no. 3, pp. 329a, 2021.",
+   "accepted": "10.1016/j.bpj.2020.11.2072",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1016/j.bpj.2020.11.2072",
+     "title": "Simultaneous Recording of Multiple Signaling Events by Frequency- and Spectrally-Tuned Multiplexing of Fluorescent Probe",
+     "refused": ""
+    },
+    {
+     "doi": "10.7554/elife.63129.sa0",
+     "title": "Editor's evaluation: Simultaneous recording of multiple cellular signaling events by frequency- and spectrally-tuned mul",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.7554/elife.63129.sa1",
+     "title": "Decision letter: Simultaneous recording of multiple cellular signaling events by frequency- and spectrally-tuned multipl",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.egypro.2013.07.019",
+   "ref": "Kendouci, M. A., Kharroubi, B., Khelfaoui, R., Bendida, A., Dennai, B., & Maazouzi, A. (2013). Simulation of Water Filtration in Porous Zone Based on Darcy's Law. Energy Procedia, 36, 163-168.",
+   "accepted": "10.1016/j.egypro.2013.07.019",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1016/j.egypro.2013.07.019",
+     "title": "Simulation of Water Filtration in Porous Zone Based on Darcy's Law",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.egypro.2013.07.033",
+     "title": "Study of Physic-Chemical Quality of Wastewater Discharged into the Natural Environment the Case of Bechar River Algeria",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/j.egypro.2013.07.018",
+     "title": "The Impact of Traditional Irrigation (Foggara) and Modern (drip, pivot) on the Resource Non-Renewable Groundwater in the",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.hlc.2016.06.605",
+   "ref": "[115] K. Lam et al., \"Contemporary Fractional Flow Reserve (FFR) Utilisation in a Large Australian Tertiary Centre,\" Heart, Lung and Circulation, vol. 25, pp. S260, 2016.",
+   "accepted": "10.1016/j.hlc.2016.06.605",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1016/j.hlc.2016.06.605",
+     "title": "Contemporary Fractional Flow Reserve (FFR) Utilisation in a Large Australian Tertiary Centre",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.hlc.2016.06.609",
+     "title": "Real World Comparison of Fractional Flow Reserve (FFR) and Instantaneous Wave-Free Ration (iFR) in a Single Centre",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/j.hlc.2010.06.963",
+     "title": "Conservative Management of Patients with Fractional Flow Reserve (FFR) &gt;0.75",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.irfa.2004.10.004",
+   "ref": "Cowan, A. M., & Joutz, F. L. (2006). An unobserved component model of asset pricing across financial markets. International Review of Financial Analysis, 15(1), 86-107.",
+   "accepted": "10.1016/j.irfa.2004.10.004",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1016/j.irfa.2004.10.004",
+     "title": "An unobserved component model of asset pricing across financial markets",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.irfa.2023.102508",
+     "title": "Behavioral asset pricing under expected feedback mode",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/j.irfa.2025.104642",
+     "title": "Autoencoder asset pricing models and economic restrictions — international evidence",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.jbiotec.2010.08.187",
+   "ref": "[117] M. Scandola, M. Focarete, and R. Gross, \"Biocatalysis provides polymers with a broad range of solid-state properties,\" Journal of Biotechnology, vol. 150, pp. 72-72, 2010.",
+   "accepted": "10.1016/j.jbiotec.2010.08.187",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1016/j.jbiotec.2010.08.187",
+     "title": "Biocatalysis provides polymers with a broad range of solid-state properties",
+     "refused": ""
+    },
+    {
+     "doi": "10.1021/bk-2010-1043.ch014",
+     "title": "Polymers from Biocatalysis: Materials with a Broad Spectrum of Physical Properties",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1021/ma070671i",
+     "title": "Enzymatic Synthesis and Solid-State Properties of Aliphatic Polyesteramides with Polydimethylsiloxane Blocks",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.jcot.2026.103536",
+   "ref": "Shah, M. T., Shah, S. K., & Ahmed, M. M. (2026). Initial assessment of suspected cervical spine fracture in the emergency department: A contemporary narrative review. Journal of Clinical Orthopaedics and Trauma, 80, 103536.",
+   "accepted": "10.1016/j.jcot.2026.103536",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1016/j.jcot.2026.103536",
+     "title": "Initial assessment of suspected cervical spine fracture in the emergency department: A contemporary narrative review",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.jcot.2026.103513",
+     "title": "Haemorrhage control and definitive fixation strategies in unstable pelvic ring fractures: Integrating damage control and",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/j.annemergmed.2026.08.710",
+     "title": "693 Noncontiguous Spine Fractures in Cervical Spine Trauma: A 2019 National Trauma Data Bank Analysis",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.jfo.2018.02.016",
+   "ref": "[119] Z. Bettich, O. Lezrek, and L. Cherkaoui, \"Luxation du cristallin en chambre antérieure,\" Journal Français d'Ophtalmologie, vol. 41, no. 10, pp. 1003-1004, 2018.",
+   "accepted": "10.1016/j.jfo.2018.02.016",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1016/j.jfo.2018.02.016",
+     "title": "Luxation du cristallin en chambre antérieure",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.jfo.2018.02.008",
+     "title": "Cataracte par dessiccation secondaire à une vitrectomie postérieure",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/j.jfo.2018.02.011",
+     "title": "Persistance de la membrane pupillaire",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.jobab.2022.05.004",
+   "ref": "Tian, F., & Xu, X. (2022). Dynamical mechanical behaviors of rubber-filled wood fiber composites with urea formaldehyde resin. Journal of Bioresources and Bioproducts, 7(4), 320-327.",
+   "accepted": "10.1016/j.jobab.2022.05.004",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1016/j.jobab.2022.05.004",
+     "title": "Dynamical mechanical behaviors of rubber-filled wood fiber composites with urea formaldehyde resin",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.jobab.2021.02.007",
+     "title": "Dynamical mechanical properties of wood-high density polyethylene composites filled with recycled rubber",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.15376/biores.12.1.586-596",
+     "title": "Modification with Melamine Formaldehyde and Melamine-Urea Formaldehyde Resin to Improve the Physical and Mechanical Prop",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.polymdegradstab.2018.10.006",
+   "ref": "[121] B. A. Howell, and W. Sun, \"Biobased flame retardants from tartaric acid and derivatives,\" Polymer Degradation and Stability, vol. 157, pp. 199-211, 2018.",
+   "accepted": "10.1016/j.polymdegradstab.2018.10.006",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1016/j.polymdegradstab.2018.10.006",
+     "title": "Biobased flame retardants from tartaric acid and derivatives",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.polymdegradstab.2018.07.027",
+     "title": "Phosphorus flame retardants from isosorbide bis-acrylate",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/j.polymdegradstab.2024.110843",
+     "title": "Synthesis of phenylphosphorylated microcrystal cellulose biobased flame retardants and its flame-retardant modification ",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.repc.2023.03.001",
+   "ref": "Oliveira, C., Brito, J., Rodrigues, T., Santiago, H., Ricardo, D., & Cardoso, P. (2023). Intravascular imaging modalities in coronary intervention: Insights from 3D-printed phantom coronary models. Revista Portuguesa de Cardiologia, 42(7), 629-639.",
+   "accepted": "10.1016/j.repc.2023.03.001",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1016/j.repc.2023.03.001",
+     "title": "Intravascular imaging modalities in coronary intervention: Insights from 3D-printed phantom coronary models",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.repc.2022.10.012",
+     "title": "Coronary angiography and percutaneous coronary intervention after transcatheter aortic valve replacement: Feasibility in",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/j.repc.2023.09.003",
+     "title": "New insights into chronic thromboembolic pulmonary hypertension",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.thromres.2015.05.033",
+   "ref": "[123] P. Eksteen et al., \"The association of clot lysis time with total obesity is partly independent from the association of PAI-1 with central obesity in African adults,\" Thrombosis Research, vol. 136, no. 2, pp. 415-421, 2015.",
+   "accepted": "10.1016/j.thromres.2015.05.033",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1016/j.thromres.2015.05.033",
+     "title": "The association of clot lysis time with total obesity is partly independent from the association of PAI-1 with central o",
+     "refused": ""
+    },
+    {
+     "doi": "10.1038/oby.2001.58",
+     "title": "Total and Central Obesity among Elderly Hispanics and the Association with Type 2 Diabetes",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/j.orcp.2021.06.011",
+     "title": "Association between abdominal obesity and pulmonary function in apparently healthy adults: A systematic review",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/j.toxlet.2015.08.642",
+   "ref": "Bastos, V., Ferreira de Oliveira, J., Duarte, I., Santos, C., & Oliveira, H. (2015). Cytotoxicity of citrate and PEG coated AgNPs in human liver cells. Toxicology Letters, 238(2), S216-S217.",
+   "accepted": "10.1016/j.toxlet.2015.08.642",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1016/j.toxlet.2015.08.642",
+     "title": "Cytotoxicity of citrate and PEG coated AgNPs in human liver cells",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.toxlet.2016.06.1924",
+     "title": "Comparative in vitro cytotoxicity of citrate-coated silver nanoparticles on skin, liver and blood cell lines",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/j.toxlet.2016.03.005",
+     "title": "The influence of Citrate or PEG coating on silver nanoparticle toxicity to a human keratinocyte cell line",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/s0003-4967(24)41201-6",
+   "ref": "[125] , \"Table of Contents,\" Annals of the Rheumatic Diseases, vol. 33, no. 3, pp. i, 1974.",
+   "accepted": null,
+   "status": null,
+   "candidates": [
+    {
+     "doi": "10.1016/s0003-4967(24)41145-x",
+     "title": "Table of Contents",
+     "refused": "title too short"
+    },
+    {
+     "doi": "10.1016/s0003-4967(24)41219-3",
+     "title": "Table of Contents",
+     "refused": "title too short"
+    },
+    {
+     "doi": "10.1016/s0003-4967(24)41239-9",
+     "title": "Table of Contents",
+     "refused": "title too short"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1016/s0090-3019(00)00229-9",
+   "ref": "Mummaneni, P. V., & Rosenberg, W. S. (2000). Spinal chondrosarcoma following adenocarcinoma of the breast: case report. Surgical Neurology, 53(6), 580-582.",
+   "accepted": "10.1016/s0090-3019(00)00229-9",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1016/s0090-3019(00)00229-9",
+     "title": "Spinal chondrosarcoma following adenocarcinoma of the breast: case report",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/s0090-3019(03)00431-2",
+     "title": "Split spinal cord malformation in an elderly patient: case report",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/s0090-3019(00)00252-4",
+     "title": "Surgical treatment of a massive chondrosarcoma in the skull base associated with Maffucci’s syndrome: a case report",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1017/jfm.2025.10705",
+   "ref": "[127] S. J. Ji et al., \"Hydrodynamics of an actively heaving flexible foil under an incident surface wave,\" J. Fluid Mech., vol. 1021, 2025.",
+   "accepted": "10.1017/jfm.2025.10705",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1017/jfm.2025.10705",
+     "title": "Hydrodynamics of an actively heaving flexible foil under an incident surface wave",
+     "refused": ""
+    },
+    {
+     "doi": "10.1017/jfm.2025.10758",
+     "title": "Reconfiguration and hydrodynamic forces on flexible vegetation under orthogonal wave–current conditions",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1017/jfm.2025.10731",
+     "title": "Aquatic locomotion due to a flexible foil flapping in a perfect fluid",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1021/cen-v039n029.p041",
+   "ref": " (1961). GOVERNMENT. Chem. Eng. News Archive, 39(29), 41.",
+   "accepted": null,
+   "status": null,
+   "candidates": [
+    {
+     "doi": "10.1021/cen-v039n029.p041",
+     "title": "GOVERNMENT",
+     "refused": "title too short"
+    },
+    {
+     "doi": "10.1021/cen-v039n029.p029",
+     "title": "WASHINGTON",
+     "refused": "title too short"
+    },
+    {
+     "doi": "10.1021/cen-v039n041.p130",
+     "title": "News-scripts",
+     "refused": "title too short"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1029/tr031i001p00018",
+   "ref": "[129] , \"Aurora spectra showing broad hydrogen lines,\" Eos Trans. AGU, vol. 31, no. 1, pp. 18-20, 1950.",
+   "accepted": "10.1029/tr031i001p00018",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1029/tr031i001p00018",
+     "title": "Aurora spectra showing broad hydrogen lines",
+     "refused": ""
+    },
+    {
+     "doi": "10.1002/eost.v31.4",
+     "title": "",
+     "refused": "title too short"
+    },
+    {
+     "doi": "10.1002/eost.v31.6",
+     "title": "",
+     "refused": "title too short"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1038/nphoton.2014.305",
+   "ref": "Pile, D. (2014). Numerical solution. Nature Photon, 9(1), 5-6.",
+   "accepted": null,
+   "status": null,
+   "candidates": [
+    {
+     "doi": "10.1038/nphoton.2014.305",
+     "title": "Numerical solution",
+     "refused": "title too short"
+    },
+    {
+     "doi": "10.1038/nphoton.2014.233",
+     "title": "Single-photon transistor",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1038/nphoton.2014.31",
+     "title": "Single-photon nonlinearity",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1039/p19810002717",
+   "ref": "[131] A. P. Dantanarayana et al., \"Structures of four new oxygenated lupanes from Pleurostylia opposita(Celastraceae),\" J. Chem. Soc., Perkin Trans. 1, pp. 2717, 1981.",
+   "accepted": "10.1039/p19810002717",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1039/p19810002717",
+     "title": "Structures of four new oxygenated lupanes from Pleurostylia opposita(Celastraceae)",
+     "refused": ""
+    },
+    {
+     "doi": "10.1002/chin.198204299",
+     "title": "ChemInform Abstract: CHEMICAL INVESTIGATION OF CEYLONESE PLANTS. PART 43. STRUCTURES OF FOUR NEW OXYGENATED LUPANES FROM",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1039/p19810002724",
+     "title": "3-Oxolup-20(29)-en-30-al, a new lupane from Gymnosporia emarginata(Celastraceae)",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1055/s-0038-1628596",
+   "ref": " (2009). Literatur zum Artikel Straube A., Haag, G.. Nervenheilkunde, 28(03), 146-146.",
+   "accepted": "10.1055/s-0038-1628596",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1055/s-0038-1628596",
+     "title": "Literatur zum Artikel Straube A., Haag, G.",
+     "refused": ""
+    },
+    {
+     "doi": "10.1055/s-0038-1628590",
+     "title": "Kopfschmerz bei Medikamentenübergebrauch",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1055/s-0038-1628595",
+     "title": "Literatur zum Artikel Nolte C. et al.",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1080/00034983.1991.11812526",
+   "ref": "[133] A. M. Jordan, and P. A. Langley, \"The Tsetse Research Laboratory,\" Annals of Tropical Medicine &amp; Parasitology, vol. 85, no. 1, pp. 11-20, 1991.",
+   "accepted": "10.1080/00034983.1991.11812526",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1080/00034983.1991.11812526",
+     "title": "The Tsetse Research Laboratory",
+     "refused": ""
+    },
+    {
+     "doi": "10.1080/00034983.1991.11812585",
+     "title": "Modelling the probability of a single trypanosome infecting a tsetse fly",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1080/00034983.1991.11812579",
+     "title": "Erratum",
+     "refused": "title too short"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1080/01596306.2025.2455221",
+   "ref": " (2025). Correction. Discourse: Studies in the Cultural Politics of Education, 46(5), 701-701.",
+   "accepted": null,
+   "status": null,
+   "candidates": [
+    {
+     "doi": "10.1080/01596306.2025.2455221",
+     "title": "Correction",
+     "refused": "title too short"
+    },
+    {
+     "doi": "10.1080/01596306.2015.1136269",
+     "title": "The emergence of the quantified child",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1080/01596306.2021.1978697",
+     "title": "Teaching militant humility against the aggressions of a neoliberal world",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1080/01947648209513362",
+   "ref": "[135] E. A. O'Neil, \"A lawyer looks at abortion,\" Journal of Legal Medicine, vol. 3, no. 3, pp. 483-489, 1982.",
+   "accepted": "10.1080/01947648209513362",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1080/01947648209513362",
+     "title": "A lawyer looks at abortion",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/0262-1746(82)90028-2",
+     "title": "The use of sulprostone to induce abortion in the second trimester",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1080/01947648209513361",
+     "title": "Marital secrets: The emerging issue of abortion spousal notification laws",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1080/09515070.2014.908272",
+   "ref": "DeLong, L. B., & Kahn, J. H. (2014). Shameful secrets and shame-prone dispositions: How outcome expectations mediate the relation between shame and disclosure. Counselling Psychology Quarterly, 27(3), 290-307.",
+   "accepted": "10.1080/09515070.2014.908272",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1080/09515070.2014.908272",
+     "title": "Shameful secrets and shame-prone dispositions: How outcome expectations mediate the relation between shame and disclosur",
+     "refused": ""
+    },
+    {
+     "doi": "10.1037/e554182014-001",
+     "title": "Shame, anticipated support, and disclosure of a secret to a potential counselor",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1037/t62755-000",
+     "title": "Outcome Expectations of Support from the Counselor Scale",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1080/16549716.2018.1477493",
+   "ref": "[137] T. Prasanna et al., \"Catastrophic costs of tuberculosis care: a mixed methods study from Puducherry, India,\" Global Health Action, vol. 11, no. 1, pp. 1477493, 2018.",
+   "accepted": "10.1080/16549716.2018.1477493",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1080/16549716.2018.1477493",
+     "title": "Catastrophic costs of tuberculosis care: a mixed methods study from Puducherry, India",
+     "refused": ""
+    },
+    {
+     "doi": "10.5588/pha.18.0038",
+     "title": "Tuberculosis retreatment outcomes and associated factors: a mixed-methods study from Puducherry, India",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1080/16549716.2018.1455347",
+     "title": "Using information communication technology to identify deficits in rural health care: a mixed-methods evaluation from Gu",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1080/19434472.2021.1874041",
+   "ref": "Candilis, P. J., Cleary, S. D., Dhumad, S., Dyer, A. R., & Khalifa, N. (2021). Classifying terrorism: a latent class analysis of primary source socio-political and psychological data. Behavioral Sciences of Terrorism and Political Aggression, 15(1), 64-81.",
+   "accepted": "10.1080/19434472.2021.1874041",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1080/19434472.2021.1874041",
+     "title": "Classifying terrorism: a latent class analysis of primary source socio-political and psychological data",
+     "refused": ""
+    },
+    {
+     "doi": "10.1080/19434472.2019.1591481",
+     "title": "Risk factors for terrorism: a comparison of family, childhood, and personality risk factors among Iraqi terrorists, murd",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1080/19434472.2015.1006660",
+     "title": "Understanding terrorism: a socio-economic perspective",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1080/20426445.2021.1961493",
+   "ref": "[139] G. Sawyer, \"In this Issue,\" International Wood Products Journal, vol. 12, no. 3, pp. 145-146, 2021.",
+   "accepted": null,
+   "status": null,
+   "candidates": [
+    {
+     "doi": "10.1080/20426445.2021.1961493",
+     "title": "In this Issue",
+     "refused": "title too short"
+    },
+    {
+     "doi": "10.1080/20426445.2021.1985252",
+     "title": "In this issue",
+     "refused": "title too short"
+    },
+    {
+     "doi": "10.1080/20426445.2021.1876364",
+     "title": "In this issue",
+     "refused": "title too short"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1093/arbint/aiae020",
+   "ref": "Radicati di Brozolo, L. G., & Ponzano, F. (2024). How to assess the res judicata effects of international arbitral awards: giving concreteness to an autonomous approach. Arbitration International, 40(4), 409-444.",
+   "accepted": "10.1093/arbint/aiae020",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1093/arbint/aiae020",
+     "title": "How to assess the res judicata effects of international arbitral awards: giving concreteness to an autonomous approach",
+     "refused": ""
+    },
+    {
+     "doi": "10.2139/ssrn.1842685",
+     "title": "Res Judicata in International Arbitral Awards",
+     "refused": "short title not in the reference as written"
+    },
+    {
+     "doi": "10.2139/ssrn.4950262",
+     "title": "Emmanuel Gaillard's Theory of International Arbitration: The Basis for a Uniform Law of International Arbitration",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1093/occmed/kql142",
+   "ref": "[141] D. Haldane, \"Occderm: http://www.occderm.asn.au,\" Occupational Medicine, vol. 57, no. 2, pp. 159-159, 2006.",
+   "accepted": "10.1093/occmed/kql142",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1093/occmed/kql142",
+     "title": "Occderm: http://www.occderm.asn.au",
+     "refused": ""
+    },
+    {
+     "doi": "10.1093/occmed/kql121",
+     "title": "MoodGYM: http://moodgym.anu.edu.au/",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1093/occmed/kql082",
+     "title": "Drugscope",
+     "refused": "title too short"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1097/00000637-199203000-00003",
+   "ref": "Lewis, C. M., Eurman, G. H., & Mineo, R. M. (1992). A Simple Preoperative Method of Screening for Alcoholism. Annals of Plastic Surgery, 28(3), 207-209.",
+   "accepted": "10.1097/00000637-199203000-00003",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1097/00000637-199203000-00003",
+     "title": "A Simple Preoperative Method of Screening for Alcoholism",
+     "refused": ""
+    },
+    {
+     "doi": "10.1097/00000637-199204000-00017",
+     "title": "A Simple Method for the Classic Tie-over Dressing",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1097/00000637-199201000-00002",
+     "title": "Innovative Cancer Screening Legislation",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1103/physreva.38.2037",
+   "ref": "[143] A. Costa et al., \"Bifurcations in a three-mode model of the Navier-Stokes equation,\" Phys. Rev. A, vol. 38, no. 4, pp. 2037-2043, 1988.",
+   "accepted": "10.1103/physreva.38.2037",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1103/physreva.38.2037",
+     "title": "Bifurcations in a three-mode model of the Navier-Stokes equation",
+     "refused": ""
+    },
+    {
+     "doi": "10.1103/physreve.107.065106",
+     "title": "Reversible Navier-Stokes equation on logarithmic lattices",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1093/rpd/38.1-3.57",
+     "title": "Particle Deposition Patterns Within Airway Bifurcations - Solution of the 3D Navier-Stokes Equation",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1103/physrevfocus.8.27",
+   "ref": "Bradley, D. (2001). Bonding Bucky-Onions. Focus, 8.",
+   "accepted": "10.1103/physrevfocus.8.27",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1103/physrevfocus.8.27",
+     "title": "Bonding Bucky-Onions",
+     "refused": ""
+    },
+    {
+     "doi": "10.1557/proc-675-w1.8.1",
+     "title": "Endo-fullerenes and Doped Bucky Onions as Seed Materials for Solid State Quantum Bits",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1103/physrevfocus.11.4",
+     "title": "Bucky Diamonds In The Rough",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1103/physrevlett.83.5034",
+   "ref": "[145] H. Kim, S. A. Hambir, and D. D. Dlott, \"Ultrafast Dynamics of Shock Waves in Polymers and Proteins: The Energy Landscape,\" Phys. Rev. Lett., vol. 83, no. 24, pp. 5034-5037, 1999.",
+   "accepted": "10.1103/physrevlett.83.5034",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1103/physrevlett.83.5034",
+     "title": "Ultrafast Dynamics of Shock Waves in Polymers and Proteins: The Energy Landscape",
+     "refused": ""
+    },
+    {
+     "doi": "10.1021/jp994153o",
+     "title": "Shock Compression of Organic Polymers and Proteins: Ultrafast Structural Relaxation Dynamics and Energy Landscapes",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1007/s00193-002-0137-2",
+     "title": "Ultrafast high repetition rate absorption spectroscopy of polymer shock compression",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1111/cod.14185",
+   "ref": "Silverberg, J. I., Patel, N., Warshaw, E. M., Maibach, H. I., Belsito, D. V., & DeKoven, J. G. (2022). Patch testing with cobalt in children and adolescents: North American contact dermatitis group experience, 2001–2018. Contact Dermatitis, 87(5), 420-429.",
+   "accepted": "10.1111/cod.14185",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1111/cod.14185",
+     "title": "Patch testing with cobalt in children and adolescents: North American contact dermatitis group experience, 2001–2018",
+     "refused": ""
+    },
+    {
+     "doi": "10.1097/der.0000000000000948",
+     "title": "Patch Testing with Cobalt in Adults: A North American Contact Dermatitis Group Experience, 2001–2018",
+     "refused": ""
+    },
+    {
+     "doi": "10.1111/cod.13860",
+     "title": "Patch testing with sodium disulfite: North American Contact Dermatitis Group experience, 2017 to 2018",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1111/j.1348-0421.1998.tb02311.x",
+   "ref": "[147] B. Zöllner et al., \"Transient Dissociation between Infectious HIV‐1 Titer and Viral RNA during the Early Phase of AZT Treatment,\" Microbiology and Immunology, vol. 42, no. 6, pp. 471-473, 1998.",
+   "accepted": "10.1111/j.1348-0421.1998.tb02311.x",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1111/j.1348-0421.1998.tb02311.x",
+     "title": "Transient Dissociation between Infectious HIV‐1 Titer and Viral RNA during the Early Phase of AZT Treatment",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/s0147-9571(97)80072-0",
+     "title": "Anti-viral vaccines expressed in plants",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/0147-9571(90)90062-x",
+     "title": "4837208 Treatment of human viral infections",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1111/j.1540-5931.2009.00684_4.x",
+   "ref": "Housel, R. (2009). Nancy Drew and Her Sister Sleuths: Essays on the Fiction of Girl Detectives. The J of Popular Culture, 42(2), 369-371.",
+   "accepted": "10.1111/j.1540-5931.2009.00684_4.x",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1111/j.1540-5931.2009.00684_4.x",
+     "title": "Nancy Drew and Her Sister Sleuths: Essays on the Fiction of Girl Detectives",
+     "refused": ""
+    },
+    {
+     "doi": "10.1353/chq.0.1908",
+     "title": "Nancy Drew and Her Sister Sleuths: Essays on the Fiction of Girl Detectives (review)",
+     "refused": "first author"
+    },
+    {
+     "doi": "10.1353/uni.0.0474",
+     "title": "Nancy Drew and Her Sister Sleuths: Essays on the Fiction of Girl Detectives (review)",
+     "refused": "first author"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1111/nph.70941",
+   "ref": "[149] D. Huang et al., \"S ‐nitrosylation of GSNOR and LCD facilitates cadmium‐induced programmed cell death in tomato seedlings,\" New Phytologist, vol. 250, no. 1, pp. 298-314, 2026.",
+   "accepted": "10.1111/nph.70941",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1111/nph.70941",
+     "title": "S ‐nitrosylation of GSNOR and LCD facilitates cadmium‐induced programmed cell death in tomato seedlings",
+     "refused": ""
+    },
+    {
+     "doi": "10.5194/egusphere-egu26-7782",
+     "title": "S-Nitrosylation of GSNOR and LCD integrates NO and H2S signaling to regulate cadmium-induced programmed cell death in to",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/j.scitotenv.2024.172812",
+     "title": "Nitric oxide alleviates programmed cell death induced by cadmium in Solanum lycopersicum seedlings through protein S-nit",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1126/science.152.3725.1076",
+   "ref": "Stacy, B. D., & Thorburn, G. D. (1966). Chromium-51 Ethylenediaminetetraacetate for Estimation of Glomerular Filtration Rate. Science, 152(3725), 1076-1077.",
+   "accepted": "10.1126/science.152.3725.1076",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1126/science.152.3725.1076",
+     "title": "Chromium-51 Ethylenediaminetetraacetate for Estimation of Glomerular Filtration Rate",
+     "refused": ""
+    },
+    {
+     "doi": "10.1038/icb.1969.11",
+     "title": "AUTOMATED DETERMINATION OF INULIN IN THE ESTIMATION OF GLOMERULAR FILTRATION RATE",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1097/00004424-197005000-00051",
+     "title": "Inulin Labeled with Chromium 51 for Determination of Glomerular Filtration Rate",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1136/ijgc-2023-igcs.427",
+   "ref": "[151] J. Pariyar et al., \"EP378/#519 Cervical cancer prevention program in Nepal: a comprehensive ‘train the trainer’ approach,\" International Journal of Gynecological Cancer, vol. 33, pp. A229, 2023.",
+   "accepted": "10.1136/ijgc-2023-igcs.427",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1136/ijgc-2023-igcs.427",
+     "title": "EP378/#519 Cervical cancer prevention program in Nepal: a comprehensive ‘train the trainer’ approach",
+     "refused": ""
+    },
+    {
+     "doi": "10.1200/jco.2022.40.16_suppl.5530",
+     "title": "Cervical cancer prevention program in Nepal: A comprehensive \"train the trainer\" approach.",
+     "refused": "first author"
+    },
+    {
+     "doi": "10.1136/ijgc-2019-igcs.244",
+     "title": "244 Implementing IGCS gynecologic oncology global curriculum and training program in nepal",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1149/ma2011-01/12/686",
+   "ref": "Uhlenbruck, S., Nédélec, R., Sebold, D., Buchkremer, H. P., & Stöver, D. (2011). Electrode and Electrolyte Layers for Solid Oxide Fuel Cells Applied by Physical Vapor Deposition (PVD). Meet. Abstr., MA2011-01(12), 686-686.",
+   "accepted": "10.1149/ma2011-01/12/686",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1149/ma2011-01/12/686",
+     "title": "Electrode and Electrolyte Layers for Solid Oxide Fuel Cells Applied by Physical Vapor Deposition (PVD)",
+     "refused": ""
+    },
+    {
+     "doi": "10.1149/1.3570223",
+     "title": "Electrode and Electrolyte Layers for Solid Oxide Fuel Cells Applied by Physical Vapor Deposition (PVD)",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.surfcoat.2011.02.021",
+     "title": "Gas phase deposition of diffusion barriers for metal substrates in solid oxide fuel cells",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1152/jappl.1995.79.4.1271",
+   "ref": "[153] C. M. De Castro et al., \"Modulation by dexamethasone of phospholipase A2 activities in endotoxemic guinea pigs,\" Journal of Applied Physiology, vol. 79, no. 4, pp. 1271-1277, 1995.",
+   "accepted": "10.1152/jappl.1995.79.4.1271",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1152/jappl.1995.79.4.1271",
+     "title": "Modulation by dexamethasone of phospholipase A2 activities in endotoxemic guinea pigs",
+     "refused": ""
+    },
+    {
+     "doi": "10.1006/pulp.1995.1039",
+     "title": "Interference of dexamethasone with leukocyte blood volume and albumin movements in lungs from endotoxemic guinea-pigs",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1097/00024382-199506002-00157",
+     "title": "MYOFILAMENT Ca2+ SENSITIVITY OF ISOLATED VENTRICULAR MYOCYTES FROM ENDOTOXEMIC GUINEA PIGS.",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1152/jn.1976.39.5.925",
+   "ref": "Crago, P. E., Houk, J. C., & Hasan, Z. (1976). Regulatory actions of human stretch reflex. Journal of Neurophysiology, 39(5), 925-935.",
+   "accepted": "10.1152/jn.1976.39.5.925",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1152/jn.1976.39.5.925",
+     "title": "Regulatory actions of human stretch reflex",
+     "refused": ""
+    },
+    {
+     "doi": "10.1152/jn.1976.39.1.119",
+     "title": "Improvement in linearity and regulation of stiffness that results from actions of stretch reflex",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1016/s0079-6123(08)60741-4",
+     "title": "An Assessment of Stretch Reflex Function",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1158/1538-7445.ovarian25-ia022",
+   "ref": "[155] N. Johnson, \"Abstract IA022: BRCA mutations and protein products in cancer,\" Cancer Research, vol. 85, no. 18_Supplement, pp. IA022-IA022, 2025.",
+   "accepted": "10.1158/1538-7445.ovarian25-ia022",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1158/1538-7445.ovarian25-ia022",
+     "title": "Abstract IA022: BRCA mutations and protein products in cancer",
+     "refused": ""
+    },
+    {
+     "doi": "10.1158/1538-7445.dnamethylation-ia022",
+     "title": "Abstract IA022: Harnessing epigenetic profiles in MDS for the development of predictive biomarkers",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1158/1538-7445.evodyn22-ia022",
+     "title": "Abstract IA022: Exploiting immune surveillance to target colorectal cancer evolution and mutability",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1158/2326-6074.tumimm14-b41",
+   "ref": "Heo, J. H., Kim, H. Y., Park, K. C., Hong, S. J., Cho, K. S., & Han, K. S. (2015). Abstract B41: Expression of programmed cell death ligand 1/2 and BCG immunotherapy in bladder cancer. Cancer Immunology Research, 3(10_Supplement), B41-B41.",
+   "accepted": "10.1158/2326-6074.tumimm14-b41",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1158/2326-6074.tumimm14-b41",
+     "title": "Abstract B41: Expression of programmed cell death ligand 1/2 and BCG immunotherapy in bladder cancer",
+     "refused": ""
+    },
+    {
+     "doi": "10.1158/1538-7445.am2015-1322",
+     "title": "Abstract 1322: Expression of programmed cell death ligand 1/2 and BCG immunotherapy in bladder cancer",
+     "refused": ""
+    },
+    {
+     "doi": "10.1158/1078-0432.mechres-b41",
+     "title": "Abstract B41: Thymoquinone induces-cell cycle non-specific-cell death in cisplatin-resistant ovarian cancer cell through",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1159/000064967",
+   "ref": "[157] W. Nielsen et al., \"Exercise-Induced ST Depression as a Prognostic Indicator of Cardiac Morbidity in Thrombolytic-Treated Post-Myocardial Infarction Patients with Silent Ischemia,\" Heart Drug, vol. 2, no. 3, pp. 110-116, 2002.",
+   "accepted": "10.1159/000064967",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1159/000064967",
+     "title": "Exercise-Induced ST Depression as a Prognostic Indicator of Cardiac Morbidity in Thrombolytic-Treated Post-Myocardial In",
+     "refused": ""
+    },
+    {
+     "doi": "10.1007/978-3-642-69589-6_27",
+     "title": "ST-Segment Depression During Exercise Without Angina Pectoris in Postinfarction Patients: Angiographic Findings and Prog",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1253/jcj.57.197",
+     "title": "The prognostic significance of exercise-induced silent ST-segment depression in patients after myocardial infarction.",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1163/156853701753254422",
+   "ref": " (2001). Book Reviews. J Cogn Cult, 1(3), 283-288.",
+   "accepted": null,
+   "status": null,
+   "candidates": [
+    {
+     "doi": "10.1163/156853701753254422",
+     "title": "Book Reviews",
+     "refused": "title too short"
+    },
+    {
+     "doi": "10.1163/156853701753678341",
+     "title": "Book Reviews",
+     "refused": "title too short"
+    },
+    {
+     "doi": "10.1163/156853703321598608",
+     "title": "Book Reviews",
+     "refused": "title too short"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1177/0734016815585603",
+   "ref": "[159] M. Dearey, \"Book Review: Masculinities in the criminological field: Control, vulnerability and risk-taking,\" Criminal Justice Review, vol. 40, no. 4, pp. 525-527, 2015.",
+   "accepted": "10.1177/0734016815585603",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1177/0734016815585603",
+     "title": "Book Review: Masculinities in the criminological field: Control, vulnerability and risk-taking",
+     "refused": ""
+    },
+    {
+     "doi": "10.1177/0092055x18760365",
+     "title": "Book Review: Masculinities in the Criminological Field: Control, Vulnerability and Risk-Taking",
+     "refused": "year"
+    },
+    {
+     "doi": "10.4324/9781315594132-5",
+     "title": "Doing the Right Masculinities Right",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.12732/ijpam.v89i2.11",
+   "ref": "Sroysang, B. (2013). ON THE DIOPHANTINE EQUATION $47^x + 49^y = z^2$. Int. J. of Pure and Appl. Math., 89(2).",
+   "accepted": "10.12732/ijpam.v89i2.11",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.12732/ijpam.v89i2.11",
+     "title": "ON THE DIOPHANTINE EQUATION $47^x + 49^y = z^2$",
+     "refused": ""
+    },
+    {
+     "doi": "10.12732/ijpam.v89i2.12",
+     "title": "ON THE DIOPHANTINE EQUATION $89^x + 91^y = z^2$",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.12732/ijpam.v89i1.13",
+     "title": "ON THE DIOPHANTINE EQUATION $3^x + 17^y = z^2$",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1364/ol.549238",
+   "ref": "[161] Y. Morova, I. Sımsek, and A. Sennaroglu, \"Continuous-wave 2.3-µm Tm 3+ :Lu 2 O 3 ceramic laser with ultrabroad tunability between 1845 nm and 2328 nm,\" Opt. Lett., vol. 50, no. 4, pp. 1220, 2025.",
+   "accepted": "10.1364/ol.549238",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1364/ol.549238",
+     "title": "Continuous-wave 2.3-µm Tm 3+ :Lu 2 O 3 ceramic laser with ultrabroad tunability between 1845 nm and 2328 nm",
+     "refused": ""
+    },
+    {
+     "doi": "10.1364/assl.2024.am3a.4",
+     "title": "Continuous-Wave 2.3- μm Operation of a Tm3+:Lu2O3 Ceramic Laser with Ultrabroad Continuous Tunability Between 1845 and 2",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1364/ol.544317",
+     "title": "2-W continuous-wave and passively Q-switched Tm,Ho:YLF channeled waveguide laser at 2.05 µm",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1386/safm_00103_7",
+   "ref": " (2025). Corrigendum. Studies in South Asian Film &amp; Media, 17(1), 132-132.",
+   "accepted": null,
+   "status": null,
+   "candidates": [
+    {
+     "doi": "10.1386/safm_00103_7",
+     "title": "Corrigendum",
+     "refused": "title too short"
+    },
+    {
+     "doi": "10.1386/safm_00023_1",
+     "title": "Diglossic youth identity: The semiotic negotiations of fandom in North India",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1386/safm_00095_1",
+     "title": "Margarita with a Straw: Laila’s queer liberation",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.14710/jpk.10.1.57-67",
+   "ref": "[163] P. J. Naretta, and O. R. Manullang, \"ANALISIS PENYEDIAAN LAYANAN MRT JAKARTA YANG BERKESEHATAN,\" JPK, vol. 10, no. 1, pp. 57-67, 2022.",
+   "accepted": "10.14710/jpk.10.1.57-67",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.14710/jpk.10.1.57-67",
+     "title": "ANALISIS PENYEDIAAN LAYANAN MRT JAKARTA YANG BERKESEHATAN",
+     "refused": ""
+    },
+    {
+     "doi": "10.38035/jemsi.v7i3.7292",
+     "title": "Analisis Faktor-Faktor yang Mempengaruhi Kualitas Layanan MRT di Jakarta",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.14710/jpk.13.2.143-153",
+     "title": "ANALISIS PERBANDINGAN PERILAKU KESELAMATAN BERKENDARA KURIR PENGIRIMAN BARANG DI KOTA JAKARTA TIMUR",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.14740/jcgo420e",
+   "ref": "Habibi, M., Radouani, M. A., Serhier, Z., Doukkali, L., Abkari, A., & Mrabet, M. (2016). Driving Women’s Breastfeeding and the Introduction of Complementary Feeding in the Region of Casablanca (Morocco). J Clin Gynecol Obstet, 5(4), 121-128.",
+   "accepted": "10.14740/jcgo420e",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.14740/jcgo420e",
+     "title": "Driving Women’s Breastfeeding and the Introduction of Complementary Feeding in the Region of Casablanca (Morocco)",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.ijpam.2018.01.003",
+     "title": "The impact of maternal socio-demographic characteristics on breastfeeding knowledge and practices",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.31254/dentistry.2017.2305",
+     "title": "Adaptation and Validation of The Moroccan Arabic Version of the Early Childhood Oral Health Impact Scale (ECOHIS)",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.14789/pjmj.13.505",
+   "ref": "[165] , \"痔核,\" Juntendo Medical Journal, vol. 13, no. 4, pp. 505-507, 1968.",
+   "accepted": null,
+   "status": null,
+   "candidates": [
+    {
+     "doi": "10.14789/pjmj.13.505",
+     "title": "痔核",
+     "refused": "title too short"
+    },
+    {
+     "doi": "10.14789/pjmj.m22.987",
+     "title": "",
+     "refused": "title too short"
+    },
+    {
+     "doi": "10.14789/pjmj.m39.926",
+     "title": "",
+     "refused": "title too short"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1524/hzhz.1961.193.jg.xiv",
+   "ref": " (1961). Abkürzungen der Zeitschriftentitel in den Anzeigen und Nachrichten. Historische Zeitschrift, 193(1), XIV-XVI.",
+   "accepted": "10.1524/hzhz.1961.193.jg.xiv",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1524/hzhz.1961.193.jg.xiv",
+     "title": "Abkürzungen der Zeitschriftentitel in den Anzeigen und Nachrichten",
+     "refused": ""
+    },
+    {
+     "doi": "10.1524/hzhz.1961.192.jg.xiv",
+     "title": "Abkürzungen der Zeitschriftentitel in den Anzeigen und Nachrichten",
+     "refused": ""
+    },
+    {
+     "doi": "10.1524/hzhz.1962.195.jg.xiv",
+     "title": "Abkürzungen der Zeitschriftentitel in den Anzeigen und Nachrichten",
+     "refused": ""
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.15581/020.5.35081",
+   "ref": "[167] V. Vargas-Llopis et al., \"Estudio de patologías de materiales cerámicos de revestimiento en viviendas,\" RE, vol. 5, pp. 17-18, 1970.",
+   "accepted": "10.15581/020.5.35081",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.15581/020.5.35081",
+     "title": "Estudio de patologías de materiales cerámicos de revestimiento en viviendas",
+     "refused": ""
+    },
+    {
+     "doi": "10.14201/gredos.159705",
+     "title": "Estudio experimental y numérico de materiales cerámicos procedentes de residuos de construcción",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.33324/daya.vi15.713",
+     "title": "USO DE MATERIALES DE REVESTIMIENTO DE VIVIENDAS PATRIMONIALES EN LA CIUDAD DE CUENCA PARA GENERAR CRITERIOS DE DISEÑO IN",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.1590/s0104-12902009000500037",
+   "ref": "Calçada, L. M., Ribeiro, P. P. R., & Santos, J. D. S. (2009). Impacto das atividades preventivas de vacinação diante do surto de doenças exantemáticas, Brasil - 2006 e 2007. Saude soc., 18(suppl 1), 82-82.",
+   "accepted": "10.1590/s0104-12902009000500037",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.1590/s0104-12902009000500037",
+     "title": "Impacto das atividades preventivas de vacinação diante do surto de doenças exantemáticas, Brasil - 2006 e 2007",
+     "refused": ""
+    },
+    {
+     "doi": "10.1590/s0104-12902009000100037",
+     "title": "Impacto das Atividades Preventivas de Vacinação diante do Surto de Doenças Exantemáticas, Brasil - 2006 e 2007",
+     "refused": ""
+    },
+    {
+     "doi": "10.37774/9789275729816",
+     "title": "Manual de Microplanejamento das Atividades de Vacinação de Alta Qualidade do Programa de Vacinação. Módulo I - Introduçã",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.17102/bjrd.rub.14.2.005",
+   "ref": "[169] R. Klitgaard, \"Generative Artificial Intelligence and Universities,\" bjrd, vol. 14, no. 2, 2025.",
+   "accepted": "10.17102/bjrd.rub.14.2.005",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.17102/bjrd.rub.14.2.005",
+     "title": "Generative Artificial Intelligence and Universities",
+     "refused": ""
+    },
+    {
+     "doi": "10.1201/9781003565703-1",
+     "title": "Generative Artificial Intelligence",
+     "refused": "first author"
+    },
+    {
+     "doi": "10.1201/9781003506331-1",
+     "title": "Introduction",
+     "refused": "title too short"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.17656/jzsb.10316",
+   "ref": "University of Sulaimani, & محى الدين, د. ق. (2000). الدولة الأمنية دراسة تحليلية لماهية تطور السلطة في البلدان النامية 1991 - 2010. JZSB, 13(5), 93-130.",
+   "accepted": "10.17656/jzsb.10316",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.17656/jzsb.10316",
+     "title": "الدولة الأمنية دراسة تحليلية لماهية تطور السلطة في البلدان النامية 1991 - 2010",
+     "refused": ""
+    },
+    {
+     "doi": "10.17656/jzsb.10306",
+     "title": "المنظور الأمــــني للنظام العالمي الجديد دراسة في الأسس والآثار 1991 – 2005",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.17656/jzsb.10296",
+     "title": "آفاق تطور السلطة التشريعية في إقليم كوردستان",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.17947/kfa..69.201609.008",
+   "ref": "[171] 한상언, \"A study on Park Hak’s Life and film activities,\" filmstudies, vol. null, no. 69, pp. 227-252, 2016.",
+   "accepted": "10.17947/kfa..69.201609.008",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.17947/kfa..69.201609.008",
+     "title": "A study on Park Hak’s Life and film activities",
+     "refused": ""
+    },
+    {
+     "doi": "10.17947/kfa..66.201512.009",
+     "title": "A study of Lee Phil-woo’s early activities",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.17947/kfa..70.201612.006",
+     "title": "A Study on the Establishment and Evolution of Daejeongkwan",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.21315/mjms2021.28.2.2",
+   "ref": "Bujang, M. A. (2021). A Step-by-Step Process on Sample Size Determination for Medical Research. MJMS, 28(2), 15-27.",
+   "accepted": "10.21315/mjms2021.28.2.2",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.21315/mjms2021.28.2.2",
+     "title": "A Step-by-Step Process on Sample Size Determination for Medical Research",
+     "refused": ""
+    },
+    {
+     "doi": "10.4324/9781003205333-11",
+     "title": "A Priori Power Analysis: What Sample Size Do I Need?",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.4324/9781003546016-38",
+     "title": "Sample Size",
+     "refused": "title too short"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.21474/ijar01/13997",
+   "ref": "[173] Department of Oncology and Nuclear Medicine, Faculty of Medicine, Ain Shams University. et al., \"FAILURE MODE AND EFFECT ANALYSIS FOR THREE DIMENSIONAL RADIOTHERAPY AT AIN SHAMS UNIVERSITY HOSPITAL,\" IJAR, vol. 9, no. 12, pp. 971-983, 2021.",
+   "accepted": "10.21474/ijar01/13997",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.21474/ijar01/13997",
+     "title": "FAILURE MODE AND EFFECT ANALYSIS FOR THREE DIMENSIONAL RADIOTHERAPY AT AIN SHAMS UNIVERSITY HOSPITAL",
+     "refused": ""
+    },
+    {
+     "doi": "10.55133/eji.280309",
+     "title": "Aspergillus fumigatus sensitization among asthma COPD overlap patients",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.55133/eji.290309",
+     "title": "Neutrophil Respiratory Burst: an immunological indicator of post stroke infection",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.2169/internalmedicine.4767-24",
+   "ref": "Mitsutake, A., Matsukawa, T., Hino, R., Fujino, G., Sakai, Y., & Mitsui, J. (2025). Clinical and Genetic Analyses of SPG7 in Japanese Patients with Undiagnosed Ataxia. Intern. Med., 64(15), 2290-2294.",
+   "accepted": "10.2169/internalmedicine.4767-24",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.2169/internalmedicine.4767-24",
+     "title": "Clinical and Genetic Analyses of SPG7 in Japanese Patients with Undiagnosed Ataxia",
+     "refused": ""
+    },
+    {
+     "doi": "10.2169/internalmedicine.6436-25",
+     "title": "Reply to the Letter Regarding \"Clinical and Genetic Analyses of SPG7 in Japanese Patients with Undiagnosed Ataxia\"",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1007/s12311-021-01329-5",
+     "title": "Frequency of FMR1 Premutation Alleles in Patients with Undiagnosed Cerebellar Ataxia and Multiple System Atrophy in the ",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.2222/jsv.47.77",
+   "ref": "[175] T. Yamashita, S. Yamano, and K. Fujinaga, \"Induction and suppression of apoptosis by adenovirus genes.,\" Uirusu, vol. 47, no. 1, pp. 77-87, 1997.",
+   "accepted": "10.2222/jsv.47.77",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.2222/jsv.47.77",
+     "title": "Induction and suppression of apoptosis by adenovirus genes.",
+     "refused": ""
+    },
+    {
+     "doi": "10.1128/jvi.73.12.10095-10103.1999",
+     "title": "Induction of Transformation and p53-Dependent Apoptosis by Adenovirus Type 5 E4orf6/7 cDNA",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.2222/jsv.47.69",
+     "title": "Induction of apoptosis by influenza virus infection.",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.2307/2259014",
+   "ref": "Walker, T. G., & van Steenis, C. G. G. J. (1974). The Mountain Flora of Java.. The Journal of Ecology, 62(2), 666.",
+   "accepted": "10.2307/2259014",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.2307/2259014",
+     "title": "The Mountain Flora of Java.",
+     "refused": ""
+    },
+    {
+     "doi": "10.1163/9789047418689",
+     "title": "Mountain flora of Java, 2nd edition",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1163/9789004631120",
+     "title": "Mountain flora of Java, selected, arranged, described, and discussed",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.2307/313586",
+   "ref": "[177] L. E. Cannon, and B. Q. Morgan, \"Ilse Leskien, Schuld and Other Stories,\" The Modern Language Journal, vol. 1, no. 3, pp. 113, 1916.",
+   "accepted": "10.2307/313586",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.2307/313586",
+     "title": "Ilse Leskien, Schuld and Other Stories",
+     "refused": ""
+    },
+    {
+     "doi": "10.2307/323665",
+     "title": "Ilse Aichinger: Selected Short Stories and Dialoge",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1111/j.1540-4781.1916.tb03250.x",
+     "title": "REVIEWS",
+     "refused": "title too short"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.23671/vnc.2018.67.15196",
+   "ref": "ГУТИЕВА, Э., & САТЦАЕВ, Э. (2018). ETYMOLOGICAL APPROACH TO THE OSSETIAN LEXEME БÆХ / BÆH. Известия СОИГСИ(28(67)).",
+   "accepted": "10.23671/vnc.2018.67.15196",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.23671/vnc.2018.67.15196",
+     "title": "ETYMOLOGICAL APPROACH TO THE OSSETIAN LEXEME БÆХ / BÆH",
+     "refused": ""
+    },
+    {
+     "doi": "10.23671/vnc.2018.69.22429",
+     "title": "TRANSFORMATION OF THE FLEXIA IN THE OSSETIAN LANGUAGE",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.46698/vnc.2021.80.41.005",
+     "title": "OSSETIAN-BALOCH ISOGLOSSES",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.23877/ms.ts.25.002",
+   "ref": "[179] A. Sukhikh et al., \"Regeneration process of heat pump, operating on mixture coolant. Numerical and physical researches of efficiency,\" Mod. Sci. Res. Ids. Rslt. Technol., vol. 7, no. 1, pp. 12-21, 2016.",
+   "accepted": "10.23877/ms.ts.25.002",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.23877/ms.ts.25.002",
+     "title": "Regeneration process of heat pump, operating on mixture coolant. Numerical and physical researches of efficiency",
+     "refused": ""
+    },
+    {
+     "doi": "10.23877/ms.ts.4.001",
+     "title": "Power plant burning technology development",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.23877/ms.ts.25.010",
+     "title": "Steel heaters with implanted titanium",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.2458/jcrae.4953",
+   "ref": "Edwards, D. C. (2019). Coloring in the Space. Journal of Cultural Research in Art Education, 36(2).",
+   "accepted": null,
+   "status": null,
+   "candidates": [
+    {
+     "doi": "10.2458/jcrae.4953",
+     "title": "Coloring in the Space",
+     "refused": "title too short"
+    },
+    {
+     "doi": "10.2458/jcrae.4937",
+     "title": "American History Elevator Pitch",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.2458/jcrae.4947",
+     "title": "Editorial: Whiteness and Art Education",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.2472/jsms.64.141",
+   "ref": "[181] R. MATSUZAKI, \"Technique of Numerical Simulation for Composite Materials,\" J. Soc. Mat. Sci., Japan, vol. 64, no. 2, pp. 141-146, 2015.",
+   "accepted": "10.2472/jsms.64.141",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.2472/jsms.64.141",
+     "title": "Technique of Numerical Simulation for Composite Materials",
+     "refused": ""
+    },
+    {
+     "doi": "10.2472/jsms.64.235",
+     "title": "Technique of Numerical Simulation for Composite Materials",
+     "refused": "first author"
+    },
+    {
+     "doi": "10.2472/jsms.64.424",
+     "title": "Technique of Numerical Simulation for Composite Materials",
+     "refused": "first author"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.2495/eq-v8-n1-60-72",
+   "ref": "Malakouti, S. M. (2023). Prediction of wind speed and power with lightgbm and grid search: Case study based on SCADA system in Turkey. Int. J. EQ, 8(1), 60-72.",
+   "accepted": "10.2495/eq-v8-n1-60-72",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.2495/eq-v8-n1-60-72",
+     "title": "Prediction of wind speed and power with lightgbm and grid search: Case study based on SCADA system in Turkey",
+     "refused": ""
+    },
+    {
+     "doi": "10.18280/ijepm.080105",
+     "title": "Prediction of Wind Speed and Power with LightGBM and Grid Search: Case Study Based on Scada System in Turkey",
+     "refused": ""
+    },
+    {
+     "doi": "10.1016/j.cscee.2023.100351",
+     "title": "Improving the prediction of wind speed and power production of SCADA system with ensemble method and 10-fold cross-valid",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.26754/ojs_artigrama/artigrama.2019348212",
+   "ref": "[183] A. Hernández Martínez, and J. C. Lozano López, \"Los “patrimonios incómodos”, a debate en el foro Clave de bóveda,\" Artigrama, no. 34, pp. 513-517, 2019.",
+   "accepted": "10.26754/ojs_artigrama/artigrama.2019348212",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.26754/ojs_artigrama/artigrama.2019348212",
+     "title": "Los “patrimonios incómodos”, a debate en el foro Clave de bóveda",
+     "refused": ""
+    },
+    {
+     "doi": "10.26754/ojs_artigrama/artigrama.2019348211",
+     "title": "Pasado y presente. Toledo y el vestigio patrimonial recuperado en clave de modernidad",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.26754/ojs_artigrama/artigrama.1993107776",
+     "title": "Escenografías para el culto: los monumentos de Semana Santa en el siglo XIX",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.32838/2663-6069/2019.2-2/23",
+   "ref": "International University of Economics and Humanities academician Stepan Demianchuk, & Nazarets, V. M. (2019). TYPES OF INTRATEXTUAL ADDRESSEE IN THE TEXTS OF UKRAINIAN ADRESSED LYRICS OF THE 19TH – 20TH CENTURIES. Scientific notes of Taurida National V.I. Vernadsky University, series Philology. Social Communications, 30(69)(2), 117-121.",
+   "accepted": "10.32838/2663-6069/2019.2-2/23",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.32838/2663-6069/2019.2-2/23",
+     "title": "TYPES OF INTRATEXTUAL ADDRESSEE IN THE TEXTS OF UKRAINIAN ADRESSED LYRICS OF THE 19TH – 20TH CENTURIES",
+     "refused": ""
+    },
+    {
+     "doi": "10.32838/2663-6069/2020.1-4/17",
+     "title": "SEMANTIC MODELS OF UKRAINAN POETOLOGICAL LYRICS OF 19th – 20th CENTURIES",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.32838/2663-6069/2019.2-1",
+     "title": "",
+     "refused": "title too short"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.3390/ijtpp8040053",
+   "ref": "[185] O. Sjögren et al., \"Fan Stage Design and Performance Optimization for Low Specific Thrust Turbofans,\" IJTPP, vol. 8, no. 4, pp. 53, 2023.",
+   "accepted": "10.3390/ijtpp8040053",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.3390/ijtpp8040053",
+     "title": "Fan Stage Design and Performance Optimization for Low Specific Thrust Turbofans",
+     "refused": ""
+    },
+    {
+     "doi": "10.3390/ijtpp8020012",
+     "title": "Optimization, Control, and Design of Arbitrarily Shaped Fan Arrays",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.21236/ada093953",
+     "title": "Prediction and Evaluation of Thrust Augmenting Ejector Performance at the Conceptual Design Stage",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.3390/ma15155414",
+   "ref": "Yuan, J., Luo, L., Zheng, Y., Yu, S., Shi, J., & Wang, J. (2022). Analysis of The Working Performance of Large Curvature Prestressed Concrete Box Girder Bridges. Materials, 15(15), 5414.",
+   "accepted": "10.3390/ma15155414",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.3390/ma15155414",
+     "title": "Analysis of The Working Performance of Large Curvature Prestressed Concrete Box Girder Bridges",
+     "refused": ""
+    },
+    {
+     "doi": "10.1038/s41598-025-91172-z",
+     "title": "Computational analysis of curved prestressed concrete box-girder bridges using finite element method",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1061/40691(2003)19",
+     "title": "Experimental Studies of Prestressed Concrete Box-Girder Bridges with Corrugated Steel Webs",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.3406/pfa.1989.2174",
+   "ref": "[187] B. Charlot, \"L’ethnographie de l’école dans les travaux britanniques,\" pfa, vol. 18, no. 1, pp. 87-106, 1989.",
+   "accepted": "10.3406/pfa.1989.2174",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.3406/pfa.1989.2174",
+     "title": "L’ethnographie de l’école dans les travaux britanniques",
+     "refused": ""
+    },
+    {
+     "doi": "10.3406/pfa.1990.2197",
+     "title": "Pour introduire à l’ethnographie de l’école",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.3406/pfa.1989.2816",
+     "title": "Les sciences et l’éducation en France, histoire et réalité, de Louis Marmoz. EAP, 1988.",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.35794/jmbi.v10i2.49523",
+   "ref": "Herlina, Firmansyah, R., Harjanto, A. P., & Hartono, R. (2023). ANALYSIS OF THE READINESS FOR CHANGES IN THE FINANCIAL SYSTEM OF PUBLIC SERVICE AGENCY STATE UNIVERSITY (BLU) BECOME PTN LEGAL ENTITY (PTNBH) (STUDY AT UNIVERSITAS NEGERI SEMARANG. JMBI UNSRAT, 10(2), 1472-1485.",
+   "accepted": "10.35794/jmbi.v10i2.49523",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.35794/jmbi.v10i2.49523",
+     "title": "ANALYSIS OF THE READINESS FOR CHANGES IN THE FINANCIAL SYSTEM OF PUBLIC SERVICE AGENCY STATE UNIVERSITY (BLU) BECOME PTN",
+     "refused": ""
+    },
+    {
+     "doi": "10.35794/jmbi.v10i2.49519",
+     "title": "ANALISIS PENERIMAAN SISTEM (MYUNNES-KEUANGAN) DENGAN PENDEKATAN TECHNOLOGY ACCEPTANCE MODEL (TAM) PADA UNIVERSITAS NEGER",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.53494/jira.v10i2.475",
+     "title": "Analysis Of The Financial Management Performance Of Legal Entity State Universities (Case Study At Universitas Negeri Se",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.35940/ijeat.e9765.069520",
+   "ref": "[189] Associate Professor, Drainage Research Institute (DRI), National Water Research Center, Delta Barrages, Cairo Egypt. et al., \"Application of Remote Sensing and Geo Statistical Analysis for Soil Salinity Monitoring in Tina Plain Area of Egypt,\" IJEAT, vol. 9, no. 5, pp. 851-859, 2020.",
+   "accepted": "10.35940/ijeat.e9765.069520",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.35940/ijeat.e9765.069520",
+     "title": "Application of Remote Sensing and Geo Statistical Analysis for Soil Salinity Monitoring in Tina Plain Area of Egypt",
+     "refused": ""
+    },
+    {
+     "doi": "10.5027/jnrd.v5i0.11",
+     "title": "Estimating the impact of air temperature and relative humidity change on the water quality of Lake Manzala, Egypt",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.35940/ijeat.d6757.049420",
+     "title": "Mapping Solar Pond by GIS and Analytic Hierarchy Process",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.36912/mpad.2020.102",
+   "ref": "El-Husseini, D. M. (2020). Cognitive and Behavioral Treatment of Addiction: Programs and Efficiency. mpad, Egypt Institute Journal vol.5(17), 265-297.",
+   "accepted": "10.36912/mpad.2020.102",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.36912/mpad.2020.102",
+     "title": "Cognitive and Behavioral Treatment of Addiction: Programs and Efficiency",
+     "refused": ""
+    },
+    {
+     "doi": "10.36912/mpad.2020.90",
+     "title": "Informality between Tyranny of Power and Silence of Society",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.36912/mpad.2020.96",
+     "title": "Methodological Controls for Studying Public Policies",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.3724/sp.j.1006.2018.00463",
+   "ref": "[191] Z. PENG et al., \"Protoplast Isolation and Fusion Induced by PEG with Leaves and Roots of Tea Plant (Camellia sinensis L. O. Kuntze),\" Acta Agronom Sin, vol. 44, no. 3, pp. 463-470, 2017.",
+   "accepted": "10.3724/sp.j.1006.2018.00463",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.3724/sp.j.1006.2018.00463",
+     "title": "Protoplast Isolation and Fusion Induced by PEG with Leaves and Roots of Tea Plant (Camellia sinensis L. O. Kuntze)",
+     "refused": ""
+    },
+    {
+     "doi": "10.1186/s13007-023-01120-z",
+     "title": "A highly efficient protocol for isolation of protoplast from China, Assam and Cambod types of tea plants [Camellia sinen",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1186/s13007-024-01176-5",
+     "title": "Correction: A highly efficient protocol for isolation of protoplast from China, Assam and Cambod types of tea plants [Ca",
+     "refused": "notice"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.3998/15499139.0003.146",
+   "ref": "Analco, C. (2012). The Journey of Poetry. Deaf Studies Digital Journal, 3(0).",
+   "accepted": null,
+   "status": null,
+   "candidates": [
+    {
+     "doi": "10.3998/15499139.0003.146",
+     "title": "The Journey of Poetry",
+     "refused": "title too short"
+    },
+    {
+     "doi": "10.3998/dsdj.15499139.0002.017",
+     "title": "Snare of the Arrow",
+     "refused": "title too short"
+    },
+    {
+     "doi": "10.3998/15499139.0003.140",
+     "title": "Deafhood: The Journey",
+     "refused": "title too short"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.4049/jimmunol.119.4.1316",
+   "ref": "[193] M. A. Arnaout et al., \"Complement Activation in Semisolid Media: Insolubilization of Alternative Pathway Convertases in Agar Gels with C3 Nephritic Factor-Containing Sera,\" The Journal of Immunology, vol. 119, no. 4, pp. 1316-1320, 1977.",
+   "accepted": "10.4049/jimmunol.119.4.1316",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.4049/jimmunol.119.4.1316",
+     "title": "Complement Activation in Semisolid Media: Insolubilization of Alternative Pathway Convertases in Agar Gels with C3 Nephr",
+     "refused": ""
+    },
+    {
+     "doi": "10.4049/jimmunol.116.6.1730.c",
+     "title": "Isolation of Alternative Pathway C3 Convertases Formed in the Presence of C3 Nephritic Factor (C3NeF)",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.4049/jimmunol.122.1.34",
+     "title": "Activation of the Classical Complement Pathway by Nephritic Factor Bound to the Alternative Pathway C3/C5 Convertase",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.4055/jkoa.2017.52.3.264",
+   "ref": "Ahn, Y. J., Im, S. H., Yang, B. K., Yi, S. R., Lee, Y. H., & Kwon, J. (2017). Locating Femoral Insertion of Superficial Medial Collateral Ligament and Posterior Oblique Ligament Using Adjacent Structures: Magnetic Resonance Imaging Study. J Korean Orthop Assoc, 52(3), 264.",
+   "accepted": "10.4055/jkoa.2017.52.3.264",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.4055/jkoa.2017.52.3.264",
+     "title": "Locating Femoral Insertion of Superficial Medial Collateral Ligament and Posterior Oblique Ligament Using Adjacent Struc",
+     "refused": ""
+    },
+    {
+     "doi": "10.4055/jkoa.2024.59.6.415",
+     "title": "Comparison of Subperiosteal Elevation and Multiple Needle Puncturing of Superficial Medial Collateral Ligament during Li",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.1186/s13018-017-0602-3",
+     "title": "An anatomical-like triangular-vector ligament reconstruction for the medial collateral ligament and the posterior obliqu",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.47080/jumerita.v2i02.2255",
+   "ref": "[195] R. I. Nabella, \"PENGARUH MOTIVASI TERHADAP KINERJA KARYAWAN YANG DIMEDIASI OLEH KEPUASAN KERJA,\" jumerita, vol. 2, no. 02, pp. 215-226, 2022.",
+   "accepted": "10.47080/jumerita.v2i02.2255",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.47080/jumerita.v2i02.2255",
+     "title": "PENGARUH MOTIVASI TERHADAP KINERJA KARYAWAN YANG DIMEDIASI OLEH KEPUASAN KERJA",
+     "refused": ""
+    },
+    {
+     "doi": "10.34308/eqien.v11i02.911",
+     "title": "PENGARUH BUDAYA ORGANISASI, KEPEMIMPINAN TRANSFORMASIONAL TERHADAP KINERJA KARYAWAN DAN KEPUASAN KERJA DIMEDIASI OLEH MO",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.62668/ecotechnopreneur.v5i2.2609",
+     "title": "PENGARUH MOTIVASI KERJA DAN WORK LIFE BALANCE TERHADAP KINERJA PEGAWAI YANG DIMEDIASI OLEH KEPUASAN KERJA (STUDI PADA RS",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.51979/kssls.2012.12.50.339",
+   "ref": "Choi, Y. J., & Kim, H. R. (2012). The IPA on the Taekwondo Gymnasium Selection Attributes of Taekwondo Trainees` Parents. KSSLS, 50, 339-352.",
+   "accepted": "10.51979/kssls.2012.12.50.339",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.51979/kssls.2012.12.50.339",
+     "title": "The IPA on the Taekwondo Gymnasium Selection Attributes of Taekwondo Trainees` Parents",
+     "refused": ""
+    },
+    {
+     "doi": "10.51979/kssls.2012.05.48.183",
+     "title": "Impacts of the Selection Properties of the Parents of Taekwondo Trainees on the Satisfaction, Intention to Continue and ",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.46669/kss.2023.21.2.046",
+     "title": "A Study on the Taekwondo Uniform Selection Attributes of Taekwondo Poomsae Player Using the IPA Analysis",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.52058/2786-6300-2023-3(9)-50-62",
+   "ref": "[197] К. Краус, Н. Краус, and О. Манжура, \"СТРАТЕГІЧНІ ОРІЄНТИРИ ІННОВАЦІЙНОГО РОЗВИТКУ ТА УПРАВЛІНСЬКІ РІШЕННЯ В ЕНЕРГЕТИЧНІЙ ГАЛУЗІ УКРАЇНИ,\" АПСН, no. 3(9), 2023.",
+   "accepted": "10.52058/2786-6300-2023-3(9)-50-62",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.52058/2786-6300-2023-3(9)-50-62",
+     "title": "СТРАТЕГІЧНІ ОРІЄНТИРИ ІННОВАЦІЙНОГО РОЗВИТКУ ТА УПРАВЛІНСЬКІ РІШЕННЯ В ЕНЕРГЕТИЧНІЙ ГАЛУЗІ УКРАЇНИ",
+     "refused": ""
+    },
+    {
+     "doi": "10.32782/2524-0072/2021-28-37",
+     "title": "СУСПІЛЬСТВО 5.0 НА БАЗІ РОЗВИТКУ ІННОВАЦІЙНОГО УНІВЕРСИТЕТУ ТА ЦИФРОВОГО ПІДПРИЄМНИЦТВА",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.54929/2786-5738-2023-7-04-03",
+     "title": "Використання інформації та фінансової звітності в ході аналізу інноваційно-інвестиційної діяльності підприємства",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.5897/ajbm2015.7840",
+   "ref": "Eliasu, I., Abdul Razak, A., & Jatuat, W. (2016). State of academic facilities and its influence on teachers job stress in Tamale polytechnic. Afr. J. Bus. Manage., 10(2), 24-31.",
+   "accepted": "10.5897/ajbm2015.7840",
+   "status": "clean",
+   "candidates": [
+    {
+     "doi": "10.5897/ajbm2015.7840",
+     "title": "State of academic facilities and its influence on teachers job stress in Tamale polytechnic",
+     "refused": ""
+    },
+    {
+     "doi": "10.5897/ajbm2015.7978",
+     "title": "Do marketing margins determine local leafy vegetables marketing in the Tamale Metropolis?",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.5897/ajbm11.1702",
+     "title": "Measuring job satisfaction, motivation and health issues of secondary school teachers in Pakistan",
+     "refused": "title not in the reference"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.5962/p.411482",
+   "ref": "[199] E. Miętkiewski, \"Od Redakcji,\" Szczecińskie Roczniki Naukowe, vol. 1, no. 1, pp. 7-8, 1986.",
+   "accepted": null,
+   "status": null,
+   "candidates": [
+    {
+     "doi": "10.5962/p.411490",
+     "title": "Od Redakcji",
+     "refused": "title too short"
+    },
+    {
+     "doi": "10.5962/p.411482",
+     "title": "Od Redakcji",
+     "refused": "title too short"
+    },
+    {
+     "doi": "10.5962/p.411498",
+     "title": "Od Redakcji",
+     "refused": "title too short"
+    }
+   ]
+  },
+  {
+   "group": "control",
+   "doi": "10.7202/1078697ar",
+   "ref": "Jérôme, L. (2020). Éditorial. Recherches amérindiennes au Québec, 50(1), 3.",
+   "accepted": null,
+   "status": null,
+   "candidates": [
+    {
+     "doi": "10.7202/1078697ar",
+     "title": "Éditorial",
+     "refused": "title too short"
+    },
+    {
+     "doi": "10.7202/1088582ar",
+     "title": "Politiques de relocalisation, expériences de déportation",
+     "refused": "title not in the reference"
+    },
+    {
+     "doi": "10.7202/1088598ar",
+     "title": "L’archéologie à Recherches amérindiennes au Québec",
+     "refused": "title not in the reference"
+    }
+   ]
+  }
+ ]
+}

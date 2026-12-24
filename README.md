@@ -31,7 +31,7 @@ research: `docs/RESEARCH_PILOT.md`.
 An Obsidian vault instead of folders: `alter permissions vault on --path <vault> --provider claude-cli`
 (notes with `private: true` or tagged `private`, and `#private` sections, are never read). New papers for a watch: `alter research papers <watch id> on`.
 Is anything your library cites retracted? `alter research scan ~/Zotero/storage` answers with no setup and no
-model (only DOIs go to Crossref); or paste a reference list at https://mayank-site-orcin.vercel.app/check.html.
+model (only DOIs go to Crossref); or paste a reference list, with or without DOIs, at https://mayank-site-orcin.vercel.app/check.html.
 No Claude Code? Add `--provider local --model llama3.1` (Ollama, notes stay on this computer) or
 `--provider openai --model …` to `research test` and `research watch`, after `alter research allow` for that provider.
 The full guide: `docs/HYPOTHESIS_TESTING.md`.

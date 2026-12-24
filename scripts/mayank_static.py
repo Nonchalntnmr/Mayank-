@@ -13,7 +13,7 @@ it, and writes:
     check.html         paste a reference list: its DOIs checked for retractions with Crossref, in the browser
                        (static/check.js; nothing goes through this site)
     static/*.js        the renderer, unchanged
-    static/og.jpg      the link-preview image; static/demo.mp4, the clip on the why page
+    static/og.jpg      the link-preview image (static/check-og.jpg: check.html's, from make_check_og.cjs); static/demo.mp4, the clip on the why page
                        (both made from a build by scripts/mayank_site/capture.mjs, and kept in the repo)
     data/field.json    the field, exactly as /v1/mayank/field returned it
     data/replay.json   the audit events of the recorded actions, with their timing, replayed as a loop
@@ -157,6 +157,30 @@ EVIDENCE_FILES = ("live-writing-v2.json", "live-writing.json", "code-mutation.js
                   "live-code-hard.json", "live-code-overlap.json", "live-grounded.json", "live-grounded-recheck.json")
 
 
+def check_numbers(repo: Path) -> dict[str, str]:
+    """check.html's measured claims, computed from experiments/retractions when the site is built (never typed by
+    hand): the blind DOI measurement (results.json) and the matching of references without a DOI
+    (titles-results.json, TITLES_PROTOCOL.md). A worse rerun changes the sentence, not only the numbers."""
+    d = repo / "experiments" / "retractions"
+    doi = json.loads((d / "results.json").read_text())
+    titles = json.loads((d / "titles-results.json").read_text())["score"]
+    frac = lambda v: tuple(int(x) for x in (v.split("/") if isinstance(v, str) else v))   # "99/100" or [99, 100]
+    rec, fp = frac(doi["recall"]), frac(doi["false_retracted_alerts"])
+    trec, tfp, wrong = frac(titles["retracted_alerted"]), frac(titles["controls_alerted_retracted"]), frac(titles["wrong_doi_accepted"])
+    none = lambda k: "none" if k == 0 else str(k)
+    wrong_s = f"{none(wrong[0])} matched to the wrong paper" if wrong[0] != 1 else "1 matched to the wrong paper"
+    false = fp[0] + tfp[0]
+    proof = (f"{rec[0]} of {rec[1]} retracted papers caught by DOI, and {trec[0]} of {trec[1]} cited without one; "
+             + (f"not one of the {fp[1]} unretracted papers flagged" if not false else f"{false} unretracted papers wrongly flagged"))
+    sentence = (f"Cited without a DOI, the same papers, written as IEEE and APA references, were matched by title "
+                f"under rules fixed before the test: {trec[0]} of {trec[1]} retracted papers flagged, {none(tfp[0])} of "
+                f"{tfp[1]} controls called retracted, {wrong_s} out of {wrong[1]} "
+                f"(<a href=\"{SOURCE_URL}/blob/main/experiments/retractions/TITLES_RESULTS.md\">the protocol and every miss</a>). "
+                "Those references were built from Crossref’s own records; real ones abbreviate and misspell, so expect "
+                "fewer matches, and every match says so on the page.")
+    return {"PROOF": proof, "TITLES": sentence}
+
+
 def evidence_numbers(repo: Path) -> dict[str, object]:
     """The evidence page's figures, and the sentences that depend on them, computed from the live result files in
     experiments/mayank_kernel when the site is built: never typed by hand, so the page cannot say more than the files
@@ -276,17 +300,17 @@ def build(out: Path, field: dict, replay: dict, site: str = SITE_URL, credit: st
     assert "@@" not in evidence, "mayank_static: evidence.html has a placeholder left"
     (out / "evidence.html").write_text(evidence)
     check_page = (SITE_DIR / "check.html").read_text()     # the reference-list retraction check, in the browser
-    for key, value in {"STYLE": style, "SITE": site, "SOURCE": SOURCE_URL, "VERSION": version,
+    for key, value in {**check_numbers(REPO), "STYLE": style, "SITE": site, "SOURCE": SOURCE_URL, "VERSION": version,
                        "CREDIT": f"<span>created by {html.escape(credit)}</span>" if credit else ""}.items():
         check_page = check_page.replace(f"@@{key}@@", str(value))
     assert "@@" not in check_page, "mayank_static: check.html has a placeholder left"
     (out / "check.html").write_text(check_page)
     shutil.copyfile(SITE_DIR / "check.js", out / "static" / "check.js")
-    media = [SITE_DIR / "og.jpg"] + ([video] if video else [])
+    media = [SITE_DIR / "og.jpg", SITE_DIR / "check-og.jpg"] + ([video] if video else [])
     for m in media:
         if m.is_file():
             shutil.copyfile(m, out / "static" / m.name)
-    missing = [p.name for p in (SITE_DIR / "og.jpg",) if not p.is_file()] + ([] if video else ["demo.mp4"])
+    missing = [p.name for p in (SITE_DIR / "og.jpg", SITE_DIR / "check-og.jpg") if not p.is_file()] + ([] if video else ["demo.mp4"])
     if missing:
         print(f"mayank_static: warning: no {', '.join(missing)} in {SITE_DIR.relative_to(REPO)}: "
               "make them from this build with scripts/mayank_site/capture.mjs", file=sys.stderr)

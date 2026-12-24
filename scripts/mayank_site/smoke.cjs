@@ -24,6 +24,46 @@ const url = process.argv[2], credit = process.env.MAYANK_CREDIT || "";
 const checks = [], timings = {};
 const ok = (name, pass, detail) => checks.push({ name, pass: !!pass, ...(detail === undefined ? {} : { detail }) });
 
+// check.html end to end against a fake Crossref (the smoke test never asks the real one): the example list plus a DOI
+// Crossref does not know and a reference nothing matches. Expected: the two DOIs and the title match flagged, the
+// unknown DOI and the unmatched reference listed as not checked (never counted clean), and a summary to copy.
+const LACOUR = { DOI: "10.1126/science.1256151", title: ["RETRACTED: When contact changes minds: An experiment on transmission of support for gay equality"],
+  author: [{ family: "LaCour", given: "Michael J." }], issued: { "date-parts": [[2014, 12, 12]] },
+  "updated-by": [{ DOI: "10.1126/science.aac6638", type: "retraction", label: "Retraction", source: "retraction-watch", updated: { "date-parts": [[2015, 6, 5]] } }] };
+function fakeCrossref(u) {
+  const q = new URL(u).searchParams, rd = { DOI: "", title: [""], "updated-by": [{ DOI: "10.1/n", type: "retraction", label: "Retraction", source: "publisher", updated: { "date-parts": [[2014, 7, 2]] } }] };
+  if (q.get("filter")) return q.get("filter").split(",").map(f => f.slice(4)).filter(d => !d.includes("doesnotexist"))
+    .map(d => /lancet|s0140|nature12968/.test(d) ? { ...rd, DOI: d, title: ["RETRACTED: a paper " + d] } : { DOI: d, title: ["fine"] });
+  const ref = q.get("query.bibliographic") || "";
+  return /LaCour/.test(ref) ? [LACOUR] : [{ DOI: "10.5/other", title: ["Something else entirely about another topic"], author: [{ family: "Nobody" }] }];
+}
+async function checkJourney(browser, href) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await ctx.newPage();
+  const asked = [];
+  await page.route("https://api.crossref.org/**", r => { asked.push(r.request().url());
+    r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ message: { items: fakeCrossref(r.request().url()) } }) }); });
+  await page.route(u => !u.href.startsWith(new URL(href).origin) && !u.href.startsWith("https://api.crossref.org/"), r => r.abort());
+  await page.addInitScript(() => { window.__copied = null; Object.defineProperty(navigator, "clipboard", { value: { writeText: async t => { window.__copied = t; } } }); });
+  const errors = []; page.on("pageerror", e => errors.push(String(e)));
+  await page.goto(href, { waitUntil: "load" });
+  await page.click("#example");
+  await page.fill("#refs", (await page.inputValue("#refs")) + "\nFake. doi:10.5555/doesnotexist\nNobody Z. An unpublished manuscript about tides. 2023.");
+  ok("check.html counts DOIs and references without one", /4 DOIs and 2 references without one found/.test(await page.textContent("#found")), await page.textContent("#found"));
+  await page.click("#run");
+  await page.waitForFunction(() => /Checked/.test(document.querySelector("#status").textContent), null, { timeout: 30000 });
+  const status = await page.textContent("#status"), out = await page.textContent("#out");
+  ok("check.html: 4 of 6 checked, 3 retracted, 2 not checked", /Checked 4 of 6 references/.test(status) && /3 retracted/.test(status) && /2 not checked/.test(status), status);
+  ok("check.html: a reference without a DOI is matched by title, and says so", /When contact changes minds/.test(out) && /matched by title/.test(out));
+  ok("check.html: an unknown DOI and an unmatched reference are listed as not checked", /Not in Crossref/.test(out) && /10\.5555\/doesnotexist/.test(out) && /No sure match/.test(out));
+  ok("check.html: Crossref asked once a second, 1 batch then 2 searches", asked.length === 3 && /filter=/.test(asked[0]) && asked.slice(1).every(a => /query\.bibliographic=/.test(a)), asked.length);
+  await page.click("#copy");
+  const copied = await page.evaluate(() => window.__copied);
+  ok("check.html: the results can be copied", copied && /3 retracted/.test(copied) && /\[matched by title\]/.test(copied) && copied.includes("/check.html"), (copied || "").slice(0, 120));
+  ok("check.html: no page errors", errors.length === 0, errors.slice(0, 3));
+  await ctx.close();
+}
+
 async function open(browser, viewport) {
   const page = await browser.newPage({ viewport });
   const errors = [], offsite = [], origin = new URL(url).origin;
@@ -139,10 +179,12 @@ async function explore(page, text) {
       await q.waitForTimeout(600);
       const pv = await q.evaluate(() => window.__csp);
       ok(`${name}: headers, and the CSP blocks nothing`, r && r.ok() && headersOk(r.headers()) && pv.length === 0, pv.slice(0, 3));
-      if (name === "check.html")   // the reference-list check finds DOIs in the browser (no request is made here)
+      if (name === "check.html") {  // the reference-list check finds DOIs in the browser (no request is made here)
         ok("check.html finds the DOIs in a reference list", await q.evaluate(() => window.__check && window.__check.ready &&
           JSON.stringify(window.__check.extract("Lancet. doi:10.1016/S0140-6736(97)11096-0. Nature 10.1038/nat-\nure12968")) ===
           JSON.stringify(["10.1016/s0140-6736(97)11096-0", "10.1038/nature12968"])));
+        await checkJourney(browser, new URL(name, url).href);
+      }
       await q.close();
     }
     // ---- phone
