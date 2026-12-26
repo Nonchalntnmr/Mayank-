@@ -19,6 +19,8 @@ controller each form gives it (formGoal), with synthetic hands in each pose and 
   record inside keeps it; an open hand, moving away, or holding the field closes it;
 - tuning: a sensitivity per kind of move, smoothing (with the camera's follow time), the still zone, pinch firmness,
   the hand that points, spin and the lens, each kept in range, the defaults exactly as measured;
+- the drawn hand is where the hand is on every drawn frame, also between two pictures from the camera, while the view
+  turns after a hold, flies or spins on (the page's own functions and renderer, without a graphics card);
 - each form's physics: worlds turn, the body turns and is travelled along, diagrams pan like a map and never turn."""
 import shutil
 import subprocess
@@ -582,6 +584,74 @@ assert.ok(Math.abs(ndc(lean, [0.5, 0, 0])[0] - ndc(plain, [0.5, 0, 0])[0]) < 1e-
 assert.ok(Math.abs(ndc(lean, near)[0]) <= Math.abs(ndc(plain, near)[0]) + 1e-9, "and draws what is in front of it nearer");
 console.log("head view ok");
 """
+
+DRAWN_SCRIPT = r"""
+import assert from "node:assert/strict";
+import { mul, project } from "./gl.mjs";
+import { CAM, R, STARK, camRender, easeCamera } from "./page.mjs";
+const DT = 1 / 60, W = R.canvas.clientWidth, H = R.canvas.clientHeight;
+const HAND = Array.from({ length: 21 }, (_, k) => [0.55 + 0.012 * (k % 5), 0.62 - 0.02 * k, 0.01 * (k % 3)]);   // 21 landmarks, held still
+const PALM = [0, 1].map(i => [0, 5, 9, 13, 17].reduce((s, k) => s + HAND[k][i] / 5, 0));
+let seen = null, placed = 0;
+R.setHands = (bones, boneColor, joints) => { R.joints = joints; placed++; };
+R.clearHands = () => { R.joints = null; };
+R.drawScene = (t, view, proj) => { seen = { pv: mul(proj, view), joints: R.joints }; };
+// how far, in pixels, joint k of what this frame drew is from a landmark
+const off = (k, [x, y]) => { const [u, v] = project(seen.pv, ...seen.joints.slice(k * 3, k * 3 + 3)); return Math.hypot((u + 1) / 2 - x, ((1 - v) / 2 - y) * H / W) * W; };
+const light = () => Math.max(...HAND.map((q, k) => off(k, q))), calm = () => off(0, PALM);
+// 60 drawn frames a second and 20 pictures from the camera: the worst distance over n drawn frames
+function worst(n, far) {
+  let w = 0; placed = 0;
+  for (let i = 0; i < n; i++) {
+    if (i % 3 === 0) camRender([HAND], [true]);
+    if (CAM.goal) easeCamera(DT);                      // as the page's frame loop does
+    R.draw(i * DT, DT); w = Math.max(w, far());
+  }
+  return w;
+}
+for (const [mode, far] of [["the hand of light", light], ["the calm point", calm]]) {
+  STARK.on = far === light; R.camera.touch(); R.camera.vt = R.camera.vp = 0; CAM.goal = null;
+  assert.ok(worst(6, far) < 0.5, `${mode}, the view at rest`);
+  const c = R.camera, turned = { theta: c.theta + 0.6, phi: c.phi - 0.2, radius: c.radius * 0.7, target: [0.2, 0.1, 0] };
+  CAM.base = {}; CAM.goal = turned;
+  const eased = worst(24, far); assert.ok(eased < 1.5, `${mode} was ${eased.toFixed(0)} px from the hand while the view eased after a hold`);
+  assert.equal(placed, 24, `${mode}: placed once for each drawn frame`);
+  CAM.base = CAM.goal = null; c.frame(c.theta + 0.5, c.phi, c.radius, [0, 0, 0], 60000); c.fly.t0 -= 30000;   // half way through a flight, the fastest part
+  const step = () => { c.fly.t0 -= 400; return far(); };
+  const flew = worst(24, step); assert.ok(flew < 1.5, `${mode} was ${flew.toFixed(0)} px from the hand while the view flew`);
+  c.touch(); c.vt = 0.03;
+  const spun = worst(24, far); assert.ok(spun < 1.5, `${mode} was ${spun.toFixed(0)} px from the hand while the view spun on`);
+  camRender(null); R.draw(0, DT); assert.equal(seen.joints, null, `${mode}: no hand in view, nothing drawn`);
+}
+console.log("drawn hand ok");
+"""
+
+
+def _page_module():
+    """The page's own code for a drawn hand (mayank-app.js), as a module that runs without a page or a graphics card."""
+    app = (DASH / "mayank-app.js").read_text()
+    part = lambda a, b: app[app.index(a):app.index(b, app.index(a))]
+    return "\n".join(['import { Camera, Renderer } from "./gl.mjs"; import { BONES } from "./xr.mjs";',
+                      "const canvas = { width: 1280, height: 720, clientWidth: 1280, clientHeight: 720 }, S = { hovered: -1 };",
+                      "const $ = () => null, localGet = (k, d) => d;",
+                      "const R = Object.assign(Object.create(Renderer.prototype), { canvas, camera: new Camera(), immersive: false, mix: 1,",
+                      "  parallax: { x: 0, y: 0, z: 0 }, floorK: 0, drawMs: 0, awakenAt: null, embody: { step() {} }, resize() {}, _humanWeight: () => 0 });",
+                      part("function viewerBasis()", "function anchorForScreen("),
+                      part("const CAM = {", "// What a record bursts into:"),
+                      part("function easeCamera(dt)", "// The world point under a screen position"),
+                      "CAM.hands = { follow: 0.12 };",
+                      "export { CAM, R, STARK, camRender, easeCamera };"])
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_the_drawn_hand_stays_on_the_hand_while_the_view_moves(tmp_path):
+    shutil.copy(DASH / "mayank-gl.js", tmp_path / "gl.mjs")
+    shutil.copy(DASH / "mayank-xr.js", tmp_path / "xr.mjs")
+    (tmp_path / "page.mjs").write_text(_page_module())
+    (tmp_path / "t.mjs").write_text(DRAWN_SCRIPT)
+    r = subprocess.run(["node", str(tmp_path / "t.mjs")], capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "drawn hand ok" in r.stdout
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")

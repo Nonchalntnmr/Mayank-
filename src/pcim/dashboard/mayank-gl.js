@@ -511,6 +511,7 @@ export class Renderer {
     this.handLines = null; this.handPts = null; this.room = null;
     this.immersive = false; this.showRoom = true; this.head = { yaw: 0, pitch: -0.06 };
     this.parallax = { x: 0, y: 0, z: 0 };   // the viewer's head, for head-coupled perspective (offAxis)
+    this.onEye = null;                      // called on every drawn frame, once the camera has moved and before anything is drawn
     this.viewer = [0, 0.7, 2.45]; this.ipd = 0.064;
     this.state = gl.createTexture();
     this.layers = {}; this.lines = null; this.floor = null;
@@ -719,6 +720,7 @@ export class Renderer {
     const gl = this.gl, t0 = performance.now(), W = this.canvas.width, H = this.canvas.height;
     this.resize();
     this.camera.update(dt);
+    if (this.onEye) this.onEye();
     if (this.mix < 1) this.mix = Math.min(1, (performance.now() - this.morphStart) / this.morphMs);
     this.clock = t; this.humanW = this._humanWeight();
     this.floorK += ((this.floorOn ? 1 : 0) - this.floorK) * (1 - Math.exp(-dt / 0.35));   // the instrument floor eases in and out with the form
