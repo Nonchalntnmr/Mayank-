@@ -1,0 +1,50 @@
+{
+ "what": "The first of three live runs of pcim.demo.run() on 2026-12-24, unedited; all three found the same two threats and raised the later note.",
+ "recorded": "2026-12-24",
+ "run": {
+  "hypothesis": "Starting school an hour later raised our students' grades",
+  "model": "haiku",
+  "considered": 7,
+  "notes": 7,
+  "calls": 5,
+  "cost_usd": 0.0069,
+  "found": [
+   {
+    "text": "Called Eastfield, the school across town. They kept the 7:30 bell. Their average grade rose from 70 to 73 over the same two terms.",
+    "why": "Eastfield kept its 7:30 bell and still rose from 70 to 73 over the same terms, so most of the gain appears to occur without the schedule change and the change cannot be isolated.",
+    "strength": "strong"
+   },
+   {
+    "text": "Staff meeting, September: from this term, students may retake any test once and keep the better mark. This applies to every class.",
+    "why": "A retake-any-test policy applied to every class from the same period changes assessment and grading, a simultaneous change that could produce the grade rise independently of start time.",
+    "strength": "strong"
+   }
+  ],
+  "assumptions": [
+   "The causal direction is correct: the later start time caused the grade change, rather than grades, attendance, or other school conditions changing for reasons that also prompted the schedule change (e.g., schools adopted later starts when they were already improving).",
+   "Grades measure actual learning: grade scales, grading standards, and teacher leniency stayed constant across the period, so a grade increase reflects more learning rather than softer grading, grade inflation, or changed assessment formats.",
+   "The start-time change was the only substantial change during the comparison period; no simultaneous changes in curriculum, teacher staffing, class size, testing policy, or student demographics coincided with the new schedule.",
+   "The 'hour later' start was implemented consistently across all students, classrooms and buildings, and it actually changed sleep and attendance in the way the hypothesized mechanism requires (e.g., students really slept longer and arrived more alert, rather than the extra hour being absorbed by comm",
+   "The students and school context generalize: the effect observed applies to this school's population, locale, and transport arrangements, and would not be different for families with different work schedules, childcare needs, or bus routes that the later start might disrupt.",
+   "No students were systematically dropped or excluded from the comparison: students who transferred out, withdrew, were retained, or had poor attendance under the new schedule are included in the grade data, so survivorship or selection effects do not inflate the average.",
+   "The before-and-after comparison isolates the schedule effect: the grade change would have been absent without the schedule change, meaning normal year-to-cohort variation, regression to the mean, and trends already underway are not responsible for the difference.",
+   "Alternative explanations are ruled out: the same grade change could be explained by a cohort being stronger or weaker, a new intervention or tutoring program, the pandemic-era or policy-driven grading shifts, or the schedule change coinciding with other school reforms, and none of these is the true ",
+   "The supporting grade results replicate: the improvement appears across subjects, grade levels, and terms rather than being driven by one class, one teacher, one semester, or one outlier group, and it persists beyond the first few months after the change.",
+   "The mechanism is domain-appropriate: later start times improve grades via increased sleep duration and alertness during first-period instruction, and that mechanism outweighs possible costs such as shorter after-school time, later end-of-day fatigue, reduced extracurricular participation, or lost in"
+  ],
+  "unchecked": [
+   "The causal direction is correct: the later start time caused the grade change, rather than grades, attendance, or other school conditions changing for reasons that also prompted the schedule change (e.g., schools adopted later starts when they were already improving).",
+   "The students and school context generalize: the effect observed applies to this school's population, locale, and transport arrangements, and would not be different for families with different work schedules, childcare needs, or bus routes that the later start might disrupt.",
+   "No students were systematically dropped or excluded from the comparison: students who transferred out, withdrew, were retained, or had poor attendance under the new schedule are included in the grade data, so survivorship or selection effects do not inflate the average.",
+   "The supporting grade results replicate: the improvement appears across subjects, grade levels, and terms rather than being driven by one class, one teacher, one semester, or one outlier group, and it persists beyond the first few months after the change."
+  ],
+  "checked": 1,
+  "alerts": [
+   {
+    "text": "Registrar's list: 38 students left at the end of last term, most of them from the lowest grade band. The after-term average does not include them.",
+    "why": "Excluding 38 mostly lowest-band students from the after-term average could by itself produce much of the reported rise from 71 to 75, so the outcome measure is biased upward.",
+    "strength": "strong"
+   }
+  ]
+ }
+}

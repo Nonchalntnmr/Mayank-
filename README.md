@@ -3,11 +3,12 @@
 MAYANK reads your own research notes and papers, on your computer, and lists what in them could break a
 hypothesis you state. Then it keeps watching: each time `alter research check` runs (by hand, or on a schedule
 you set up, `docs/HYPOTHESIS_TESTING.md`), every note added since, and new papers from OpenAlex if you turn that
-on, is checked against the hypothesis, and it alerts only on a threat no note you keep already answers. Nothing goes to a model without your grant. It is an alpha; the human pilot has not run.
+on, is checked against the hypothesis, and it alerts on a threat it finds no answer to in your notes (in the test it still raised about one in five that were answered). Nothing goes to a model without your grant. It is an alpha; the human pilot has not run.
 
 - **For:** researchers with notes in folders or an Obsidian vault (`.md`, `.txt`, `.pdf`) and a hypothesis
   they are working on.
 - **Not yet for:** shared lab use (one person, one computer), scanned PDFs (no OCR), people without a terminal.
+- **See it in two minutes** after installing, with nothing set up: `mayank demo` (made-up notes, a recorded real run).
 - **Try the demonstration first** (made-up data, read-only): https://mayank-site-orcin.vercel.app
 
 ## Quickstart for researchers (macOS or Linux, about 15 minutes)

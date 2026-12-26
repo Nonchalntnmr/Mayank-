@@ -15,10 +15,12 @@
     mayank execute "objective"      an ALTER goal in this project folder: durable, resumable, writes need your approval
     mayank analyze [PATH] ["focus"] a read-only goal: what is weak in the project at PATH, nothing changed
     mayank research ...             your notes against a hypothesis: test, watch, papers, retractions (alter research)
+    mayank demo [--live]            what it does, on made-up notes: a recorded run, or a real one with your Claude login
     mayank memo FOLDER "question"   a verified research memo over your own documents: every number traced to a line,
                                     every calculation done twice by code, every claim tagged, no recommendation
     mayank amplify "idea"           amplify mode: your own thinking first, then where it holds and where it does not
     mayank learn "subject"          learn mode (`mayank learn` alone refits the kernel's policy, as before)
+    mayank models use-local [MODEL] use a model server already running on this computer (Ollama, LM Studio, llama.cpp)
     mayank status · doctor · models · memory · history · config · weekly · timings
     mayank resume [ID] · cancel ID  a goal (goal_…) or a background job (job_…); `resume` alone reopens your last session
     mayank start · stop · restart · logs     ALTER's local server (the dashboard) and the background worker's log
@@ -36,7 +38,7 @@
 
 **For scripts and other agents:** `--json` prints one object (schema "mayank/1"; NDJSON events first with `--stream`);
 piped input is read as data, never instructions, its credentials redacted; `--timeout S`; `--dry-run` calls no model and
-changes nothing; `--local` allows no model; exit codes: 0 done, 1 not done, 2 usage, 3 needs you (an approval, an
+changes nothing; `--local` allows no model; `--on-device` lets only a model on this computer answer; exit codes: 0 done, 1 not done, 2 usage, 3 needs you (an approval, an
 answer, a permission), 4 not set up (no identity, no model allowed), 70 internal error, 124 timed out, 130 cancelled.
 
 A word that is not a command is never sent anywhere: a request is quoted (`mayank "fix the tests"`), so a mistyped
@@ -68,7 +70,7 @@ ALTER = {"init", "setup", "goals", "goal", "say", "pause", "approve", "deny", "u
 CI = {"models", "weekly", "skills", "scorecard", "challenge", "route", "twin", "mesh", "audit", "halt", "outcome",
       "practice", "mode", "prefer"}
 FRONT = {"ask", "run", "plan", "execute", "analyze", "amplify", "learn", "doctor", "history", "resume", "cancel", "config",
-         "update", "restart", "logs", "help", "version", "voice", "call", "tasks", "devices", "cockpit", "discover", "you", "memo"}
+         "update", "restart", "logs", "help", "version", "voice", "call", "tasks", "devices", "cockpit", "discover", "you", "memo", "demo"}
 COMMANDS = KERNEL | ALTER | CI | FRONT
 RESEARCH = {"add", "allow", "rate", "report", "retractions", "digest", "test", "watch", "check", "watches", "papers"}
 KERNEL_GOOD = {"verified", "corroborated", "tested", "checked", "grounded", "thought", "answered, unchecked"}
@@ -79,10 +81,25 @@ def home() -> Path:
     return Path(os.environ.get("PCIM_HOME", Path.home() / ".pcim")).expanduser()
 
 
-def usage() -> str:
+def usage(short: bool = False) -> str:
     """The help, under the credit line `mayank` has always opened with."""
     from .kernel.cli import credit
-    return f"MAYANK · created by {credit()}\n\n{__doc__}"
+    return f"MAYANK · created by {credit()}\n\n{SHORT_HELP if short else __doc__}"
+
+
+SHORT_HELP = """Say what you want, in quotes.
+
+  mayank demo                                 see it work on made-up notes: no setup, nothing sent
+  mayank "what is 18% tip on $84.50"          worked out on this computer, checked, free
+  mayank "I want to run a 10k in May"         a plan you can read first; nothing runs
+  mayank ask "what did I decide about X?"     answered from your own notes and memory
+  mayank research start ~/notes --hypothesis "…"    what in your notes could break an idea, and keep watching
+  mayank discover                             what it could do for you that you have not used
+  mayank models                               which AI models it may use (use-local: one on this computer)
+  mayank doctor                               what is set up, and what is not
+
+  mayank                                      the full screen
+  mayank help --all                           every command, option and exit code"""
 
 
 def version() -> str:
@@ -320,7 +337,8 @@ def kernel_request(text: str, r: dict, out: Out, *, local: bool = False, attach:
 
 
 def ask_request(text: str, r: dict, out: Out, *, attach: str | None = None, dry: bool = False, ci=None, uid=None,
-                here=None, session: list[dict] | None = None, timeout: float | None = None) -> dict:
+                here=None, session: list[dict] | None = None, timeout: float | None = None,
+                on_device: bool = False) -> dict:
     """A question answered from cited context: one model call through ALTER's routing, consent and egress rules."""
     from . import alter as A
     if ci is None:
@@ -341,7 +359,8 @@ def ask_request(text: str, r: dict, out: Out, *, attach: str | None = None, dry:
                         dry_run={"would_send": "the question" + (", piped input (redacted)" if attach else "")
                                  + (f", context from project {here.name} (its records, git and notes)" if here
                                     else ", sections of your vault, if it is on"),
-                                 "vendors": sorted(ci.authorized_vendors(uid)),
+                                 "vendors": sorted(ci.authorized_vendors(uid) & ({"local", "mock"} if on_device else
+                                                                                 ci.authorized_vendors(uid))),
                                  "note": "no model was asked and nothing was read"},
                         workspace=str(here.root if here else Path.cwd()))
     t0 = time.perf_counter()
@@ -349,7 +368,8 @@ def ask_request(text: str, r: dict, out: Out, *, attach: str | None = None, dry:
 
     def go():
         try:
-            box["a"] = A.ask_result(ci, uid, here, text, attach=attach, attach_label="input")
+            box["a"] = A.ask_result(ci, uid, here, text, attach=attach, attach_label="input",
+                                    **({"on_device": True} if on_device else {}))
         except Exception as e:   # every failure becomes the result object below, never a traceback
             box["e"] = e
     th = threading.Thread(target=go, daemon=True)
@@ -375,6 +395,31 @@ def ask_request(text: str, r: dict, out: Out, *, attach: str | None = None, dry:
              + (f" · not included: {'; '.join(c['withheld'])}" if c["withheld"] else "")
              + (f" · ${a['cost_usd']:.4f}" if a["cost_usd"] else ""))
     return res
+
+
+def objective_request(text: str, r: dict, out: Out, *, dry: bool = False, ci=None, uid=None) -> dict:
+    """Something the person wants, made into an objective (`mayank plan`): one model call, and nothing runs."""
+    if dry:
+        return envelope("objective", r["why"], status="dry run", exit=OK,
+                        dry_run={"would_send": "the request, and memory the chosen model may see",
+                                 "vendors": sorted(ci.authorized_vendors(uid)), "note": "no model was asked and nothing was read"})
+    from . import intent_compiler as ic
+    from .engine import RoutingError
+    from .horizon.objective import event
+    t0 = time.perf_counter()
+    try:
+        rec = ic.compile_intent(ci, uid, text)
+    except RoutingError as e:
+        return failure(NOT_SET_UP, f"Not planned: {e}", route="objective")
+    except (RuntimeError, ValueError) as e:
+        return failure(NOT_DONE, f"Not planned: {type(e).__name__}: {str(e)[:200]}", route="objective")
+    st = rec["status"]
+    if st == "invalid":
+        return failure(NOT_DONE, "the model's plan could not be read, so nothing was planned. Try again, or "
+                                 'mayank ask "…" for a plain answer', route="objective", id=rec["id"])
+    return envelope("objective", r["why"], id=rec["id"], status=st, done=st == "ready", answer=ic.render(rec),
+                    objective=event(rec), ms=round((time.perf_counter() - t0) * 1000, 1), model=rec.get("served_by"),
+                    exit=NEEDS_YOU if st in ("needs_answers", "awaiting_approval") else OK)
 
 
 def goal_request(text: str, r: dict, out: Out, *, attach: str | None = None, dry: bool = False, ci=None, uid=None,
@@ -427,7 +472,8 @@ def goal_request(text: str, r: dict, out: Out, *, attach: str | None = None, dry
 
 def request(text: str, *, force: str | None = None, out: Out | None = None, attach: str | None = None, local: bool = False,
             dry: bool = False, timeout: float | None = None, background: bool = False, yes: bool = False,
-            check: bool = False, session: list[dict] | None = None, path: Path | None = None) -> dict:
+            check: bool = False, session: list[dict] | None = None, path: Path | None = None,
+            on_device: bool = False) -> dict:
     """One request, routed and carried out; the same for the command line, the session and any other caller."""
     out = out or Out(as_json=True)
     from .kernel import solvers
@@ -439,10 +485,15 @@ def request(text: str, *, force: str | None = None, out: Out | None = None, atta
         r = route(text, here, force=force)
     except ValueError as e:
         return failure(USAGE, str(e))
+    if r["route"] == "ask" and force is None and ci is not None and not attach and not on_device:
+        from .horizon.objective import is_ambition   # as the full-screen MAYANK does: something wanted, not asked
+        amb, why = is_ambition(text)
+        if amb:
+            r = {"route": "objective", "why": why + "; mayank ask \"…\" for a plain answer"}
     out.event("route", route=r["route"], why=r["why"])
     out.note(f"→ {r['route']}: {r['why']}")
-    if r["route"] == "kernel":
-        return kernel_request(text, r, out, local=local, attach=attach, dry=dry, timeout=timeout, yes=yes, check=check,
+    if r["route"] == "kernel":   # kept here: the solvers only, since its models are not placed one by one
+        return kernel_request(text, r, out, local=local or on_device, attach=attach, dry=dry, timeout=timeout, yes=yes, check=check,
                               background=background)
     if background and r["route"] == "ask":
         return failure(USAGE, "a question is answered now; --background is for calculations, functions and goals",
@@ -450,10 +501,16 @@ def request(text: str, *, force: str | None = None, out: Out | None = None, atta
     if local:
         kind = "a goal" if r["route"] == "goal" else "a question"
         return failure(NOT_DONE, f"--local allows no model, and this is {kind}, which needs one", route=r["route"])
+    if on_device and r["route"] == "goal":
+        return failure(USAGE, "a goal needs a model with tools, and a local model has none here yet; for a question, "
+                              'mayank ask --on-device "…"', route="goal")
     if r["route"] == "goal":
         return goal_request(text, r, out, attach=attach, dry=dry, ci=ci, uid=uid, here=here, timeout=timeout,
                             background=background)
-    return ask_request(text, r, out, attach=attach, dry=dry, ci=ci, uid=uid, here=here, session=session, timeout=timeout)
+    if r["route"] == "objective":
+        return objective_request(text, r, out, dry=dry, ci=ci, uid=uid)
+    return ask_request(text, r, out, attach=attach, dry=dry, ci=ci, uid=uid, here=here, session=session, timeout=timeout,
+                       on_device=on_device)
 
 
 # ------------------------------------------------------------------ commands of the front door
@@ -484,7 +541,7 @@ def _flags(argv: list[str], *names: str, values: tuple[str, ...] = ()) -> tuple[
     return got, rest
 
 
-REQUEST_FLAGS = ("--json", "--stream", "--dry-run", "--local", "--background", "--yes", "--check", "--no-stdin")
+REQUEST_FLAGS = ("--json", "--stream", "--dry-run", "--local", "--background", "--yes", "--check", "--no-stdin", "--on-device")
 REQUEST_VALUES = ("--timeout", "--route")
 
 
@@ -513,7 +570,7 @@ def cmd_request(argv: list[str], *, force: str | None = None) -> int:
     t0 = time.perf_counter()
     res = request(text, force=f.get("--route") or force, out=out, attach=attach, local=bool(f.get("--local")),
                   dry=bool(f.get("--dry-run")), timeout=timeout, background=bool(f.get("--background")),
-                  yes=bool(f.get("--yes")), check=bool(f.get("--check")))
+                  yes=bool(f.get("--yes")), check=bool(f.get("--check")), on_device=bool(f.get("--on-device")))
     if res.get("ms") is None:
         res["ms"] = round((time.perf_counter() - t0) * 1000, 1)
     return out.result(res)
@@ -1102,11 +1159,11 @@ def _main(argv: list[str]) -> int:
         piped = read_stdin()
         if piped:   # `echo "what is 2 + 2" | mayank`
             return cmd_request([piped.strip(), "--no-stdin"])
-        print(usage())
+        print(usage(short=True))
         return OK
     head = argv[0]
     if head in ("-h", "--help", "help"):
-        print(usage())
+        print(usage(short="--all" not in argv[1:]))
         return OK
     if head in ("-V", "--version", "version"):
         print(version())
@@ -1155,6 +1212,9 @@ def _main(argv: list[str]) -> int:
                 return USAGE
             return P.call_me(rest[1:])
         return {"voice": P.voice, "tasks": P.tasks, "devices": P.devices}[head](rest)
+    if head == "demo":
+        from . import demo
+        return demo.main(rest)
     if head == "memo":
         from .invest.cli import main as memo_main   # lazy: the verified research memo (pcim/invest)
         return memo_main(rest)
@@ -1174,7 +1234,7 @@ def _main(argv: list[str]) -> int:
         return _ci(argv)
     if any(c.isspace() for c in head.strip()):   # `mayank "what you want" [--json]`: a quoted request has a space inside
         return cmd_request(argv)
-    near = difflib.get_close_matches(head, sorted(COMMANDS), n=1)
+    near = difflib.get_close_matches(head, sorted(COMMANDS), n=1) if len(argv) == 1 else []   # several words are a request without its quotes
     hint = f" Did you mean `mayank {near[0]}`?" if near else ""
     words = " ".join(a for a in argv if not a.startswith("-"))
     print(f"mayank: {head!r} is not a command.{hint} A request goes in quotes: mayank \"{words}\" "

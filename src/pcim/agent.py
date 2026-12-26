@@ -625,6 +625,7 @@ class Agent:
                 with keeping_warm():  # the next step's CLI starts while this one runs (claude-cli)
                     step = ad.agent_step(st["system"], st["messages"], tools)
             except Exception as e:  # recorded and re-raised, never swallowed; the transcript so far is saved
+                e.session_id, e.session_cost_usd = sid, None if st.get("cost_unknown") else st["cost_usd"]
                 self.audit.append(user_id, "model.error", project=project_id, session=sid, provider=st["provider"],
                                   error=type(e).__name__)
                 self._save(user_id, project_id, sid, st)

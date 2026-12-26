@@ -63,7 +63,7 @@ from .registry import availability, entries
 from .routing import PREFERENCES, TIERS, capability
 from .twin import CognitiveTwin, render
 from .textsafe import terminal_safe
-from .types import approx_tokens
+from .types import Sensitivity, approx_tokens
 from .workspace import Workspace
 
 SUBCOMMANDS = ("ask", "route", "mode", "prefer", "models", "outcome", "practice", "skills", "scorecard",
@@ -271,7 +271,60 @@ def cmd_prefer(argv: list[str]) -> int:
     return 0
 
 
+def _use_local(argv: list[str]) -> int:
+    """`models use-local [MODEL] [--url URL]`: use a model server already running on this computer. It is asked for one
+    word first; only a model that answers is saved, and then it may be given your own words (it is on this computer)."""
+    from . import local_model, mesh
+    ap = argparse.ArgumentParser(prog="mayank models use-local", description=_use_local.__doc__)
+    ap.add_argument("model", nargs="?")
+    ap.add_argument("--url", help="a server on another port, e.g. http://127.0.0.1:9000/v1")
+    a = ap.parse_args(argv)
+    if a.url and not local_model.is_loopback(a.url):
+        print("Not used: a local model must be served from this computer (127.0.0.1 or localhost).", file=sys.stderr)
+        return 2
+    found = []
+    for name, url in ([("your server", a.url)] if a.url else mesh.LOCAL_SERVERS):
+        ok, models, _ = mesh._probe(url, 1.0)
+        found += [(name, url, m) for m in models] if ok else []
+    if not found:
+        print("No model server is running on this computer. Ollama, LM Studio and llama.cpp are looked for on their usual "
+              "ports; --url names another. Nothing was changed.", file=sys.stderr)
+        return 1
+    hits = [f for f in found if a.model is None or f[2] == a.model or f[2].split(":")[0] == a.model]
+    if len(hits) != 1:
+        print("Which one? " if hits else f"{terminal_safe(a.model)} is not running here. ", end="", file=sys.stderr)
+        print("mayank models use-local " + " | ".join(terminal_safe(f[2]) for f in found), file=sys.stderr)
+        return 2
+    name, url, model = hits[0]
+    from .adapters import get_adapter
+    from .adapters.base import ProviderError, RenderedPrompt
+    try:
+        said = get_adapter("local", model, base_url=url).generate(
+            RenderedPrompt(system="Reply with one word.", user="Say ok."), max_tokens=200).text.strip()
+    except (ProviderError, ValueError) as e:
+        said, why = "", str(e)
+    else:
+        why = "it answered with nothing (an embedding model, perhaps)"
+    if not said:
+        print(terminal_safe(f"Not used: {model} did not answer: {why}"), file=sys.stderr)
+        return 1
+    ci, uid = _open()
+    local_model.save(model, url)
+    if "local" not in ci.authorized_vendors(uid):
+        ci.consent(uid, "user", "egress", "local", Sensitivity.SENSITIVE, note="mayank models use-local: your own statements")
+    print(terminal_safe(f"Using {model} ({name}, on this computer) from now on; no charge.\n"
+                        '  Keep one question here:  mayank ask --on-device "…"\n'
+                        "  Undo: mayank models forget-local"))
+    return 0
+
+
 def cmd_models(argv: list[str]) -> int:
+    if argv[:1] == ["use-local"]:
+        return _use_local(argv[1:])
+    if argv[:1] == ["forget-local"]:
+        from . import local_model
+        print("The local model is no longer used." if local_model.forget() else "No local model was set.")
+        return 0
     ci, uid = _open()
     allowed = ci.authorized_vendors(uid)
     rows = []
@@ -624,7 +677,6 @@ def cmd_plan(argv: list[str]) -> int:
 # ---------------------------------------------------------------------- mesh
 def cmd_mesh(argv: list[str]) -> int:
     from . import mesh
-    from .types import Sensitivity
     ap = argparse.ArgumentParser(prog="ci mesh", description="Your compute: what exists, measured, and where work may run.")
     ap.add_argument("action", nargs="?", default="show", choices=("show", "bench", "place"))
     ap.add_argument("workload", nargs="?", help="for place: embed | generate | verify")
@@ -970,7 +1022,7 @@ def _do_act(ci, uid: str, here, rec: dict, r, text: str, model: str | None, plan
         return 0 if plan["status"] in ("ready", "awaiting_approval") else 6 if plan["status"] == "needs_answers" else 1
     prov, _, mdl = (model or rec.get("model") or "").partition(":")
     try:
-        prov, mdl = px._model(here.vendors, prov or None, mdl or None)
+        prov, mdl = px._model(here.vendors, prov or None, mdl or None, ci=ci, uid=uid, task=rec["text"])
         from .router import SELECTIVE, SELECTIVE_DIRECTIVES
         turn = _workspace_agent(ci).send(uid, here.project_id, text, prov, mdl, new_session=not rec.get("session_id"),
                                          directives=SELECTIVE_DIRECTIVES if rec.get("route_mode") == SELECTIVE else None)

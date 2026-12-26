@@ -48,7 +48,11 @@ class OpenAICompatAdapter:
         timeout: float = 120.0,
     ):
         self.model, self.provider = model, provider
-        env_base = os.environ.get("PCIM_OPENAI_BASE_URL" if provider == "openai" else "PCIM_LOCAL_BASE_URL")
+        if provider == "openai":
+            env_base = os.environ.get("PCIM_OPENAI_BASE_URL")
+        else:
+            from ..local_model import current
+            env_base = current()[1]
         self.base_url = (base_url or env_base or DEFAULT_BASE[provider]).rstrip("/")
         host = urlparse(self.base_url).hostname
         if provider == "local" and host not in ("127.0.0.1", "localhost", "::1"):

@@ -44,10 +44,13 @@ def test_stated_preference_and_twin_style_reach_every_later_prompt_and_no_first_
 def test_a_stated_mode_default_applies_to_code_requests_only(result):
     _, run, an = result
     one, n = rows(run, "1"), rows(run, "N")
-    code = {k for k, r in one.items() if r["task_type"] == "code"}
-    assert code == {"R1", "R3", "R6", "R7", "F1", "F2", "F3"}
+    # run.py names a request no word placed "code" (the largest of equal scores); the product calls it general, so of
+    # these only the two that are about code get the default. Until 2026-12-24 "When is the Orchid report due?" did too.
+    unplaced_or_code = {k for k, r in one.items() if r["task_type"] == "code"}
+    assert unplaced_or_code == {"R1", "R2", "R3", "R6", "R7", "F1", "F2", "F3"}
     applied = {k for k, r in n.items() if r["mode_twin"]}
-    assert applied == {"R1", "R3", "R6", "R7", "F3"}          # F1, F2: the carried conversation changes their type
+    code = {"R3", "F3"}
+    assert applied == code
     assert all(r["mode"] == "learn" and r["mode_source"] == "twin" for k, r in n.items() if k in applied)
     assert not any(r["learn_directive"] for r in one.values())
     assert not any(r["learn_directive"] for k, r in n.items() if k not in code)

@@ -33,7 +33,19 @@ _WORDS = [(r"\bper\s?cent\b", "%"), (r"\bpercent\b", "%"), (r"\btimes\b", "*"), 
           (r"\bminus\b", "-"), (r"\bdivided by\b", "/"), (r"\bsquared\b", "**2"), (r"\bcubed\b", "**3")]
 _PAIRS = [(r"\bproduct of\s*({n})\s*(?:and|,)\s*({n})\b(?!\s*,)", "{a} * {b}"), (r"\bsum of\s*({n})\s*and\s*({n})\b(?!\s*,)", "{a} + {b}"),
           (r"\bdifference between\s*({n})\s*and\s*({n})\b", "{a} - {b}"), (r"\bquotient of\s*({n})\s*(?:and|by)\s*({n})\b", "{a} / {b}"),
-          (r"\bsquare root of\s*({n})\b", "sqrt({a})")]
+          (r"\bsquare root of\s*({n})\b", "sqrt({a})"),
+          (r"\b({n})\s*(?:raised\s+)?to the power (?:of\s*)?({n})\b", "{a} ** {b}"),
+          (r"\bhalf of\s*\$?({n})\b", "50% of {a}"), (r"\ba quarter of\s*\$?({n})\b", "25% of {a}")]
+
+_SCALE = {"thousand": 1_000, "million": 1_000_000, "billion": 1_000_000_000, "trillion": 1_000_000_000_000}
+
+
+def expand_scales(text: str) -> str:
+    """ "2.5 million" as 2500000: "5% of 2 million" is not 5% of 2."""
+    def one(m):
+        v = Fraction(m.group(1).replace(",", "")) * _SCALE[m.group(2).lower()]
+        return str(int(v)) if v.denominator == 1 else m.group(0)
+    return re.sub(rf"({NUM})\s*({'|'.join(_SCALE)})\b", one, text, flags=re.I)
 
 
 def normalize(text: str) -> str:
@@ -125,6 +137,8 @@ def find_expression(text: str) -> str | None:
     best = None
     for m in _EXPR.finditer(t):
         s = m.group(0).strip().rstrip("?.=").strip()
+        if re.match(r"[+]|-\s", s):
+            continue   # "x plus 3" leaves "+ 3": half of a calculation, not one
         if re.search(r"\d", s) and re.search(r"[-+*/%]|\*\*|sqrt|log|ln|exp|sin|cos|tan|factorial", s) and len(s) >= 3:
             try:
                 safe_eval(s)
@@ -148,7 +162,33 @@ def arithmetic(text: str) -> Solution | None:
 # ------------------------------------------------------------------ percentages
 def percent(text: str) -> Solution | None:
     t = text.lower()
-    m = re.search(rf"({NUM})\s*%\s*of\s*\$?({NUM})", t)
+    m = re.search(rf"({NUM})\s*%\s*off\s*(?:of\s*)?\$?({NUM})", t)
+    if m:
+        p, base = num(m.group(1)), num(m.group(2))
+        v = base * (1 - p / 100)
+        return Solution("percent", v, fmt(v), "x * (1 - p/100)", data={"p": p, "base": base, "op": "down"})
+    m = re.search(rf"\$\s?({NUM})\D{{1,20}}\b({NUM})\s*%\s*(?:off|discount)\b", t)
+    if m and not re.search(r"\bsav(?:e|es|ed|ing|ings)\b|how much (?:is|was) the discount", t):   # what is paid, not what is saved
+        base, p = num(m.group(1)), num(m.group(2))
+        v = base * (1 - p / 100)
+        return Solution("percent", v, fmt(v), "x * (1 - p/100)", data={"p": p, "base": base, "op": "down"})
+    m = re.search(rf"\bfrom\s*\$?({NUM})\s*to\s*\$?({NUM})(?!\s*%)", t)
+    if m and num(m.group(1)) > 0 and re.search(r"what\s*%|%\s*(?:increase|decrease|change|rise|drop|fall|growth)", t) and not re.search(rf"{NUM}\s*%", t):
+        a, b = num(m.group(1)), num(m.group(2))
+        v = (b - a) / a * 100
+        word = "increase" if v > 0 else "decrease" if v < 0 else "change"
+        return Solution("percent", v, f"{fmt(abs(v))}% {word}", "(b - a) / a * 100", unit="%", data={"a": a, "b": b, "op": "change"})
+    m = re.search(rf"\b(?:bill|meal|dinner|lunch)\b\D{{0,15}}({NUM})\D{{1,20}}\btip\D{{0,5}}({NUM})\s*%", t)
+    if m and "total" in t:
+        base, p = num(m.group(1)), num(m.group(2))
+        v = base * (1 + p / 100)
+        return Solution("percent", v, fmt(v), "x * (1 + p/100)", data={"p": p, "base": base, "op": "up"})
+    m = re.search(rf"what\s*%\s*of\s*\$?({NUM})\s*is\s*\$?({NUM})", t)
+    if m and num(m.group(1)):
+        a, b = num(m.group(2)), num(m.group(1))
+        v = a / b * 100
+        return Solution("percent", v, fmt(v) + "%", "a / b * 100", unit="%", data={"a": a, "b": b, "op": "share"})
+    m = re.search(rf"({NUM})\s*%\s*(?:of|tip on)\s*\$?({NUM})", t) or re.search(rf"\btip\b\W*({NUM})\s*%\s*on\s*\$?({NUM})", t)
     if m:
         p, base = num(m.group(1)), num(m.group(2))
         v = p / 100 * base
@@ -181,7 +221,11 @@ _UNITS = {   # name -> (dimension, factor to the base unit)
     "s": ("time", 1), "sec": ("time", 1), "second": ("time", 1), "seconds": ("time", 1), "min": ("time", 60),
     "minute": ("time", 60), "minutes": ("time", 60), "h": ("time", 3600), "hr": ("time", 3600), "hour": ("time", 3600),
     "hours": ("time", 3600), "day": ("time", 86400), "days": ("time", 86400), "week": ("time", 604800), "weeks": ("time", 604800),
+    "kph": ("speed", 1 / 3.6), "mph": ("speed", 0.44704), "mps": ("speed", 1),
 }
+_SPELLED = [(r"\bkilomet(?:er|re)s?\s+(?:per|an)\s+hour\b|\bkm/h(?:r)?\b|\bkmh\b", "kph"), (r"\bmiles?\s+(?:per|an)\s+hour\b|\bmi/h\b", "mph"),
+            (r"\bmet(?:er|re)s?\s+(?:per|a)\s+second\b|\bm/s\b(?!\s*(?:\^|\*\*|²|2\b))", "mps"), (r"metre(s?)\b", r"meter\1")]
+_SHOWN = {"kph": "km/h", "mps": "m/s"}
 _TEMPS = {"c": "C", "celsius": "C", "f": "F", "fahrenheit": "F", "k": "K", "kelvin": "K"}
 
 
@@ -192,6 +236,8 @@ def _temp(v: float, a: str, b: str) -> float:
 
 def units(text: str) -> Solution | None:
     t = text.lower().replace("°", " ")
+    for pat, rep in _SPELLED:
+        t = re.sub(pat, rep, t)
     m = re.search(rf"({NUM})\s*([a-z]+)\s+(?:to|in|into|as)\s+([a-z]+)", t)
     if m:
         v, a, b = num(m.group(1)), m.group(2), m.group(3)
@@ -200,26 +246,52 @@ def units(text: str) -> Solution | None:
         if not m:
             return None
         v, a, b = num(m.group(2)), m.group(3), m.group(1)
+    if re.match(r"\s*(?:per\b|/|\^|\*\*|²|³|squared\b|cubed\b)", t[m.end():]):
+        return None   # a rate or an area: "to miles per gallon" is not "to miles"
     if a in _TEMPS and b in _TEMPS:
         r = _temp(v, _TEMPS[a], _TEMPS[b])
         return Solution("units", r, f"{fmt(r, 4)} {_TEMPS[b]}", "temperature scales", unit=_TEMPS[b], data={"v": v, "a": _TEMPS[a], "b": _TEMPS[b], "temp": True})
     if a in _UNITS and b in _UNITS and _UNITS[a][0] == _UNITS[b][0]:
         r = v * _UNITS[a][1] / _UNITS[b][1]
-        return Solution("units", r, f"{fmt(r, 6)} {b}", f"x * ({a} in base) / ({b} in base)", unit=b, data={"v": v, "a": a, "b": b})
+        return Solution("units", r, f"{fmt(r, 6)} {_SHOWN.get(b, b)}", f"x * ({a} in base) / ({b} in base)", unit=_SHOWN.get(b, b), data={"v": v, "a": a, "b": b})
     return None
 
 
 # ------------------------------------------------------------------ finance
+_EVERY = {"week": (52, "weekly"), "month": (12, "monthly"), "quarter": (4, "quarterly"), "year": (1, "yearly")}
+
+
+def _contribution(t: str, start: int, end: int, rate: int) -> tuple[str, int, str] | None:
+    """(period, times a year, adverb) when the amount is put in again and again ("400 a month", "every month I invest
+    400"), not once. Read as a single deposit, 400 a month for ten years came to 658.80."""
+    after, before = t[end:rate], t[:start]
+    for unit, (n, adverb) in _EVERY.items():
+        if re.search(rf"\b(?:a|per|each|every)\s+{unit}\b|/\s*{unit}\b", after) or \
+                re.search(rf"^\s*(?:\w+\s+)?{adverb}\b", after) or re.search(rf"\b(?:each|every)\s+{unit}\b", before):
+            return unit, n, adverb
+    return None
+
+
 def finance(text: str) -> Solution | None:
     t = text.lower().replace("$", "")
     per = {"annually": 1, "yearly": 1, "semiannually": 2, "quarterly": 4, "monthly": 12, "weekly": 52, "daily": 365}
     m = re.search(rf"({NUM})[^%\d]{{0,60}}?\b(?:at|paying|earning|returning|yielding|with|of)\s*(?:an?\s*)?({NUM})\s*%.*?(?:for|over)\s*({NUM})\s*years?", t)
     if m and ("interest" in t or "compound" in t or "grow" in t or "worth" in t or "invest" in t):
         P, r, yrs = num(m.group(1)), num(m.group(2)) / 100, num(m.group(3))
+        if re.search(r"%\s*(?:a|per|each|every)\s*(?:month|week|day|quarter)\b|%\s*(?:monthly|weekly|daily|quarterly)\b", t):
+            return None   # a rate per month is not a rate per year
+        every = _contribution(t, m.start(1), m.end(1), m.start(2))
+        if every:
+            k = int(round(every[1] * yrs))
+            i = r / every[1]
+            A = P * ((1 + i) ** k - 1) / i if i else P * k
+            return Solution("finance", A, f"{A:,.2f} ({fmt(P)} put in at the end of each {every[0]}, {fmt(r * 100)}% a year "
+                            f"compounded {every[2]}; {P * k:,.2f} of it is what you put in)",
+                            "A = c ((1 + i)^k - 1) / i", data={"c": P, "r": r, "n": every[1], "k": k, "t": yrs, "op": "contribute"})
         n = next((v for k, v in per.items() if k in t), 1)
         A = P * (1 + r / n) ** (n * yrs)
         return Solution("finance", A, f"{A:,.2f}", "A = P (1 + r/n)^(n t)", data={"P": P, "r": r, "n": n, "t": yrs, "op": "compound"})
-    m = re.search(rf"(?:payment|repayment|installment).*?({NUM})\s*(?:dollars)?\s*(?:loan|mortgage).*?at\s*({NUM})\s*%.*?(?:over|for)\s*({NUM})\s*years?", t)
+    m = re.search(rf"(?:payment|repayment|installment).*?({NUM})\s*(?:dollars?|car|home|student|personal|auto)?\s*(?:loan|mortgage).*?at\s*({NUM})\s*%.*?(?:over|for)\s*({NUM})\s*years?", t)
     if m:
         L, r, yrs = num(m.group(1)), num(m.group(2)) / 100 / 12, num(m.group(3))
         k = int(round(yrs * 12))
@@ -327,6 +399,10 @@ def physics(text: str) -> Solution | None:
         e = mass * 9.81 * h
         return Solution("physics", e, f"{fmt(e)} J", "E = m g h, g = 9.81 m/s^2", unit="J", data={"m": mass, "h": h, "op": "pe"})
     m = re.search(rf"(?:average speed|speed).*?({NUM})\s*(km|miles|m)\b.*?({NUM})\s*(hours?|h|minutes?|s|seconds?)", t)
+    if not m and re.search(r"\bspeed\b", t):   # "drove 270 miles in 4.5 hours, what was my speed"
+        m = re.search(rf"({NUM})\s*(km|miles)\s+in\s+({NUM})\s*(hours?|h|minutes?)\b", t)
+        if m and not re.search({"km": r"km/h|kph|speed\W*$", "miles": r"mph|speed\W*$"}[m.group(2)], t):
+            m = None   # asked for in some other unit
     if m:
         d, du, tt, tu = num(m.group(1)), m.group(2), num(m.group(3)), m.group(4)
         hours = tt if tu.startswith("h") else tt / 60 if tu.startswith("min") else tt / 3600
@@ -453,8 +529,56 @@ def _weekday_sakamoto(d: dt.date) -> str:
 SOLVERS = (calendar, schedule, finance, percent, physics, units, stats, equation, arithmetic)
 
 
+_STRAY = re.compile(r"\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|sixty|seventy|"
+                    r"eighty|ninety|hundred|thousand|million|billion|trillion|dozen|half|halve|thirds?|quarters?|double|twice|"
+                    r"triple)\b|\bone\s*[-+*/]|[-+*/]\s*one\b|\bby one\b|\$\s?[\d.,]+\s?(?:k|m|bn)\b", re.I)
+
+
+def _used(s: Solution) -> list[tuple[float, ...]]:
+    """The quantities an answer rests on, each with the forms it may be written in (5% is 0.05 inside)."""
+    d, op = s.data, s.data.get("op")
+    if s.kind == "arithmetic":
+        return [(x,) for x in nums(d["expression"])]
+    if s.kind == "percent":
+        return [(d[k],) for k in ("p", "base", "a", "b") if k in d]
+    if s.kind == "units":
+        return [(d["v"],)]
+    if s.kind == "finance":
+        return {"compound": lambda: [(d["P"],), (d["r"] * 100,), (d["t"],)],
+                "contribute": lambda: [(d["c"],), (d["r"] * 100,), (d["t"],)],
+                "loan": lambda: [(d["L"],), (d["r"] * 1200,), (d["k"] / 12,)],
+                "npv": lambda: [(d["r"] * 100,), *((x,) for x in d["flows"])],
+                "sharpe": lambda: [(d["rf"],), *((x,) for x in d["rets"])]}[op]()
+    if s.kind == "physics":
+        if op == "speed":
+            return [(d["d"],), (d["hours"], d["hours"] * 60, d["hours"] * 3600)]
+        return [(d[k],) for k in ("m", "v", "h", "i", "r") if k in d] + ([(9.81,), (9.8,)] if op == "pe" else [])
+    return []
+
+
+def leaves_out(s: Solution, given: list[float]) -> list[float]:
+    """The numbers in the request that the answer does not use. The check below recomputes the reading; it cannot tell
+    that the reading was wrong, so "10% of 50% of 200" came back as 5, checked."""
+    left = _used(s)
+    out = []
+    for g in given:
+        hit = next((u for u in left if any(abs(abs(x) - abs(g)) <= 1e-9 * max(1.0, abs(g)) for x in u)), None)
+        if hit is None:
+            out.append(g)
+        else:
+            left.remove(hit)
+    return out
+
+
+# the kinds that read a fixed form from anywhere in the text; the others (calendar, schedule, a list's statistics,
+# an equation) read the whole request in their own way
+_STRICT = {"arithmetic", "percent", "units", "finance", "physics"}
+
+
 def solve(text: str) -> Solution | None:
-    plain = mask_identifiers(text)
+    """The answer, or None when no solver reads the whole request: a quantity it would leave out ("15% of 240 and 20% of
+    80") or one written as a word ("divided by two") means it was not understood, and that is said, not guessed."""
+    plain = expand_scales(mask_identifiers(text))
     given = nums(plain)
     full, text = normalize(text), normalize(plain)
     for f in SOLVERS:
@@ -465,6 +589,8 @@ def solve(text: str) -> Solution | None:
         except Exception:
             s = None
         if s is not None:
+            if s.kind in _STRICT and (_STRAY.search(text) or leaves_out(s, given)):
+                continue
             s.data["given"] = given
             return s
     return None
@@ -498,6 +624,8 @@ def check(s: Solution, tol: float = 1e-6) -> tuple[bool, str]:
             if d["op"] in ("up", "down"):
                 back = s.value / (1 + (1 if d["op"] == "up" else -1) * d["p"] / 100)
                 return close(back, d["base"]), "inverted the change"
+            if d["op"] == "change":
+                return close(d["a"] * (1 + s.value / 100), d["b"]), "applied the change to the first number again"
             return close(s.value / 100 * d["b"], d["a"]), "inverted: share * b = a"
         if s.kind == "units":
             if d.get("temp"):
@@ -510,6 +638,11 @@ def check(s: Solution, tol: float = 1e-6) -> tuple[bool, str]:
                 for _ in range(int(round(d["n"] * d["t"]))):
                     bal *= 1 + d["r"] / d["n"]
                 return close(bal, s.value), "accumulated period by period"
+            if d["op"] == "contribute":
+                bal = 0.0
+                for _ in range(d["k"]):
+                    bal = bal * (1 + d["r"] / d["n"]) + d["c"]
+                return close(bal, s.value), "accumulated deposit by deposit"
             if d["op"] == "loan":
                 bal = d["L"]
                 for _ in range(d["k"]):

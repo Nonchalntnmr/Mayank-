@@ -20,6 +20,7 @@ import dataclasses
 import os
 import shutil
 
+from . import local_model
 from .adapters.pricing import _table
 
 VENDOR = {"anthropic": "anthropic", "claude-cli": "anthropic", "openai": "openai", "google": "google",
@@ -95,9 +96,9 @@ def entries() -> list[ModelEntry]:
     out.append(ModelEntry("google", gemini_model, "google", f"Google {gemini_model or '(model not set)'}",
                           ("ask",), "api", "GEMINI_API_KEY (or GOOGLE_API_KEY) and PCIM_GEMINI_MODEL",
                           "Sent to Google under the API terms", gemini_model or None))
-    local_model = os.environ.get("PCIM_LOCAL_MODEL", "")
-    out.append(ModelEntry("local", local_model, "local", f"Local model {local_model or '(model not set)'}",
-                          ("ask",), "api", "PCIM_LOCAL_MODEL and PCIM_LOCAL_BASE_URL (a loopback server)",
+    local, _ = local_model.current()
+    out.append(ModelEntry("local", local, "local", f"Local model {local or '(model not set)'}",
+                          ("ask",), "api", "a model server on this computer, chosen with `mayank models use-local`",
                           "Stays on this machine", None))
     out.append(ModelEntry("mock", "mock-agent", "mock", "Mock agent (test double, not a model)", ("chat", "verify"),
                           "test-double", "nothing", "Never leaves this process", None, test_double=True))
@@ -124,8 +125,8 @@ def availability(e: ModelEntry) -> tuple[bool, str]:
         return (True, "API key in the environment") if e.model else (False, "PCIM_GEMINI_MODEL is not set")
     if e.provider == "local":
         if not e.model:
-            return False, "PCIM_LOCAL_MODEL is not set"
-        base = os.environ.get("PCIM_LOCAL_BASE_URL", "")
+            return False, "none chosen; `mayank models use-local` finds one running here"
+        _, base = local_model.current()
         return (True, f"local server at {base}") if base else (False, "PCIM_LOCAL_BASE_URL is not set")
     return False, "no adapter with tool use"
 

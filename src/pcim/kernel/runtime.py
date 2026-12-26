@@ -122,6 +122,7 @@ class RunContext:
         # set to stop the run: no agent that has not begun begins, and no model call that has not begun is made; an agent
         # or a model call already under way finishes (a thread cannot be stopped), and the run ends "cancelled"
         self.stop = stop or threading.Event()
+        self.replies, self.model_error = 0, None   # real calls that came back with text; the last failure otherwise
         self.halted = False   # set when the stop actually kept an agent or a model call from beginning
         self.state: dict = {"instruction": instruction}
         self.lock = threading.Lock()
@@ -237,6 +238,7 @@ class RunContext:
                 ev.set()
         meta.setdefault("latency_ms", ms)
         with self.lock:
+            self.replies, self.model_error = self.replies + bool(text), meta.get("error") or self.model_error
             self.spent += float(meta.get("cost_usd") or 0.0)
             self.spent_by[name] = self.spent_by.get(name, 0.0) + float(meta.get("cost_usd") or 0.0)
         self.emit("model.call", name, arm=arm, model=meta.get("model"), ms=round(float(meta.get("latency_ms") or ms), 1),
@@ -499,10 +501,16 @@ class Kernel:
         ans = rec.get("answer") if better else s.get("answer")
         ver = rec.get("verification") if better else s.get("verification")
         verified = bool(ver and ver.get("ok"))
+        no_model = bool(ctx.model_error) and not ctx.replies
         if (ans or {}).get("source") == "model" and not str(ans.get("text") or "").strip():   # the model gave nothing: a failure, not an empty answer
-            ans = {"text": "Not done: the model returned no answer" + (f" ({str(ans.get('note'))[:120]})" if ans.get("note") else "") + ".",
+            ans = {"text": ("Not done: no model answered" if no_model else "Not done: the model returned no answer")
+                   + (f" ({str(ans.get('note'))[:120]})" if ans.get("note") else "") + ".",
                    "source": "failed"}
             verified = False
+        if no_model and not verified and (ans or {}).get("source") not in ("clarify", "declined", "none", "failed") \
+                and not str((ans or {}).get("text") or "").strip():
+            # every model call failed (logged out, offline, over a limit): that is an outage, not an unverified answer
+            ans = {"text": f"Not done: no model answered ({str(ctx.model_error)[:200]}).", "source": "failed"}
         answers = None
         second = (ver or {}).get("second")
         if (ver or {}).get("escalation", {}).get("sided_with") == "second" and isinstance(second, dict) and ans:
@@ -561,7 +569,7 @@ class Kernel:
                 audited = False
                 log.warning("kernel.run %s was not written to the audit chain: %s", ctx.run_id, type(e).__name__)
                 ctx.emit("run.unaudited", None, reason=type(e).__name__)
-        return {"run": ctx.run_id, "mode": mode, "status": status, "audited": audited, "cls": ctx.cls, "plan": route.get("plan"), "arm": route.get("arm"),
+        return {"run": ctx.run_id, "mode": mode, "status": status, "no_model": no_model, "audited": audited, "cls": ctx.cls, "plan": route.get("plan"), "arm": route.get("arm"),
                 "answer": (ans or {}).get("text"), "source": (ans or {}).get("source"), "verified": verified, "answers": answers,
                 "checks": (ver or {}).get("checks", []), "code": code, "coalition": choice.selected, "trace": choice.trace, "ran": ran,
                 "failed": failed, "skipped": skipped, "ms": round(ms, 1), "cost": cost, "state": s}

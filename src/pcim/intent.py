@@ -42,19 +42,34 @@ _LEXICON: dict[str, tuple[str, ...]] = {
 }
 
 
+def _forms(w: str) -> str:
+    """The word and its own endings ("write", "writing"; "debug", "debugging"), not every word it begins: "post" is not
+    "postgres" and "plan" is not "planet"."""
+    if w.endswith("e"):
+        return re.escape(w[:-1]) + r"(?:es?|ed|ers?|ing)"
+    return re.escape(w) + rf"(?:e?s|{w[-1]}?(?:ed|ers?|ing))?"
+
+
 def classify_task(text: str, temperature: float = 0.7) -> dict[str, float]:
     t = text.lower()
     scores = {}
     for tt in TASK_TYPES:
         s = 0.0
         for w in _LEXICON[tt]:
-            if (" " in w and w in t) or re.search(rf"\b{re.escape(w)}", t):
+            if (" " in w and w in t) or re.search(rf"\b{_forms(w)}\b", t):
                 s += 1.0
         scores[tt] = s
     z = max(scores.values())
     exps = {k: math.exp((v - z) / temperature) for k, v in scores.items()}
     tot = sum(exps.values())
     return {k: v / tot for k, v in exps.items()}
+
+
+def top_type(probs: dict[str, float]) -> str:
+    """The task type the words point to, or "general" when none did. Every type then scores the same, and taking the
+    largest named "code": a person who asked to learn code by doing got that treatment for a wedding."""
+    best = max(probs, key=probs.get)
+    return "general" if max(probs.values()) - min(probs.values()) < 1e-12 else best
 
 
 def entropy(p: dict[str, float]) -> float:

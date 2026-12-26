@@ -45,7 +45,8 @@ Where this section and the older ones below disagree, this one is current. The o
 
 | question | result | where |
 |---|---|---|
-| Does the watch catch threats better than checking each note alone? | Yes: 27% vs 67% already-answered objections raised, 89% vs 93% caught | experiments/watch/RESULTS.md |
+| Are sums better done here than by a small model asked directly? | **No**: 31 right and 19 declined against 50 of 50 (one run, not pre-registered) | experiments/front_door/models.py |
+| Does the watch catch threats better than checking each note alone? | Quieter, not more sensitive: 27% vs 67% already-answered objections raised, but 89% vs 93% caught | experiments/watch/RESULTS.md |
 | …better than ordinary retrieval (8 nearest notes, one call)? | **No.** 91% vs 88% caught, 21% vs 18% repeats raised, at about 3 times the cost; not significant | experiments/watch/RESULTS.md, addendum |
 | Does a one-shot hypothesis test beat one well-prompted model call? | **No**, at equal list length | experiments/invalidate/RESULTS.md |
 | After an objection is resolved, does either design keep restatements quiet? | **No.** About 2/3 came back in both (preliminary) | experiments/reopen/RESULTS.md |
@@ -158,6 +159,7 @@ Ranked. Each item has a root cause, an acceptance criterion and its status.
 
 | change | measured | PR |
 |---|---|---|
+| Sums not read whole are declined; something wanted becomes a plan; `mayank demo`; local models; goals keep failed work; privacy gaps closed | requests written blind: wrong sums 4 of 12 given → 0 of 13, wanted/asked 55/80 → 79/80; demo 3/3 live (docs/BENCHMARKS.md) | #275 |
 | The public retraction check matches references without a DOI by title, and stops counting unknown DOIs as clean | pre-registered (TITLES_PROTOCOL.md, rules frozen first, tuned only on 2 separate draws): 99/100 retracted found, 0/100 controls alerted, 1/200 wrong match (Hindawi's "Retracted: …" notice; fixed after, not blind); a fake-Crossref journey in the release gates | #274 |
 | The public site's layout is checked at seven sizes before release | the new check fails main's build at 5 of 7 sizes (four layers on the welcome card on a phone) and passes with the fix; 32 journeys | #273 |
 | The iOS app redesigned, with an icon; Xcode's accessibility audit on every screen | 80 audit issues on the old design, 0 now (two exceptions, both the system's glass); the 8 UI tests pass unchanged | #272 |

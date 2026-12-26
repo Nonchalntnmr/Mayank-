@@ -7,6 +7,14 @@ superseded them. Dates are the last commit date.
 
 ## Start here
 
+- `docs/MASTER_CONTEXT.md`: one page of orientation: the mission, what exists, what the evidence says, where to look (2026-12-24).
+- `docs/HANDOFF.md`: where the last session stopped and what comes first (2026-12-24).
+- `docs/FINAL_SPRINT_REPORT.md`: the 2026-12-24 sprint: what improved, where, the evidence, what is still broken (2026-12-24).
+- `docs/SPRINT_5H.md`: that sprint's objectives and whether each was met (2026-12-24).
+- `docs/LIVE_PROGRESS.md`: its dated progress log (2026-12-24).
+- `docs/DEMO_SCRIPT.md`: the two-minute demonstration with `mayank demo`, and what not to claim (2026-12-24).
+- `docs/PRODUCT_THESIS.md`: who it is for, what is unproven, what would show that people want it (2026-12-24).
+- `docs/NEXT_30_DAYS.md`: the plan to find out whether anyone wants it (2026-12-24).
 - `docs/PROJECT_CONTEXT.md`: the living context every session starts from: what MAYANK is meant to be, its verified state, the merge and identity rules, and a dated session log (2026-12-15).
 - `docs/TRACEABILITY.md`: every requirement of the two founding documents with its status, code, tests, evidence and next action; the smallest runnable MVP; historical claims checked (2026-12-15).
 - `docs/ALTER.md`: the product as built, one loop, what is and is not claimed (2026-11-28).
@@ -29,6 +37,8 @@ superseded them. Dates are the last commit date.
 
 ## Architecture and design
 
+- `docs/ARCHITECTURE.md`: the map in one page, with what changed on 2026-12-24 (2026-12-24).
+- `docs/DECISIONS.md`: dated decisions and their reasons (2026-12-24).
 - `docs/CI_ARCHITECTURE.md`: components, dependencies and measured status as of 2026-10-26 (older than the code; check against `docs/ALTER.md`).
 - `docs/specialist-engine.md`: the builder, interface, verifier plan service (ALT-4).
 - `docs/CLI_WEB_EXECUTION.md`: shared terminal and web execution adapter (ALT-4/ALT-5).
@@ -49,6 +59,10 @@ superseded them. Dates are the last commit date.
 
 ## Evidence and evaluation
 
+- `docs/BENCHMARKS.md`: the front door on requests written blind, against main and against a model asked directly (2026-12-24).
+- `docs/FAILURES.md`: what is still broken, what was found and fixed, and wrong turns (2026-12-24).
+- `docs/RESEARCH_ROADMAP.md`: open research questions, each with the result that would end it (2026-12-24).
+- `docs/COMPETITIVE_DEFENSIBILITY.md`: what sets MAYANK apart, and why none of it is a moat today (2026-12-24).
 - `docs/CI_BENCHMARKS.md`: every measured number, each tied to a recorded run.
 - `docs/TEST_STRATEGY.md`: what counts as working, live and tested.
 - `docs/RESEARCH.md`: research plan, experiments and evidence bar (2026-10-17).

@@ -14,7 +14,7 @@
   "use strict";
   const API = "https://api.crossref.org/works";
   const BATCH = 40, PAUSE_MS = 1100, MAX_DOIS = 2000, MAX_LOOKUPS = 150;
-  const STATUS = { retraction: "retracted", withdrawal: "retracted", removal: "retracted",
+  const STATUS = { __proto__: null, retraction: "retracted", withdrawal: "retracted", removal: "retracted",
     expression_of_concern: "concern", correction: "corrected", erratum: "corrected", corrigendum: "corrected" };
   const RANK = { retracted: 3, concern: 2, corrected: 1 };
   const DOI = /\b(10\.\d{4,9}\/[^\s"'<>\][{}|\\^`]+)/gi;
@@ -87,11 +87,31 @@
     return parts.map(p => p.replace(/-\n/g, "-").replace(/\s+/g, " ").trim()).filter(Boolean);
   }
 
+  const KEEP = new Set(["author", "title", "journal", "journaltitle", "booktitle", "year", "date", "volume", "number", "pages"]);
+  // The values of the BibTeX fields that name a paper. A value is {…} with braces balanced, "…", or a bare word.
+  function bibFields(s) {
+    const out = [], name = /([a-z][\w-]*)\s*=\s*/giy;
+    for (let i = 0; i < s.length;) {
+      name.lastIndex = i;
+      const m = name.exec(s);
+      if (!m) { i++; continue; }
+      let j = name.lastIndex, k = j, depth = 0;
+      if (s[j] === "{") { do { if (s[k] === "{") depth++; else if (s[k] === "}") depth--; k++; } while (k < s.length && depth); }
+      else if (s[j] === '"') { k = s.indexOf('"', j + 1); k = k < 0 ? s.length : k + 1; }
+      else while (k < s.length && !/[,}\s]/.test(s[k])) k++;
+      if (KEEP.has(m[1].toLowerCase())) out.push(s.slice(j, k).replace(/^"|"$/g, ""));
+      i = k;
+    }
+    return out.join(", ");
+  }
+
   // The text sent to the search: numbering, BibTeX/RIS field names, braces and links removed.
   function cleanRef(ref) {
     let s = String(ref || "");
-    if (/^\s*@\w+\s*[{(]/.test(s)) s = s.replace(/^\s*@\w+\s*[{(][^,]*,/, " ").replace(/\b[a-z]+\s*=\s*/gi, " ");
-    if (/^\s*TY\s{1,2}-\s/.test(s)) s = s.replace(/(?:^|\s)[A-Z][A-Z0-9]\s{1,2}-\s/g, " ");   // RIS tags
+    // Only what names the paper is sent: a library's own notes, abstracts and file paths stay on this page.
+    if (/^\s*@\w+\s*[{(]/.test(s)) s = bibFields(s.replace(/^\s*@\w+\s*[{(][^,]*,/, ""));
+    if (/^\s*TY\s{1,2}-\s/.test(s)) s = s.split(/(?:^|\s)(?=[A-Z][A-Z0-9]\s{1,2}-\s)/)
+      .filter(x => /^(?:AU|A1|TI|T1|PY|Y1|JO|JF|JA|T2|VL|IS|SP|EP)\s/.test(x)).map(x => x.replace(/^[A-Z][A-Z0-9]\s{1,2}-\s/, "")).join(" ");
     s = s.replace(/^\s*(?:\[\d{1,4}\]|\d{1,4}[.)])\s*/, "").replace(/https?:\/\/\S+/g, " ").replace(/[{}]/g, "");
     return s.replace(/\s+/g, " ").trim().slice(0, 400);
   }

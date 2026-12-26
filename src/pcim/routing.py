@@ -50,7 +50,7 @@ from . import routing_learned
 from .intent import classify_task
 from .registry import ModelEntry, availability, entries, model_identity
 from .sovereignty.credentials import LOCAL_VENDORS, find_credentials
-from .types import approx_tokens
+from .types import Sensitivity, approx_tokens
 
 TIERS = {1: "light", 2: "standard", 3: "deep"}
 PREFERENCES = ("economy", "balanced", "quality")
@@ -369,21 +369,29 @@ def estimated_cost(e: ModelEntry, in_tokens: int, out_tokens: int) -> float | No
 def plan(task: str, *, allowed_vendors: set[str], mode: str | None = None, preference: str = "balanced",
          budget_tokens: int = 1200, pinned: str | None = None, include_test_doubles: bool | None = None,
          latency: dict | None = None, min_tier: int | None = None, overrides: dict | None = None,
-         estimator: str = "learned", embedder=None) -> RoutePlan:
-    """Rank every known model for `task`. `allowed_vendors` is already the intersection of the
+         estimator: str = "learned", embedder=None, tools: bool = False,
+         sensitivity: Sensitivity = Sensitivity.PERSONAL) -> RoutePlan:
+    """Rank every known model for `task`. `tools`: only models that can carry a tool-using session (goals, plans).
+    `sensitivity`: above personal, only a model on this computer may answer (the ceiling mesh.place uses), and a
+    secret goes to no model; neither ever falls back to a cloud model. `allowed_vendors` is already the intersection of the
     person's egress grants and, in a project, its provider access. `latency` maps
     (provider, canonical model) to (p50 ms, n) from this machine's own interaction log."""
     req = estimate(task, mode=mode, preference=preference, budget_tokens=budget_tokens, min_tier=min_tier,
                    estimator=estimator, embedder=embedder)
     ov = load_overrides() if overrides is None else overrides
     allowed = set(allowed_vendors)
-    if req.credentials:
+    if sensitivity is Sensitivity.SECRET:
+        return RoutePlan(req, [], [], "", refused="secret text is never sent to a model", pinned=bool(pinned))
+    on_device = sensitivity.rank > Sensitivity.PERSONAL.rank
+    # a stand-in answers only a person who authorized nothing real: never because a private request ruled the rest out
+    only_doubles = not (allowed - {"mock"})
+    if req.credentials or on_device:
         allowed &= LOCAL_VENDORS
     real_allowed = {v for v in allowed if v != "mock"}
-    doubles = (not real_allowed) if include_test_doubles is None else include_test_doubles
+    doubles = (only_doubles if on_device else not real_allowed) if include_test_doubles is None else include_test_doubles
     considered, eligible = [], []
     for order, e in enumerate(entries()):
-        if not ({"chat", "ask"} & set(e.capabilities)):
+        if not ({"chat"} if tools else {"chat", "ask"}) & set(e.capabilities):
             continue
         if pinned and e.key != pinned:
             continue
@@ -392,6 +400,9 @@ def plan(task: str, *, allowed_vendors: set[str], mode: str | None = None, prefe
         if req.credentials and e.vendor not in LOCAL_VENDORS:
             considered.append({"model": _key(e), "outcome": f"withheld: the request looks like it contains a credential "
                                                             f"({', '.join(req.credentials)})"})
+            continue
+        if on_device and e.vendor not in LOCAL_VENDORS:
+            considered.append({"model": _key(e), "outcome": "withheld: you asked for this to stay on this computer"})
             continue
         if not ok:
             considered.append({"model": _key(e), "outcome": f"unavailable: {why}"})
@@ -439,7 +450,9 @@ def plan(task: str, *, allowed_vendors: set[str], mode: str | None = None, prefe
     ranked = [c for _, c in meets + below + unrated]
     if not ranked:
         real = [c for c in considered if "test double" not in c["outcome"]]
-        why = ("the request looks like it contains a credential, and no local model is configured"
+        why = ("you asked for this to stay on this computer, and no model here is ready and allowed "
+               "(`mayank models use-local`)" if on_device else
+               "the request looks like it contains a credential, and no local model is configured"
                if req.credentials else "no available model is authorized" if real else "nothing but test doubles")
         return RoutePlan(req, [], considered, "", refused=why)
     chosen, fallbacks = ranked[0], ranked[1:1 + MAX_FALLBACKS]

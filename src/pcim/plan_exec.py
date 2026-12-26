@@ -130,9 +130,24 @@ def _contract_message(rec: dict) -> str:
     return "\n\n".join(parts)
 
 
-def _model(vendors: set[str], provider: str | None, model: str | None) -> tuple[str, str | None]:
+WORKER_TIER = 2   # tool-using work on a person's files never goes below a standard model, whatever the preference
+
+
+def _model(vendors: set[str], provider: str | None, model: str | None, *, ci=None, uid: str | None = None,
+           task: str | None = None, why: list | None = None) -> tuple[str, str | None]:
+    """The model for tool-using work. With `ci` and the task's words: the cheapest allowed model that meets what the
+    task needs and the person's routing preference (routing.py), as questions already were. Without them, or when
+    routing finds none, the registry's first available one."""
     if provider:
         return provider, model
+    if ci is not None and task:
+        from .routing import plan
+        rp = plan(task, allowed_vendors=set(vendors) - {"mock"}, preference=ci.get_routing_preference(uid),
+                  min_tier=WORKER_TIER, include_test_doubles=False, embedder=ci.embedder, tools=True)
+        if rp.chosen is not None:
+            if why is not None:
+                why.append(f"{rp.chosen.entry.label}: {rp.reason}")
+            return rp.chosen.entry.provider, rp.chosen.entry.model or None
     r = route("chat", vendors)
     if r.entry is None:
         raise ExecError(f"no model may run this project's steps: {r.reason}")
@@ -459,7 +474,7 @@ def _execute(ci, uid, plan_id, project_id, vendors, *, provider, model, agent, d
 
     def pick() -> tuple[str, str | None]:
         if not chosen:
-            chosen.append(_model(vendors, provider, model))
+            chosen.append(_model(vendors, provider, model, ci=ci, uid=uid, task=rec["spec"].get("goal")))
         return chosen[0]
 
     rec["status"] = "executing"
@@ -693,7 +708,7 @@ def _execute_contract(ci, uid: str, rec: dict, project_id: str, vendors: set[str
             halt = "halted"
             cs = dict(cs, status="halted", why="Stop-all was on before the session started", at=_now())
         else:
-            prov, mdl = _model(vendors, provider, model)
+            prov, mdl = _model(vendors, provider, model, ci=ci, uid=uid, task=rec["spec"].get("goal"))
             _clear_stale_pending(ci, agent, queue, uid, project_id)
             started = _now()
             cs = {"status": "in_progress", "started": started, "at": started, "model": f"{prov}:{mdl or ''}"}
